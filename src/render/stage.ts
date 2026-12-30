@@ -1,13 +1,6 @@
 import { autoDetectRenderer, Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
 import { settings, type Point, type Quality } from '../core/settings';
-
-/** Pixels per metre. The hero is about 30 pixels tall. */
-export const PPM = 16;
-/** The camera looks down at an angle, so ground that goes "up" the screen looks shorter. */
-export const SQUASH = 0.75;
-
-/** Turns a place on the ground (metres) into a place in the picture (art pixels). */
-export const toPicture = (x: number, y: number, z = 0): Point => ({ x: x * PPM, y: y * PPM * SQUASH - z * PPM });
+import { toPicture } from '../core/space';
 
 export interface QualityLevel {
   bloom: number;
@@ -50,11 +43,14 @@ export class Stage {
 
   private readonly screen = new Container();
   private readonly lightHolder = new Container();
+  private readonly glowHolder = new Container();
   private readonly worldSprite = new Sprite();
   private readonly lightSprite = new Sprite();
+  private readonly glowSprite = new Sprite();
   private readonly bloomSprite = new Sprite();
   private worldRT!: RenderTexture;
   private lightRT!: RenderTexture;
+  private glowRT!: RenderTexture;
   private bloomRT!: RenderTexture;
 
   async init(canvas: HTMLCanvasElement): Promise<void> {
@@ -69,6 +65,8 @@ export class Stage {
     });
     this.world.addChild(this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above);
     this.lightHolder.addChild(this.lightSprite);
+    this.glowHolder.addChild(this.glowSprite);
+    this.glow.sortableChildren = true;
     this.lightSprite.blendMode = 'multiply';
     this.bloomSprite.blendMode = 'add';
     this.screen.addChild(this.worldSprite, this.bloomSprite, this.labels);
@@ -90,12 +88,14 @@ export class Stage {
     this.viewW = Math.ceil(w / this.scale) + 4;
     this.viewH = Math.ceil(h / this.scale) + 4;
     const q = QUALITY[settings.quality];
-    for (const rt of [this.worldRT, this.lightRT, this.bloomRT]) rt?.destroy(true);
+    for (const rt of [this.worldRT, this.lightRT, this.glowRT, this.bloomRT]) rt?.destroy(true);
     this.worldRT = RenderTexture.create({ width: this.viewW, height: this.viewH, scaleMode: 'nearest', antialias: false });
     this.lightRT = RenderTexture.create({ width: Math.ceil(this.viewW * q.lightScale), height: Math.ceil(this.viewH * q.lightScale), scaleMode: 'linear' });
+    this.glowRT = RenderTexture.create({ width: this.viewW, height: this.viewH, scaleMode: 'linear', antialias: false });
     this.bloomRT = RenderTexture.create({ width: Math.ceil(this.viewW / 4), height: Math.ceil(this.viewH / 4), scaleMode: 'linear' });
     this.worldSprite.texture = this.worldRT;
     this.lightSprite.texture = this.lightRT;
+    this.glowSprite.texture = this.glowRT;
     this.bloomSprite.texture = this.bloomRT;
   }
 
@@ -129,14 +129,17 @@ export class Stage {
     this.lightSprite.scale.set(1 / ls);
     r.render({ container: this.lightHolder, target: this.worldRT, clear: false });
 
-    this.glow.scale.set(1);
+    // Glows are drawn on black first, with dark shapes for bodies and walls, so fire behind something stays behind it.
     this.glow.position.set(-ox, -oy);
-    r.render({ container: this.glow, target: this.worldRT, clear: false });
+    r.render({ container: this.glow, target: this.glowRT, clear: true, clearColor: [0, 0, 0, 1] });
+    this.glowSprite.scale.set(1);
+    this.glowSprite.blendMode = 'add';
+    r.render({ container: this.glowHolder, target: this.worldRT, clear: false });
     this.bloomSprite.visible = q.bloom > 0;
     if (q.bloom > 0) {
-      this.glow.scale.set(0.25);
-      this.glow.position.set(-ox / 4, -oy / 4);
-      r.render({ container: this.glow, target: this.bloomRT, clear: true, clearColor: [0, 0, 0, 1] });
+      this.glowSprite.scale.set(0.25);
+      this.glowSprite.blendMode = 'normal';
+      r.render({ container: this.glowHolder, target: this.bloomRT, clear: true, clearColor: [0, 0, 0, 1] });
     }
 
     const s = this.scale;

@@ -1,0 +1,12 @@
+{
+  "proving_ground": {
+    "checkpointEveryWave": true,
+    "waves": [
+      { "goal": "Kill the imps", "wait": 1.6, "spawn": [{ "id": "imp", "count": 3 }] },
+      { "goal": "Break the Hell Thralls", "wait": 2.4, "spawn": [{ "id": "hell_thrall", "count": 7 }], "potions": 0 },
+      { "goal": "Hunt the pack", "wait": 2.6, "spawn": [{ "id": "hellhound", "count": 3 }, { "id": "imp", "count": 3 }], "potions": 1 },
+      { "goal": "Slay Gravemaw", "wait": 3, "spawn": [{ "id": "gravemaw", "count": 1, "at": [23, 9] }], "potions": 2 }
+    ],
+    "done": "The Proving Ground is yours. Rest, or ring the pause bell and start again."
+  }
+}

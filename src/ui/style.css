@@ -1,3 +1,9 @@
+/* Pixelify Sans draws 5 almost like 8, so numbers come from a clearer pixel font. */
+@font-face {
+  font-family: 'Clear Digits'; src: url('@fontsource/jersey-15/files/jersey-15-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+30-39, U+2F, U+25; size-adjust: 118%;
+}
+
 :root {
   --ink: #efe6ff;
   --dim: #a99bcb;
@@ -15,7 +21,7 @@
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: var(--dark); color: var(--ink);
-  font-family: 'Pixelify Sans', ui-monospace, monospace; font-size: calc(17px * var(--text));
+  font-family: 'Clear Digits', 'Pixelify Sans', ui-monospace, monospace; font-variant-ligatures: none; font-size: calc(17px * var(--text));
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none; touch-action: none;
 }
@@ -144,4 +150,62 @@ textarea {
 @media (max-height: 480px) {
   html, body { font-size: calc(16px * var(--text)); }
   .btn { min-height: 44px; }
+}
+
+/* The interface while you play */
+.hud { position: fixed; inset: 0; pointer-events: none !important; }
+.hud * { pointer-events: none; }
+.vignette {
+  position: absolute; inset: 0; --low: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgb(255 16 60 / calc(var(--low) * 55%)) 115%),
+    radial-gradient(ellipse at center, transparent 52%, rgb(6 2 14 / 62%) 108%);
+}
+.status { position: absolute; left: calc(8px + var(--safe-l)); top: calc(8px + var(--safe-t)); display: flex; gap: 6px; zoom: var(--hud); }
+.portrait { position: relative; width: 58px; height: 58px; border: 10px solid transparent; border-image: var(--frame-button) 8 fill / 14px; image-rendering: pixelated; }
+.portrait .face { position: absolute; inset: -5px; overflow: hidden; }
+.portrait canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.portrait .level { position: absolute; right: -14px; bottom: -16px; min-width: 22px; height: 22px; line-height: 18px; text-align: center; background: #20122f; border: 2px solid #e8b45a; color: #ffe2a0; font-size: 15px; }
+.bars { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+.bar { position: relative; width: 176px; height: 13px; background: #1a0a18; border: 2px solid #08040e; box-shadow: 0 0 0 1px #b88a48; overflow: hidden; }
+.bar i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(#ff5a6e 0 30%, #d3123f 30% 75%, #8a0c2e 75%); }
+.bar.health { height: 19px; width: 196px; }
+.bar.stamina i { background: linear-gradient(#c8f07a 0 30%, #6cc23a 30% 75%, #3c7a28 75%); }
+.bar.mana i { background: linear-gradient(#9fdcff 0 30%, #3f8df0 30% 75%, #2a50a8 75%); }
+.bar span { position: absolute; inset: 0; text-align: center; font-size: 14px; line-height: 13px; text-shadow: 0 1px 0 #08040e, 0 0 3px #08040e; }
+.bar.boss {
+  position: absolute; left: 50%; top: calc(26px + var(--safe-t)); translate: -50% 0; width: min(46vw, 620px); height: 20px; overflow: visible;
+  box-shadow: 0 0 0 2px #e8b45a, 0 0 0 4px #08040e, 0 0 22px rgb(255 40 70 / 30%); zoom: var(--hud);
+}
+.bar.boss i { transition: transform 0.12s; }
+.bar.boss span { top: 21px; bottom: auto; font-size: 15px; color: #f6eaff; }
+.boss-name { position: absolute; left: 0; right: 0; bottom: 21px; text-align: center; color: var(--gold); font-size: 17px; text-shadow: 0 2px 0 #08040e, 0 0 6px #08040e; white-space: nowrap; }
+.side { position: absolute; right: calc(68px + var(--safe-r)); top: calc(8px + var(--safe-t)); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; zoom: var(--hud); }
+.minimap { width: 84px; height: 84px; image-rendering: pixelated; background: #0d0716; border: 3px solid #8d7fc0; box-shadow: 0 0 0 2px #08040e; opacity: 0.88; }
+.goal { max-width: 190px; text-align: right; color: #ffe9b8; text-shadow: 0 1px 0 #08040e, 0 0 5px #08040e, 0 0 5px #08040e; font-size: 0.95em; }
+.note { position: absolute; left: 0; right: 0; top: 31%; text-align: center; font-size: 1.05em; text-shadow: 0 2px 0 #08040e, 0 0 6px #08040e; opacity: 0; }
+.hotbar { position: absolute; left: 50%; bottom: calc(10px + var(--safe-b)); translate: -50% 0; display: flex; gap: 8px; zoom: var(--hud); }
+.slot-box { position: relative; width: 62px; height: 62px; border: 10px solid transparent; border-image: var(--frame-button) 8 fill / 16px; image-rendering: pixelated; display: grid; place-items: center; --cool: 0%; }
+.slot-box.attack { border-image-source: var(--frame-gold); }
+.slot-box svg { width: 34px; height: 34px; }
+.slot-box b { position: absolute; left: -3px; top: -7px; font-size: 14px; font-weight: 500; text-shadow: 0 1px 0 #08040e, 0 0 3px #08040e; }
+.slot-box em { position: absolute; left: 50%; bottom: -13px; width: 8px; height: 8px; rotate: 45deg; translate: -50% 0; background: #5ab4ff; border: 1px solid #d6f0ff; box-shadow: 0 0 0 1px #08040e; }
+.slot-box .count { position: absolute; right: -3px; bottom: -6px; font-size: 16px; text-shadow: 0 1px 0 #08040e, 0 0 3px #08040e; }
+.slot-box::after, .tbtn::after { content: ''; position: absolute; left: -4px; right: -4px; bottom: -4px; height: var(--cool, 0%); background: rgb(8 4 14 / 68%); max-height: calc(100% + 8px); }
+
+.loading { position: fixed; inset: 0; z-index: 20; background: #0b0612; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+.loading .track { width: min(420px, 70vw); height: 16px; border: 2px solid #08040e; box-shadow: 0 0 0 2px #e8b45a; background: #1a0a18; }
+.loading .track i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(#ffb45a 0 30%, #e8642a 30% 75%, #8a2a1c 75%); }
+.loading p { margin: 0; color: #cbbbe8; font-size: 1.15em; }
+.fallen { background: rgb(40 2 14 / 62%); }
+.fallen h2 { color: #ff6a7d !important; font-size: 2.2em !important; }
+.cards { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.card { width: 168px; display: flex; flex-direction: column; gap: 4px; align-items: center; padding: 6px 4px 8px; }
+.card canvas { image-rendering: pixelated; height: 78px; }
+.card b { font-weight: 600; color: var(--gold); }
+.card small { color: var(--dim); font-size: 0.85em; line-height: 1.2; }
+@media (max-height: 480px) {
+  .status, .side, .bar.boss { zoom: calc(var(--hud) * 0.86); }
+  .bar.boss { width: 40vw; }
+  .note { top: 26%; }
 }

@@ -109,5 +109,20 @@
   "debug.potions": "Give 5 potions",
   "debug.chapters": "Jump to",
   "debug.later": "Not built yet",
-  "area.proving_ground": "The Proving Ground"
+  "area.proving_ground": "The Proving Ground",
+  "note.noStamina": "Not enough stamina.",
+  "note.noPotions": "No potions left.",
+  "note.noMana": "Not enough mana.",
+  "note.guardBroken": "Guard broken!",
+  "loading.title": "Lighting the torches",
+  "loading.line": "Honor, even for the foe.",
+  "fallen.title": "You fell",
+  "fallen.again": "Get up",
+  "fallen.title.quit": "Quit to title",
+  "trial.title": "Take a weapon",
+  "trial.note": "The character creator comes in Milestone 4. Until then, pick a weapon and step into the Proving Ground.",
+  "trial.fighter": "Sword and shield. Every third swing hits harder. Hold block to raise your guard.",
+  "trial.ranger": "Bow. Run one way and shoot the other.",
+  "trial.wizard": "Staff. Bolts of light that cost a little mana.",
+  "area.gravemaw": "The Proving Ground: straight to Gravemaw"
 }

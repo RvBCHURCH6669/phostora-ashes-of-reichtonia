@@ -2,7 +2,7 @@
 import { check, finish, open } from './driver.mjs';
 const size = process.argv[2] ?? 'desktop';
 const g = await open(size);
-const hero = () => g.page.evaluate(() => { const h = window.game.hero; return { x: h.x, y: h.y, ax: h.aim.x, ay: h.aim.y }; });
+const hero = () => g.page.evaluate(() => { const h = window.game.world.hero; return { x: h.x, y: h.y, ax: Math.cos(h.angle), ay: Math.sin(h.angle) }; });
 await g.wait(400);
 await g.shot('title');
 await g.click('Settings');
@@ -12,7 +12,12 @@ await g.click('Back');
 await g.click('Credits');
 await g.click('Back');
 await g.click('New Game');
-await g.wait(400);
+await g.wait(200);
+await g.press(g.page.locator('.card').first());
+const playing = () => g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });
+await playing();
+await g.page.evaluate(() => { window.game.director.finished = true; }); // No demons while the controls are checked
+await g.wait(300);
 const a = await hero();
 if (size === 'desktop') {
   await g.page.mouse.move(900, 200);
@@ -54,7 +59,7 @@ await g.shot('save');
 await g.page.reload();
 await g.page.waitForSelector('.title h1');
 await g.click('Continue');
-await g.wait(300);
+await playing();
 const after = await hero();
 check('save, reload, load puts the hero back', Math.hypot(after.x - before.x, after.y - before.y) < 0.05);
 check('no console errors', g.errors.length === 0, g.errors.join(' | '));

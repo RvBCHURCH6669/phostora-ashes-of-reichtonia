@@ -1,0 +1,141 @@
+import { Texture } from 'pixi.js';
+import { hash2 } from '../core/rng';
+import { pack, single } from './atlas';
+import { flameColour } from './fire';
+import { blank, dot } from './tiles';
+import type { Picture } from './bake';
+
+/** Small pictures shared by all effects. Made once at start-up. */
+export interface EffectArt {
+  /** Moving flames in three sizes. */
+  flames: Record<'small' | 'medium' | 'large', Texture[]>;
+  light: Texture;
+  shadow: Texture;
+  dot: Texture;
+  spark: Texture;
+  smoke: Texture[];
+  ring: Texture;
+  slash: Texture[];
+  scorch: Texture[];
+  blood: Texture[];
+  crack: Texture;
+  bolt: Texture;
+  arrow: Texture;
+}
+export const FLAME_SIZE = { small: [12, 16], medium: [20, 30], large: [30, 44] } as const;
+
+function flames(w: number, h: number): Picture[] {
+  return Array.from({ length: 8 }, (_, f) => {
+    const p = blank(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const c = flameColour((x + 0.5 - w / 2) / (w * 0.36), (h - 2 - y) / (h - 4), f + w);
+        if (c >= 0) dot(p, x, y, c);
+      }
+    }
+    return p;
+  });
+}
+
+function blob(n: number, colour: number, seed: number, squash: number, rough: number): Picture {
+  const p = blank(n, n);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const dx = (x + 0.5) / n - 0.5;
+      const dy = ((y + 0.5) / n - 0.5) / squash;
+      const a = Math.atan2(dy, dx);
+      const edge = 0.36 + rough * (hash2(Math.floor(a * 3), 1, seed) - 0.5) + rough * 0.6 * (hash2(Math.floor(a * 7), 2, seed) - 0.5);
+      const d = Math.hypot(dx, dy);
+      if (d < edge && hash2(x, y, seed) > (d / edge) ** 3 * 0.9) dot(p, x, y, colour, d < edge * 0.6 ? 210 : 140);
+    }
+  }
+  return p;
+}
+
+export function makeEffects(): EffectArt {
+  const light = blank(96, 96);
+  for (let y = 0; y < 96; y++) {
+    for (let x = 0; x < 96; x++) {
+      const d = Math.min(1, Math.hypot(x - 47.5, y - 47.5) / 48);
+      // The light texture is grey on black, because lights are added together.
+      const v = Math.round(255 * (1 - d * d) ** 2.2);
+      dot(light, x, y, (v << 16) | (v << 8) | v);
+    }
+  }
+  const shadow = blank(32, 24);
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) {
+    const d = Math.hypot((x - 15.5) / 16, (y - 11.5) / 12);
+    if (d < 1) dot(shadow, x, y, 0x0a0414, d < 0.72 ? 130 : 70);
+  }
+  const one = blank(2, 2);
+  for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) dot(one, x, y, 0xffffff);
+  const spark = blank(9, 9);
+  for (let i = -4; i <= 4; i++) {
+    dot(spark, 4 + i, 4, 0xffffff, 255 - Math.abs(i) * 40);
+    dot(spark, 4, 4 + i, 0xffffff, 255 - Math.abs(i) * 40);
+  }
+  for (const [x, y] of [[3, 3], [5, 3], [3, 5], [5, 5]] as const) dot(spark, x, y, 0xffffff, 170);
+  const smoke = [0, 1, 2].map((i) => blob(14, 0xffffff, 60 + i, 1, 0.16));
+  const ring = blank(64, 48);
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) {
+    const d = Math.hypot((x - 31.5) / 31, (y - 23.5) / 23);
+    if (d < 1 && d > 0.86) dot(ring, x, y, 0xffffff, d > 0.94 ? 255 : 150);
+  }
+  // A crescent sweep in four steps
+  const slash = [0, 1, 2, 3].map((f) => {
+    const p = blank(64, 64);
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+      const dx = x - 31.5;
+      const dy = y - 31.5;
+      const d = Math.hypot(dx, dy);
+      const a = Math.atan2(dy, dx);
+      const head = -1.15 + (f + 1) * 0.62;
+      const tail = -1.25 + f * 0.42;
+      if (a > head || a < tail) continue;
+      const k = (a - tail) / (head - tail);
+      const inner = 30 - 11 * k * (1 - f * 0.16);
+      if (d < 30.5 && d > inner) dot(p, x, y, d > 28.5 ? 0xffffff : k > 0.6 ? 0xf2f6ff : 0xaebcf0, Math.round(255 * Math.min(1, 0.25 + k)));
+    }
+    return p;
+  });
+  const scorch = [0, 1, 2].map((i) => blob(40, 0x140812, 80 + i, 0.72, 0.2));
+  const blood = [0, 1, 2, 3].map((i) => blob(18, 0x5a0a20, 90 + i, 0.7, 0.34));
+  const crack = blank(72, 54);
+  for (let i = 0; i < 11; i++) {
+    let a = (i / 11) * Math.PI * 2 + hash2(i, 1, 4) * 0.4;
+    let x = 36;
+    let y = 27;
+    const len = 18 + hash2(i, 2, 4) * 16;
+    for (let s = 0; s < len; s++) {
+      dot(crack, Math.round(x), Math.round(y), s < len * 0.4 ? 0xffe0a0 : 0xff8a3a, 255);
+      if (s < len * 0.6) dot(crack, Math.round(x), Math.round(y) + 1, 0x1a0a18, 255);
+      a += (hash2(i, s, 9) - 0.5) * 0.9;
+      x += Math.cos(a);
+      y += Math.sin(a) * 0.75;
+    }
+  }
+  const bolt = blank(14, 9);
+  for (let y = 0; y < 9; y++) for (let x = 0; x < 14; x++) {
+    const d = Math.hypot((x - 8.5) / (x < 8 ? 8 : 4.5), (y - 4) / 4);
+    if (d < 1) dot(bolt, x, y, d < 0.45 ? 0xffffff : 0xd8ecff, d < 0.75 ? 255 : 150);
+  }
+  const arrow = blank(18, 5);
+  for (let x = 1; x < 15; x++) dot(arrow, x, 2, x < 4 ? 0xff6a6a : 0xe8e0f4);
+  for (const [x, y] of [[13, 1], [13, 3], [14, 1], [14, 3], [15, 2], [16, 2], [14, 2]] as const) dot(arrow, x, y, 0xffffff);
+  dot(arrow, 1, 1, 0xff6a6a);
+  dot(arrow, 1, 3, 0xff6a6a);
+  const groups: Record<string, Picture[]> = {
+    small: flames(...FLAME_SIZE.small), medium: flames(...FLAME_SIZE.medium), large: flames(...FLAME_SIZE.large),
+    shadow: [shadow], dot: [one], spark: [spark], smoke, ring: [ring], slash, scorch, blood, crack: [crack], bolt: [bolt], arrow: [arrow],
+  };
+  const textures = pack(Object.values(groups).flat());
+  const get: Record<string, Texture[]> = {};
+  let i = 0;
+  for (const [name, list] of Object.entries(groups)) get[name] = list.map(() => textures[i++]!);
+  return {
+    flames: { small: get.small!, medium: get.medium!, large: get.large! },
+    light: single(light, 'linear'),
+    shadow: get.shadow![0]!, dot: get.dot![0]!, spark: get.spark![0]!, smoke: get.smoke!, ring: get.ring![0]!, slash: get.slash!, scorch: get.scorch!, blood: get.blood!,
+    crack: get.crack![0]!, bolt: get.bolt![0]!, arrow: get.arrow![0]!,
+  };
+}

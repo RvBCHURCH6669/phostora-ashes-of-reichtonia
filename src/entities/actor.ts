@@ -1,0 +1,103 @@
+import type { EnemyData } from '../core/data';
+import { toSegment } from '../core/space';
+import type { World } from '../combat/world';
+
+export type Team = 'hero' | 'demon';
+
+/** Decides what a creature does. It runs once per game update. */
+export interface Brain {
+  think(self: Actor, world: World): void;
+  /** True while it winds up a blow. */
+  readonly striking?: boolean;
+  /** Set for simple creatures that only need to decide every other update. */
+  readonly everyOther?: boolean;
+  /** Called when the creature is hit, so it can flinch or notice you. */
+  hurt?(self: Actor, world: World, amount: number): void;
+}
+
+/** Anyone who can move, fight and die. Distances are in metres, times in seconds. */
+export class Actor {
+  /** Its number in this world. The world hands these out, so the same seed always plays the same way. */
+  id = 0;
+  x = 0;
+  y = 0;
+  /** Where it was one update ago, so drawing can glide between updates. */
+  px = 0;
+  py = 0;
+  /** Height above the ground. */
+  z = 0;
+  /** Speed from being knocked back. */
+  kx = 0;
+  ky = 0;
+  /** The way it wants to walk this update, in metres per second. */
+  wx = 0;
+  wy = 0;
+  angle = Math.PI / 2;
+  hp: number;
+  clip = 'idle';
+  clipT = 0;
+  clipSpeed = 1;
+  /** White flash after a hit, and red flush while winding up a big attack. */
+  flash = 0;
+  flush = 0;
+  /** Seconds since it died, or -1 while alive. */
+  dead = -1;
+  alert = false;
+  /** Its place in the world's left-to-right list, used to find neighbours quickly. */
+  order = 0;
+  untouchable = false;
+  /** Set while it dashes, so it passes through others. */
+  ghost = false;
+  brain: Brain | null = null;
+  bark: { text: string; left: number } | null = null;
+
+  constructor(
+    readonly team: Team,
+    readonly kind: string,
+    readonly name: string,
+    readonly figure: string,
+    public maxHp: number,
+    public r: number,
+    /** Long beasts are a line, not a dot. This is the length of that line. */
+    readonly length = 0,
+    readonly weight = 1,
+    public armour = 0,
+    readonly data: EnemyData | null = null,
+  ) {
+    this.hp = maxHp;
+  }
+
+  get alive(): boolean {
+    return this.dead < 0;
+  }
+  get boss(): boolean {
+    return this.data?.brain === 'boss';
+  }
+
+  put(x: number, y: number): this {
+    this.x = this.px = x;
+    this.y = this.py = y;
+    return this;
+  }
+
+  /** Starts a move from its first frame. Asking for the same move again keeps it running. */
+  play(clip: string, speed = 1, restart = false): void {
+    if (this.clip !== clip || restart) {
+      this.clip = clip;
+      this.clipT = 0;
+    }
+    this.clipSpeed = speed;
+  }
+
+  /** Free space between a point and this body. Negative means the point is inside. */
+  gap(x: number, y: number): number {
+    if (this.length === 0) return Math.hypot(x - this.x, y - this.y) - this.r;
+    const ux = (Math.cos(this.angle) * this.length) / 2;
+    const uy = (Math.sin(this.angle) * this.length) / 2;
+    return toSegment(x, y, this.x - ux, this.y - uy, this.x + ux, this.y + uy) - this.r;
+  }
+
+  say(text: string, seconds = 2): void {
+    this.bark = { text, left: seconds };
+  }
+}

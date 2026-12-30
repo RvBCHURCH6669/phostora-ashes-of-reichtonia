@@ -1,0 +1,12 @@
+{
+  "imp": ["Fresh meat!", "Dibs on the ears!", "It has a FACE!", "Mine! Mine!", "Do you scream?", "Smells brave."],
+  "hell_thrall": ["Hungry...", "Join us...", "It burns...", "Lie down..."],
+  "death_hints": [
+    "Dodge when the red circle fills.",
+    "You cannot be hurt in the middle of a roll. Roll through the fire, not away from it.",
+    "Gravemaw charges in a straight line. Step aside and let it meet the wall.",
+    "Attack while it is dazed.",
+    "You can run one way and strike the other.",
+    "Drink before you are dying, not while."
+  ]
+}

@@ -1,0 +1,4 @@
+id,name,slot,kind,base_damage,stat,cooldown,reach,arc_degrees,knock,shot_speed,mana,picture
+sword,Legion Sword,weapon,melee,14,str,0.36,1.75,130,3.2,0,0,sword
+bow,Hunting Bow,weapon,arrow,13,dex,0.46,15,0,2,21,0,bow
+staff,Ash Staff,weapon,bolt,16,int,0.42,13,0,2.4,15,2,staff

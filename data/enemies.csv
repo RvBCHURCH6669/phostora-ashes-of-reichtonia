@@ -1,0 +1,5 @@
+id,name,figures,brain,health,armour,speed,radius,length,weight,damage,reach,windup,recover,cooldown,xp,courage
+imp,Imp,imp,swarm,30,0,4.3,0.28,0,0.6,7,0.95,0.42,0.35,1.5,5,skirmish
+hell_thrall,Hell Thrall,hell_thrall|hell_thrall_2|hell_thrall_3,swarm,46,0.05,2.9,0.34,0,0.9,9,1.15,0.55,0.5,1.7,8,press
+hellhound,Hellhound,hellhound,hound,80,0.1,4.6,0.45,0.7,1.4,15,1.3,0.75,0.8,3.2,18,press
+gravemaw,Gravemaw,gravemaw,boss,3000,0.2,2.5,1.45,2.6,60,22,3.2,0.8,0.8,1.2,400,press

@@ -1,0 +1,23 @@
+{
+  "hero": {
+    "speed": 5.2,
+    "attackMoveSpeed": 0.8,
+    "radius": 0.34,
+    "critChance": 0.05,
+    "critDamage": 2,
+    "sneakBonus": 0.25,
+    "staminaRegen": 26,
+    "staminaDelay": 0.55,
+    "manaRegen": 4,
+    "armourCap": 0.7
+  },
+  "dodge": { "time": 0.4, "cooldown": 0.9, "stamina": 20, "distance": 3.6, "safeFrom": 0.03, "safeTo": 0.33 },
+  "block": { "reduction": 0.75, "staminaPerHit": 14, "arcDegrees": 150, "moveSpeed": 0.5 },
+  "potion": { "heal": 0.4, "time": 2, "cooldown": 8, "start": 3 },
+  "combat": { "calmAfter": 5, "noticeRange": 13, "aimAssistDegrees": 14 },
+  "difficulty": {
+    "story": { "enemyDamage": 0.7, "attackers": 2, "potions": 1 },
+    "normal": { "enemyDamage": 1, "attackers": 3, "potions": 1 },
+    "grim": { "enemyDamage": 1.4, "attackers": 5, "potions": 0.5 }
+  }
+}

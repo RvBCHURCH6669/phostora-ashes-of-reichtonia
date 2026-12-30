@@ -1,0 +1,345 @@
+import { need, enemies, tuning, barks } from '../core/data';
+import type { Intent } from '../core/input';
+import { TICK } from '../core/loop';
+import { Rng } from '../core/rng';
+import { settings, type Point } from '../core/settings';
+import { clamp, SQUASH } from '../core/space';
+import { Actor } from '../entities/actor';
+import { makeBrain } from '../entities/brains';
+import { Hero } from '../entities/hero';
+import type { GameMap } from '../world/map';
+import { Flow } from '../world/flow';
+import { afterArmour } from './stats';
+import { tickHazards, warning, type Hazard, type NewWarning, type Warning } from './hazards';
+
+export interface Hit {
+  amount: number;
+  /** Where the blow came from, for knockback. */
+  x: number;
+  y: number;
+  knock: number;
+  by: Actor | null;
+  crit?: boolean;
+  /** Small repeated damage, such as standing in fire. */
+  quiet?: boolean;
+}
+
+export interface Shot {
+  kind: 'arrow' | 'bolt';
+  x: number;
+  y: number;
+  px: number;
+  py: number;
+  vx: number;
+  vy: number;
+  left: number;
+  damage: number;
+  knock: number;
+  by: Actor;
+  team: Actor['team'];
+}
+
+/** Things that happened this update. Drawing, sound and the interface react to them. */
+export type WorldEvent =
+  | { type: 'hit'; target: Actor; amount: number; crit: boolean; quiet: boolean; x: number; y: number; angle: number }
+  | { type: 'swing'; actor: Actor; angle: number; dir: number; reach: number; heavy: boolean }
+  | { type: 'shoot'; x: number; y: number; angle: number; kind: Shot['kind'] }
+  | { type: 'shotEnd'; x: number; y: number; angle: number; kind: Shot['kind'] }
+  | { type: 'death'; actor: Actor }
+  | { type: 'roll'; actor: Actor }
+  | { type: 'block'; actor: Actor }
+  | { type: 'heal'; actor: Actor; amount: number }
+  | { type: 'shake'; power: number }
+  | { type: 'stomp'; x: number; y: number; r: number }
+  | { type: 'burst'; x: number; y: number; r: number }
+  | { type: 'flames'; x: number; y: number; angle: number }
+  | { type: 'words'; text: string; x: number; y: number; tone: 'gold' | 'blue' | 'white' }
+  | { type: 'note'; key: string }
+  | { type: 'roar'; actor: Actor };
+
+/** Everything alive in one place, and the rules between them. Knows nothing about drawing. */
+export class World {
+  readonly actors: Actor[] = [];
+  readonly shots: Shot[] = [];
+  warnings: Warning[] = [];
+  hazards: Hazard[] = [];
+  readonly events: WorldEvent[] = [];
+  readonly hero: Hero;
+  readonly flow: Flow;
+  readonly rng: Rng;
+  time = 0;
+  private ticks = 0;
+  /** Everyone alive, from left to right. Neighbours are always close together in this list. */
+  readonly row: Actor[] = [];
+  /** How many demons are winding up a blow right now. */
+  striking = 0;
+  /** Seconds since an enemy was last near. Saving is allowed when this is long enough. */
+  calm = 99;
+  /** A very short freeze that makes heavy hits feel heavy. */
+  private stop = 0;
+  private nextId = 1;
+  god = false;
+
+  constructor(
+    readonly map: GameMap,
+    seed: number,
+    hero: Hero,
+  ) {
+    this.rng = new Rng(seed);
+    this.hero = hero;
+    hero.id = this.nextId++;
+    this.actors.push(hero);
+    this.flow = new Flow(map);
+  }
+
+  get inCombat(): boolean {
+    return this.calm < tuning.combat.calmAfter;
+  }
+  get level(): (typeof tuning.difficulty)['normal'] {
+    return tuning.difficulty[settings.difficulty];
+  }
+  foes(): Actor[] {
+    return this.actors.filter((a) => a.team === 'demon' && a.alive);
+  }
+  friends(): Actor[] {
+    return this.actors.filter((a) => a.team === 'hero' && a.alive);
+  }
+  boss(): Actor | null {
+    return this.actors.find((a) => a.boss && a.alive) ?? null;
+  }
+  emit(e: WorldEvent): void {
+    this.events.push(e);
+  }
+
+  spawn(id: string, x: number, y: number): Actor {
+    const d = need(enemies, id, 'enemies.csv');
+    const a = new Actor('demon', d.id, d.name, this.rng.pick(d.figures), d.health, d.radius, d.length, d.weight, d.armour, d);
+    a.id = this.nextId++;
+    a.put(x, y);
+    a.angle = Math.atan2(this.hero.y - y, this.hero.x - x);
+    a.brain = makeBrain(d, this.rng);
+    this.map.collide(a, a.r);
+    this.actors.push(a);
+    return a;
+  }
+
+  /** A free spot at a comfortable distance from the hero. */
+  spotNear(p: Point, from: number, to: number, r: number): Point {
+    for (let i = 0; i < 40; i++) {
+      const a = this.rng.range(0, Math.PI * 2);
+      const d = this.rng.range(from, to);
+      const q = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d };
+      if (this.map.blocks(q.x, q.y) || !this.map.clearPath(p, q)) continue;
+      const moved = { ...q };
+      if (!this.map.collide(moved, r)) return q;
+    }
+    return { x: p.x, y: p.y };
+  }
+
+  warn(w: NewWarning): Warning {
+    const made = warning(w);
+    this.warnings.push(made);
+    return made;
+  }
+
+  /** Lands a blow. Works out armour, blocking, difficulty and knockback. Returns the damage done. */
+  strike(target: Actor, hit: Hit): number {
+    if (!target.alive) return 0;
+    const isHero = target === this.hero;
+    if (target.untouchable) return 0;
+    const angle = Math.atan2(target.y - hit.y, target.x - hit.x);
+    let amount = hit.amount * this.rng.range(0.9, 1.1);
+    if (target.team === 'hero') amount *= this.level.enemyDamage;
+    let knock = hit.knock;
+    if (isHero && !hit.quiet && this.hero.tryBlock(this, angle + Math.PI)) {
+      amount *= 1 - tuning.block.reduction;
+      knock *= 0.35;
+      this.emit({ type: 'block', actor: target });
+    }
+    amount = Math.max(1, Math.round(afterArmour(amount, target.armour)));
+    if (isHero && this.god) amount = 0;
+    target.hp -= amount;
+    target.flash = hit.quiet ? 0.08 : 0.14;
+    const push = knock / target.weight;
+    target.kx += Math.cos(angle) * push;
+    target.ky += Math.sin(angle) * push;
+    this.emit({ type: 'hit', target, amount, crit: hit.crit ?? false, quiet: hit.quiet ?? false, x: target.x, y: target.y, angle });
+    if (!hit.quiet) {
+      if (isHero) this.emit({ type: 'shake', power: clamp(amount / 9, 1.2, 5) });
+      if (hit.crit || (isHero && amount > 15)) this.stop = 3;
+    }
+    target.alert = true;
+    target.brain?.hurt?.(target, this, amount);
+    if (target.hp <= 0) this.kill(target);
+    return amount;
+  }
+
+  kill(a: Actor): void {
+    if (!a.alive) return;
+    a.hp = 0;
+    a.dead = 0;
+    a.flush = 0;
+    a.bark = null;
+    a.play('death', 1, true);
+    this.emit({ type: 'death', actor: a });
+    if (a.boss) {
+      this.emit({ type: 'shake', power: 7 });
+      this.hazards = [];
+      this.warnings = [];
+      this.stop = 12;
+    }
+  }
+
+  tick(intent: Intent, touch: boolean): void {
+    if (this.stop > 0) {
+      this.stop--;
+      // Button presses during the freeze are kept, not lost.
+      if (intent.pressed.has('dodge')) this.hero.wantDodge = 0.15;
+      return;
+    }
+    this.time += TICK;
+    this.ticks++;
+    this.lineUp();
+    for (const a of this.actors) {
+      a.px = a.x;
+      a.py = a.y;
+      a.clipT += TICK * a.clipSpeed;
+      a.flash = Math.max(0, a.flash - TICK);
+      if (a.bark && (a.bark.left -= TICK) <= 0) a.bark = null;
+      if (!a.alive) a.dead += TICK;
+    }
+    if (this.hero.alive) this.hero.control(this, intent, touch);
+    this.flow.aim(this.hero, this.time);
+    this.striking = 0;
+    for (const a of this.row) if (a.brain?.striking) this.striking++;
+    for (const a of this.row) {
+      if (!a.brain || !a.alive) continue;
+      // Small demons decide 30 times a second and keep walking in between. Nobody can tell, and crowds cost half as much.
+      if (a.brain.everyOther && (this.ticks + a.id) % 2) continue;
+      a.wx = a.wy = 0;
+      a.brain.think(a, this);
+    }
+    this.move();
+    this.fly();
+    tickHazards(this, TICK);
+    this.watch();
+    // The dead lie there for a while, then sink away.
+    for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i] !== this.hero && this.actors[i]!.dead > 6) this.actors.splice(i, 1);
+  }
+
+  private lineUp(): void {
+    const row = this.row;
+    row.length = 0;
+    for (const a of this.actors) {
+      if (!a.alive) {
+        a.wx = a.wy = 0;
+        continue;
+      }
+      row.push(a);
+    }
+    row.sort((a, b) => a.x - b.x);
+    for (let i = 0; i < row.length; i++) row[i]!.order = i;
+  }
+
+  private move(): void {
+    const live = this.row.filter((a) => a.alive);
+    let widest = 0;
+    for (const a of live) widest = Math.max(widest, a.r + a.length / 2);
+    for (const a of this.actors) {
+      a.x += (a.wx + a.kx) * TICK;
+      a.y += (a.wy + a.ky) * TICK;
+      const drag = Math.exp(-9 * TICK);
+      a.kx *= drag;
+      a.ky *= drag;
+    }
+    // Bodies push each other apart, so a crowd surrounds you and never stacks up.
+    for (let i = 0; i < live.length; i++) {
+      const a = live[i]!;
+      for (let j = i + 1; j < live.length; j++) {
+        const b = live[j]!;
+        // The list runs left to right, so nobody further along can touch this one either.
+        if (b.x - a.x > a.r + a.length / 2 + widest + 0.5) break;
+        if (a.ghost || b.ghost) continue;
+        const reach = a.r + b.r + (a.length + b.length) / 2;
+        if (Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) continue;
+        const long = a.length >= b.length ? a : b;
+        const small = long === a ? b : a;
+        const over = small.r - long.gap(small.x, small.y);
+        if (over <= 0) continue;
+        let dx = small.x - long.x;
+        let dy = small.y - long.y;
+        if (long.length > 0) {
+          const c = Math.cos(long.angle);
+          const s = Math.sin(long.angle);
+          const k = clamp(dx * c + dy * s, -long.length / 2, long.length / 2);
+          dx -= c * k;
+          dy -= s * k;
+        }
+        const d = Math.hypot(dx, dy);
+        if (d < 1e-4) {
+          dx = Math.cos(small.id);
+          dy = Math.sin(small.id);
+        } else {
+          dx /= d;
+          dy /= d;
+        }
+        const total = small.weight + long.weight;
+        const push = Math.min(over, 0.14);
+        small.x += dx * push * (long.weight / total);
+        small.y += dy * push * (long.weight / total);
+        long.x -= dx * push * (small.weight / total);
+        long.y -= dy * push * (small.weight / total);
+      }
+    }
+    for (const a of live) this.map.collide(a, a.r);
+  }
+
+  private fly(): void {
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const s = this.shots[i]!;
+      s.px = s.x;
+      s.py = s.y;
+      s.left -= TICK;
+      let gone = s.left <= 0;
+      // Two small steps, so a fast arrow cannot jump over someone.
+      for (let step = 0; step < 2 && !gone; step++) {
+        s.x += (s.vx * TICK) / 2;
+        s.y += (s.vy * TICK) / 2;
+        if (this.map.stopsShots(s.x, s.y)) gone = true;
+        for (const a of this.actors) {
+          if (gone || !a.alive || a.team === s.team || a.gap(s.x, s.y) > 0.16) continue;
+          this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy);
+          gone = true;
+        }
+      }
+      if (gone) {
+        this.emit({ type: 'shotEnd', x: s.x, y: s.y, angle: Math.atan2(s.vy, s.vx), kind: s.kind });
+        this.shots.splice(i, 1);
+      }
+    }
+  }
+
+  /** Keeps track of whether a fight is going on, and lets demons shout. */
+  private watch(): void {
+    const near = this.actors.some((a) => a.team === 'demon' && a.alive && (a.boss || (a.alert && Math.hypot(a.x - this.hero.x, a.y - this.hero.y) < 16)));
+    this.calm = near ? 0 : this.calm + TICK;
+  }
+
+  /** Demons notice the hero by sight or when a friend shouts. */
+  notice(a: Actor): boolean {
+    if (a.alert) return true;
+    const h = this.hero;
+    if (h.alive && Math.hypot(h.x - a.x, h.y - a.y) < tuning.combat.noticeRange && this.map.clearPath(a, h)) {
+      a.alert = true;
+      const lines = barks[a.kind];
+      if (lines && this.rng.chance(0.35)) a.say(this.rng.pick(lines));
+      for (const b of this.actors) if (b.team === a.team && Math.hypot(b.x - a.x, b.y - a.y) < 6) b.alert = true;
+    }
+    return a.alert;
+  }
+
+  /** Screen direction to ground direction. */
+  static ground(p: Point): number {
+    return Math.atan2(p.y / SQUASH, p.x);
+  }
+}

@@ -212,6 +212,16 @@ export class Menus {
     );
   }
 
+  /** A menu page built by the game itself. */
+  custom(title: string, ...body: HTMLElement[]): void {
+    this.panel(title, '', ...body);
+  }
+
+  /** A page without a way back, such as the defeat screen. */
+  plain(cls: string, ...body: HTMLElement[]): void {
+    this.push(h('div', { class: `screen shade ${cls}` }, h('div', { class: 'panel' }, ...body)));
+  }
+
   settings(): void {
     const body = h('div', { class: 'scroll' });
     const slider = (key: 'master' | 'music' | 'effects' | 'buttonSize' | 'hudScale' | 'textScale', min: number, max: number): HTMLElement => {

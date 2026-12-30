@@ -1,0 +1,4 @@
+id,name,base_health,health_per_level,armour_type,armour,casting_stat,start_weapon,str,dex,con,int,wis,cha
+fighter,Fighter,120,12,heavy,0.25,none,sword,15,12,14,8,10,10
+ranger,Ranger,100,10,light,0.15,none,bow,10,15,13,8,13,10
+wizard,Wizard,80,8,robe,0.08,int,staff,8,13,13,15,12,8

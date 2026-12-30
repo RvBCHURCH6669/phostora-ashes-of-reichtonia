@@ -1,0 +1,112 @@
+import type { Actor, Team } from '../entities/actor';
+import { clamp, turnTo } from '../core/space';
+import type { World } from './world';
+
+/**
+ * A red warning on the floor. It fills up, then the hit lands on everyone still inside.
+ * Circles and rings use `r`. Lanes use `length` and `width`. Cones use `length` and `spread`.
+ */
+export interface Warning {
+  shape: 'circle' | 'lane' | 'cone';
+  x: number;
+  y: number;
+  angle: number;
+  r: number;
+  length: number;
+  width: number;
+  spread: number;
+  time: number;
+  windup: number;
+  damage: number;
+  knock: number;
+  team: Team;
+  /** Extra effect when it lands. */
+  land?: (world: World) => void;
+  /** Keep showing for a while after it lands (a charge that is still running, a breath of fire). */
+  linger: number;
+  owner: Actor | null;
+}
+
+export function inside(w: Warning, x: number, y: number, r: number): boolean {
+  const dx = x - w.x;
+  const dy = y - w.y;
+  if (w.shape === 'circle') return Math.hypot(dx, dy) < w.r + r * 0.5;
+  const c = Math.cos(w.angle);
+  const s = Math.sin(w.angle);
+  const along = dx * c + dy * s;
+  const across = -dx * s + dy * c;
+  if (w.shape === 'lane') return along > -r && along < w.length + r * 0.5 && Math.abs(across) < w.width / 2 + r * 0.5;
+  const d = Math.hypot(dx, dy);
+  if (d > w.length + r * 0.5) return false;
+  return d < r + 0.4 || Math.abs(turnTo(w.angle, Math.atan2(dy, dx))) < w.spread / 2 + Math.asin(clamp((r * 0.6) / d, 0, 1));
+}
+
+/** Fire that moves or stays: a widening ring, a marching wall, or a burning patch. */
+export type Hazard =
+  | { kind: 'ring'; x: number; y: number; r: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
+  | { kind: 'wall'; x: number; y: number; angle: number; length: number; went: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
+  | { kind: 'patch'; x: number; y: number; r: number; left: number; damage: number; next: number; seed: number };
+
+export type NewWarning = Partial<Warning> & Pick<Warning, 'shape' | 'x' | 'y' | 'windup' | 'damage'>;
+export function warning(w: NewWarning): Warning {
+  return { angle: 0, r: 1, length: 1, width: 1, spread: 1, time: 0, knock: 0, team: 'demon', linger: 0, owner: null, ...w };
+}
+
+export function tickHazards(world: World, dt: number): void {
+  for (const w of world.warnings) {
+    const before = w.time;
+    w.time += dt;
+    if (before < w.windup && w.time >= w.windup) {
+      if (w.damage > 0) {
+        for (const a of world.actors) {
+          if (a.alive && a.team !== w.team && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner });
+        }
+      }
+      w.land?.(world);
+    }
+  }
+  world.warnings = world.warnings.filter((w) => w.time < w.windup + w.linger && (w.time >= w.windup || !w.owner || w.owner.alive));
+
+  for (const h of world.hazards) {
+    if (h.kind === 'patch') {
+      h.left -= dt;
+      h.next -= dt;
+      if (h.next > 0) continue;
+      for (const a of world.actors) {
+        if (a.team === 'hero' && a.alive && Math.hypot(a.x - h.x, a.y - h.y) < h.r + a.r * 0.4) {
+          world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 0, by: null, quiet: true });
+          h.next = 0.5;
+        }
+      }
+      continue;
+    }
+    const step = h.speed * dt;
+    if (h.kind === 'ring') h.r += step;
+    else {
+      h.went += step;
+      h.x += Math.cos(h.angle) * step;
+      h.y += Math.sin(h.angle) * step;
+    }
+    for (const a of world.actors) {
+      if (a.team !== 'hero' || !a.alive || h.hit.has(a.id)) continue;
+      let touching: boolean;
+      if (h.kind === 'ring') touching = Math.abs(Math.hypot(a.x - h.x, a.y - h.y) - h.r) < 0.4 + a.r * 0.5;
+      else {
+        const dx = a.x - h.x;
+        const dy = a.y - h.y;
+        const along = dx * Math.cos(h.angle) + dy * Math.sin(h.angle);
+        const across = -dx * Math.sin(h.angle) + dy * Math.cos(h.angle);
+        touching = Math.abs(along) < 0.35 + a.r * 0.5 && Math.abs(across) < h.length / 2;
+      }
+      if (!touching) continue;
+      // Rolling through the flames is the right answer, and it counts as passing them.
+      if (a.untouchable) {
+        if (h.kind === 'wall') h.hit.add(a.id);
+        continue;
+      }
+      h.hit.add(a.id);
+      world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 3, by: null });
+    }
+  }
+  world.hazards = world.hazards.filter((h) => (h.kind === 'patch' ? h.left > 0 : h.kind === 'ring' ? h.r < h.reach : h.went < h.reach));
+}
