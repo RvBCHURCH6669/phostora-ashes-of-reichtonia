@@ -86,6 +86,17 @@
     "march": {
       "calm": "calm",
       "fight": "fight"
+    },
+    "pass": {
+      "calm": "fight",
+      "fight": "fight"
+    },
+    "the_wall": {
+      "calm": "fight",
+      "fight": "fight"
+    },
+    "midstad_gate": {
+      "calm": "calm2"
     }
   }
 }

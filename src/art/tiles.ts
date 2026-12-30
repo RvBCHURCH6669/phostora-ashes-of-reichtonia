@@ -327,6 +327,8 @@ function paintWild(p: Picture, map: GameMap, seed: number): Picture {
       const [dx, dy] = off(x, y);
       let c = own === 'planks' || own === 'paving' || own === 'building' || own === 'cobble' ? own : at(x + dx, y + dy);
       if (c === 'paving' && own !== 'paving') c = own;
+      // Under a great wall lies the same snow as beside it
+      if (snowy && c === 'building') c = 'snow';
       if (c === 'abyss') fall[x] = Math.min(400, fall[x]! + 1);
       else fall[x] = 0;
       const grain = hash2(x, y, seed);

@@ -36,9 +36,10 @@ export interface Told {
   world: World;
 }
 
+const passRoad = new Road(numbers.pass.road.map(([x, y]) => ({ x: x!, y: y! })));
 const LEADERS = ['nolan', 'joseph_hurt', 'thane', 'sunspeaker', 'envoy', 'lucian'];
 /** Plays a whole chapter without a screen: walks where the goal says, fights on the way, and answers with the first choice that works. */
-export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void; help?: readonly string[] } = {}): Told {
+export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void; help?: readonly string[]; watch?: (s: Story) => void } = {}): Told {
   const plan = CHAPTERS[area]!;
   const seed = o.seed ?? 1;
   const map = new GameMap(mapData(area));
@@ -107,6 +108,17 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       const n = way!.near(hero);
       return n.off > 3 ? way!.at(n.s) : way!.at(Math.min(way!.length - 8, n.s + 7));
     }
+    if (area === 'pass') {
+      if (story.goal === t('goal.gate')) return { x: 28, y: 15.4 };
+      const wagons = w.actors.filter((a) => a.kind === 'wagon' && !a.gone);
+      const last = wagons.at(-1) ?? { x: 28, y: 20 };
+      // Whatever stands at the wagons first, then whatever comes near
+      const foe = w.foes().filter((a) => a.alert && !a.high && !a.shy).sort((a, b) => a.gap(last.x, last.y) - b.gap(last.x, last.y))[0];
+      if (foe && foe.gap(last.x, last.y) < 12) return foe;
+      const s = passRoad.near(last).s;
+      return passRoad.at(Math.max(1, s - 3));
+    }
+    if (area === 'the_wall') return story.goal === t('goal.fergus') ? { x: 32.6, y: 20.2 } : null;
     if (area === 'tripolis_street') {
       if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
       if (story.goal !== t('goal.docks')) return null;
@@ -125,7 +137,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   while (w.time < (o.limit ?? 260) && hero.alive && !out.to) {
     const to = goal();
     const hurry = area === 'tripolis_docks' && story.goal === t('goal.fall');
-    let i: Intent = think(w, skill, to ?? hero, hurry ? 1.4 : area === 'tripolis_docks' ? 7 : 8);
+    let i: Intent = think(w, skill, to ?? hero, hurry || story.goal === t('goal.gate') ? 1.4 : area === 'tripolis_docks' ? 7 : 8);
     if (!i.attack) {
       const d = to ? Math.hypot(to.x - hero.x, to.y - hero.y) : 0;
       if (to && d > 0.6) {
@@ -143,9 +155,11 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
     }
     if (area === 'athanor' && story.goal === t('goal.sides') && w.use?.on?.kind === (LEADERS[out.sides.length] ?? 'lucian')) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
+    if (area === 'the_wall' && w.use) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
     if (area === 'march' && w.use && !w.foes().some((a) => a.alert && a.gap(hero.x, hero.y) < 5)) i = { ...i, move: { x: 0, y: 0 }, held: true, pressed: new Set(['interact']) };
     w.tick(i, false);
     story.tick();
+    o.watch?.(story);
     for (const a of w.actors) if (!drawn.has(a.figure)) throw new Error(`${area}: "${a.figure}" is not in the chapter's list of pictures.`);
     o.each?.(w);
     for (const e of w.events) {

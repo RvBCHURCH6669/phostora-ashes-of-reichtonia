@@ -178,6 +178,31 @@ export function beached(): Shape[] {
     { k: 'tube', a: [-1.1, 0.5, 0.62], b: [0.9, 0.62, 0.1], ra: 0.03, rb: 0.03, m: wood(0xa8845c), part: 3 },
   ];
 }
+/** What is left of a cart: the bed on its side, one wheel in the mud, and what fell out. */
+export function wreck(): Shape[] {
+  const s: Shape[] = [];
+  const plank = wood(0x7a5438);
+  const dark = wood(0x4a3228);
+  const iron = mat(0x4a4562, { shine: 0.5 });
+  const lean: V3 = [0.82, 0, 0.57];
+  // The bed leans on the axle that is left
+  for (let i = 0; i < 5; i++) {
+    const y = -0.5 + i * 0.25;
+    s.push({ k: 'tube', a: [-0.72, y, 0.06 + (i === 3 ? 0.1 : 0)], b: [0.5 - (i === 3 ? 0.5 : 0), y, 0.06 + 1.22 * lean[2]], ra: 0.115, rb: 0.115, m: i % 2 ? plank : dark, part: 1 + i });
+  }
+  s.push({ k: 'tube', a: [-0.3, -0.66, 0.4], b: [-0.3, 0.66, 0.4], ra: 0.05, rb: 0.05, m: dark, part: 7 }, { k: 'tube', a: [0.34, -0.66, 0.74], b: [0.34, 0.66, 0.74], ra: 0.05, rb: 0.05, m: dark, part: 7 });
+  for (const [c, flat] of [[[-0.95, 0.72, 0.08], true], [[0.36, 0.76, 0.42], false]] as const) {
+    const at = (a: number, r: number): V3 => (flat ? [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, c[2]] : [c[0] + Math.cos(a) * r, c[1], c[2] + Math.sin(a) * r]);
+    for (let i = 0; i < 10; i++) if (flat || i !== 2) s.push({ k: 'tube', a: at((i / 10) * TAU, 0.38), b: at(((i + 1) / 10) * TAU, 0.38), ra: 0.05, rb: 0.05, m: dark, part: 10 });
+    for (let i = 0; i < 3; i++) s.push({ k: 'tube', a: at((i / 3) * Math.PI, 0.36), b: at((i / 3) * Math.PI + Math.PI, 0.36), ra: 0.028, rb: 0.028, m: plank, part: 11 });
+    s.push({ k: 'egg', c: [...c] as V3, r: [0.07, 0.07, 0.07], m: iron, part: 12 });
+  }
+  // A shaft, a sack that burst, and a pot
+  s.push({ k: 'tube', a: [0.4, -0.3, 0.5], b: [1.25, -0.55, 0.05], ra: 0.04, rb: 0.03, m: plank, part: 13 });
+  s.push({ k: 'egg', c: [0.92, 0.45, 0.13], r: [0.26, 0.2, 0.14], m: mat(0xb8a078, { pattern: (u, v) => (noise3(u * 14, v * 14, 2) - 0.5) * 0.3 }), part: 14 });
+  s.push({ k: 'egg', c: [-0.2, 0.95, 0.1], r: [0.13, 0.13, 0.11], m: mat(0x9a5a40, { shine: 0.3 }), part: 15 });
+  return s;
+}
 /** A burnt tree: black, bare, and still a little warm inside. */
 export function charred(look: number): Shape[] {
   const s: Shape[] = [];

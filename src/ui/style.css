@@ -624,6 +624,12 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .gauges b { font-weight: 500; color: #ffe2a0; }
 .bar.gauge { width: min(30vw, 340px); height: 16px; overflow: visible; }
 .bar.gauge i { transition: transform 0.25s; }
+/* On a small screen the name goes under the bar, away from the health */
+@media (max-height: 520px) {
+  .gauges { left: 53%; }
+  .gauges > div { flex-direction: column-reverse; gap: 1px; }
+  .gauges b { font-size: 0.86em; line-height: 1; }
+}
 .bar.gauge span { line-height: 13px; font-size: 14px; }
 .bar.gauge.life i { background: linear-gradient(#b8f0a0 0 30%, #4fae4a 30% 75%, #2c6a30 75%); }
 .bar.gauge.hunt i { background: linear-gradient(#ffb060 0 30%, #e0481c 30% 75%, #8a1c0c 75%); }

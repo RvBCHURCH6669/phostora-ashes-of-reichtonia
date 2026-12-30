@@ -1,3 +1,4 @@
+import { t } from '../src/core/strings';
 import { describe, expect, it } from 'vitest';
 import raw from '../data/cast.json';
 import { FIGURES } from '../src/art/defs';
@@ -170,6 +171,58 @@ describe('chapters', () => {
       expect(r.flags).toMatchObject({ side: 'brandaria', ewan: true });
       expect(r.saves).toEqual(place === 'peoples' ? ['peoples', 'houses'] : []);
     }
+  });
+  const HOME = { side: 'brandaria', ewan: true };
+  const ALL = ['erlen', 'kornau', 'konrad', 'stein', 'hoch'];
+  it('sails home and lands in the cove at night', { timeout: 30000 }, () => {
+    expect(tell('the_crossing', 'fighter', SKILLS.normal!, { level: 3, flags: { ...HOME } }).to).toBe('cove');
+    const r = tell('cove', 'fighter', SKILLS.normal!, { level: 3, flags: { ...HOME } });
+    expect(r.to).toBe('march');
+    expect(r.saves[0]).toBe('start');
+  });
+  it('marches past five villages, and everybody who is saved comes along', { timeout: 30000 }, () => {
+    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, help: ALL, flags: { ...HOME } });
+    expect(r.to).toBe('pass');
+    expect(r.level).toBe(4);
+    expect(r.flags.survivors).toBe(30);
+    for (const v of ALL) expect(r.flags[v], v).toBe(1);
+    expect(r.said.filter((x) => x.startsWith('lucian:')).every((x) => x === 'lucian: ...')).toBe(true);
+    // Whoever goes on from halfway still has them all
+    const late = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 300, place: 'middle', flags: { ...HOME, survivors: 15, erlen: 1, kornau: 1, konrad: 1, pursuit: 20 } });
+    expect(late.to).toBe('pass');
+    expect(Number(late.flags.survivors)).toBeGreaterThanOrEqual(15);
+  });
+  it('lets the hunt catch up with whoever stands still, and that is never the end', { timeout: 30000 }, () => {
+    let chased = 0;
+    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, flags: { ...HOME, pursuit: 96 }, place: 'middle', watch: (s) => void (chased += s.goal === t('goal.chase') ? 1 : 0) });
+    expect(chased).toBeGreaterThan(0);
+    expect(r.to).toBe('pass');
+  });
+  it('brings the column through the pass, and more people make it easier', { timeout: 60000 }, () => {
+    const low = { all: 1, none: 1 };
+    for (const [key, flags] of [['all', { ...HOME, survivors: 30, erlen: 1, kornau: 1, konrad: 1, stein: 1, hoch: 1 }], ['none', { ...HOME, survivors: 0 }]] as const) for (const seed of [1, 2]) {
+      const r = tell('pass', 'fighter', SKILLS.normal!, { level: 4, seed, limit: 300, flags: { ...flags }, watch: (s) => void (low[key] = Math.min(low[key], s.gauges[0]?.share ?? 1)) });
+      expect(r.to, key).toBe('the_wall');
+      expect(r.saves).toEqual(['start', 'middle', 'wall']);
+      expect(r.level).toBe(5);
+    }
+    expect(low.all).toBeGreaterThan(low.none);
+    expect(tell('pass', 'cleric', SKILLS.good!, { level: 4, place: 'wall', flags: { ...HOME } }).to).toBe('the_wall');
+  });
+  it('is lost when nobody defends the column', { timeout: 30000 }, () => {
+    const r = tell('pass', 'fighter', SKILLS.normal!, { level: 4, limit: 200, flags: { ...HOME }, each: (w) => { if (w.hero.alive && w.hero.x > 60) w.hero.put(130, 42); w.hero.hp = Math.max(w.hero.hp, 1); } });
+    expect(r.fell).toBe(true);
+  });
+  it('meets Fergus, hands on his flask, and rides to Midstad', { timeout: 30000 }, () => {
+    const r = tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME, survivors: 30 } });
+    expect(r.said).toContain('fergus: Save me a drink in Midstad.');
+    expect(r.said.some((x) => x.startsWith('fergus: Thank you for your service.') && x.endsWith('But you are needed elsewhere.'))).toBe(true);
+    expect(r.said.some((x) => x.startsWith('lucian:'))).toBe(false);
+    expect(r.flags.flask).toBe(true);
+    expect(r.saves).toEqual(['start', 'flask']);
+    expect(r.to).toBe('midstad_gate');
+    expect(tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, place: 'flask', flags: { ...HOME } }).to).toBe('midstad_gate');
+    expect(tell('midstad_gate', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME } }).to).toBe('end');
   });
   it('lets some people kneel and pray, but not all of them', { timeout: 30000 }, () => {
     let kneeling = 0;

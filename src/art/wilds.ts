@@ -326,7 +326,8 @@ export function paintMeadow(map: GameMap): Picture {
       } else if (w < 1.07) c = grain > 0.5 ? 0x4c4166 : 0x6e6188;
       else if (r < 0) {
         const rut = Math.abs(((r + 9) % 0.8) - 0.4) < 0.1 && t > 0.45;
-        c = mix(mix(0x7a4a3c, 0x8e4468, m), 0x4c2c3c, 0.25 + (0.6 - t) * 0.9);
+        // After the Legion the road is ash and mud
+        c = plan.burnt ? mix(mix(0x7a6858, 0x6a5e58, m), 0x3a302e, 0.2 + (0.6 - t) * 0.9) : mix(mix(0x7a4a3c, 0x8e4468, m), 0x4c2c3c, 0.25 + (0.6 - t) * 0.9);
         if (rut) c = dim(c, 0.82);
         if (grain > 0.965) c = mix(c, 0xd8b8b0, 0.6);
         else if (grain < 0.05) c = dim(c, 0.78);

@@ -5,25 +5,16 @@ import { story } from '../core/storyData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Bystander } from '../entities/allies';
-import { clansman, fighter, manyOf, pour } from './clans';
+import { fighter, pour } from './clans';
+import { muster, PEOPLE } from './muster';
 import { party } from './party';
 import { drop } from './people';
-import { Column, Road } from './road';
+import { Road, type Column } from './road';
 import type { Script, Story } from './story';
 
 const SOUTH = Math.PI / 2;
 const M = story.march;
 type Village = (typeof M.villages)[number];
-
-/** Who comes along from each village, those with weapons first. */
-const PEOPLE: Record<string, string[]> = {
-  erlen: ['citizen_b', 'farmer_spear', 'farm_woman', 'citizen_d'],
-  kornau: ['farmer_bow', 'farm_woman', 'farmer_spear', 'citizen_a', 'citizen_e'],
-  konrad: ['old_legionary', 'farm_woman', 'citizen_b'],
-  stein: ['farm_elder', 'farmer_spear', 'farm_woman', 'citizen_d', 'farmer_bow'],
-  hoch: ['farmer_bow', 'farmer_bow', 'farmer_spear', 'farmer_spear', 'farm_elder', 'farm_woman'],
-};
-const ARMED = new Set(['farmer_spear', 'farmer_bow', 'old_legionary']);
 
 interface Trek {
   column: Column;
@@ -49,26 +40,7 @@ export function* march(s: Story): Script {
   flags.potions = h.potions;
 
   // ---- The column
-  const column = new Column(w, road, from - 3);
-  column.add(s.call('lucian', 'lucian', 'folk', 0, 0, 120), 2.4, -0.7);
-  for (let i = 0; i < 2; i++) {
-    const wagon = column.add(w.join('wagon', '', 'folk', 0, 0, 400), 6.4 + i * 5.6, 0);
-    wagon.r = 0.7;
-    for (const [k, who] of (i ? ['citizen_c', 'highlander_calm', 'citizen_b'] : ['citizen_b', 'citizen_a', 'citizen_d']).entries()) column.seat(w.join(who, '', 'folk', 0, 0, 40), wagon, -0.45 - k * 0.52, k % 2 ? 0.2 : -0.18, who === 'highlander_calm' ? 'sit' : 'idle');
-  }
-  const guards = manyOf(M.clans);
-  for (let i = 0; i < guards; i++) column.add(fighter(w, clansman(i), 0, 0, Math.PI, 5), 1 + i * (15 / guards), i % 2 ? 1.9 : -1.9);
-  for (const [i, who] of ['citizen_e', 'citizen_c', 'citizen_a'].entries()) column.add(w.join(who, '', 'folk', 0, 0, 40), 9 + i * 3.2, i % 2 ? -1.1 : 1.1);
-  let shown = 0;
-  const most = manyOf(M.shown);
-  const enrol = (who: string, at: Point | null): void => {
-    if (shown >= most) return;
-    const back = 3.2 + (shown % 9) * 1.75;
-    const side = (shown % 2 ? 1.25 : -1.25) * (1 + (shown % 3) * 0.22);
-    shown++;
-    const a = ARMED.has(who) ? fighter(w, who, at?.x ?? 0, at?.y ?? 0, Math.PI, 5) : w.join(who, '', 'folk', at?.x ?? 0, at?.y ?? 0, 40);
-    column.add(a, back, side, !!at);
-  };
+  const { column, enrol } = muster(s, road, from - 3, M.clans, M.shown);
   const trek: Trek = {
     column, road,
     join: (v, at) => {
@@ -83,8 +55,6 @@ export function* march(s: Story): Script {
       })());
     },
   };
-  // Whoever came along before the last checkpoint is still there
-  for (const v of M.villages) if (flags[v.id]) for (const who of PEOPLE[v.id]!) enrol(who, null);
 
   // ---- The hunt
   let pursuit = s.place === 'start' ? M.pursuit.start : Number(flags.pursuit ?? M.pursuit.start) / 100;
@@ -279,7 +249,7 @@ function* village(s: Story, v: Village, trek: Trek, [d, ewan]: [Actor, Actor]): 
 
   if (v.id === 'erlen') {
     const door = { x: 155, y: 14.4 };
-    s.meanwhile(beat(['*scratch*', '*scratch, scratch*', 'Go away! GO AWAY!'], door, 2.6));
+    s.meanwhile(beat(['Scratch...', 'Scratch, scratch...', 'Go away! GO AWAY!'], door, 2.6));
     yield* s.until(() => clear() || passed());
     if (passed()) return;
     let open = false;
@@ -289,7 +259,7 @@ function* village(s: Story, v: Village, trek: Trek, [d, ewan]: [Actor, Actor]): 
     if (open) yield* out(door, 'erlen');
   } else if (v.id === 'kornau') {
     const door = { x: 135, y: 44.5 };
-    s.meanwhile(beat(['(singing)', 'Help! In here!', '(singing, and coughing)'], door, 2.8));
+    s.meanwhile(beat(['Herr, erbarme dich...', 'Help! In here!', 'Somebody! Please!'], door, 2.8));
     let open = false;
     w.uses.push({ x: door.x, y: door.y, r: 2, label: 'use.barn', hold: 2.2, act: () => (open = true) });
     let next = 2;

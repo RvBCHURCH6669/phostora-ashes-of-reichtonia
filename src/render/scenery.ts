@@ -909,6 +909,6 @@ export class Scenery {
     const f = l.flicker * (settings.quality === 'low' ? 0.5 : 1);
     const wave = 1 - f * 0.1 + f * 0.1 * (Math.sin(time * 9.1 + seed) * 0.6 + Math.sin(time * 23.7 + seed * 2) * 0.4);
     const size = (reach * 2 * wave) / 96;
-    lights.draw(this.art.light, p.x, p.y, { sx: size, sy: size * 0.82, tint: l.colour, alpha: Math.min(1, l.power * wave * (1 + this.dark * 0.5)) });
+    lights.draw(this.art.light, p.x, p.y, { sx: size, sy: size * 0.82, tint: l.colour, alpha: Math.min(1, l.power * wave * (1 + this.dark * 0.5) * (this.theme.snow ? 0.5 : 1)) });
   }
 }
