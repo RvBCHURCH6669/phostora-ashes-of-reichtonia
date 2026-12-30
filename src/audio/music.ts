@@ -48,6 +48,8 @@ export class Music {
   private readonly places = new Map<string, number>();
   private level = 0;
   private muffled = false;
+  /** Somebody is talking: the music steps back. */
+  private ducked = false;
   /** Files this browser could not play. */
   private readonly broken = new Set<string>();
 
@@ -74,7 +76,11 @@ export class Music {
       // Not a fade: one moment there is music, the next there is none
       this.place = null;
       this.track = null;
-      for (const d of this.decks) this.leave(d, 0.06);
+      // Also whatever was still fading away
+      for (const d of [...this.decks]) {
+        d.leaving = false;
+        this.leave(d, 0.06);
+      }
       return;
     }
     this.place = SCENES[id] ?? null;
@@ -255,10 +261,17 @@ export class Music {
     this.mix();
   }
 
+  /** While people talk the music makes room for them, and comes back when they are done. */
+  duck(on: boolean): void {
+    if (on === this.ducked) return;
+    this.ducked = on;
+    this.mix(on ? 0.18 : 0.6);
+  }
+
   /** What is going on, for tests and the debug menu. */
-  get state(): { track: string | null; file: string; time: number; decks: number; running: boolean; level: number } {
+  get state(): { track: string | null; file: string; time: number; decks: number; running: boolean; level: number; ducked: boolean } {
     const d = this.decks.find((x) => !x.leaving);
-    return { track: this.track, file: d?.file ?? '', time: d?.el.currentTime ?? 0, decks: this.decks.length, running: this.ctx?.state === 'running' && !!d && !d.el.paused, level: this.level };
+    return { track: this.track, file: d?.file ?? '', time: d?.el.currentTime ?? 0, decks: this.decks.length, running: this.ctx?.state === 'running' && !!d && !d.el.paused, level: this.level, ducked: this.ducked };
   }
   /** The last step before the speakers. */
   get output(): AudioNode | null {
@@ -285,10 +298,10 @@ export class Music {
     return document.hidden || this.level === 0;
   }
 
-  private mix(): void {
+  private mix(time = 0.15): void {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.volume.gain.setTargetAtTime(this.level * (this.muffled ? 0.6 : 1), now, 0.15);
+    this.volume.gain.setTargetAtTime(this.level * (this.muffled ? 0.6 : 1) * (this.ducked ? audio.duck : 1), now, time);
     this.veil.frequency.setTargetAtTime(this.muffled ? 650 : 20000, now, 0.12);
   }
 

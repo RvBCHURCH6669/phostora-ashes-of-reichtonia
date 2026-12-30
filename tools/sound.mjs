@@ -1,5 +1,5 @@
 // Shared by the scripts that write the game's own music.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 export const SR = 44100;
@@ -34,7 +34,7 @@ export function hall(input) {
 }
 
 /** Turns two channels into a music file of a steady loudness. */
-export function save(name, both, keep = false) {
+export function save(name, both, keep = false, loud = -18) {
   const N = both[0].length;
   let peak = 0;
   for (const o of both) for (const v of o) peak = Math.max(peak, Math.abs(v));
@@ -45,7 +45,10 @@ export function save(name, both, keep = false) {
   head.writeUInt32LE(SR, 24); head.writeUInt32LE(SR * 4, 28); head.writeUInt16LE(4, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(out.byteLength, 40);
   mkdirSync('music', { recursive: true });
   writeFileSync(`music/${name}.wav`, Buffer.concat([head, Buffer.from(out.buffer)]));
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `music/${name}.wav`, '-af', 'loudnorm=I=-18:TP=-2:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', `music/${name}.m4a`]);
+  // First measure how loud it really is, then turn it up or down as a whole, so that quiet parts stay quiet
+  const said = spawnSync('ffmpeg', ['-hide_banner', '-i', `music/${name}.wav`, '-af', 'ebur128=framelog=quiet', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const is = Number(/I:\s+(-?[\d.]+) LUFS/.exec(said)?.[1] ?? loud);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `music/${name}.wav`, '-af', `highpass=f=32,volume=${(loud - is).toFixed(2)}dB,alimiter=limit=0.84:level=false`, '-ar', '44100', '-c:a', 'aac', '-b:a', '80k', '-movflags', '+faststart', `music/${name}.m4a`]);
   if (!keep) rmSync(`music/${name}.wav`);
   return peak;
 }

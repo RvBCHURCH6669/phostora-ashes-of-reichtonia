@@ -760,6 +760,7 @@ export class Game {
       this.stage.render();
       return;
     }
+    this.music.duck(this.talk.open);
     if (this.world && this.view) {
       const still = this.mode === 'paused';
       const held = this.picker.open;

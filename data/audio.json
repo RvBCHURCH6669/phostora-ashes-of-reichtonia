@@ -1,5 +1,6 @@
 {
   "fade": 3,
+  "duck": 0.42,
   "tracks": {
     "menu": {
       "files": [
@@ -35,6 +36,120 @@
       ],
       "volume": 0.6,
       "then": "calm"
+    },
+    "tripolis": {
+      "files": [
+        "private/tripolis.m4a",
+        "tripolis.m4a"
+      ],
+      "volume": 0.62
+    },
+    "docks": {
+      "files": [
+        "private/docks.m4a",
+        "docks.m4a"
+      ],
+      "volume": 0.68,
+      "fade": 1.2
+    },
+    "ship": {
+      "files": [
+        "private/ship.m4a",
+        "ship.m4a"
+      ],
+      "volume": 0.6
+    },
+    "athanor": {
+      "files": [
+        "private/athanor.m4a",
+        "athanor.m4a"
+      ],
+      "volume": 0.55
+    },
+    "road": {
+      "files": [
+        "private/road.m4a",
+        "road.m4a"
+      ],
+      "volume": 0.55
+    },
+    "pass": {
+      "files": [
+        "private/pass.m4a",
+        "pass.m4a"
+      ],
+      "volume": 0.68,
+      "fade": 1.2
+    },
+    "last_stand": {
+      "files": [
+        "private/last_stand.m4a",
+        "last_stand.m4a"
+      ],
+      "volume": 0.8,
+      "fade": 1.6
+    },
+    "horde": {
+      "files": [
+        "private/horde.m4a",
+        "horde.m4a"
+      ],
+      "volume": 0.8,
+      "fade": 0.3
+    },
+    "flask": {
+      "files": [
+        "private/flask.m4a",
+        "flask.m4a"
+      ],
+      "volume": 0.62,
+      "fade": 2.4
+    },
+    "brandari": {
+      "files": [
+        "private/brandari.m4a",
+        "brandari.m4a"
+      ],
+      "volume": 0.8,
+      "fade": 1.4
+    },
+    "midstad": {
+      "files": [
+        "private/midstad.m4a",
+        "midstad.m4a"
+      ],
+      "volume": 0.58
+    },
+    "night35": {
+      "files": [
+        "private/night35.m4a",
+        "night35.m4a"
+      ],
+      "volume": 0.7,
+      "fade": 4
+    },
+    "night50": {
+      "files": [
+        "private/night50.m4a",
+        "night50.m4a"
+      ],
+      "volume": 0.7
+    },
+    "dawn": {
+      "files": [
+        "private/dawn.m4a",
+        "dawn.m4a"
+      ],
+      "volume": 0.78,
+      "fade": 0.8
+    },
+    "credits": {
+      "files": [
+        "private/credits.m4a",
+        "credits.m4a"
+      ],
+      "volume": 0.7,
+      "fade": 2
     }
   },
   "scenes": {
@@ -54,21 +169,21 @@
       "fight": "fight"
     },
     "tripolis_street": {
-      "calm": "fight",
+      "calm": "tripolis",
       "fight": "fight"
     },
     "tripolis_docks": {
-      "calm": "fight",
-      "fight": "fight"
+      "calm": "docks",
+      "fight": "docks"
     },
     "farewell": {
-      "calm": "calm2"
+      "calm": "ship"
     },
     "the_ship": {
-      "calm": "calm2"
+      "calm": "ship"
     },
     "athanor": {
-      "calm": "calm"
+      "calm": "athanor"
     },
     "athanor_hall": {
       "calm": "calm2"
@@ -77,41 +192,53 @@
       "calm": "menu"
     },
     "the_crossing": {
-      "calm": "calm2"
+      "calm": "ship"
     },
     "cove": {
-      "calm": "calm",
+      "calm": "road",
       "fight": "fight"
     },
     "march": {
-      "calm": "calm",
+      "calm": "road",
       "fight": "fight"
     },
     "pass": {
-      "calm": "fight",
-      "fight": "fight"
+      "calm": "pass",
+      "fight": "pass"
     },
     "last_stand": {
-      "calm": "fight"
+      "calm": "last_stand"
     },
     "horde": {
-      "calm": "fight"
+      "calm": "horde"
     },
     "flask": {
-      "calm": "calm2"
+      "calm": "flask"
     },
     "the_wall": {
       "calm": "fight",
       "fight": "fight"
     },
     "midstad": {
-      "calm": "calm2"
+      "calm": "midstad"
     },
     "midstad_reveal": {
-      "calm": "calm2"
+      "calm": "brandari"
     },
     "midstad_siege": {
-      "calm": "calm2"
+      "calm": "midstad"
+    },
+    "night35": {
+      "calm": "night35"
+    },
+    "night50": {
+      "calm": "night50"
+    },
+    "dawn": {
+      "calm": "dawn"
+    },
+    "credits": {
+      "calm": "credits"
     }
   }
 }

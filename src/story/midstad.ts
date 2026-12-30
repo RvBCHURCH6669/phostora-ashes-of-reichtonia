@@ -36,7 +36,7 @@ export function* midstad(s: Story): Script {
   populate(s, city, siege < 20);
   settle(w);
   s.mark(siege ? 'siege' : 'city');
-  screen.music(siege ? 'midstad_siege' : 'midstad');
+  screen.music(siege === 35 ? 'night35' : siege === 50 ? 'night50' : siege === 60 ? 'dawn' : siege ? 'midstad_siege' : 'midstad');
   screen.film(false);
   yield* s.wait(0.6);
   screen.black(null);
@@ -119,6 +119,7 @@ export function* midstad(s: Story): Script {
   screen.zoom(M.last, 5);
   yield* s.wait(4.2);
   screen.black('');
+  screen.music('credits');
   yield* s.wait(1.8);
   screen.end();
   yield* s.wait(99);
