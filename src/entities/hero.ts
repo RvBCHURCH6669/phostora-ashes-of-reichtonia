@@ -1,9 +1,10 @@
+import { peopleOf, plainCharacter, scoresOf, weaponOf, type Character } from '../core/character';
 import { BONUSES, classes, gear, GEAR_SLOTS, levels, loot, need, tuning, type Bonus, type ClassData, type GearData, type GearSlot, type Scores, type WeaponData } from '../core/data';
 import type { Intent } from '../core/input';
 import { TICK } from '../core/loop';
 import { clamp, SQUASH, turnTo } from '../core/space';
 import type { Drop } from '../combat/loot';
-import { levelFor, maxHealth, maxMana, maxStamina, weapon, weaponDamage, worth } from '../combat/stats';
+import { levelFor, maxHealth, maxMana, maxStamina, modifier, weapon, weaponDamage, worth } from '../combat/stats';
 import type { World } from '../combat/world';
 import { Actor } from './actor';
 
@@ -44,17 +45,26 @@ export class Hero extends Actor {
   private healing = 0;
   private strikeIn = -1;
 
-  constructor(readonly job: ClassData, name: string) {
-    super('hero', 'hero', name, 'hero', 1, tuning.hero.radius, 0, 1.2, job.armour);
-    this.scores = { ...job.scores };
-    this.weapon = weapon(job.weapon);
-    this.maxHp = this.hp = maxHealth(job, 1, this.scores);
+  readonly job: ClassData;
+
+  constructor(readonly who: Character) {
+    const job = need(classes, who.job, 'classes.csv');
+    super('hero', 'hero', who.name, 'hero', 1, tuning.hero.radius * peopleOf(who).size, 0, 1.2, job.armour);
+    this.job = job;
+    this.scores = scoresOf(who);
+    this.weapon = weapon(weaponOf(who));
+    this.maxHp = this.hp = this.healthNow();
     this.maxStamina = this.stamina = maxStamina(this.scores);
     this.maxMana = this.mana = maxMana(job, this.scores);
   }
 
+  /** A plain hero of a class, for tests and quick visits. */
   static make(job: string, name: string): Hero {
-    return new Hero(need(classes, job, 'classes.csv'), name);
+    return new Hero({ ...plainCharacter(job), name });
+  }
+
+  private healthNow(): number {
+    return Math.round(maxHealth(this.job, this.level, this.scores) * (1 + peopleOf(this.who).health / 100));
   }
 
   get isRolling(): boolean {
@@ -72,7 +82,7 @@ export class Hero extends Actor {
   /** Works out the numbers again after a new level or new gear. */
   refresh(): void {
     for (const b of BONUSES) this.bonus[b] = GEAR_SLOTS.reduce((n, s) => n + (this.worn[s] ? need(gear, this.worn[s]!, 'gear.csv').bonus[b] : 0), 0);
-    this.maxHp = Math.max(1, maxHealth(this.job, this.level, this.scores) + this.bonus.health);
+    this.maxHp = Math.max(1, this.healthNow() + this.bonus.health);
     this.maxStamina = maxStamina(this.scores) + this.bonus.stamina;
     this.maxMana = this.job.castingStat ? maxMana(this.job, this.scores) + this.bonus.mana : 0;
     this.armour = this.job.armour + this.bonus.armour / 100;
@@ -94,7 +104,7 @@ export class Hero extends Actor {
   }
 
   canWear(g: GearData): boolean {
-    return g.fits === 'any' || g.fits === this.weapon.id;
+    return g.fits === 'any' || g.fits === this.weapon.family;
   }
   wear(id: string | null, slot: GearSlot): void {
     if (id) this.worn[slot] = id;
@@ -170,7 +180,7 @@ export class Hero extends Actor {
 
     if (this.rolling > 0) {
       const k = 1 - this.rolling / T.dodge.time;
-      const speed = ((T.dodge.distance / T.dodge.time) * (1.5 - k)) / 1.0;
+      const speed = (T.dodge.distance / T.dodge.time) * (1.5 - k) * (1 + modifier(this.scores.dex) * T.dodge.perDexterity);
       this.wx = Math.cos(this.rollAngle) * speed;
       this.wy = Math.sin(this.rollAngle) * speed;
       const t = T.dodge.time - this.rolling;
@@ -183,20 +193,20 @@ export class Hero extends Actor {
       return;
     }
 
-    this.blocking = intent.block && this.weapon.id === 'sword' && this.stamina > 0;
+    this.blocking = intent.block && this.weapon.shield && this.stamina > 0;
     if (this.strikeIn >= 0 && (this.strikeIn -= TICK) < 0) this.cut(world);
     if (intent.attack && !this.blocking && this.attackCooldown <= 0) this.attack(world);
 
     const busy = this.swing > 0 || this.attackCooldown > 0.1;
-    const speed = T.hero.speed * (1 + this.bonus.speed / 100) * push * (this.blocking ? T.block.moveSpeed : busy ? T.hero.attackMoveSpeed : 1);
+    const speed = T.hero.speed * (1 + (this.bonus.speed + peopleOf(this.who).speed) / 100) * push * (this.blocking ? T.block.moveSpeed : busy ? T.hero.attackMoveSpeed : 1);
     if (push > 0.1) {
       this.wx = Math.cos(moveAngle) * speed;
       this.wy = Math.sin(moveAngle) * speed;
       // Walking away from the aim plays the steps backwards.
       const back = Math.cos(turnTo(this.angle, moveAngle)) < -0.2 ? -1 : 1;
-      this.play('walk', back * Math.max(0.6, speed / T.hero.speed));
+      this.play(this.blocking ? 'guardwalk' : 'walk', back * Math.max(0.6, speed / T.hero.speed));
     } else if (this.swing > 0) this.play('attack', 1);
-    else this.play('idle');
+    else this.play(this.blocking ? 'guard' : 'idle');
   }
 
   /** On a phone the aim leans a little toward the nearest demon, because thumbs are not mice. */
@@ -295,7 +305,7 @@ export class Hero extends Actor {
 
   /** Weapon damage with everything worn counted in. */
   get power(): number {
-    return weaponDamage(this.weapon, this.scores) * (1 + this.bonus.damage / 100);
+    return weaponDamage(this.weapon, this.scores, this.job.castingStat) * (1 + this.bonus.damage / 100);
   }
 
   /** The blade reaches everyone inside the arc in front of the hero. */

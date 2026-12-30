@@ -1,4 +1,10 @@
-id,name,base_health,health_per_level,armour_type,armour,casting_stat,start_weapon,str,dex,con,int,wis,cha
-fighter,Fighter,120,12,heavy,0.25,none,sword,15,12,14,8,10,10
-ranger,Ranger,100,10,light,0.15,none,bow,10,15,13,8,13,10
-wizard,Wizard,80,8,robe,0.08,int,staff,8,13,13,15,12,8
+id,name,base_health,health_per_level,armour_type,armour,casting_stat,start_weapon,str,dex,con,int,wis,cha,line,ability1,ability1_text,ability2,ability2_text
+fighter,Fighter,120,12,heavy,0.25,none,sword,15,12,15,8,11,10,Trained for war. Unlucky enough to get one.,Second Wind,Take one deep breath and your health comes back over about 2 seconds.,Action Surge,"For 6 seconds you swing much faster and it costs no stamina."
+barbarian,Barbarian,130,13,medium,0.18,none,axe,15,13,15,8,12,8,The plan is to run at it.,Rage,"For 20 seconds you hit much harder and take less damage, but you cannot use magic items.",Reckless Attack,"Wild swings for more damage. For a few seconds they hit you harder too."
+paladin,Paladin,120,12,heavy,0.25,none,sword,15,10,14,8,8,15,"Honor, even for the foe.",Lay on Hands,"Heal yourself or a friend by touch, from a pool that refills when you rest.",Holy Smite,"Fighting builds charges. Spend one and your next hit lands with a burst of holy light. Demons hate it."
+rogue,Rogue,95,9,light,0.14,none,daggers,8,15,14,10,12,13,Quiet work. Louder screams.,Cutthroat,"One sure critical hit, even through a shield.",Vanish,"Go invisible in the middle of a fight for a few seconds. Your first hit out of it counts as a sneak attack."
+ranger,Ranger,100,10,light,0.15,none,bow,10,15,14,8,15,8,Two of you went into the woods. Only one was hunting.,Animal Companion,A wolf or a hawk goes with you everywhere.,Wildsight,"For 20 seconds hidden enemies glow, even through walls and from far away."
+wizard,Wizard,80,8,robe,0.08,int,staff,8,14,14,15,12,8,Every answer was in a book. The book is on fire.,Spellbook,"Learn spells from scrolls you find, and swap which ones you carry before a fight.",Arcane Recovery,Once per rest a large part of your mana comes back at once.
+sorcerer,Sorcerer,85,8,robe,0.08,cha,staff,8,13,15,8,12,15,Born with it. Nobody asked.,Metamagic,"Bend a spell before you cast it: bigger, faster, or twinned.",Innate Sorcery,"For 20 seconds your veins glow, your spells hit harder and they come back sooner."
+cleric,Cleric,105,10,medium,0.18,wis,mace,14,10,14,8,15,10,The gods are listening. They have not said anything yet.,Channel Divinity,A burst of holy light burns demons and makes them flee.,Healing Word,"A quick heal, thrown from a distance."
+bard,Bard,95,9,light,0.14,cha,rapier,8,15,14,8,10,15,Someone has to be left to tell it.,Inspiring Song,"Stand still and play, and every friend nearby gets their abilities back in half the time.",Vicious Mockery,An insult so good that it hurts one enemy and weakens its next few attacks.

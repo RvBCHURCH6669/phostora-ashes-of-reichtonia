@@ -37,7 +37,7 @@ export class Menus {
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
       if (dir && tag !== 'TEXTAREA' && !(slider && dir[0] !== 0)) {
         e.preventDefault();
-        moveFocus(top, dir[0]!, dir[1]!);
+        moveFocus(top.querySelector<HTMLElement>('.cover') ?? top, dir[0]!, dir[1]!);
       }
     });
   }
@@ -54,6 +54,12 @@ export class Menus {
 
   /** Goes back one menu. Returns false when there was nothing to go back to. */
   back(): boolean {
+    // A question on top of the screen closes first
+    const cover = this.stack.at(-1)?.querySelector('.cover');
+    if (cover) {
+      cover.remove();
+      return true;
+    }
     if (this.stack.length < 2) return false;
     this.stack.pop()!.remove();
     this.stack.at(-1)!.style.removeProperty('display');
@@ -127,6 +133,11 @@ export class Menus {
         ),
       ),
     );
+  }
+
+  /** A screen that brings its own layout, such as the character creator. */
+  whole(el: HTMLElement): void {
+    this.push(el);
   }
 
   credits(): void {

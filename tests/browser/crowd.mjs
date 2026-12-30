@@ -1,13 +1,12 @@
 // Speed test: a crowd of demons, fire and warnings, with the processor slowed down like a mid-range phone.
 // Usage: node tests/browser/crowd.mjs phone medium 4 ["The Old Road"]
 import { check, finish, open } from './driver.mjs';
-const [size = 'phone', quality = 'medium', slow = '4', place = ''] = process.argv.slice(2);
+const [size = 'phone', quality = 'medium', slow = '4', place = 'The Proving Ground'] = process.argv.slice(2);
 const g = await open(size);
 await g.page.evaluate((q) => localStorage.setItem('phostora-ashes.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('phostora-ashes.settings') ?? '{}'), quality: q })), quality);
 await g.page.reload();
 await g.page.waitForSelector('.title .logo canvas');
-if (place) await g.press(g.page.getByRole('button', { name: place }));
-else await g.click('New Game');
+await g.press(g.page.getByRole('button', { name: place }));
 await g.press(g.page.locator('.card').first());
 await g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });
 await g.page.evaluate(() => {

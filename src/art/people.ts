@@ -23,11 +23,6 @@ export interface PersonLook {
   coat?: number;
 }
 
-export const HERO_LOOK: PersonLook = {
-  body: 'm', skin: 0xe0a882, hair: 0xd9d3e6, hairStyle: 'short', beard: false,
-  cloth: 0x2c3a72, trim: 0xf0bd4e, armour: 0xaab4d0, metal: true, cloak: 0x2a63e0, weight: 'heavy', scarf: 0xd8a83c,
-};
-
 const PERSON: Build = {
   hip: 0.62, hipWide: 0.105, thigh: 0.31, shin: 0.29, torso: 0.3, neck: 0.19, head: 0.27,
   shoulderWide: 0.245, shoulderUp: 0.09, upperArm: 0.25, foreArm: 0.24, hunch: 0.02,
@@ -148,6 +143,7 @@ export function person(look: PersonLook, q: Pose, more?: (j: Joints) => Shape[])
 }
 
 const STEEL = mat(0xaab6d4, { shine: 0.9 });
+const DARK = mat(0x6c7690);
 const GOLD = mat(0xe0b04c, { shine: 0.6 });
 const WOOD = mat(0x7a4a30, { pattern: (u, v) => (noise3(u * 3, v * 30, 0) - 0.5) * 0.3 });
 const GRIP = mat(0x4a2a24);
@@ -182,15 +178,61 @@ const WEAPONS: Record<string, Shape[]> = {
     { k: 'tube', a: [0.02, 0, 0.46], b: [0.02, 0, -0.46], ra: 0.01, rb: 0.01, m: mat(0xe8e0f4) },
     { k: 'egg', c: [0.2, 0, 0], r: [0.05, 0.05, 0.09], m: GOLD },
   ],
+  greatsword: [
+    { k: 'box', c: [0.78, 0, 0], r: [0.58, 0.014, 0.062], m: STEEL },
+    { k: 'box', c: [0.68, 0, 0], r: [0.46, 0.02, 0.014], m: DARK },
+    { k: 'tube', a: [1.35, 0, 0], b: [1.48, 0, 0], ra: 0.056, rb: 0.01, m: STEEL },
+    { k: 'box', c: [0.2, 0, 0], r: [0.032, 0.045, 0.2], m: GOLD },
+    { k: 'tube', a: [-0.24, 0, 0], b: [0.18, 0, 0], ra: 0.032, rb: 0.032, m: GRIP },
+    { k: 'egg', c: [-0.28, 0, 0], r: [0.055, 0.055, 0.055], m: GOLD },
+  ],
+  twin: [
+    { k: 'box', c: [0.4, 0, 0], r: [0.27, 0.012, 0.042], m: STEEL },
+    { k: 'tube', a: [0.67, 0, 0.0], b: [0.82, 0, 0.03], ra: 0.04, rb: 0.01, m: STEEL },
+    { k: 'box', c: [0.11, 0, 0], r: [0.022, 0.035, 0.085], m: GOLD },
+    { k: 'tube', a: [-0.07, 0, 0], b: [0.1, 0, 0], ra: 0.028, rb: 0.028, m: GRIP },
+  ],
+  daggers: [
+    { k: 'box', c: [0.26, 0, 0], r: [0.16, 0.01, 0.034], m: STEEL },
+    { k: 'tube', a: [0.42, 0, 0], b: [0.52, 0, 0], ra: 0.032, rb: 0.008, m: STEEL },
+    { k: 'box', c: [0.08, 0, 0], r: [0.018, 0.03, 0.07], m: GOLD },
+    { k: 'tube', a: [-0.06, 0, 0], b: [0.07, 0, 0], ra: 0.026, rb: 0.026, m: GRIP },
+  ],
+  axe: [
+    { k: 'tube', a: [-0.35, 0, 0], b: [0.92, 0, 0], ra: 0.034, rb: 0.036, m: WOOD },
+    { k: 'box', c: [0.74, 0, 0.13], r: [0.09, 0.018, 0.09], m: STEEL },
+    { k: 'box', c: [0.74, 0, 0.24], r: [0.17, 0.012, 0.045], m: STEEL },
+    { k: 'box', c: [0.74, 0, -0.13], r: [0.09, 0.018, 0.09], m: STEEL },
+    { k: 'box', c: [0.74, 0, -0.24], r: [0.17, 0.012, 0.045], m: STEEL },
+    { k: 'egg', c: [0.74, 0, 0], r: [0.07, 0.06, 0.07], m: GOLD },
+    { k: 'tube', a: [0.9, 0, 0], b: [1.04, 0, 0], ra: 0.03, rb: 0.008, m: STEEL },
+  ],
+  mace: [
+    { k: 'tube', a: [-0.1, 0, 0], b: [0.56, 0, 0], ra: 0.03, rb: 0.032, m: WOOD },
+    { k: 'egg', c: [0.66, 0, 0], r: [0.12, 0.1, 0.1], m: STEEL },
+    { k: 'box', c: [0.66, 0, 0], r: [0.09, 0.022, 0.145], m: STEEL },
+    { k: 'box', c: [0.66, 0, 0], r: [0.09, 0.145, 0.022], m: STEEL },
+    { k: 'tube', a: [0.76, 0, 0], b: [0.85, 0, 0], ra: 0.036, rb: 0.012, m: GOLD },
+    { k: 'box', c: [0.5, 0, 0], r: [0.022, 0.045, 0.045], m: GOLD },
+    { k: 'egg', c: [-0.11, 0, 0], r: [0.04, 0.04, 0.04], m: GOLD },
+  ],
+  rapier: [
+    { k: 'tube', a: [0.14, 0, 0], b: [1.12, 0, 0], ra: 0.026, rb: 0.01, m: STEEL },
+    { k: 'egg', c: [0.12, 0, 0], r: [0.055, 0.095, 0.095], m: GOLD },
+    { k: 'tube', a: [0.1, 0, -0.09], b: [-0.08, 0, -0.06], ra: 0.016, rb: 0.014, m: GOLD },
+    { k: 'tube', a: [-0.08, 0, 0], b: [0.1, 0, 0], ra: 0.026, rb: 0.026, m: GRIP },
+    { k: 'egg', c: [-0.1, 0, 0], r: [0.036, 0.036, 0.036], m: GOLD },
+  ],
 };
+export const weaponShapes = (id: string): readonly Shape[] => WEAPONS[id]!;
 
 /** `colour` repaints the blade of a sword or the wood of a bow or staff. */
 export function weaponPicture(id: string, ppm: number, colour?: number): Picture & { ox: number; oy: number } {
   const plain = WEAPONS[id];
   if (!plain) throw new Error(`There is no weapon picture called "${id}".`);
-  const paint = colour === undefined ? null : mat(colour, id === 'sword' ? { shine: 0.9 } : {});
-  const shapes = paint ? plain.map((s) => ('m' in s && (s.m === STEEL || s.m === WOOD) ? { ...s, m: paint } : s)) : plain;
-  const w = Math.ceil(ppm * 2) + 4;
+  const paint = colour === undefined ? null : mat(colour, id === 'bow' || id === 'staff' ? {} : { shine: 0.9 });
+  const shapes = paint ? plain.map((s) => ('m' in s && (s.m === STEEL || (s.m === WOOD && (id === 'bow' || id === 'staff'))) ? { ...s, m: paint } : s)) : plain;
+  const w = Math.ceil(ppm * 2.3) + 4;
   const h = Math.ceil(ppm * 1.2) + 4;
   const ox = Math.round(ppm * 0.7);
   const oy = h >> 1;

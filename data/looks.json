@@ -1,0 +1,145 @@
+{
+  "hairNatural": ["17121c", "3a2418", "6a3d22", "9c5a2c", "b8401e", "d8a24c", "f0d48a", "8c8894", "e8e4f0"],
+  "hairFantasy": ["2f6bff", "3fc8e8", "7a3cc8", "c03cc0", "ff5fa8", "d3203c", "2f9c54", "b8c8e8"],
+  "eyes": ["5a3a22", "8a6a2a", "3f7a4a", "3f7fc8", "8fb8d8", "7a5ac0", "f0b428", "d3304a"],
+  "paint": ["2f6bff", "6fc3ff", "d3203c", "f0b428", "f4f0ff", "1c1424", "2f9c54", "8a3cc8", "ff8a3a"],
+  "ancestry": [
+    { "id": "red", "name": "Red", "text": "Fire", "skins": ["b42a22", "8e1c20", "d4482c"], "glow": "ff6a2a" },
+    { "id": "white", "name": "White", "text": "Cold", "skins": ["dfe6f2", "bcc8dc", "f4f0ea"], "glow": "a8e4ff" },
+    { "id": "green", "name": "Green", "text": "Poison", "skins": ["3f8a46", "2a6438", "6aa84a"], "glow": "a8f05a" },
+    { "id": "black", "name": "Black", "text": "Acid", "skins": ["35323f", "24222c", "4c4858"], "glow": "c8f03a" },
+    { "id": "blue", "name": "Blue", "text": "Magic", "skins": ["2f5fc0", "1f3f8c", "4f8ae0"], "glow": "7ab8ff" }
+  ],
+  "peoples": {
+    "reichtonian": {
+      "skins": ["f2cbaa", "e6b48e", "d8a078", "c48c62", "ac7a50"],
+      "wear": { "main": "5e2a9c", "second": "3c1a5c", "trim": "f0bd4e", "metal": "aeb6c8", "leather": "5a3a2c", "light": "e8dcc8" },
+      "features": [
+        { "key": "beard", "kind": "beard", "only": "m" }
+      ],
+      "marks": ["band", "bars", "phoenix"],
+      "start": { "skin": 1, "eyes": "3f7fc8", "hairColour": "6a3d22", "paint": "d3203c", "m": {"face": 1, "hair": 1}, "f": {"face": 1, "hair": 1} }
+    },
+    "brandari": {
+      "skins": ["fbe3d4", "f6d2be", "f0bfa6", "e6a88e", "d8927a"],
+      "freckles": true,
+      "wear": { "main": "1f7a3c", "second": "3c3226", "trim": "f0b93c", "metal": "98a4b4", "leather": "6a4630", "light": "d8ccb4" },
+      "features": [
+        { "key": "beard", "kind": "beard", "only": "m" }
+      ],
+      "marks": ["half", "claws", "swirl"],
+      "start": { "skin": 1, "eyes": "3f7a4a", "hairColour": "b8401e", "paint": "2f6bff", "m": {"face": 2, "hair": 2, "beard": 2}, "f": {"face": 0, "hair": 6} }
+    },
+    "sundarian": {
+      "skins": ["a06a42", "865234", "6a3e28", "50301f", "3a2218"],
+      "wear": { "main": "f0b428", "second": "7e2c1e", "trim": "ffe49a", "metal": "d8a04a", "leather": "5a3422", "light": "f4e8d0" },
+      "features": [
+        { "key": "beard", "kind": "beard", "only": "m" }
+      ],
+      "marks": ["sun", "dots", "rays"],
+      "start": { "skin": 1, "eyes": "5a3a22", "hairColour": "17121c", "paint": "f0b428", "m": {"face": 5, "hair": 0, "beard": 1}, "f": {"face": 2, "hair": 4} }
+    },
+    "silvacin": {
+      "skins": ["cc8a5a", "bc7a4c", "ac6c42", "9c5e38", "8c5230"],
+      "wear": { "main": "b8c6e0", "second": "22504a", "trim": "eef4ff", "metal": "cad6ea", "leather": "4a3a38", "light": "dfe8ee" },
+      "features": [
+        { "key": "beard", "kind": "beard", "only": "m" }
+      ],
+      "marks": ["vine", "moon", "dots"],
+      "start": { "skin": 1, "eyes": "8a6a2a", "hairColour": "3a2418", "paint": "f4f0ff", "m": {"face": 3, "hair": 3}, "f": {"face": 3, "hair": 0} }
+    },
+    "lowell": {
+      "skins": ["f8dcc6", "f0ccb0", "e2b492", "d09c76", "bc8660"],
+      "wear": { "main": "2450c4", "second": "1c2a5c", "trim": "e8eefc", "metal": "b4bfd6", "leather": "4a3a3c", "light": "e8ecf8" },
+      "features": [
+        { "key": "ears", "kind": "ears", "count": 4 },
+        { "key": "beard", "kind": "beard", "only": "m" }
+      ],
+      "marks": ["moon", "tear", "star"],
+      "start": { "skin": 0, "eyes": "7a5ac0", "hairColour": "f0d48a", "paint": "6fc3ff", "m": {"face": 0, "hair": 3}, "f": {"face": 0, "hair": 0} }
+    },
+    "half_elf": {
+      "skins": ["f2cdb0", "e4b894", "d6a47c", "c29068", "a87a52"],
+      "wear": { "main": "1f8f96", "second": "24384c", "trim": "ffc45e", "metal": "b8c4cc", "leather": "5a4232", "light": "ece4d0" },
+      "features": [
+        { "key": "ears", "kind": "ears", "count": 4 },
+        { "key": "beard", "kind": "beard", "only": "m" }
+      ],
+      "marks": ["lantern", "tide", "tear"],
+      "start": { "skin": 2, "eyes": "8fb8d8", "hairColour": "9c5a2c", "paint": "ff8a3a", "m": {"face": 3, "hair": 6}, "f": {"face": 5, "hair": 5} }
+    },
+    "dwarf": {
+      "skins": ["f0c4a4", "e2a486", "d08c6c", "a86c48", "7c4c30"],
+      "wear": { "main": "bc6236", "second": "3a3848", "trim": "f0b468", "metal": "9ca4b8", "leather": "523426", "light": "d8ccb8" },
+      "features": [
+        { "key": "beard", "kind": "dwarfbeard" },
+        { "key": "beads", "kind": "colour", "colours": ["f0bd4e", "c8d0e0", "b4643a", "4fa8d8", "d3304a"] }
+      ],
+      "marks": ["runes", "runeline", "bars"],
+      "start": { "skin": 1, "eyes": "8a6a2a", "hairColour": "b8401e", "paint": "6fc3ff", "m": {"face": 2, "hair": 4, "beard": 4}, "f": {"face": 5, "hair": 6} }
+    },
+    "dragonborn": {
+      "skins": [],
+      "wear": { "main": "3a4c9c", "second": "2a2438", "trim": "f0bd4e", "metal": "b8bccc", "leather": "4a3230", "light": "e0d8cc" },
+      "features": [
+        { "key": "ancestry", "kind": "ancestry" },
+        { "key": "horns", "kind": "horns", "count": 5 },
+        { "key": "frill", "kind": "frill", "count": 4 }
+      ],
+      "marks": ["stripes", "mask", "dots"],
+      "start": {
+        "skin": 0,
+        "eyes": "f0b428",
+        "hairColour": "17121c",
+        "paint": "f0b428",
+        "m": { "face": 1, "hair": 1, "frill": 2 },
+        "f": { "face": 3, "hair": 4, "horns": 1, "frill": 3 }
+      }
+    },
+    "aarakocra": {
+      "skins": ["8a5a34", "5c3c2c", "c89858", "e8dcc8", "4a5a78", "2c2a38", "b8482c", "3f8a9c"],
+      "wear": { "main": "4a94e8", "second": "2c3658", "trim": "f4d078", "metal": "c4ccdc", "leather": "5a3e2c", "light": "ece8e0" },
+      "features": [
+        { "key": "beak", "kind": "beak", "count": 4 },
+        { "key": "pattern", "kind": "feathers", "count": 4 },
+        { "key": "second", "kind": "colour", "colours": ["f4ecd8", "2a2230", "f0b428", "d3482c", "3f8ad8", "8a5a34"] }
+      ],
+      "marks": ["mask", "bars", "dots"],
+      "start": {
+        "skin": 0,
+        "eyes": "8a6a2a",
+        "hairColour": "3a2418",
+        "paint": "d3203c",
+        "m": { "face": 1, "hair": 1 },
+        "f": { "face": 0, "hair": 4, "beak": 1, "pattern": 1 }
+      }
+    },
+    "minotaur": {
+      "skins": ["6a4430", "46302a", "9c6a42", "c8a078", "2c2430", "8c8890", "e0d4c4"],
+      "wear": { "main": "2f55b8", "second": "4a3228", "trim": "d8a04c", "metal": "a8acb8", "leather": "5a3a28", "light": "d8ccb4" },
+      "features": [
+        { "key": "horn", "kind": "colour", "colours": ["e8dcc0", "8a7a6a", "2c2430", "b8864a", "f0e8e0"] },
+        { "key": "ring", "kind": "ring", "count": 3 }
+      ],
+      "marks": ["blaze", "maze", "bars"],
+      "start": { "skin": 0, "eyes": "5a3a22", "hairColour": "3a2418", "paint": "f4f0ff", "m": {"face": 0, "hair": 1, "ring": 1}, "f": {"face": 3, "hair": 0} }
+    },
+    "goblin": {
+      "skins": ["7fae4e", "5c8c3e", "a4c45a", "48703c", "8a9a4a", "3c6a54"],
+      "wear": { "main": "e07a2c", "second": "4a4a32", "trim": "e8c86a", "metal": "a09c98", "leather": "6a4a34", "light": "d8c8a0" },
+      "features": [
+        { "key": "ears", "kind": "ears", "count": 4 },
+        { "key": "beard", "kind": "beard", "only": "m" }
+      ],
+      "marks": ["skull", "stripes", "dots"],
+      "start": {
+        "skin": 0,
+        "eyes": "f0b428",
+        "hairColour": "17121c",
+        "paint": "d3203c",
+        "m": { "face": 3, "hair": 5, "ears": 2 },
+        "f": { "face": 5, "hair": 6, "ears": 1 }
+      }
+    }
+  }
+}

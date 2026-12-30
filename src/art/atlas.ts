@@ -1,7 +1,8 @@
 import { CanvasSource, Rectangle, Texture } from 'pixi.js';
-import type { Picture } from './bake';
+import type { Bytes } from './defs';
 
-export type Bytes = { w: number; h: number; px: Uint8ClampedArray };
+export { glowOf, type Bytes } from './defs';
+
 
 interface Cut {
   x: number;
@@ -88,5 +89,3 @@ export function single(p: Bytes, scaleMode: 'nearest' | 'linear' = 'nearest'): T
   canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.px), p.w, p.h), 0, 0);
   return new Texture({ source: new CanvasSource({ resource: canvas, scaleMode }) });
 }
-
-export const glowOf = (p: Picture): Bytes | null => (p.glow ? { w: p.w, h: p.h, px: p.glow } : null);

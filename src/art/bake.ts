@@ -15,11 +15,15 @@ export interface Material {
   glow?: number;
   /** Shiny metal gets a sharp highlight. */
   shine?: number;
+  /** 0 to 1: how little light and shadow show, for faces. */
+  soft?: number;
   /** A second set of colours, used where the pattern returns STAIN plus a brightness: blood on skin, sinew on muscle. */
   stain?: readonly number[];
   /** Changes the brightness by place on the surface: fur, cracks, cloth. Returning GLOW lights that pixel. */
   pattern?: (u: number, v: number, w: number) => number;
   glowColour?: number;
+  /** Other colours for some places on the surface, such as an eye or face paint. Null leaves the place as it is. */
+  paint?: (u: number, v: number, w: number) => readonly number[] | null;
 }
 export const GLOW = 99;
 export const STAIN = 50;
@@ -27,6 +31,8 @@ export const STAIN = 50;
 export function mat(colour: number, extra: Omit<Material, 'ramp'> = {}, steps = 7): Material {
   return { ramp: ramp(colour, steps), ...extra };
 }
+/** Colours that hardly change with the light, for eyes and other small painted things. */
+export const flat = (colour: number): number[] => [dim(colour, 0.78), colour, colour];
 export const glowing = (colour: number): Material => ({ ramp: [dim(colour, 0.8), colour, mix(colour, 0xffffff, 0.4)], glow: 1 });
 
 export type Shape =
@@ -34,6 +40,11 @@ export type Shape =
   | { k: 'tube'; a: V3; b: V3; ra: number; rb: number; m: Material; part?: number }
   | { k: 'box'; c: V3; r: V3; axes?: Axes; m: Material; part?: number }
   | { k: 'drum'; c: V3; r: number; h: number; axes?: Axes; m: Material; part?: number; top?: number }
+  /**
+   * Any solid that a rule can describe: `f` is below zero inside it. Places are in metres from `c`, before `size`,
+   * and `r` is a box around the solid. Slower than the others, but it can be a face.
+   */
+  | { k: 'form'; c: V3; r: V3; f: (x: number, y: number, z: number) => number; size?: number; axes?: Axes; m: Material; part?: number }
   /** A single dab of paint on the surface, such as an eye or a tattoo mark. */
   | { k: 'dab'; c: V3; r: number; m: Material; part?: number }
   /** A living flame. `size` is its height in metres and `frame` changes its shape. */
@@ -65,6 +76,7 @@ export function place(shapes: readonly Shape[], turn: (p: V3) => V3, shift: V3 =
     if (s.k === 'dab') return { ...s, c: go(s.c), r: s.r * scale };
     if (s.k === 'flame') return { ...s, c: go(s.c), size: s.size * scale };
     if (s.k === 'drum') return { ...s, c: go(s.c), axes: turnAxes(turn, s.axes), r: s.r * scale, h: s.h * scale };
+    if (s.k === 'form') return { ...s, c: go(s.c), axes: turnAxes(turn, s.axes), size: (s.size ?? 1) * scale };
     return { ...s, c: go(s.c), axes: turnAxes(turn, s.axes), r: mul(s.r, scale) };
   });
 }
@@ -132,8 +144,11 @@ export function bake(shapes: readonly Shape[], o: BakeOptions): Picture {
       const s = Math.max(0, nx * key[0] * 0.75 + ny * key[1] * 0.75 + nz * 0.8);
       light += m.shine * s ** 14;
     }
+    if (m.soft) light += (0.6 - light) * m.soft;
     let shining = m.glow ?? 0;
-    if (m.pattern) {
+    const other = m.paint?.(u, v, t);
+    if (other) colours = other;
+    else if (m.pattern) {
       const p = m.pattern(u, v, t);
       if (p >= GLOW) shining = p - GLOW || 1;
       else if (p > STAIN / 2) {
@@ -239,6 +254,74 @@ export function bake(shapes: readonly Shape[], o: BakeOptions): Picture {
     const c = placeOf(s.c);
     const axes = s.axes ?? STRAIGHT;
     const ax = [dirOf(axes[0]), dirOf(axes[1]), dirOf(axes[2])] as const;
+    if (s.k === 'form') {
+      const m = ppm * (s.size ?? 1);
+      const [rx, ry, rz] = s.r;
+      const wide = (Math.abs(ax[0][0]) * rx + Math.abs(ax[1][0]) * ry + Math.abs(ax[2][0]) * rz) * m;
+      const tall = (Math.abs(ax[0][1]) * rx + Math.abs(ax[1][1]) * ry + Math.abs(ax[2][1]) * rz) * m;
+      const deep = Math.abs(ax[0][2]) * rx + Math.abs(ax[1][2]) * ry + Math.abs(ax[2][2]) * rz;
+      const steps = 26;
+      const e = 0.004;
+      for (let y = Math.max(0, Math.floor(c[1] - tall)); y <= Math.min(h - 1, Math.ceil(c[1] + tall)); y++) {
+        const py = (y + 0.5 - c[1]) / m;
+        for (let x = Math.max(0, Math.floor(c[0] - wide)); x <= Math.min(w - 1, Math.ceil(c[0] + wide)); x++) {
+          const qx = (x + 0.5 - c[0]) / m;
+          const p0 = ax[0][0] * qx + ax[0][1] * py;
+          const p1 = ax[1][0] * qx + ax[1][1] * py;
+          const p2 = ax[2][0] * qx + ax[2][1] * py;
+          const at = (t: number): number => s.f(p0 + ax[0][2] * t, p1 + ax[1][2] * t, p2 + ax[2][2] * t);
+          // Look only where the ray crosses the box around the solid
+          let t1 = deep;
+          let t0 = -deep;
+          for (let k = 0; k < 3; k++) {
+            const p = k === 0 ? p0 : k === 1 ? p1 : p2;
+            const d = ax[k]![2];
+            const e2 = s.r[k]!;
+            if (Math.abs(d) < 1e-6) {
+              if (Math.abs(p) > e2) t1 = -1e9;
+              continue;
+            }
+            const a1 = (e2 - p) / d;
+            const a2 = (-e2 - p) / d;
+            t1 = Math.min(t1, Math.max(a1, a2));
+            t0 = Math.max(t0, Math.min(a1, a2));
+          }
+          if (t1 <= t0) continue;
+          // Walk in from the front until we are inside, then close in on the surface
+          const count = Math.max(4, Math.ceil((steps * (t1 - t0)) / (2 * deep)));
+          let near = t1;
+          let far = t0;
+          let hit = false;
+          for (let k = 0; k <= count; k++) {
+            const t = t1 - ((t1 - t0) * k) / count;
+            if (at(t) < 0) {
+              far = t;
+              hit = true;
+              break;
+            }
+            near = t;
+          }
+          if (!hit) continue;
+          for (let k = 0; k < 6; k++) {
+            const t = (near + far) / 2;
+            if (at(t) < 0) far = t;
+            else near = t;
+          }
+          const i = y * w + x;
+          const zz = c[2] + far * m;
+          if (zz <= depth[i]!) continue;
+          const l0 = p0 + ax[0][2] * far;
+          const l1 = p1 + ax[1][2] * far;
+          const l2 = p2 + ax[2][2] * far;
+          const m0 = s.f(l0 + e, l1, l2) - s.f(l0 - e, l1, l2);
+          const m1 = s.f(l0, l1 + e, l2) - s.f(l0, l1 - e, l2);
+          const m2 = s.f(l0, l1, l2 + e) - s.f(l0, l1, l2 - e);
+          const len = Math.hypot(m0, m1, m2) || 1;
+          paint(i, x, y, zz, (ax[0][0] * m0 + ax[1][0] * m1 + ax[2][0] * m2) / len, (ax[0][1] * m0 + ax[1][1] * m1 + ax[2][1] * m2) / len, (ax[0][2] * m0 + ax[1][2] * m1 + ax[2][2] * m2) / len, s.m, id, l0, l1, l2);
+        }
+      }
+      continue;
+    }
     const r: V3 = s.k === 'drum' ? [s.r * ppm, s.r * ppm, s.h * ppm] : mul(s.r, ppm);
     const ex = s.k === 'egg' ? Math.hypot(ax[0][0] * r[0], ax[1][0] * r[1], ax[2][0] * r[2]) : Math.abs(ax[0][0]) * r[0] + Math.abs(ax[1][0]) * r[1] + Math.abs(ax[2][0]) * r[2];
     const ey = s.k === 'egg' ? Math.hypot(ax[0][1] * r[0], ax[1][1] * r[1], ax[2][1] * r[2]) : Math.abs(ax[0][1]) * r[0] + Math.abs(ax[1][1]) * r[1] + Math.abs(ax[2][1]) * r[2];

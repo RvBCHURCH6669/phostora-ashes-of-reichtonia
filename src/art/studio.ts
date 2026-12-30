@@ -1,0 +1,111 @@
+import type { Character } from '../core/character';
+import type { Side } from './defs';
+import { doJob, type Done, type Job } from './jobs';
+
+interface Wait {
+  job: Job;
+  /** Still wanted? A picture nobody waits for any more is not drawn. */
+  wanted: () => boolean;
+  give: (done: Done[Job['kind']] | null) => void;
+}
+interface Hand {
+  worker: Worker;
+  busy: Wait | null;
+}
+
+/**
+ * Draws figures in the background, on a few processor cores at once, so the game never stands still for it.
+ * Where workers are not allowed the same work happens on the page itself, in small bites.
+ */
+class Studio {
+  private hands: Hand[] | null = null;
+  private readonly urgent: Wait[] = [];
+  private readonly later: Wait[] = [];
+  private inline = false;
+
+  strip(who: string | Character, clip: string, side: Side): Promise<Done['strip']> {
+    return this.ask({ kind: 'strip', who, clip, side }, () => true, false) as Promise<Done['strip']>;
+  }
+  portrait(who: Character, size: number, whole: boolean, wanted: () => boolean): Promise<Done['portrait'] | null> {
+    return this.ask({ kind: 'portrait', who, size, whole }, wanted, false) as Promise<Done['portrait'] | null>;
+  }
+  stand(job: Extract<Job, { kind: 'stand' }>, wanted: () => boolean): Promise<Done['stand'] | null> {
+    return this.ask(job, wanted, true) as Promise<Done['stand'] | null>;
+  }
+
+  private ask(job: Job, wanted: () => boolean, urgent: boolean): Promise<Done[Job['kind']] | null> {
+    return new Promise((give) => {
+      (urgent ? this.urgent : this.later).push({ job, wanted, give });
+      this.next();
+    });
+  }
+
+  private hire(): Hand[] {
+    if (typeof Worker === 'undefined') return [];
+    // One core stays free for the game itself
+    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+    const hands: Hand[] = [];
+    try {
+      for (let i = 0; i < n; i++) {
+        const hand: Hand = { worker: new Worker(new URL('./painter.ts', import.meta.url), { type: 'module' }), busy: null };
+        hand.worker.onmessage = (e: MessageEvent<Done[Job['kind']]>) => {
+          const w = hand.busy;
+          hand.busy = null;
+          w?.give(e.data);
+          this.next();
+        };
+        hand.worker.onerror = () => {
+          // This worker cannot run: do its job here and go on without it
+          const w = hand.busy;
+          hand.worker.terminate();
+          this.hands = this.hands!.filter((x) => x !== hand);
+          if (w) this.urgent.unshift(w);
+          this.next();
+        };
+        hands.push(hand);
+      }
+    } catch {
+      // Not allowed here
+    }
+    return hands;
+  }
+
+  private take(): Wait | null {
+    for (;;) {
+      const w = this.urgent.shift() ?? this.later.shift();
+      if (!w) return null;
+      if (w.wanted()) return w;
+      w.give(null);
+    }
+  }
+
+  private next(): void {
+    this.hands ??= this.hire();
+    if (!this.hands.length) {
+      if (!this.inline) void this.byHand();
+      return;
+    }
+    for (const hand of this.hands) {
+      if (hand.busy) continue;
+      const w = this.take();
+      if (!w) return;
+      hand.busy = w;
+      hand.worker.postMessage(w.job);
+    }
+  }
+
+  private async byHand(): Promise<void> {
+    this.inline = true;
+    let since = performance.now();
+    for (let w = this.take(); w; w = this.take()) {
+      w.give(doJob(w.job));
+      if (performance.now() - since > 12) {
+        await new Promise((r) => setTimeout(r));
+        since = performance.now();
+      }
+    }
+    this.inline = false;
+  }
+}
+
+export const studio = new Studio();

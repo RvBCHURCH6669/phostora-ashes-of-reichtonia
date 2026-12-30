@@ -1,6 +1,6 @@
-import { bake, type Picture } from '../art/bake';
-import { person, type PersonLook } from '../art/people';
-import { personPose } from '../art/skeleton';
+import type { Picture } from '../art/bake';
+import { portrait } from '../art/hero';
+import type { Character } from '../core/character';
 import { bosses, levels, type GearData } from '../core/data';
 import { gearPicture } from '../art/loot';
 import { t } from '../core/strings';
@@ -103,9 +103,8 @@ export class Hud {
     this.el.style.display = on ? '' : 'none';
   }
 
-  portrait(look: PersonLook): void {
-    const p = bake(person(look, personPose('idle', 0, 0)), { w: 44, h: 44, ox: 22, oy: 84, ppm: 48, camera: 0.12 });
-    this.face.replaceChildren(pictureCanvas(p));
+  portrait(who: Character): void {
+    this.face.replaceChildren(pictureCanvas(portrait(who, 44)));
   }
 
   drawMapBase(map: GameMap): void {
@@ -208,8 +207,8 @@ export class Hud {
     this.cool('potion', hero.potionCooldown / 8);
     if (this.weapon !== hero.weapon.id) {
       this.weapon = hero.weapon.id;
-      this.touch.setShown('block', hero.weapon.id === 'sword');
-      this.slots.get('attack')?.querySelector('svg')?.replaceWith(icon(hero.weapon.id === 'sword' ? 'attack' : hero.weapon.id));
+      this.touch.setShown('block', hero.weapon.shield);
+      this.slots.get('attack')?.querySelector('svg')?.replaceWith(icon(hero.weapon.family === 'sword' ? 'attack' : hero.weapon.family));
     }
     this.hotbar.style.display = this.input.device === 'touch' ? 'none' : '';
     const low = hero.alive ? Math.max(0, 1 - hero.hp / hero.maxHp / 0.35) : 1;

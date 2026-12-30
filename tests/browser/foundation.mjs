@@ -11,7 +11,7 @@ await g.shot('settings');
 await g.click('Back');
 await g.click('Credits');
 await g.click('Back');
-await g.click('New Game');
+await g.click("The Proving Ground");
 await g.wait(200);
 await g.press(g.page.locator('.card').first());
 const playing = () => g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });

@@ -1,0 +1,27 @@
+{
+  "fighter": {
+    "title": "How do you fight?",
+    "options": [
+      { "id": "shield", "name": "Sword and shield", "text": "Raise your guard and let them come.", "weapon": "sword" },
+      { "id": "two", "name": "Two-handed", "text": "Slow, wide and final.", "weapon": "greatsword" },
+      { "id": "dual", "name": "Two blades", "text": "Fast. No guard at all.", "weapon": "twin" }
+    ]
+  },
+  "ranger": {
+    "title": "Who goes with you?",
+    "options": [
+      { "id": "wolf", "name": "Wolf", "text": "Fights beside you." },
+      { "id": "hawk", "name": "Hawk", "text": "Flies ahead and shows enemies on the map." }
+    ]
+  },
+  "sorcerer": {
+    "title": "What is in your blood?",
+    "options": [
+      { "id": "draconic", "name": "Draconic", "text": "Fire, and skin that turns a blade a little.", "colours": ["ff2a1c"] },
+      { "id": "wild", "name": "Wild Magic", "text": "Nobody knows what happens next. You least of all.", "colours": ["ffffff", "ffe93a", "ff4fc4"] },
+      { "id": "storm", "name": "Storm", "text": "Lightning and wind, and quicker feet.", "colours": ["2f6bff"] },
+      { "id": "divine", "name": "Divine", "text": "Holy light. A little healing comes with it.", "colours": ["ffcf4a"] },
+      { "id": "shadow", "name": "Shadow", "text": "Drains life and helps you hide.", "colours": ["7a3cc8"] }
+    ]
+  }
+}

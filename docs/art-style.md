@@ -76,6 +76,25 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
 - Raw flesh, bone and black hide, wet highlights, exposed ribs and too many teeth. Fire only where it means danger.
 - They bleed: pools, sprays and pieces stay on the floor for a while. Low graphics keeps fewer of them.
 
+## Faces and the three kings (from the user's pictures)
+- Faces are sharp: a clear jaw line, cheekbones, a bridge to the nose, narrow serious eyes. Never round, puffy cheeks.
+- **Nolan**, King of Aeriador: shoulder-length dark wavy hair, short dark beard, grey-blue eyes, a thin scar on the
+  brow. At court a high-collared deep blue coat with silver cords, silver epaulettes, silver leaves on collar and
+  cuffs, a skull medal and an eye medal. In battle brown studded leather over quilted blue, a blue sash with a
+  crescent, a torn black cloak and a staff with a blue crystal at each end.
+- **Nolan's magic**: eyes glow blue-white, a turning ring of runes stands at each hand, a rune book floats beside him,
+  blue ribbons of light curl around him, then forked lightning bursts from the rings. Stones lift off the ground.
+- **Joseph**, Emperor of Reichtonia: short dark brown hair, short beard, broad and calm. Heavy dark-gold plate with a
+  great lion on the shoulder, skull ornaments, purple scarf and a torn purple cloak. He carries a huge two-handed sword:
+  golden hilt with rubies, gold laid into the blade. (An older picture shows brighter gold, a fur-edged cloak and a
+  phoenix shield. The newer one counts.)
+- **Lucian**, King of Brandaria: copper-red hair combed up, darker short beard, hard eyes. Dark steel with gold
+  ornament, a lion's head on the shoulder, blue cloth beneath and a red-orange cloak. A long straight sword.
+- **Soldiers of Aeriador**: pointed ears, long hair, a crested silver helmet with cheek guards, layered steel, a blue
+  tabard with crescent, dagger and star, a leaf-bladed spear and a tall pointed shield with a ring of stars.
+- **Legionaries**: banded steel, purple tunic, purple brush on the officers' helmets, tattooed forearms, curved short
+  swords. The standard is a golden phoenix in a laurel wreath on purple. One of them plays the guitar in camp.
+
 ## The title
 - "Phostora" is the big gold name on top, "Ashes of Reichtonia" the small line under the sword. The author tried it
   the other way round and chose this.

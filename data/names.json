@@ -1,0 +1,57 @@
+{
+  "reichtonian": {
+    "m": ["Konrad", "Lucius", "Dietrich", "Marcus", "Albrecht", "Severin", "Otto", "Cassian", "Heinrich", "Valerius", "Falk", "Aurel", "Gunther", "Maximus", "Ruprecht", "Titus", "Emmerich", "Quintus", "Wolfram", "Leopold", "Hadrian", "Siegmund", "Florian", "Brutus"],
+    "f": ["Adelheid", "Livia", "Brunhild", "Octavia", "Mathilde", "Cornelia", "Hildegard", "Aurelia", "Gerlinde", "Valeria", "Irmgard", "Flavia", "Ottilie", "Claudia", "Kunigunde", "Marcella", "Sieglinde", "Julia", "Walburga", "Serena", "Roswitha", "Drusilla", "Annelise", "Lucia"],
+    "last": ["Varrenbach", "Eisenhardt", "Corvinus", "Steinadler", "Aquilar", "Falkenrath", "Brandauer", "Severinus", "Hohenfels", "Marcellan", "Grauwald", "Tiberhof", "Adlerstein", "Valerian", "Wehrmann", "Castellan", "Rosenau", "Drachenfurt", "Lorberg", "Kaltenbrunn"]
+  },
+  "brandari": {
+    "m": ["Alasdair", "Callum", "Duncan", "Ewart", "Finlay", "Gregor", "Hamish", "Iain", "Kenneth", "Lachlan", "Murdo", "Niall", "Ranald", "Struan", "Torquil", "Angus", "Bryce", "Conall", "Dougal", "Eirik", "Fearghas", "Gillean", "Magnus", "Rory"],
+    "f": ["Ailsa", "Brenna", "Catriona", "Deirdre", "Eilidh", "Fiona", "Greer", "Iona", "Isla", "Kirsty", "Mairead", "Morag", "Nessa", "Rhona", "Senga", "Sorcha", "Una", "Ceit", "Freya", "Maeve", "Orla", "Sigrid", "Muireall", "Kenna"],
+    "last": ["Mac Alder", "Mac Brae", "Mac Corrin", "Mac Dunmore", "Mac Eachern", "Mac Fionn", "Mac Garve", "Mac Hallan", "Mac Innes", "Mac Kinnell", "Mac Lorne", "Mac Morven", "Mac Raith", "Mac Tavin", "Mac Ulric", "Stormholm", "Ravensay", "Thornbrae", "Glenmoor", "Harrowmuir"]
+  },
+  "sundarian": {
+    "m": ["Adisa", "Kwame", "Tenoch", "Babajide", "Itzli", "Oladele", "Ekow", "Cuauhtli", "Jabari", "Sefu", "Tlaloc", "Ade", "Kofi", "Yaotl", "Chidi", "Zuberi", "Matlal", "Obi", "Tepiltzin", "Dayo", "Kamau", "Citlal", "Uzoma", "Moyo"],
+    "f": ["Abeni", "Xochitl", "Folami", "Citlali", "Nia", "Izel", "Oluchi", "Yaretzi", "Amara", "Nenetl", "Zola", "Tonalli", "Efua", "Ixchel", "Ngozi", "Papalotl", "Sade", "Malinalli", "Chiamaka", "Eztli", "Imani", "Quetzalli", "Yetunde", "Zuri"],
+    "last": ["Tonatzin", "Okoye", "Sunspear", "Adebari", "Xiuhcoatl", "Goldsand", "Olumide", "Tezcanal", "Dawnhammer", "Mbeki", "Huitzilan", "Ashanti", "Suncaller", "Amoxtli", "Bankole", "Highdune", "Ocelotzin", "Brightanvil", "Tecoma", "Oduya"]
+  },
+  "silvacin": {
+    "m": ["Andrei", "Bogdan", "Cezar", "Dragos", "Emil", "Florin", "Grigore", "Horia", "Ilie", "Lucian", "Marin", "Nicolae", "Ovidiu", "Petru", "Radu", "Sorin", "Teodor", "Valeriu", "Vasile", "Zoran", "Costin", "Iancu", "Matei", "Sandu"],
+    "f": ["Anca", "Bianca", "Corina", "Daria", "Elena", "Florica", "Ileana", "Ioana", "Lavinia", "Lidia", "Luminita", "Madalina", "Nadia", "Oana", "Raluca", "Roxana", "Sanda", "Simona", "Stela", "Tatiana", "Viorica", "Zina", "Doina", "Crina"],
+    "last": ["Valdura", "Codreanu", "Silverthorn", "Luminar", "Vinescu", "Glasswater", "Moraru", "Nightbloom", "Padurean", "Mirelesc", "Starglass", "Danesti", "Veyra", "Umbrescu", "Fernhollow", "Zorila", "Quietleaf", "Brazdan", "Serafin", "Lunaru"]
+  },
+  "lowell": {
+    "m": ["Alden", "Basil", "Corwin", "Darian", "Edmund", "Farrell", "Gareth", "Hollis", "Ivor", "Jasper", "Kendrick", "Leander", "Merrick", "Nevin", "Orrin", "Perrin", "Quill", "Rowan", "Silas", "Tristan", "Uriel", "Wendell", "Ellery", "Aubrey"],
+    "f": ["Adeline", "Briar", "Celia", "Daphne", "Elspeth", "Fern", "Gwendolyn", "Hazel", "Imogen", "Juniper", "Linnea", "Maribel", "Nerys", "Ottoline", "Primrose", "Rosalind", "Sylvie", "Tamsin", "Verity", "Willa", "Aveline", "Clover", "Isolde", "Merle"],
+    "last": ["Hartwell", "Candlemere", "Brightwater", "Ashgrove", "Fairwind", "Goodlight", "Hopewell", "Lightfoot", "Merriweather", "Oakhollow", "Larkspur", "Summerlin", "Wickham", "Everhearth", "Moorland", "Starling", "Thistledown", "Whitlock", "Greenmantle", "Lanternby"]
+  },
+  "half_elf": {
+    "m": ["Aerin", "Caelen", "Daeron", "Elias", "Faelan", "Galen", "Halden", "Ilmar", "Jorah", "Kael", "Lorien", "Maelis", "Naeris", "Orin", "Phaedrin", "Rhys", "Soren", "Taliesin", "Vael", "Wyn", "Eamon", "Idris", "Larkin", "Tavian"],
+    "f": ["Aelith", "Brielle", "Ceryn", "Delphine", "Elowen", "Faye", "Galadwen", "Ilse", "Jessamine", "Kaelin", "Lirien", "Maelle", "Nimue", "Oriel", "Phaena", "Rhiannon", "Saoirse", "Thessaly", "Vaela", "Wren", "Ysolde", "Amarys", "Liora", "Sable"],
+    "last": ["Lightborne", "Driftwood", "Tidewalker", "Lampwright", "Farshore", "Seafoundling", "Onelight", "Saltmere", "Wavecast", "Nightlantern", "Oarless", "Shorelight", "Emberwick", "Greywater", "Longdrift", "Harbourless", "Candlewake", "Farlight", "Mistborn", "Lastlight"]
+  },
+  "dwarf": {
+    "m": ["Balgrund", "Dornik", "Thrumli", "Borvald", "Durgast", "Falbrek", "Gundmar", "Haskeld", "Kolgrim", "Mordin", "Osrik", "Rungald", "Tolvar", "Ulfstan", "Vargrim", "Bruni", "Grimwald", "Hargald", "Storvik", "Thorbald", "Baldik", "Embrek", "Kragnar", "Oskuld"],
+    "f": ["Brunna", "Dagmar", "Edda", "Gunnveig", "Helja", "Ingra", "Katla", "Marta", "Runa", "Sigga", "Torvi", "Valdis", "Almut", "Borghild", "Frida", "Hildur", "Kolfinna", "Lifa", "Magda", "Runhild", "Tilda", "Urda", "Gerda", "Solveig"],
+    "last": ["Ironvale", "Copperbeard", "Stonehand", "Deepdelver", "Anvilson", "Hammerfall", "Goldvein", "Barrelbreak", "Slatebrow", "Fireforge", "Granitejaw", "Coalheart", "Runehewer", "Oreborn", "Shaftwarden", "Kegbinder", "Boulderback", "Steelbraid", "Underhill", "Brassknuckle"]
+  },
+  "dragonborn": {
+    "m": ["Azhkar", "Belorax", "Drazhen", "Gorvash", "Heshkan", "Karvoth", "Merrazh", "Nazdrak", "Ozhran", "Rakhvar", "Sszorin", "Tarvash", "Ulvrax", "Vorash", "Zherkai", "Sorvian", "Karrach", "Ulmarak", "Ignar", "Brasek", "Draveth", "Morvash", "Qelgaar", "Razvek"],
+    "f": ["Azhari", "Brezha", "Dezhira", "Eshka", "Gharra", "Izhmere", "Jhasska", "Kezhara", "Mezhris", "Nashira", "Orzha", "Pyressa", "Raxana", "Sszera", "Tezhka", "Vashira", "Zhalira", "Zyrena", "Ishkara", "Rhaxa", "Sethra", "Velkiri", "Drassa", "Ombra"],
+    "last": ["Emberscale", "Shardmaw", "Stormcrest", "Ashwing", "Cinderjaw", "Hoarfang", "Bonecrest", "Skyrender", "Oldflame", "Glasshorn", "Venomtide", "Coalscale", "Brightclaw", "Longshadow", "Ironbrood", "Smokethroat", "Hollowflame", "Winterscale", "Thundermaw", "Lastclutch"]
+  },
+  "aarakocra": {
+    "m": ["Aarrik", "Chekkit", "Eekar", "Hrraak", "Karrik", "Kweel", "Orrowe", "Pikkar", "Rrikk", "Skree", "Teeklo", "Tirrik", "Awrk", "Yerrek", "Hurrik", "Cawthen", "Flick", "Rikka", "Skirr", "Quarrel", "Kestrin", "Merlo", "Harrik", "Corvek"],
+    "f": ["Aeyra", "Chirra", "Eeria", "Fleeka", "Heeli", "Kirra", "Kreeli", "Leeka", "Meeru", "Neeri", "Orreli", "Peeka", "Pirra", "Reeshi", "Seeka", "Sirreek", "Tirra", "Veera", "Weekit", "Yirra", "Zeela", "Avette", "Swiftel", "Plumere"],
+    "last": ["Highperch", "Windsworn", "Cloudcaller", "Longglide", "Stormfeather", "Cliffborn", "Skydancer", "Nestwarden", "Farcry", "Galewing", "Thermalkin", "Brightpinion", "Sunplume", "Greytalon", "Updraft", "Quillheart", "Lonecrag", "Dawnflight", "Zephyrson", "Hollowbone"]
+  },
+  "minotaur": {
+    "m": ["Asterion", "Borran", "Cadmus", "Dorun", "Edor", "Galthor", "Hektor", "Kragor", "Lykon", "Minaros", "Noxus", "Orthos", "Phorran", "Rhogan", "Stavros", "Tauron", "Ursos", "Vargos", "Xanthos", "Zethar", "Brontes", "Karthos", "Thumor", "Grommar"],
+    "f": ["Ariadna", "Bethra", "Calista", "Dione", "Europa", "Galanthe", "Helike", "Ianthe", "Kallista", "Leda", "Mara", "Nysa", "Ophira", "Pasiphaa", "Rheia", "Selene", "Thaleia", "Xanthe", "Zoira", "Damara", "Korinna", "Medra", "Tauria", "Althea"],
+    "last": ["Labyrinthos", "Stonehorn", "Wallbreaker", "Threadkeeper", "Longhall", "Doorwarden", "Bronzehoof", "Mazeborn", "Heavytread", "Kindhorn", "Corridoris", "Palewall", "Redthread", "Broadgate", "Ironhoof", "Turnstone", "Deepmaze", "Lostnever", "Hallowhorn", "Gatebreak"]
+  },
+  "goblin": {
+    "m": ["Blix", "Crunk", "Dribbin", "Fizzik", "Gnat", "Grizzle", "Hobb", "Jinks", "Klatch", "Lugnut", "Mox", "Nibs", "Obbo", "Pockets", "Rikkit", "Skab", "Snagg", "Tock", "Vexx", "Wort", "Zub", "Bodge", "Scrim", "Twitch"],
+    "f": ["Bixie", "Clinka", "Dabble", "Fidget", "Gribbi", "Hinka", "Jibbet", "Kizzy", "Lickety", "Mizzle", "Nettle", "Oddie", "Pinch", "Quibble", "Rusty", "Sprocket", "Tansy", "Urka", "Vinka", "Wicket", "Yippa", "Zizzy", "Moth", "Trinket"],
+    "last": ["Stickyfingers", "Threetoes", "Lockbiter", "Nofingers", "Potlicker", "Underbridge", "Quickhands", "Notmine", "Ratcatcher", "Boltsniffer", "Finderskeep", "Bucketboot", "Manypockets", "Wasntme", "Candlethief", "Dampsock", "Spoonbender", "Kettlehead", "Halfcoin", "Toothpick"]
+  }
+}

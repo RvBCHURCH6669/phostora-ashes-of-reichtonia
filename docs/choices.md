@@ -52,6 +52,31 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - Text uses the free fonts Pixelify Sans and Jersey 15 (numbers). Both are stored inside the game.
 - Walking uses 6 frames instead of 4, because it looked smoother.
 
+## The character creator
+- On a folded phone held sideways the figure stands on the left and the choices on the right, because one above the
+  other does not fit. Unfolded, the figure is on top. The eight tabs are always along the bottom.
+- The first hero shown is a Reichtonian fighter. Until you change something yourself, picking another people shows it
+  in its own best look. After that your choices are kept wherever they fit.
+- The figure turns slowly. Tapping it, or the arrows, shows the next side for six seconds. You can also drag it.
+- Scores go from 8 to 15 with 27 points: one point a step up to 13, two after that. What your people gives comes on
+  top, for free, and is shown in green or red.
+- "Recommended" spends all 27 points for your class. Changing class changes them too, until you spend your own.
+- With points left over, Done warns you once. The second tap starts the game anyway.
+- A sorcerer must pick a bloodline. Fighters start with sword and shield, rangers with a wolf.
+- Someone who stops being Reichtonian also stops being a paladin and becomes a fighter.
+- Dragonborn crests have the colour of their scales, so they have no hair colour.
+- Each people has at least 20 names for men, 20 for women and 20 last names. I made up all of them.
+- Favourites keep three whole heroes in this browser. They are not part of a save.
+- New Game goes to the Proving Ground until the story exists. The two abilities of each class are described, but they
+  only work from Milestone 5.
+- Heroes swing any melee weapon as fast and as far as `items.csv` says; found steel takes the shape your class uses.
+
+## Signs and armour (from your pictures)
+- Reichtonia: golden phoenix on purple, banded steel, bare forearms where the tattoo colour shows.
+- Aeriador: blue tabard over steel with the crescent, dagger and star, and a pointed shield with a ring of stars.
+- Brandaria: golden eagle with sun rays on green, instead of the knot.
+- The sword on the main menu is Joseph's: rubies, a flared golden guard and gold laid into the blade.
+
 ## Your defaults, kept as you wrote them
 Level cap 6. Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 stamina. Potions heal 40% over 2 s, 8 s apart,
 3 to start. Story is ×0.7 damage, Grim is ×1.4 with half the potions.

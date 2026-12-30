@@ -1,16 +1,21 @@
 import barksJson from '../../data/barks.json';
 import bossesJson from '../../data/bosses.json';
+import choicesJson from '../../data/class_choices.json';
 import classesCsv from '../../data/classes.csv?raw';
 import encountersJson from '../../data/encounters.json';
 import enemiesCsv from '../../data/enemies.csv?raw';
 import gearCsv from '../../data/gear.csv?raw';
 import itemsCsv from '../../data/items.csv?raw';
 import levelsCsv from '../../data/levels.csv?raw';
+import looksJson from '../../data/looks.json';
 import lootJson from '../../data/loot.json';
+import namesJson from '../../data/names.json';
+import racesCsv from '../../data/races.csv?raw';
 import tuningJson from '../../data/tuning.json';
 import { num, parseCsv, type Row } from './csv';
 
 export type Stat = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
+export const STATS: readonly Stat[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export type Scores = Record<Stat, number>;
 
 export interface ClassData {
@@ -21,14 +26,59 @@ export interface ClassData {
   armour: number;
   castingStat: Stat | null;
   weapon: string;
+  weight: 'heavy' | 'medium' | 'light' | 'robe';
+  /** The recommended way to spend the points. */
   scores: Scores;
+  line: string;
+  abilities: { name: string; text: string }[];
+}
+/** A question a class asks in the character creator, such as the sorcerer's bloodline. */
+export interface ClassChoice {
+  title: string;
+  options: { id: string; name: string; text: string; weapon?: string; colours?: string[] }[];
+}
+export interface PeopleData {
+  id: string;
+  name: string;
+  /** Homelands share the race "human". */
+  race: string;
+  passive: string;
+  passiveText: string;
+  about: string;
+  bonus: Scores;
+  /** Health and speed in percent. Size changes the figure and how easy it is to hit. */
+  health: number;
+  speed: number;
+  size: number;
+  emblem: string;
+}
+/** One row of choices on the Features tab. */
+export interface FeatureData {
+  key: string;
+  kind: 'beard' | 'dwarfbeard' | 'ears' | 'ancestry' | 'horns' | 'frill' | 'beak' | 'feathers' | 'ring' | 'colour';
+  only?: 'm' | 'f';
+  count?: number;
+  colours?: string[];
+}
+export interface PeopleLooks {
+  skins: string[];
+  freckles?: boolean;
+  wear: Record<'main' | 'second' | 'trim' | 'metal' | 'leather' | 'light', string>;
+  features: FeatureData[];
+  marks: string[];
+  /** The look this people is first shown with. */
+  start: { skin: number; eyes: string; hairColour: string; paint: string; m: Record<string, number>; f: Record<string, number> };
 }
 export interface WeaponData {
   id: string;
   name: string;
   kind: 'melee' | 'arrow' | 'bolt' | 'fire';
+  /** Which gear fits: "sword" is everything swung by hand. */
+  family: 'sword' | 'bow' | 'staff';
+  shield: boolean;
   base: number;
-  stat: Stat;
+  /** "cast" is the score the class casts with. */
+  stat: Stat | 'cast';
   cooldown: number;
   reach: number;
   arc: number;
@@ -135,15 +185,44 @@ export const classes = table<ClassData>('classes.csv', classesCsv, (r, n) => ({
   armour: n('armour'),
   castingStat: r.casting_stat === 'none' ? null : (r.casting_stat as Stat),
   weapon: r.start_weapon!,
+  weight: r.armour_type as ClassData['weight'],
+  line: r.line!,
+  abilities: [{ name: r.ability1!, text: r.ability1_text! }, { name: r.ability2!, text: r.ability2_text! }],
   scores: { str: n('str'), dex: n('dex'), con: n('con'), int: n('int'), wis: n('wis'), cha: n('cha') },
 }));
+
+export const peoples = table<PeopleData>('races.csv', racesCsv, (r, n) => ({
+  id: r.id!,
+  name: r.name!,
+  race: r.race!,
+  passive: r.passive!,
+  passiveText: r.passive_text!,
+  about: r.about!,
+  bonus: { str: n('str'), dex: n('dex'), con: n('con'), int: n('int'), wis: n('wis'), cha: n('cha') },
+  health: n('health'),
+  speed: n('speed'),
+  size: n('size'),
+  emblem: r.emblem!,
+}));
+export const classChoices = choicesJson as Record<string, ClassChoice>;
+export const names = namesJson as Record<string, Record<'m' | 'f' | 'last', string[]>>;
+export const looks = looksJson as unknown as {
+  hairNatural: string[];
+  hairFantasy: string[];
+  eyes: string[];
+  paint: string[];
+  ancestry: { id: string; name: string; text: string; skins: string[]; glow: string }[];
+  peoples: Record<string, PeopleLooks>;
+};
 
 export const weapons = table<WeaponData>('items.csv', itemsCsv, (r, n) => ({
   id: r.id!,
   name: r.name!,
   kind: r.kind as WeaponData['kind'],
+  family: r.family as WeaponData['family'],
+  shield: r.shield === '1',
   base: n('base_damage'),
-  stat: r.stat as Stat,
+  stat: r.stat as WeaponData['stat'],
   cooldown: n('cooldown'),
   reach: n('reach'),
   arc: n('arc_degrees') * RAD,

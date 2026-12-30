@@ -4,7 +4,7 @@ const size = process.argv[2] ?? 'desktop';
 const g = await open(size);
 await g.wait(900);
 await g.shot('title');
-await g.click('New Game');
+await g.click("The Proving Ground");
 await g.wait(300);
 await g.shot('weapons');
 const t0 = Date.now();

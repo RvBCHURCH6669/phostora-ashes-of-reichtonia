@@ -1,4 +1,10 @@
-id,name,slot,kind,base_damage,stat,cooldown,reach,arc_degrees,knock,shot_speed,mana,blast,picture
-sword,Legion Sword,weapon,melee,14,str,0.36,1.75,130,3.2,0,0,0,sword
-bow,Hunting Bow,weapon,arrow,13,dex,0.46,15,0,2,21,0,0,bow
-staff,Ash Staff,weapon,fire,15,int,0.46,13,0,2.4,14,2,1.3,staff
+id,name,slot,kind,family,shield,base_damage,stat,cooldown,reach,arc_degrees,knock,shot_speed,mana,blast,picture
+sword,Legion Sword,weapon,melee,sword,1,14,str,0.36,1.75,130,3.2,0,0,0,sword
+greatsword,Greatsword,weapon,melee,sword,0,24,str,0.6,2.2,150,5,0,0,0,greatsword
+twin,Twin Blades,weapon,melee,sword,0,11,str,0.25,1.55,125,2,0,0,0,twin
+axe,Great Axe,weapon,melee,sword,0,23,str,0.58,2,150,5,0,0,0,axe
+mace,Mace,weapon,melee,sword,1,15,str,0.42,1.65,120,4.4,0,0,0,mace
+daggers,Two Daggers,weapon,melee,sword,0,10,dex,0.23,1.4,110,1.4,0,0,0,daggers
+rapier,Rapier,weapon,melee,sword,0,14,dex,0.32,2.05,70,1.8,0,0,0,rapier
+bow,Hunting Bow,weapon,arrow,bow,0,13,dex,0.46,15,0,2,21,0,0,bow
+staff,Ash Staff,weapon,fire,staff,0,15,cast,0.46,13,0,2.4,14,2,1.3,staff

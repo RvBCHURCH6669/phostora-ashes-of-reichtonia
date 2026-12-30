@@ -1,0 +1,80 @@
+import { weaponOf, type Character } from '../core/character';
+import { weapons } from '../core/data';
+import { bake, type Picture, type Shape } from './bake';
+import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
+import { brazier, hellThrall, HOUND_CLIPS, hound, imp, knightStatue } from './demons';
+import { hero, measure } from './hero';
+import { PERSON_CLIPS, personPose, type Clip } from './skeleton';
+
+// What every figure looks like. Nothing in here touches the page, so it can also run in a background worker.
+
+export type Bytes = { w: number; h: number; px: Uint8ClampedArray };
+export const glowOf = (p: Picture): Bytes | null => (p.glow ? { w: p.w, h: p.h, px: p.glow } : null);
+
+/** Every moving thing is drawn from three sides. Facing left is the right side, flipped. */
+export type Side = 0 | 1 | 2;
+export const DOWN: Side = 0;
+export const SIDE: Side = 1;
+export const UP: Side = 2;
+const FACING = [0, Math.PI / 2, Math.PI] as const;
+
+export interface FigureDef {
+  id: string;
+  w: number;
+  h: number;
+  ox: number;
+  oy: number;
+  ppm: number;
+  clips: Record<string, Clip>;
+  shapes(clip: string, t: number, frame: number): Shape[];
+  sides?: readonly Side[];
+}
+
+const STILL: Record<string, Clip> = { idle: { frames: 1, fps: 1, loop: true } };
+
+/** The player's character on the battlefield. Someone with a shield can also raise it, standing or walking. */
+export function heroDef(c: Character): FigureDef {
+  const tall = measure(c, false).top;
+  const half = Math.max(26, Math.ceil(tall * 16.4 + 2));
+  const shield = weapons.get(weaponOf(c))!.shield;
+  const clips = shield ? { ...PERSON_CLIPS, guard: { frames: 1, fps: 1, loop: true }, guardwalk: PERSON_CLIPS.walk! } : PERSON_CLIPS;
+  return {
+    id: 'hero', w: half * 2, h: half * 2, ox: half, oy: Math.round(half * 1.66), ppm: 17.5, clips,
+    shapes: (clip, t, f) => {
+      const guard = clip.startsWith('guard');
+      const q = personPose(guard ? (clip === 'guard' ? 'idle' : 'walk') : clip, t, f);
+      return hero(c, guard ? { ...q, armL: [1.15, -0.3, 0.75], twist: (q.twist ?? 0) * 0.3 - 0.2 } : q);
+    },
+  };
+}
+
+/** Everything that is not a person. */
+export const FIGURES: Record<string, FigureDef> = {
+  imp: { id: 'imp', w: 58, h: 56, ox: 29, oy: 43, ppm: 22.5, clips: PERSON_CLIPS, shapes: (c, t, f) => imp(personPose(c, t, f)) },
+  hell_thrall: { id: 'hell_thrall', w: 68, h: 66, ox: 34, oy: 54, ppm: 21, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 0) },
+  hell_thrall_2: { id: 'hell_thrall_2', w: 68, h: 66, ox: 34, oy: 54, ppm: 20, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 1) },
+  hell_thrall_3: { id: 'hell_thrall_3', w: 68, h: 66, ox: 34, oy: 54, ppm: 22, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 2) },
+  hellhound: { id: 'hellhound', w: 90, h: 80, ox: 45, oy: 58, ppm: 20, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, false) },
+  gravemaw: { id: 'gravemaw', w: 210, h: 200, ox: 105, oy: 150, ppm: 52, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, true) },
+  statue: { id: 'statue', w: 52, h: 76, ox: 26, oy: 64, ppm: 16, clips: STILL, sides: [DOWN], shapes: () => knightStatue() },
+  tent: { id: 'tent', w: 60, h: 48, ox: 30, oy: 32, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => tent() },
+  cart: { id: 'cart', w: 52, h: 56, ox: 26, oy: 44, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => cart() },
+  lamp: { id: 'lamp', w: 24, h: 40, ox: 10, oy: 34, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => lamp() },
+  waystone: { id: 'waystone', w: 24, h: 44, ox: 12, oy: 36, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => waystone() },
+  campfire: { id: 'campfire', w: 28, h: 24, ox: 14, oy: 14, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => campfire() },
+  board: { id: 'board', w: 48, h: 52, ox: 24, oy: 40, ppm: 19, clips: STILL, sides: [DOWN], shapes: () => board() },
+  hay: { id: 'hay', w: 36, h: 28, ox: 18, oy: 20, ppm: 19, clips: STILL, sides: [DOWN], shapes: () => hay() },
+  pots: { id: 'pots', w: 32, h: 30, ox: 16, oy: 20, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => pots() },
+  trader: { id: 'trader', w: 58, h: 60, ox: 29, oy: 48, ppm: 17, clips: { idle: { frames: 4, fps: 4, loop: true } }, shapes: (_, t, f) => trader(t, f) },
+  log: { id: 'log', w: 36, h: 18, ox: 18, oy: 12, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => log() },
+  brazier: { id: 'brazier', w: 32, h: 32, ox: 16, oy: 26, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => brazier() },
+};
+
+/** Every picture of one move seen from one side, with its glow. */
+export function strip(def: FigureDef, clip: string, side: Side): { body: Bytes; glow: Bytes | null }[] {
+  const n = def.clips[clip]!.frames;
+  return Array.from({ length: n }, (_, f) => {
+    const p = bake(def.shapes(clip, f / n, f), { ...def, facing: FACING[side] });
+    return { body: { w: p.w, h: p.h, px: p.px }, glow: glowOf(p) };
+  });
+}

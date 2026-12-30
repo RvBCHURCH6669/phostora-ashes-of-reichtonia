@@ -16,7 +16,7 @@ Phostora, Reichtonia/Reichtonians, Brandaria/Brandari, Aeriador/Aeriadorians, So
 Tripolis, Midstad, Athanor, Lanterns, Might of Sundar. Aeriador's alliance is a **union**.
 Kings: Nolan (Whitethorn, Sorcerer King of Aeriador, deep storm blue), Joseph (Reinhkar, Emperor of Reichtonia,
 paladin), Lucian (King of Brandaria). Colours: Reichtonia purple and gold, purple phoenix. Aeriador royal blue,
-crescent and dagger. Brandaria green, Celtic knot. Sondaria yellow. Silvacin silver. Dwarves deep copper.
+crescent and dagger. Brandaria green with a golden eagle in front of sun rays (it was a Celtic knot before). Sondaria yellow. Silvacin silver. Dwarves deep copper.
 Peoples of Aeriador: Lowells (low elves), harpies, aarakocra, dragonborn, cyclopes, minotaurs, goblins, gnomes,
 centaurs, tritons, dryads, satyrs. Never use real-world colour names taken from places or people.
 

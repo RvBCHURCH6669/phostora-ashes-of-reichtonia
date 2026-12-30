@@ -2,7 +2,7 @@
 import { check, finish, open } from './driver.mjs';
 const [job = 'fighter', wave = '0'] = process.argv.slice(2);
 const g = await open('desktop');
-await g.click('New Game');
+await g.click("The Proving Ground");
 await g.press(g.page.locator('.card').nth(['fighter', 'ranger', 'wizard'].indexOf(job)));
 await g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });
 await g.page.evaluate((n) => { if (n) window.game.director.wave = n; }, Number(wave));

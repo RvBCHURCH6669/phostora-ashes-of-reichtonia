@@ -20,6 +20,12 @@ const ART: Record<string, string[]> = {
   ability2: ['....bbbb....', '..bbwwwwbb..', '.bww....wwb.', '.bw..bb..wb.', 'bw..bwwb..wb', 'bw.bwccwb.wb', 'bw.bwccwb.wb', 'bw..bwwb..wb', '.bw..bb..wb.', '.bww....wwb.', '..bbwwwwbb..', '....bbbb....'],
 };
 
+Object.assign(ART, {
+  male: ['......bbbbbb', '........bbbb', '.......bbbbb', '......bbb.bb', '..bbbbbb..bb', '.bbbbbb.....', 'bb....bb....', 'bb....bb....', 'bb....bb....', 'bb....bb....', '.bb..bb.....', '..bbbb......'],
+  female: ['...pppp...', '..pp..pp..', '.pp....pp.', '.pp....pp.', '.pp....pp.', '..pp..pp..', '...pppp...', '....pp....', '..pppppp..', '..pppppp..', '....pp....', '....pp....'],
+  dice: ['.kkkkkkkkkk.', 'kwwwwwwwwwgk', 'kwrrwwwrrwgk', 'kwrrwwwrrwgk', 'kwwwwwwwwwgk', 'kwwwwrrwwwgk', 'kwwwwrrwwwgk', 'kwwwwwwwwwgk', 'kwrrwwwrrwgk', 'kwrrwwwrrwgk', 'kgggggggggdk', '.kkkkkkkkkk.'],
+});
+
 export function icon(name: string): SVGSVGElement {
   const rows = ART[name] ?? ART.menu!;
   const ns = 'http://www.w3.org/2000/svg';

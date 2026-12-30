@@ -1,13 +1,13 @@
 import { glowOf, pack } from './art/atlas';
 import type { Bytes } from './art/atlas';
 import { makeEffects, type EffectArt } from './art/effects';
-import { FIGURES, makeFigure, personDef, type Figure } from './art/figures';
-import { bake } from './art/bake';
-import { HERO_LOOK, person, WEAPON_IDS, weaponPicture, type PersonLook } from './art/people';
-import { personPose } from './art/skeleton';
+import { FIGURES, makeFigure, type Figure } from './art/figures';
+import { measure, portrait } from './art/hero';
+import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
-import { barks, bosses, enemies, gear, type GearSlot } from './core/data';
+import { copyCharacter, plainCharacter, readCharacter, weaponOf, type Character } from './core/character';
+import { barks, bosses, enemies, gear, weapons, type GearSlot } from './core/data';
 import { coin, gearPicture, vial } from './art/loot';
 import { showError } from './core/errors';
 import { Input, type Action } from './core/input';
@@ -23,6 +23,7 @@ import { View, type LootArt, type WeaponArt } from './render/view';
 import { Director } from './story/director';
 import { debug, DebugMenu } from './ui/debug';
 import { bagPage, gearKind, rarityColour } from './ui/bag';
+import { Creator } from './ui/creator';
 import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
@@ -33,12 +34,8 @@ import { mapData } from './world/maps';
 
 type Mode = 'title' | 'loading' | 'playing' | 'paused' | 'fallen';
 
-/** The three practice heroes, until the character creator arrives. */
-const LOOKS: Record<string, PersonLook> = {
-  fighter: HERO_LOOK,
-  ranger: { ...HERO_LOOK, body: 'f', hair: 0xd0622c, hairStyle: 'long', cloak: null, coat: 0x1f8a5c, scarf: 0xe8dcc0, cloth: 0x4a4038, armour: 0x6d4a34, metal: false, weight: 'light' },
-  wizard: { ...HERO_LOOK, skin: 0xe8b48c, hair: 0xf4f0ff, hairStyle: 'long', cloth: 0x2e2348, trim: 0xf4c04e, cloak: null, coat: 0xa01c3c, hood: 0xb42044, scarf: 0x3f62f0, metal: false, weight: 'light' },
-};
+/** Ready-made heroes for a quick look at one place from the title screen. */
+const READY: [string, string, 'm' | 'f'][] = [['fighter', 'reichtonian', 'm'], ['ranger', 'brandari', 'f'], ['wizard', 'lowell', 'm']];
 
 /** Places that can be visited from the title screen and the debug menu. */
 const PLACES = [
@@ -71,6 +68,7 @@ export class Game {
   private lootArt: LootArt | null = null;
   private readonly figures: Record<string, Figure> = {};
   private checkpoint: SaveData | null = null;
+  private creator: Creator | null = null;
   private fallenIn = 0;
   private bossDied = '';
 
@@ -82,7 +80,7 @@ export class Game {
     this.menus = new Menus({
       root: this.root,
       saves: this.saves,
-      newGame: () => this.chooseWeapon('proving_ground'),
+      newGame: () => this.create(),
       places: () => PLACES.map((p) => ({ name: t(`area.${p.id}`), go: () => this.chooseWeapon(p.id) })),
       load: (d) => this.go(d),
       save: (slot) => this.save(slot),
@@ -106,7 +104,7 @@ export class Game {
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
       places: () => PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })),
-      goTo: (id) => this.go(this.fresh(this.world?.hero.job.id ?? 'fighter', id)),
+      goTo: (id) => this.go(this.fresh(this.world?.hero.who ?? plainCharacter(), id)),
       say: (text) => toast(this.root, text),
     });
     this.loop = new Loop(() => this.tick(), (a, dt) => this.draw(a, dt), showError);
@@ -155,23 +153,35 @@ export class Game {
     this.menus.bag();
   }
 
-  /** A stand-in for the character creator: three ready-made heroes. */
+  /** Opens the character creator. Going back to the title and returning keeps the hero as it was. */
+  private create(): void {
+    this.creator ??= new Creator({
+      root: this.root,
+      store: localStorage,
+      start: (who) => {
+        this.creator = null;
+        this.go(this.fresh(who, 'proving_ground'));
+      },
+      back: () => void this.menus.back(),
+    });
+    this.menus.whole(this.creator.el);
+    this.creator.wake();
+  }
+
   private chooseWeapon(place: string): void {
-    const card = (job: string): HTMLElement => {
-      const look = LOOKS[job]!;
-      const el = h('button', { class: 'btn card', type: 'button', onclick: () => this.go(this.fresh(job, place)) });
-      // The card needs one still picture, not a whole figure.
-      const picture = bake(person(look, personPose('idle', 0, 0)), { w: 34, h: 40, ox: 17, oy: 36, ppm: 18.5 });
-      el.append(pictureCanvas(picture), h('b', {}, weapon(HERO_WEAPON[job]!).name), h('small', {}, t(`trial.${job}`)));
+    const card = ([job, people, body]: (typeof READY)[number]): HTMLElement => {
+      const who = plainCharacter(job, people, body);
+      const el = h('button', { class: 'btn card', type: 'button', onclick: () => this.go(this.fresh(who, place)) });
+      el.append(pictureCanvas(portrait(who, 48, { whole: true, armed: true })), h('b', {}, weapon(weaponOf(who)).name), h('small', {}, t(`trial.${job}`)));
       return el;
     };
-    this.menus.custom(t('trial.title'), h('p', { style: 'margin:0;text-align:center;max-width:560px;color:var(--dim)' }, t('trial.note')), h('div', { class: 'cards' }, ...Object.keys(LOOKS).map(card)));
+    this.menus.custom(t('trial.title'), h('p', { style: 'margin:0;text-align:center;max-width:560px;color:var(--dim)' }, t('trial.note')), h('div', { class: 'cards' }, ...READY.map(card)));
   }
 
   /** A brand new save at the start of a place. */
-  private fresh(job: string, place: string): SaveData {
+  private fresh(who: Character, place: string): SaveData {
     const p = PLACES.find((x) => x.id === place) ?? PLACES[0]!;
-    return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: 'Hero', place: t(`area.${p.area}`), level: 1 }, area: p.area, checkpoint: String(p.wave), seed: Math.floor(Math.random() * 1e9), player: { job }, flags: {} };
+    return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: who.name || t('trial.name'), place: t(`area.${p.area}`), level: 1 }, area: p.area, checkpoint: String(p.wave), seed: Math.floor(Math.random() * 1e9), player: { job: who.job, character: copyCharacter(who) }, flags: {} };
   }
 
   private go(d: SaveData): void {
@@ -186,19 +196,22 @@ export class Game {
     const cover = h('div', { class: 'loading' }, h('p', {}, t('loading.title')), h('div', { class: 'track' }, fill), h('p', { style: 'color:var(--gold)' }, `“${t('loading.line')}”`));
     this.root.append(cover);
     try {
-      const job = String(d.player.job ?? 'fighter');
-      const look = LOOKS[job] ?? HERO_LOOK;
-      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id]).map((f) => [f.id, () => makeFigure(f)]);
-      jobs.push(['hero', () => makeFigure(personDef('hero', look))]);
-      for (const [i, [id, make]] of jobs.entries()) {
-        this.figures[id] = await make();
-        fill.style.transform = `scaleX(${(i + 1) / jobs.length})`;
-      }
+      const who = readCharacter(d.player.character, String(d.player.job ?? 'fighter'));
+      who.name ||= d.title.name;
+      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id]).map((f) => [f.id, () => makeFigure(f.id)]);
+      jobs.push(['hero', () => makeFigure(who)]);
+      let ready = 0;
+      await Promise.all(
+        jobs.map(async ([id, make]) => {
+          this.figures[id] = await make();
+          fill.style.transform = `scaleX(${++ready / jobs.length})`;
+        }),
+      );
       if (!Object.keys(this.weaponArt).length) this.weaponArt = makeWeapons();
       this.lootArt ??= makeLoot();
 
       const map = new GameMap(mapData(d.area));
-      const hero = Hero.make(job, d.title.name);
+      const hero = new Hero(who);
       const p = d.player;
       hero.xp = Number(p.xp) || 0;
       hero.coins = Number(p.coins) || 0;
@@ -227,7 +240,8 @@ export class Game {
       this.fallenIn = 0;
       // The ability buttons appear once there are abilities (Milestone 5).
       for (const id of ['ability1', 'ability2', 'interact', 'command']) this.touch.setShown(id, false);
-      this.hud.portrait(look);
+      this.hud.portrait(who);
+      this.view.gripUp = Math.round((13 * measure(who, false).grip) / 0.95);
       this.hud.drawMapBase(map);
       this.setMode('playing');
       this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
@@ -245,7 +259,7 @@ export class Game {
       area: this.world!.map.data.id,
       checkpoint: String(wave),
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
+      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
       flags: { day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
     };
   }
@@ -346,24 +360,25 @@ export class Game {
   }
 }
 
-const HERO_WEAPON: Record<string, string> = { fighter: 'sword', ranger: 'bow', wizard: 'staff' };
-
 /** Packs the weapon pictures, plain and special, and remembers where the hand holds each one. */
 function makeWeapons(): Record<string, WeaponArt> {
-  const special = [...gear.values()].filter((g) => g.slot === 'weapon');
-  const ids = [...WEAPON_IDS, ...special.map((g) => g.id)];
-  const pics = [...WEAPON_IDS.map((id) => weaponPicture(id, 17)), ...special.map((g) => weaponPicture(g.picture, 17, g.colour))];
+  const all = WEAPON_IDS.map((id) => ({ id, picture: weaponPicture(id, 17) }));
+  // A better weapon comes in every shape of its family: found steel becomes an axe for whoever fights with axes
+  for (const g of gear.values()) {
+    if (g.slot !== 'weapon') continue;
+    for (const p of new Set([...weapons.values()].filter((w) => w.family === g.fits).map((w) => w.picture))) all.push({ id: `${g.id}/${p}`, picture: weaponPicture(p, 17, g.colour) });
+  }
   const list: Bytes[] = [];
   const at: { body: number; glow: number | null }[] = [];
-  for (const p of pics) {
-    const glow = glowOf(p);
-    at.push({ body: list.push(p) - 1, glow: glow ? list.push(glow) - 1 : null });
+  for (const { picture } of all) {
+    const glow = glowOf(picture);
+    at.push({ body: list.push(picture) - 1, glow: glow ? list.push(glow) - 1 : null });
   }
   const textures = pack(list);
   return Object.fromEntries(
-    ids.map((id, i) => {
+    all.map(({ id, picture: p }, i) => {
       const g = at[i]!.glow;
-      return [id, { picture: textures[at[i]!.body]!, glow: g === null ? null : textures[g]!, ax: pics[i]!.ox / pics[i]!.w, ay: pics[i]!.oy / pics[i]!.h }];
+      return [id, { picture: textures[at[i]!.body]!, glow: g === null ? null : textures[g]!, ax: p.ox / p.w, ay: p.oy / p.h }];
     }),
   );
 }

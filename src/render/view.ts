@@ -79,6 +79,8 @@ export class View {
   /** Columns of golden light around someone who grew stronger. */
   private readonly pillars: { actor: Actor; age: number }[] = [];
   readonly sky: Sky;
+  /** How many picture pixels the weapon hand is above the ground. A minotaur holds a sword higher than a goblin does. */
+  gripUp = 13;
   private readonly cam = { x: 0, y: 0, ready: false };
   private shake = 0;
   private painted = false;
@@ -645,7 +647,7 @@ export class View {
       if (hidden) this.above.draw(frame.body, X, Y, { ...o, tint: 0x4fe0c8, alpha: 0.55 });
       this.scenery.drawLight({ x, y, z: 0.6, r: 4.6, colour: 0xb8c4ff, power: 0.42, flicker: 0 }, this.time, this.lights);
       if (!hero.isRolling) this.drawWeapon(hero, X, Y, z);
-      if (a.clip === 'walk' && this.time - this.step > 0.26) {
+      if ((a.clip === 'walk' || a.clip === 'guardwalk') && this.time - this.step > 0.26) {
         this.step = this.time;
         this.particles.burst(2, x, y, 0.05, 0.6, { ...DUST, life: 0.4, alpha: 0.35 });
       }
@@ -666,8 +668,10 @@ export class View {
   }
 
   private drawWeapon(h: Hero, X: number, Y: number, z: number): void {
-    const art = this.weapons[h.worn.weapon ?? h.weapon.picture];
+    // A better weapon keeps the shape the hero fights with, in new colours
+    const art = this.weapons[h.worn.weapon ? `${h.worn.weapon}/${h.weapon.picture}` : h.weapon.picture];
     if (!art) return;
+    const up0 = this.gripUp;
     let a = pictureAngle(h.angle);
     const up = Math.sin(a) < -0.45;
     let out = 5;
@@ -683,11 +687,11 @@ export class View {
       const rest = -Math.PI / 2 + lean * 0.32;
       a = h.swing > 0 ? rest + turnTo(rest, a) * 0.72 * Math.sin(Math.min(1, h.swing * 1.4) * Math.PI * 0.5) : rest + Math.sin(this.time * 2) * 0.03;
       const X2 = X + lean * 7;
-      this.sorted.draw(art.picture, X2, Y - 12, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + (up ? -0.5 : 0.5) });
+      this.sorted.draw(art.picture, X2, Y - up0 + 1, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + (up ? -0.5 : 0.5) });
       const tip = 15.5;
       const fx = X2 + Math.cos(a) * tip;
-      const fy = Y - 12 + Math.sin(a) * tip;
-      if (art.glow) this.glow.draw(art.glow, X2, Y - 12, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + 0.6 });
+      const fy = Y - up0 + 1 + Math.sin(a) * tip;
+      if (art.glow) this.glow.draw(art.glow, X2, Y - up0 + 1, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + 0.6 });
       const size = h.swing > 0 ? 'medium' : 'small';
       const flame = this.art.flames[size][Math.floor(this.time * 12) % 8]!;
       const f = { ay: 0.86, z: z + (up ? -0.4 : 0.6), sx: size === 'small' ? 1.15 : 0.85, sy: size === 'small' ? 1.35 : 0.85 };
@@ -699,10 +703,16 @@ export class View {
     } else if (h.swing > 0) out = 5 - Math.round(h.swing * 3);
     const flip = Math.cos(a) < 0 ? -1 : 1;
     const wx = X + Math.round(Math.cos(a) * out);
-    const wy = Y - 13 + Math.round(Math.sin(a) * out * 0.8);
+    const wy = Y - up0 + Math.round(Math.sin(a) * out * 0.8);
     const o = { ax: art.ax, ay: art.ay, sx: 1, sy: flip, turn: a, z: z + (up ? -0.5 : 0.5) };
     this.sorted.draw(art.picture, wx, wy, o);
     if (art.glow) this.glow.draw(art.glow, wx, wy, o);
+    if (h.weapon.id === 'twin' || h.weapon.id === 'daggers') {
+      // The other hand answers a moment later
+      const b = pictureAngle(h.angle) + (h.swing > 0 ? -h.swingDir * (1.15 - 1.9 * Math.min(1, (1 - h.swing) * 1.3)) : -h.swingDir * 0.95);
+      const d = Math.cos(b) < 0 ? -1 : 1;
+      this.sorted.draw(art.picture, X + Math.round(Math.cos(b) * out), Y - up0 + 1 + Math.round(Math.sin(b) * out * 0.8), { ...o, sy: d, turn: b });
+    }
   }
 
   private drawSlashes(dt: number, alpha: number): void {

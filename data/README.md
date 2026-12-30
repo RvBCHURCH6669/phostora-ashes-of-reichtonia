@@ -8,8 +8,12 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `strings.json` | Every word in the menus and buttons. |
 | `maps/` | One file per place. Each letter in `rows` is one square metre: `.` stone floor, `b` brick floor, `#` wall, `~` lava, space is nothing. `objects` lists what stands there (x is across, y is down, in metres). |
 | `tuning.json` | The main rules: running speed, dodge, block, potions, difficulty. |
-| `classes.csv` | Health, armour and starting scores of each class. |
-| `items.csv` | Weapons: damage, speed, reach. `cooldown` is the seconds between attacks. `blast` is how wide a fireball bursts, in metres (0 for none). |
+| `classes.csv` | Health, armour, recommended scores, first weapon and the two abilities of each class. |
+| `class_choices.json` | Fighting styles, ranger animals and sorcerer bloodlines. |
+| `races.csv` | The eight races and four homelands: score bonuses, health and speed in percent, size, sign and texts. |
+| `looks.json` | Skin, hair, eye and paint colours, the features and marks of each people, and how each one looks at first. |
+| `names.json` | The names behind the Random button. |
+| `items.csv` | Weapons: damage, speed, reach. `cooldown` is the seconds between attacks. `blast` is how wide a fireball bursts, in metres (0 for none). `family` is sword, bow or staff and decides which found gear fits; `shield` is 1 if you can block with it. |
 | `gear.csv` | Everything that can drop and be worn. `slot` is weapon, armour, ring or trinket. `fits` is `any`, `sword`, `bow` or `staff`. The number columns are bonuses: health, mana and stamina in points, the rest in percent. `line` is the short text shown in the bag. |
 | `loot.json` | What each demon leaves behind. A number under 1 is a chance (0.1 is one in ten). `gearOdds` says how often a piece is uncommon, rare or epic. `always` is a promised piece. |
 | `levels.csv` | How much experience each level needs in total. |
