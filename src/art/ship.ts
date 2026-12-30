@@ -1,6 +1,7 @@
 import { hash2 } from '../core/rng';
 import type { Picture } from './bake';
 import { dim, mix } from './colour';
+import { plaited } from './knot';
 import { clouds } from './noise';
 import { blank, dot } from './tiles';
 
@@ -99,7 +100,12 @@ function hull(): { body: ShipPicture; rail: ShipPicture } {
   const r = new Sheet(L + 76, wide + 108, 20, 18);
   // The stern sweeps up and curls forward over the helmsman, in three feathers
   const feathers = (o: Sheet): void => {
-    for (const [dx, high, tip] of [[0, 0, 0], [5, -7, 5], [10, -15, 10]] as const) horn(o, [[14 + dx, 36], [-4 + dx * 0.6, 62 + high * 0.4], [-2 + dx, 92 + high], [18 + tip, 108 + high], [34 + tip, 98 + high]], 9, 2.5, (k, q) => (q > 0.55 ? dim(ROYAL, 1.15) : q < -0.6 ? dim(PALE, 0.62) : dim(k > 0.86 ? 0xf0c860 : WHITE, 0.82 + 0.18 * (1 - Math.abs(q)))));
+    for (const [dx, high, tip] of [[0, 0, 0], [5, -7, 5], [10, -15, 10]] as const) horn(o, [[14 + dx, 36], [-4 + dx * 0.6, 62 + high * 0.4], [-2 + dx, 92 + high], [18 + tip, 108 + high], [34 + tip, 98 + high]], 9, 2.5, (k, q) => {
+      if (k > 0.86) return 0xf0c860;
+      if (Math.abs(q) > 0.62) return q > 0 ? dim(ROYAL, 1.15) : dim(PALE, 0.62);
+      const knot = plaited(k * 84, (q + 0.62) * 4.4, 5.4);
+      return knot === 0 ? dim(ROYAL, 0.86) : knot === 1 ? 0x16306e : dim(WHITE, knot === 2 ? 0.84 : 1);
+    });
   };
   feathers(s);
   for (let x = 0; x < L; x++) {
@@ -129,9 +135,9 @@ function hull(): { body: ShipPicture; rail: ShipPicture } {
       if (h < 3) c = h < 1.5 ? 0xf0c860 : WHITE;
       else if (h < 12) {
         c = dim(ROYAL, 0.86 + hash2(x >> 3, 2, 4) * 0.16);
-        // A running wave in silver along the band
-        const q = (x % 14) / 14;
-        if (Math.abs(h - 5.5 - Math.sin(q * Math.PI * 2) * 1.5) < 0.6) c = 0xc8d4ee;
+        // A silver plait along the band
+        const knot = plaited(x, h - 2.6, 5.6);
+        if (knot) c = knot === 1 ? 0x16306e : knot === 2 ? 0xa8b8dc : 0xe8f0ff;
         if (x > 40 && x < BOW + 22 && x % 14 > 5 && x % 14 < 10 && h > 8) c = 0x141c34;
       } else if (h < 14) c = WHITE;
       s.put(x, y, dim(c, (0.66 + 0.44 * k) * (1 - turn * 0.16)));
@@ -142,7 +148,12 @@ function hull(): { body: ShipPicture; rail: ShipPicture } {
   const end = waist(L - 1, L, wide, BOW);
   const lip = end + deckAt(L - 1, L);
   // The stem rises like the neck of a swan and leans back
-  for (const o of [s, r]) horn(o, [[L - 13, lip - 22], [L + 5, lip - 6], [L + 12, lip + 18], [L + 4, lip + 40], [L - 11, lip + 43]], 12, 3, (k, q) => (q < -0.5 ? dim(ROYAL, 1.1) : k > 0.88 ? 0xf0c860 : dim(WHITE, 0.8 + 0.2 * (1 - Math.abs(q)))));
+  for (const o of [s, r]) horn(o, [[L - 13, lip - 22], [L + 5, lip - 6], [L + 12, lip + 18], [L + 4, lip + 40], [L - 11, lip + 43]], 12, 3, (k, q) => {
+    // The ribbon winds up the neck to a golden head
+    if (k > 0.86) return 0xf0c860;
+    const knot = plaited(k * 92, (q + 1) * 3, 6);
+    return knot === 0 ? dim(ROYAL, 0.9) : knot === 1 ? 0x16306e : dim(WHITE, knot === 2 ? 0.84 : 1);
+  });
   // The ram: three bronze fins, just above the water
   for (let x = 0; x < 34; x++) {
     const k = x / 34;

@@ -2,6 +2,7 @@ import type { Picture } from './bake';
 import { hash2 } from '../core/rng';
 import { mix } from './colour';
 import { flameColour } from './fire';
+import { plaited } from './knot';
 import { clouds } from './noise';
 import { blank, dot } from './tiles';
 
@@ -238,6 +239,11 @@ function weave(kind: FlagKind, x: number, y: number, w: number, light: number, m
   const metal = THREAD[kind];
   if (gold) return mix(metal[gold]!, v > 0.5 ? 0xffffff : 0x3a1240, Math.abs(v - 0.5) * 0.3);
   if (x === 0 || x === w - 1 || y === 0) return metal[v > 0.6 ? 3 : v > 0.3 ? 2 : 1]!;
+  // Aeriador weaves its ribbons along the lower edge
+  if (kind === 'aeriador' && w < 60) {
+    const knot = plaited(x, y - (middle * 2.08 - 7), 6);
+    if (knot) return knot === 1 ? CLOTH[kind][0]! : mix(metal[knot]!, 0x3a1240, (1 - v) * 0.2);
+  }
   return CLOTH[kind][Math.floor(v * 4)]!;
 }
 

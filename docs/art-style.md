@@ -94,13 +94,17 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
   ornament, a lion's head on the shoulder, blue cloth beneath and a red-orange cloak. A long straight sword.
 - **Queen Alexandria**, wife of Nolan: a Low Elf (Lowell) diplomat, five feet and one inch tall. Calm, patient, and never
   raises her voice twice: whole rooms obey her at once. She looks after the refugees herself. Nolan rarely decides anything
-  large without looking for her nod. Her hair (dark copper), eyes (sea green), blue and silver gown and crescent circlet are
-  guesses, until the author sends a picture.
+  large without looking for her nod. He calls her "Alexia". From the author's pictures: brown hair braided around the head and
+  down one shoulder, brown eyes, pointed ears, a small amused smile. Tooled brown leather over royal blue quilting, a blue
+  sash and a long cloak with silver knotwork, a clasp with a crescent and a star, a silver bow, a quiver of white feathers.
 - **The Azure Sanctum**: the council hall of Athanor, a round chamber with steps like the council house of Athens. Four tiers:
   Fire in red, Water in deep blue, Earth in ochre and iron, Air in violet and silver. In the north the throne, high above all,
   with one dais right below it and one on the floor. Side gates of bronze. The councillors, from every race of Aeriador, wear
   white robes with a sash in the colour of their tier. Magister Krunt Mudspar (goblin, Earth) and Arch-Arcanist Selyne
   Skyquill (Aarakocra, Air) come from the author's own texts.
+- **Ornament of Aeriador**: Anglo-Saxon, not Greek: plaits of ribbon of one width, over and under without an end, and
+  stepped cells of garnet and blue glass between walls of gold (`src/art/knot.ts`). On the council hall, ships, houses, the
+  flag, clothes, table and throne. The buildings themselves keep their Greek columns and round shapes.
 - **Flags**: Sundarians, a black hand on dark yellow. Silvacin, a silver bow with leaves wound around it, on black. Both also hang
   as narrow banners on pillars, like all the others.
 - **Ships of Aeriador**: the trireme hull with the older sails, plain royal blue with a white crescent.

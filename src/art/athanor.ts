@@ -1,5 +1,6 @@
 import { hash2 } from '../core/rng';
 import { dim, mix } from './colour';
+import { knotwork } from './knot';
 import { clouds } from './noise';
 import type { BuildingPicture, BuildingPlan } from './buildings';
 import type { Site } from './buildings';
@@ -105,7 +106,8 @@ export function manor(s: Site): BuildingPicture {
     for (let y = 0; y < top; y++) s.put(x, y, x < 5 || x > wide - 6 ? dim(0xdcd2c4, (Math.floor(y / 7) & 1 ? 0.92 : 1.02)) : stone(x, y));
     for (let t = 0; t < 4; t++) s.put(x, top - t, t === 3 ? 0xb4b0c0 : 0xfaf8fc);
   }
-  s.box(0, Math.round(wall * 0.48), wide, 3, (_x, y) => (y === 1 ? 0xffffff : 0xbcb8c8));
+  // A carved band runs around the house between its floors
+  s.box(0, Math.round(wall * 0.48) - 2, wide, 7, (x, y) => (y === 0 || y === 6 ? 0xffffff : knotwork(x, y - 1, 5, 0xe8eefc, DEEP)));
   const n = Math.max(2, Math.floor((wide - 8) / 24));
   const way = s.rng.int(0, n - 1);
   for (let i = 0; i < n; i++) {
@@ -149,7 +151,7 @@ export function hall(s: Site): BuildingPicture {
     } else lancet(s, x + 1, 28, 9, Math.round(wall * 0.42));
   }
   for (let i = 0; i < n; i++) column(s, Math.round(3 + ((wide - 17) / (n - 1)) * i), 20, wall - 12, great ? 12 : 10);
-  s.box(-4, wall - 12, wide + 8, 12, (x, y) => (y < 2 || y > 9 ? dim(MARBLE, y > 9 ? 1.06 : 0.76) : Math.abs(((x % 14) + 14) % 14 - 7) < 3.4 ? DEEP : dim(MARBLE, 0.95)));
+  s.box(-4, wall - 12, wide + 8, 12, (x, y) => (y < 2 || y > 9 ? dim(MARBLE, y > 9 ? 1.06 : 0.76) : great ? knotwork(x, y - 2, 8, 0xe8c060, DEEP) : knotwork(x, y - 2, 8, 0xe8eefc, DEEP)));
   const mid = wide / 2;
   for (let x = 0; x < wide; x++) {
     const top = wall + (mid - Math.abs(x + 0.5 - mid)) * slope;
@@ -180,7 +182,7 @@ export function stoa(s: Site): BuildingPicture {
   s.box(2, 5, wide - 4, wall - 15, (x, y) => mix(0x5a6488, 0x98a4c4, (y / wall) * 0.6 + (x % 26 < 13 ? 0.06 : 0)));
   const n = Math.max(3, Math.round(wide / 20));
   for (let i = 0; i < n; i++) column(s, Math.round(1 + ((wide - 12) / (n - 1)) * i), 5, wall - 10);
-  s.box(-3, wall - 10, wide + 6, 10, (x, y) => (y < 2 || y > 7 ? dim(MARBLE, y > 7 ? 1.06 : 0.76) : ((x + y) % 10 + 10) % 10 < 2 ? DEEP : dim(MARBLE, 0.95)));
+  s.box(-3, wall - 10, wide + 6, 10, (x, y) => (y < 2 || y > 7 ? dim(MARBLE, y > 7 ? 1.06 : 0.76) : knotwork(x, y - 2, 6, 0xe8eefc, DEEP)));
   return mended(s, wide, wall + deep * 0.5);
 }
 
@@ -202,7 +204,7 @@ export function spire(s: Site): BuildingPicture {
   for (let y = -3; y < 11; y++) for (let x = -5; x < wide + 5; x++) {
     const k = (x + 0.5 - r) / (r + 5);
     const low = Math.round(r * 0.24) - bend(k);
-    if (Math.abs(k) < 1) s.put(x, wall - 6 + y + low, y > 7 ? 0xffffff : y > 0 && (((x % 6) + 6) % 6 < 3) ? 0x8a96b8 : dim(MARBLE, 0.9 + 0.2 * Math.max(0, Math.cos((k + 0.4) * 1.3)) - 0.1));
+    if (Math.abs(k) < 1) s.put(x, wall - 6 + y + low, y > 7 ? 0xffffff : y > 0 && y < 7 ? knotwork(x, y - 1, 6, 0xe8eefc, DEEP) : dim(MARBLE, 0.9 + 0.2 * Math.max(0, Math.cos((k + 0.4) * 1.3)) - 0.1));
   }
   const tall = Math.round(r * 2.9);
   for (let y = 0; y < tall; y++) {

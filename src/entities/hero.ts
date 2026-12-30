@@ -258,7 +258,7 @@ export class Hero extends Actor {
       if (intent.pressed.has('ability2') && P.learned > 1) P.press(world, 1);
     }
     const use = intent.pressed.has('interact') ? world.use : null;
-    if (use && !use.hold && world.time - world.usedAt > 0.3) {
+    if (use && !use.hold && world.time - world.usedAt > 0.1) {
       world.usedAt = world.time;
       use.act();
     }

@@ -2,6 +2,7 @@ import { hash2 } from '../core/rng';
 import { DAIS, gateAt, lay, outer, PIER, type Council, type Part } from '../world/council';
 import type { Picture } from './bake';
 import { dim, mix } from './colour';
+import { knotwork, stepped } from './knot';
 import { inEmblem } from './marks';
 import { clouds } from './noise';
 import { blank, dot, TH, TW } from './tiles';
@@ -20,10 +21,6 @@ export const tierAt = (dx: number, dy: number): number => {
   const a = Math.atan2(dx, -dy) * (180 / Math.PI);
   return a < -58 ? 0 : a < 0 ? 1 : a < 58 ? 2 : 3;
 };
-
-/** One turn of the Greek key. */
-const KEY = ['#######.', '#.....#.', '#.###.#.', '#.#.#.#.', '#.#...#.', '#.#####.', '#.......', '########'];
-const key = (u: number, v: number): boolean => KEY[Math.max(0, Math.min(7, Math.floor(v)))]![((Math.floor(u) % 8) + 8) % 8] === '#';
 
 /** Polished stone: broad slabs with soft veins. */
 function marble(u: number, v: number, seed: number, colour = MARBLE): number {
@@ -96,7 +93,7 @@ export function council(c: Council, w: number, h: number): Chamber {
       const foot = up - c.steps * c.high;
       const near = PILLARS.reduce((n, q) => Math.min(n, Math.abs(Math.abs(dx) - q)), 9);
       if (foot > c.wall - 0.24) v = dim(MARBLE, foot > c.wall - 0.08 ? 1.04 : 0.8);
-      else if (foot > c.wall - 0.78) v = key(s, (c.wall - 0.26 - foot) * 15.6) ? GOLD : DEEP;
+      else if (foot > c.wall - 0.78) v = knotwork(s, (c.wall - 0.26 - foot) * 16, 8.4, GOLD, DEEP);
       else if (foot > c.wall - 0.86) v = dim(GOLD, 0.9);
       else if (near < 0.42) {
         // A pillar with flutes, a base and a capital
@@ -118,7 +115,7 @@ export function council(c: Council, w: number, h: number): Chamber {
       const arch = 1.75 + Math.sqrt(Math.max(0, PIER.gate ** 2 - g * g)) * 0.85;
       if (!upright) v = dim(MARBLE, 1.02);
       else if (up > PIER.high - 0.2) v = dim(MARBLE, up > PIER.high - 0.07 ? 1.05 : 0.8);
-      else if (up > PIER.high - 0.72) v = key(X, (PIER.high - 0.22 - up) * 15.6) ? GOLD : DEEP;
+      else if (up > PIER.high - 0.72) v = knotwork(X, (PIER.high - 0.2 - up) * 16, 8.4, GOLD, DEEP);
       else if (g < PIER.gate && up < arch - 0.13) {
         // Two bronze wings stand open, and behind them it is warm and dark
         const wing = g > PIER.gate - 0.3;
@@ -133,7 +130,8 @@ export function council(c: Council, w: number, h: number): Chamber {
       if ((part === 'throne' || part === 'dais') && !lip) {
         const u = Math.abs(dx);
         const body = H[i]! / 16 - up;
-        if (body > 0.2 && body < 0.72) v = key(X, (body - 0.2) * 15.4) ? GOLD : BLUE;
+        if (body > 0.18 && body < 0.7) v = knotwork(X, (body - 0.18) * 16, 8.4, GOLD, BLUE);
+        else if (body > 0.78 && body < 1.16) v = stepped(X, (body - 0.78) * 16, 6);
         else if (Math.abs(((u + 0.2) % 0.9) - 0.45) > 0.4) v = dim(v, 0.8);
       }
       if (part === 'step' && Math.abs((((a + 9) * 7.2) % 1) - 0.5) < 0.02) v = dim(v, 0.7);
@@ -159,7 +157,7 @@ export function council(c: Council, w: number, h: number): Chamber {
     } else if (part === 'low') {
       const far = Math.hypot(dx, y - (c.y - c.floor));
       v = marble(X, y * 12, 6);
-      if (far > DAIS.low - 0.62 && far < DAIS.low - 0.12) v = key(Math.atan2(y - (c.y - c.floor), dx) * DAIS.low * 16, (far - DAIS.low + 0.62) * 16) ? BLUE : MARBLE;
+      if (far > DAIS.low - 0.62 && far < DAIS.low - 0.12) v = knotwork(Math.atan2(y - (c.y - c.floor), dx) * DAIS.low * 16, (far - DAIS.low + 0.62) * 16, 8, BLUE, 0xf4f0f6);
       if (Math.abs(dx) < 0.72 && far < DAIS.low - 0.62) v = Math.abs(dx) > 0.62 ? GOLD : dim(BLUE, 0.94 + hash2(X, Y, 8) * 0.12);
     } else {
       // The floor: slabs in rings, a band of the key, and a star of blue and gold in the middle
@@ -175,7 +173,7 @@ export function council(c: Council, w: number, h: number): Chamber {
         if (gx % 30 === 0 || gy % 14 === 0) v = dim(v, 0.8);
       }
       if (dy <= c.south - 0.1) {
-        if (r > 4.42 && r < 4.94) v = key(s, (r - 4.42) * 15.4) ? BLUE : 0xf4f0f6;
+        if (r > 4.42 && r < 4.94) v = knotwork(s, (r - 4.42) * 16, 8.3, BLUE, 0xf4f0f6);
         else if (Math.abs(r - 4.34) < 0.05 || Math.abs(r - 5.02) < 0.05) v = GOLD;
         else if (r < 3.7) {
           const ray = Math.abs((((a / Math.PI) * 8 + 16) % 1) - 0.5) * 2;

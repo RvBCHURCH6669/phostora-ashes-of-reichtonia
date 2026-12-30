@@ -60,8 +60,12 @@ export interface Dress {
   cut?: string;
   /** A sash in this colour over a white robe, thrown over the left shoulder: a member of the council of Aeriador. */
   sash?: string;
-  /** A silver circlet with a crescent. */
-  circlet?: boolean;
+  /** The colour of the sash's edge, when it is not gold. With it comes a clasp: a crescent and a star. */
+  sashEdge?: string;
+  /** Hair braided around the head like a crown, and one long braid over the shoulder. */
+  plait?: boolean;
+  /** A bow of this colour across the back. */
+  slung?: string;
   /** A laurel wreath. */
   wreath?: boolean;
   /** Curved black horns, as tieflings have. */

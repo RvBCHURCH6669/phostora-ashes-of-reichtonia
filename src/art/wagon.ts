@@ -1,5 +1,6 @@
 import { add, glowing, mat, turnAxes, pitch, type Material, type Shape, type V3 } from './bake';
 import { dim } from './colour';
+import { plaited, stepped } from './knot';
 import { noise3 } from './noise';
 
 // Things of the road: horse and wagon, and what stands in burnt villages, on a cold beach and in a hall full of kings.
@@ -89,8 +90,8 @@ export function roundTable(): Shape[] {
     m: { ...stone, paint: (u, v, w) => {
       const far = Math.hypot(u, v);
       if (w < 0.05) return null;
-      if (Math.abs(far - 1.42) < 0.035 || Math.abs(far - 1.95) < 0.03) return mat(0xd8b050).ramp;
-      if (far > 1.42) return null;
+      if (Math.abs(far - 1.42) < 0.035 || Math.abs(far - 1.98) < 0.03) return mat(0xd8b050).ramp;
+      if (far > 1.42) return far > 1.52 && far < 1.88 && plaited(Math.atan2(u, v) * 29, (far - 1.52) * 17, 6.1) > 1 ? mat(0x3a62b8).ramp : null;
       const n = noise3(u * 1.7 + 3, v * 1.9 + 5, 2.5, 3);
       return n > 0.56 ? dry : n > 0.47 ? land : sea;
     } },
@@ -190,7 +191,7 @@ export function throne(): Shape[] {
   const gold = mat(0xe8b84a, { shine: 0.8 });
   const blue = mat(0x2c56b0, { pattern: (u, v) => Math.sin(u * 40) * Math.sin(v * 40) * 0.12 });
   const s: Shape[] = [
-    { k: 'box', c: [0, 0, 0.17], r: [0.5, 0.36, 0.17], m: stone, part: 1 }, { k: 'box', c: [0, 0.03, 0.39], r: [0.36, 0.32, 0.055], m: blue, part: 2 },
+    { k: 'box', c: [0, 0, 0.17], r: [0.5, 0.36, 0.17], m: { ...stone, paint: (u, _v, w) => (Math.abs(w) < 0.1 ? mat(stepped((u + 1) * 26, (w + 0.1) * 26, 5.2)).ramp : null) }, part: 1 }, { k: 'box', c: [0, 0.03, 0.39], r: [0.36, 0.32, 0.055], m: blue, part: 2 },
     { k: 'box', c: [0, -0.34, 0.95], r: [0.42, 0.06, 0.78], m: stone, part: 3 }, { k: 'box', c: [0, -0.27, 0.92], r: [0.3, 0.02, 0.5], m: blue, part: 4 },
   ];
   for (const x of [-1, 1]) {
