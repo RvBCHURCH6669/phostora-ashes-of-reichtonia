@@ -18,10 +18,12 @@ export function makeBrain(d: EnemyData, rng: Rng): Brain {
 
 /** The closest living friend of the hero, with the hero counting as a little closer than they are. */
 function prey(self: Actor, world: World): Actor | null {
+  const l = self.lured;
+  if (l && l.to.alive && !l.to.hidden) return l.to;
   let best: Actor | null = null;
   let score = Infinity;
   for (const a of world.actors) {
-    if (a.team !== 'hero' || !a.alive || a.hidden || a.aloft) continue;
+    if (a.team !== 'hero' || !a.alive || a.hidden || a.aloft || a.riding) continue;
     const d = Math.hypot(a.x - self.x, a.y - self.y) - (a === world.hero ? 1.5 : 0);
     if (d < score) {
       score = d;
@@ -112,8 +114,11 @@ class SwarmBrain implements Brain {
       self.play('idle');
       return;
     }
+    self.mark = t;
     const d = this.d;
     const gap = t.gap(self.x, self.y) - self.r;
+    // Only a few may strike at the hero at once. Soldiers and companions have to look after themselves.
+    const hero = t === world.hero;
     switch (this.state) {
       case 'flinch':
         if (this.timer <= 0) this.state = 'close';
@@ -146,10 +151,10 @@ class SwarmBrain implements Brain {
         return;
       }
       default: {
-        const turnToHit = this.cooldown <= 0 && world.striking < world.level.attackers;
+        const turnToHit = this.cooldown <= 0 && (!hero || world.striking < world.level.attackers);
         if (turnToHit && gap < d.reach * 0.72) {
           this.state = 'windup';
-          world.striking++;
+          if (hero) world.striking++;
           this.timer = d.windup;
           self.play('attack', 1, true);
           return;

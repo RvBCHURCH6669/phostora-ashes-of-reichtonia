@@ -1,0 +1,115 @@
+{
+  "decimus": {
+    "name": "Decimus Varro", "people": "reichtonian", "body": "m", "job": "fighter",
+    "look": { "skin": 3, "eyes": "8a6a3a", "face": 5, "hair": 0, "hairColour": "a8a4a8", "features": { "beard": 2 }, "scars": ["cheek", "nose"] },
+    "dress": { "plain": true, "weight": "light", "wear": { "main": "8a7458", "second": "5c4a3a", "trim": "7a6448", "leather": "5a4030", "light": "a08a68" } }
+  },
+  "decimus_armed": {
+    "like": "decimus",
+    "dress": { "weight": "medium", "cloak": false, "emblem": "sun", "armed": true, "wear": { "main": "8a2434", "second": "4a2a2a", "trim": "e0a848", "metal": "9aa0b0", "leather": "5a4030", "light": "a08a68" } }
+  },
+  "jailer": {
+    "name": "Guard", "people": "reichtonian", "body": "m", "job": "fighter",
+    "look": { "skin": 1, "eyes": "5a7aa0", "face": 0, "hair": 0, "hairColour": "7a4a2a", "features": { "beard": 0 } },
+    "dress": { "helm": "legion", "emblem": "sun", "armed": true, "cloak": false, "wear": { "main": "8a2434", "second": "4a1c28", "trim": "e8b04a", "metal": "a8b0c2", "leather": "5a4030", "light": "d8ccb0" } }
+  },
+  "legionary": {
+    "like": "jailer", "name": "Legionary",
+    "look": { "skin": 2, "eyes": "6a4a2a", "face": 1, "hair": 0, "hairColour": "3a2418", "features": { "beard": 1 } }
+  },
+  "centurion": {
+    "like": "jailer", "name": "Centurion",
+    "look": { "skin": 2, "eyes": "5a7aa0", "face": 5, "hair": 0, "hairColour": "6a5a50", "features": { "beard": 0 }, "scars": ["eye"] },
+    "dress": { "helm": "officer", "emblem": "sun", "armed": true, "wear": { "main": "8a2434", "second": "4a1c28", "trim": "f0bd5e", "metal": "b8c0d0", "leather": "5a4030", "light": "d8ccb0" } }
+  },
+  "azure": {
+    "name": "Azure Guard", "people": "lowell", "body": "m", "job": "fighter",
+    "look": { "skin": 0, "eyes": "6a8ad0", "face": 1, "hair": 0, "hairColour": "d8b060", "features": { "ears": 0 } },
+    "dress": { "helm": "azure", "armed": true }
+  },
+  "azure_woman": {
+    "name": "Azure Guard", "people": "lowell", "body": "f", "job": "fighter",
+    "look": { "skin": 1, "eyes": "5aa0c0", "face": 1, "hair": 0, "hairColour": "b87a40", "features": { "ears": 0 } },
+    "dress": { "helm": "azure", "armed": true }
+  },
+  "azure_captain": {
+    "name": "Captain Ysolde", "people": "lowell", "body": "f", "job": "fighter",
+    "look": { "skin": 1, "eyes": "7ab0ff", "face": 2, "hair": 4, "hairColour": "e8e0d0", "features": { "ears": 1 }, "scars": ["cheek"] },
+    "dress": { "armed": true }
+  },
+  "nolan": {
+    "name": "Nolan", "people": "reichtonian", "body": "m", "job": "wizard",
+    "look": { "skin": 1, "eyes": "8ab4e0", "face": 1, "hair": 3, "hairColour": "2a2028", "features": { "beard": 2 }, "scars": ["eye"] },
+    "dress": { "emblem": "crescent", "armed": true, "wear": { "main": "24458c", "second": "1a2238", "trim": "d8e2f4", "metal": "b4c0d8", "leather": "4a3428", "light": "c8d4ea" } }
+  },
+  "joseph": {
+    "name": "Joseph", "people": "reichtonian", "body": "m", "job": "paladin",
+    "look": { "skin": 1, "eyes": "6a5a40", "face": 2, "hair": 1, "hairColour": "3a261c", "features": { "beard": 2 } },
+    "dress": { "emblem": "lion", "armed": false, "wear": { "main": "5e2a9c", "second": "4a1c80", "trim": "f0bd4e", "metal": "c8963c", "leather": "4a3020", "light": "e8dcc0" } }
+  },
+  "lucian": {
+    "name": "Lucian", "people": "reichtonian", "body": "m", "job": "fighter",
+    "look": { "skin": 0, "eyes": "7a9a6a", "face": 5, "hair": 1, "hairColour": "b8481c", "features": { "beard": 2 } },
+    "dress": { "emblem": "lion", "armed": false, "wear": { "main": "b03a1c", "second": "24408a", "trim": "d89a3c", "metal": "5a6078", "leather": "4a3020", "light": "d8ccb0" } }
+  },
+  "prisoner_a": {
+    "name": "Fisherman", "people": "brandari", "body": "m", "job": "fighter",
+    "look": { "skin": 1, "eyes": "5a8a6a", "face": 4, "hair": 2, "hairColour": "b05a2c", "features": { "beard": 3 } },
+    "dress": { "plain": true, "weight": "light", "wear": { "main": "6a7058", "second": "4a4438", "trim": "7a7458", "leather": "4a3a2c", "light": "8a8a70" }, "clips": ["idle", "walk"] }
+  },
+  "prisoner_b": {
+    "name": "Washerwoman", "people": "reichtonian", "body": "f", "job": "fighter",
+    "look": { "skin": 2, "eyes": "6a4a2a", "face": 4, "hair": 1, "hairColour": "6a4a34" },
+    "dress": { "plain": true, "weight": "robe", "helm": "scarf", "shawl": "9a5a48", "wear": { "main": "7a6a78", "second": "5a4a58", "trim": "8a7a80", "leather": "4a3a2c", "light": "b8a890" }, "clips": ["idle", "walk"] }
+  },
+  "prisoner_c": {
+    "name": "Pickpocket", "people": "goblin", "body": "m", "job": "fighter",
+    "look": { "skin": 1, "eyes": "f0c040", "face": 3, "hair": 5, "hairColour": "2a2028" },
+    "dress": { "plain": true, "weight": "light", "wear": { "main": "8a5a38", "second": "5a3a28", "trim": "8a6a40", "leather": "4a3020", "light": "9a7a50" }, "clips": ["idle", "walk"] }
+  },
+  "prisoner_d": {
+    "name": "Dockhand", "people": "sundarian", "body": "m", "job": "fighter",
+    "look": { "skin": 3, "eyes": "5a3a20", "face": 2, "hair": 0, "hairColour": "18121a", "features": { "beard": 1 } },
+    "dress": { "plain": true, "weight": "light", "wear": { "main": "a8844a", "second": "5a4830", "trim": "8a7040", "leather": "4a3a2c", "light": "b89a60" }, "clips": ["idle", "walk"] }
+  },
+  "prisoner_e": {
+    "name": "Clerk", "people": "half_elf", "body": "f", "job": "fighter",
+    "look": { "skin": 1, "eyes": "6aa088", "face": 0, "hair": 3, "hairColour": "4a3020", "features": { "ears": 0 } },
+    "dress": { "plain": true, "weight": "robe", "shawl": "486a6a", "wear": { "main": "8a9a90", "second": "4a5a58", "trim": "7a8a80", "leather": "4a3a2c", "light": "c8c0a8" }, "clips": ["idle", "walk"] }
+  },
+  "prisoner_f": {
+    "name": "Porter", "people": "minotaur", "body": "m", "job": "fighter",
+    "look": { "skin": 1, "eyes": "c08040", "face": 0, "hair": 0, "hairColour": "3a2a20" },
+    "dress": { "plain": true, "weight": "light", "wear": { "main": "6a5a48", "second": "4a3a30", "trim": "7a6a50", "leather": "4a3020", "light": "8a7a60" }, "clips": ["idle", "walk"] }
+  },
+  "citizen_a": {
+    "name": "Baker", "people": "reichtonian", "body": "m", "job": "fighter",
+    "look": { "skin": 1, "eyes": "6a4a2a", "face": 2, "hair": 0, "hairColour": "8a6a48", "features": { "beard": 6 } },
+    "dress": { "plain": true, "weight": "light", "carries": "bundle", "wear": { "main": "b8a078", "second": "6a4a38", "trim": "8a5a34", "leather": "4a3020", "light": "e0d4b8" }, "clips": ["idle", "walk"] }
+  },
+  "citizen_b": {
+    "name": "Mother", "people": "reichtonian", "body": "f", "job": "fighter",
+    "look": { "skin": 1, "eyes": "5a7aa0", "face": 0, "hair": 1, "hairColour": "c89a58" },
+    "dress": { "plain": true, "weight": "robe", "helm": "scarf", "shawl": "b04a40", "carries": "child", "wear": { "main": "7a3440", "second": "c0a070", "trim": "c89a50", "leather": "4a3020", "light": "e8dcc4" }, "clips": ["idle", "walk"] }
+  },
+  "citizen_c": {
+    "name": "Old man", "people": "reichtonian", "body": "m", "job": "fighter",
+    "look": { "skin": 2, "eyes": "6a7a8a", "face": 4, "hair": 7, "hairColour": "d8d4d0", "features": { "beard": 5 } },
+    "dress": { "plain": true, "weight": "robe", "shawl": "5a4a6a", "wear": { "main": "6a6274", "second": "4a4254", "trim": "9a8a60", "leather": "4a3020", "light": "b0a890" }, "clips": ["idle", "walk"] }
+  },
+  "citizen_d": {
+    "name": "Girl", "people": "reichtonian", "body": "f", "job": "fighter",
+    "look": { "skin": 0, "eyes": "5a8a5a", "face": 5, "hair": 2, "hairColour": "7a4a2c" },
+    "dress": { "plain": true, "weight": "robe", "carries": "bundle", "wear": { "main": "4a6a88", "second": "38506a", "trim": "c8b070", "leather": "4a3020", "light": "e0dcc8" }, "clips": ["idle", "walk"] }
+  },
+  "citizen_e": {
+    "name": "Smith", "people": "reichtonian", "body": "m", "job": "fighter",
+    "look": { "skin": 3, "eyes": "5a4a30", "face": 1, "hair": 6, "hairColour": "2a1c18", "features": { "beard": 1 } },
+    "dress": { "plain": true, "weight": "light", "wear": { "main": "a05a38", "second": "4a3430", "trim": "6a4a30", "leather": "3a2820", "light": "c8b090" }, "clips": ["idle", "walk"] }
+  },
+  "sailor": {
+    "name": "Sailor", "people": "half_elf", "body": "m", "job": "fighter",
+    "look": { "skin": 2, "eyes": "5a8ab0", "face": 3, "hair": 4, "hairColour": "3a2a20", "features": { "beard": 1, "ears": 0 } },
+    "dress": { "plain": true, "weight": "light", "wear": { "main": "e0dcd0", "second": "2a4a88", "trim": "2a4a88", "leather": "4a3a30", "light": "f0ece0" }, "clips": ["idle", "walk"] }
+  }
+}

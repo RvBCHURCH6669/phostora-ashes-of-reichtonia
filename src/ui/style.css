@@ -291,6 +291,55 @@ textarea {
 .edge.sight { opacity: 1; box-shadow: inset 0 0 80px 12px rgb(110 230 80 / 38%); }
 @keyframes edge { to { opacity: 0.55; } }
 
+/* Talks */
+.talk { position: fixed; inset: 0; z-index: 15; display: flex; align-items: flex-end; justify-content: center; padding: 0 calc(12px + var(--safe-r)) calc(10px + var(--safe-b)) calc(12px + var(--safe-l)); touch-action: none; cursor: pointer; }
+.tbox { position: relative; display: flex; gap: 14px; width: min(880px, 100%); min-height: 132px; padding: 10px 16px 12px 12px; background: rgb(15 9 32 / 94%); border: 3px solid #e8b45a; box-shadow: 0 0 0 2px #08040e, 0 8px 30px rgb(0 0 0 / 60%); }
+.tface { flex: none; width: 112px; height: 112px; background: radial-gradient(#4a3c8a, #1c1440); border: 2px solid #8d7fc0; box-shadow: 0 0 0 2px #08040e; overflow: hidden; align-self: flex-start; }
+.tface canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.tmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tname { color: var(--gold); font-weight: 600; font-size: 1.12em; line-height: 1; }
+.ttext { margin: 0; font-size: 1.22em; line-height: 1.22; min-height: 2.4em; }
+.talk.told .ttext { color: #d8ccf0; text-align: center; padding: 14px 20px 0; }
+.tanswers { display: grid; gap: 5px; }
+.tanswers:empty { display: none; }
+.tanswer { display: flex; gap: 9px; align-items: baseline; min-height: 44px; padding: 7px 12px 8px; text-align: left; background: #150c28; border: 2px solid #5a4d90; cursor: pointer; line-height: 1.15; font-size: 1.06em; }
+.tanswer:hover, .tanswer:focus-visible { border-color: #ffd978; background: #3a1c5c; outline: none; }
+.tanswer i { font-style: normal; color: var(--dim); }
+.tanswer em { font-style: normal; color: #9fdcff; }
+.tanswer.cannot { opacity: 0.5; }
+.tmore { position: absolute; right: 14px; bottom: 6px; font-style: normal; color: var(--gold); font-family: ui-monospace, monospace; animation: bob 0.7s infinite alternate; }
+@keyframes bob { to { transform: translateY(4px); } }
+.tlog { position: absolute; right: 6px; top: -46px; min-height: 40px; }
+.tlogs { z-index: 26; }
+.tlist { width: min(680px, 84vw); } .tlist p { margin: 0 0 8px; line-height: 1.25; } .tlist b { color: var(--gold); font-weight: 600; }
+@media (max-height: 480px) {
+  .tbox { min-height: 112px; padding-block: 8px; } .tface { width: 92px; height: 92px; }
+  .ttext { font-size: 1.14em; } .tanswer { min-height: 42px; padding-block: 5px 6px; }
+}
+
+/* What the story puts over the picture */
+.dark { position: fixed; inset: 0; z-index: 14; background: #050308; display: grid; place-items: center; opacity: 0; transition: opacity 0.9s; pointer-events: none !important; padding: 24px; text-align: center; }
+.dark.on { opacity: 1; }
+.dark p { margin: 0; font-size: 1.7em; color: #e8dcf4; opacity: 0; transition: opacity 1.2s 0.4s; }
+.dark.on p { opacity: 1; }
+.filmbar { position: fixed; left: 0; right: 0; height: 11vh; background: #050308; z-index: 13; transition: transform 0.7s; pointer-events: none !important; }
+.filmbar.top { top: 0; transform: translateY(-100%); } .filmbar.bottom { bottom: 0; transform: translateY(100%); }
+.filmbar.on { transform: none; }
+.tip { position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); translate: -50% 0; z-index: 12; padding: 6px 18px 9px; background: rgb(15 9 32 / 92%); border: 2px solid #9fdcff; box-shadow: 0 0 0 2px #08040e, 0 0 18px rgb(120 200 255 / 35%); font-size: 1.12em; text-align: center; max-width: min(560px, 74vw); opacity: 0; transition: opacity 0.3s; pointer-events: none !important; }
+.tip.on { opacity: 1; animation: tip 1.1s infinite alternate; }
+@keyframes tip { to { box-shadow: 0 0 0 2px #08040e, 0 0 26px rgb(120 200 255 / 70%); } }
+@media (pointer: coarse) { .tip { left: 39%; max-width: 44vw; bottom: auto; top: calc(84px + var(--safe-t)); } }
+
+.filmskip { position: fixed; right: calc(14px + var(--safe-r)); bottom: calc(3px + var(--safe-b)); z-index: 16; min-width: 64px; min-height: 40px; background: none; border: 0; color: #b8a8d8; font-size: 1.05em; opacity: 0; visibility: hidden; transition: opacity 0.8s 0.8s; cursor: pointer; }
+.dark.on ~ .filmskip { opacity: 0 !important; visibility: hidden !important; transition: none; }
+.filmskip.on { opacity: 0.75; visibility: visible; }
+.filmskip:hover, .filmskip:focus-visible { color: #ffe9a8; opacity: 1; outline: none; }
+
+/* A film shows only the picture */
+.hud, .touch, .corner { transition: opacity 0.4s; }
+.filming .hud, .filming .touch, .filming .corner { opacity: 0; pointer-events: none; }
+.filming .hud *, .filming .touch *, .filming .corner * { pointer-events: none !important; }
+
 /* The little menu that pulls up from an ability button */
 .picker { position: fixed; z-index: 25; width: max-content; max-width: min(430px, calc(100vw - 16px)); padding: 6px 8px 7px; background: #150c28; border: 3px solid #e8b45a; box-shadow: 0 0 0 2px #08040e, 0 6px 24px rgb(0 0 0 / 60%); pointer-events: auto; }
 .picker .ptitle { display: block; text-align: center; font-weight: 500; color: var(--gold); line-height: 1.1; padding-bottom: 4px; }

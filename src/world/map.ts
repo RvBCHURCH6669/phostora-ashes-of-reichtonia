@@ -20,13 +20,19 @@ export interface MapData {
   grow?: GrowPlan;
 }
 
-export type Cell = 'void' | 'floor' | 'brick' | 'wall' | 'lava' | 'grass' | 'road' | 'water' | 'thicket';
-const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket' };
-const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket']);
-const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket']);
+export type Cell =
+  | 'void' | 'floor' | 'brick' | 'wall' | 'lava' | 'grass' | 'road' | 'water' | 'thicket'
+  | 'straw' | 'carpet' | 'bars' | 'gate' | 'paving' | 'cobble' | 'planks' | 'fence' | 'sea' | 'building';
+const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket', s: 'straw', c: 'carpet', B: 'bars', G: 'gate', p: 'paving', o: 'cobble', q: 'planks', f: 'fence', S: 'sea', H: 'building' };
+const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket', 'bars', 'gate', 'fence', 'sea', 'building']);
+const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building']);
 
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
-const SOLID_OBJECTS: Record<string, number> = { brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5, board: 0.75, hay: 0.5, pots: 0.4, trader: 0.4 };
+const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
+  bunk: [[-0.6, 0, 0.4], [0, 0, 0.4], [0.6, 0, 0.4]], cot: [[-0.5, 0, 0.34], [0, 0, 0.34], [0.5, 0, 0.34]], bucket: 0.2, cards: [[-0.95, 0, 0.55], [-0.3, 0, 0.55], [0.35, 0, 0.55], [0.95, 0, 0.55]], stool: 0.18,
+  desk: [[-0.65, 0, 0.45], [0, 0, 0.45], [0.65, 0, 0.45]], shelf: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], rack: [[-0.5, 0, 0.25], [0, 0, 0.25], [0.5, 0, 0.25]], crate: 0.45, barrel: 0.34,
+  rubble: [[-0.6, 0.1, 0.5], [0.1, 0, 0.6], [0.7, 0.1, 0.5]], barricade: [[-1.1, 0.1, 0.4], [-0.4, 0.1, 0.4], [0.4, 0.1, 0.4], [1.1, 0.1, 0.4]], column: 0.42, stump: [[0, 0, 0.42], [0.9, 0.3, 0.35]], fountain: 1.8,
+  stall: [[-0.7, 0, 0.5], [0, 0, 0.5], [0.7, 0, 0.5]], bollard: 0.25, cargo: [[-0.6, 0, 0.45], [0.2, 0, 0.45], [1.1, 0.1, 0.4]], brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5, board: 0.75, hay: 0.5, pots: 0.4, trader: 0.4 };
 
 export interface Obstacle extends Point {
   r: number;
@@ -54,14 +60,23 @@ export class GameMap {
     }
     for (const o of data.objects) {
       const r = SOLID_OBJECTS[o.type];
-      if (r) this.obstacles.push({ x: o.x, y: o.y, r });
+      if (typeof r === 'number') this.obstacles.push({ x: o.x, y: o.y, r });
+      else for (const [dx, dy, k] of r ?? []) this.obstacles.push({ x: o.x + dx, y: o.y + dy, r: k });
+      // A building fills its ground. `x` is its left edge and `y` its front.
+      if (o.type === 'building') for (let y = Math.round(o.y - Number(o.d)); y < o.y; y++) for (let x = Math.round(o.x); x < o.x + Number(o.w); x++) {
+        // Under the arch of a gate the road goes on
+        const u = (x + 0.5 - o.x) / Number(o.w);
+        if (o.style !== 'gate' || u < 0.28 || u > 0.72) this.setCell(x, y, 'building');
+      }
     }
+    for (const o of this.obstacles) this.remember(o);
+  }
+
+  private remember(o: Obstacle): void {
     const REACH = 1.6;
-    for (const o of this.obstacles) {
-      for (let y = Math.floor(o.y - o.r - REACH); y <= o.y + o.r + REACH; y++) {
-        for (let x = Math.floor(o.x - o.r - REACH); x <= o.x + o.r + REACH; x++) {
-          if (x >= 0 && y >= 0 && x < this.w && y < this.h) (this.near[y * this.w + x] ??= []).push(o);
-        }
+    for (let y = Math.floor(o.y - o.r - REACH); y <= o.y + o.r + REACH; y++) {
+      for (let x = Math.floor(o.x - o.r - REACH); x <= o.x + o.r + REACH; x++) {
+        if (x >= 0 && y >= 0 && x < this.w && y < this.h) (this.near[y * this.w + x] ??= []).push(o);
       }
     }
   }
@@ -69,6 +84,28 @@ export class GameMap {
   cell(x: number, y: number): Cell {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return 'void';
     return this.cells[Math.floor(y) * this.w + Math.floor(x)]!;
+  }
+
+  /** Changes one square, for gates that open and roofs that fall. */
+  setCell(x: number, y: number, c: Cell): void {
+    if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.cells[y * this.w + x] = c;
+  }
+  /** Opens the whole gate that includes this square. Returns the squares, or nothing if it was open already. */
+  openGate(x: number, y: number): Point[] {
+    const out: Point[] = [];
+    const look = (cx: number, cy: number): void => {
+      if (this.cell(cx, cy) !== 'gate') return;
+      this.setCell(cx, cy, 'floor');
+      out.push({ x: cx, y: cy });
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) look(cx + dx, cy + dy);
+    };
+    look(Math.floor(x), Math.floor(y));
+    return out;
+  }
+  /** Something heavy falls or is set down here, and is in the way from now on. */
+  addObstacle(o: Obstacle): void {
+    this.obstacles.push(o);
+    this.remember(o);
   }
 
   /** Walls, lava and the outside stop anyone who walks. */

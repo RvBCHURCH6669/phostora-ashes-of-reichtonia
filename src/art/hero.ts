@@ -1,5 +1,5 @@
 import { hash2 } from '../core/rng';
-import { looksOf, peopleOf, weaponOf, type Character } from '../core/character';
+import { dressOf, looksOf, peopleOf, weaponOf, type Character, type Dress } from '../core/character';
 import { classChoices, classes, weapons } from '../core/data';
 import { add, bake, glowing, lerp3, mat, place, STAIN, sub, type Axes, type Material, type Picture, type Shape, type V3 } from './bake';
 import { dim, mix, ramp } from './colour';
@@ -105,6 +105,11 @@ function wearOf(c: Character): Wear {
   const w = looksOf(c).wear;
   const hex = (s: string): number => parseInt(s, 16);
   const o: Wear = { main: hex(w.main), second: hex(w.second), trim: hex(w.trim), metal: hex(w.metal), leather: hex(w.leather), light: hex(w.light), blood: null };
+  const own = dressOf(c).wear;
+  if (own) {
+    for (const [k, v] of Object.entries(own)) o[k as 'main'] = hex(v!);
+    return o;
+  }
   if (c.job === 'paladin') return { ...o, main: 0xf2ecdf, second: o.main, metal: 0xd4dcee };
   if (c.job === 'cleric') return { ...o, second: o.main, main: o.light };
   if (c.job === 'rogue') return { ...o, second: mix(o.second, 0x17121f, 0.55), main: mix(o.main, 0x1c1626, 0.24) };
@@ -168,18 +173,20 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   const job = classes.get(c.job)!;
   const weapon = weapons.get(weaponOf(c))!;
   const s: Shape[] = [];
-  const ctx: Ctx = { c, q, b, j, w, s, fine, f: c.body === 'f', g: b.girth, skin: w.blood ? veins(hide(c), w.blood[0]!) : hide(c), weight: job.weight, sway: q.cloak ?? 0, at: (p) => add(j.chest, j.body(p)), on: (p) => add(j.pelvis, j.body(p)) };
+  const dress = dressOf(c);
+  const ctx: Ctx = { c, q, b, j, w, s, d: dress, fine, f: c.body === 'f', g: b.girth, skin: w.blood ? veins(hide(c), w.blood[0]!) : hide(c), weight: dress.weight ?? job.weight, sway: q.cloak ?? 0, at: (p) => add(j.chest, j.body(p)), on: (p) => add(j.pelvis, j.body(p)) };
   legs(ctx);
   trunk(ctx);
   arms(ctx);
   back(ctx);
-  extras(ctx, view.playing);
+  if (!dress.plain) extras(ctx, view.playing);
+  if (dress.carries) carry(ctx);
   s.push({ k: 'tube', a: ctx.at([0, 0, 0.12]), b: lerp3(j.neck, j.head, 0.75), ra: 0.075 * Math.sqrt(b.girth), rb: 0.068 * Math.sqrt(b.girth), m: ctx.skin, part: 49 });
   // Chest places for beards and braids: a little further out over armour
   const chest = (p: V3): V3 => add(j.chest, j.body([p[0] * Math.sqrt(b.girth), p[1] * (0.86 + 0.14 * b.girth) + Math.sign(p[1]) * 0.03 * b.girth, p[2]]));
   s.push(...head(c, { on: (p) => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k])), axes: j.faceAxes, k: b.k, at: chest, sway: ctx.sway, fine }));
-  if (weapon.shield) shield(ctx);
-  if (view.armed) {
+  if (weapon.shield && !dress.plain && dress.armed !== false) shield(ctx);
+  if (view.armed && !dress.plain && dress.armed !== false) {
     const pair = weapon.id === 'twin' || weapon.id === 'daggers';
     for (const i of pair ? ([1, 0] as const) : weapon.id === 'bow' ? ([0] as const) : ([1] as const)) {
       const d = HOLD[weapon.id] ?? HOLD.sword!;
@@ -189,7 +196,7 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
       s.push(...place(weaponShapes(weapon.picture), turn, j.hand[i], [0, 0, 0], fine ? 1.05 : 1).map((x): Shape => ({ ...x, part: 90 + i })));
     }
   }
-  const size = peopleOf(c).size;
+  const size = peopleOf(c).size * (dress.size ?? 1);
   const whole = wholeBody(s, q, b.hip + b.torso * 0.35);
   return size === 1 ? whole : place(whole, (p) => p, [0, 0, 0], [0, 0, 0], size);
 }
@@ -201,6 +208,7 @@ interface Ctx {
   j: Joints;
   w: Wear;
   s: Shape[];
+  d: Dress;
   fine: boolean;
   f: boolean;
   g: number;
@@ -266,14 +274,14 @@ function trunk(x: Ctx): void {
   const { c, j, w, s, f, g, weight, skin, sway, at, on, b, fine } = x;
   const t = Math.sqrt(g);
   const chestR: V3 = [(f ? 0.182 : 0.222) * (b.shoulderWide / (f ? 0.205 : 0.235)) ** 0.7, 0.15 * t, 0.225 * (b.torso / 0.32) ** 0.4];
-  const sign = peopleOf(c).emblem;
+  const sign = x.d.emblem ?? peopleOf(c).emblem;
   const signRamp = ramp(w.trim, 7);
   const dark = ramp(dim(w.metal, 0.62), 7);
   const secondRamp = ramp(w.second, 7);
   /** The front of a chest piece with the sign of its people on it. */
   const signed = (base: Material, size = 0.2, colours = signRamp): Material => ({ ...base, paint: (u, v, z) => (v > 0 && inEmblem(sign, u, z - 0.015, size, fine) ? colours : (base.paint?.(u, v, z) ?? null)) });
   // Aeriador wears its blue over the steel: a tabard with a silver edge
-  const tabard = c.people === 'lowell' && (weight === 'heavy' || weight === 'medium');
+  const tabard = c.people === 'lowell' && !x.d.plain && (weight === 'heavy' || weight === 'medium');
   const blue = ramp(w.main, 7);
   // The banded armour of the legions
   const legion = c.people === 'reichtonian' && weight === 'heavy';
@@ -299,12 +307,14 @@ function trunk(x: Ctx): void {
         ? tabard
           ? signed({ ...plate, paint: (u, _v, z) => (Math.abs(u) < 0.115 * t && z < 0.13 ? (Math.abs(u) > 0.115 * t - 0.012 ? signRamp : blue) : null) }, 0.16)
           : { ...plate, paint: (u, v, z) => (v > 0 && inEmblem(sign, u, z - 0.015, 0.17, fine) ? signRamp : Math.abs(u) > chestR[0] * 0.8 ? secondRamp : null) }
+        : x.d.plain
+          ? mat(w.main, { pattern: (u, v, z) => weave(u, v, z) + (v > 0 && Math.abs(u) < 0.02 && z > 0.02 ? -0.3 : 0) })
         : weight === 'light'
           ? { ...mat(mix(w.leather, w.second, 0.35), { pattern: weave }), paint: (u, v, z) => (v > 0 && Math.abs(u) < 0.045 - z * 0.12 && z > -0.2 ? (Math.abs(Math.abs(u) - 0.045 + z * 0.12) < 0.012 ? signRamp : ramp(w.light, 7)) : null) }
           : coat;
   s.push({ k: 'egg', c: j.pelvis, r: [(f ? 0.175 : 0.17) * t, 0.135 * t, 0.13], axes: j.bodyAxes, m: bare ? leather : mat(w.second, { pattern: weave }), part: 20 });
   // Waist and chest
-  const belly: Material = bare ? skin : weight === 'heavy' ? mat(dim(w.metal, 0.75), { pattern: (_u, _v, z) => (Math.sin(z * 130) > 0.2 ? 0.14 : -0.12) }) : weight === 'robe' ? coat : leather;
+  const belly: Material = bare ? skin : weight === 'heavy' ? mat(dim(w.metal, 0.75), { pattern: (_u, _v, z) => (Math.sin(z * 130) > 0.2 ? 0.14 : -0.12) }) : x.d.plain ? top : weight === 'robe' ? coat : leather;
   s.push({ k: 'egg', c: lerp3(j.pelvis, j.chest, 0.45), r: [(f ? 0.138 : 0.172) * t, 0.125 * t, 0.17], axes: j.bodyAxes, m: belly, part: 20 });
   s.push({ k: 'egg', c: at([0, 0, -0.01]), r: chestR, axes: j.bodyAxes, m: top, part: 21 });
   if (bare && !f) {
@@ -322,13 +332,20 @@ function trunk(x: Ctx): void {
     const hem: V3 = [j.pelvis[0], j.pelvis[1] - sway * 0.45, 0.075];
     const half = far(waist, hem) / 2;
     s.push(skirt(waist, hem, hipR * 0.94, 0.27 * t, cloth(c, w.main, w, half, 0.24 * t), 23));
+    if (!x.d.plain) {
     // A long panel down the front
     const z0 = j.pelvis[2] + 0.05;
     const front = w.blood ? w.blood[1] ?? w.blood[0]! : w.second;
     const panel: Material = { ...mat(front, { pattern: (_u, _v, z) => Math.sin(z * 20) * 0.05 }), paint: (u, _v, z) => (Math.abs(u) > 0.052 || z < -(z0 - 0.09) / 2 + 0.03 ? signRamp : inEmblem(sign, u, z + 0.1, 0.09) ? signRamp : null) };
     const lean = Math.atan2(0.115 * t, z0 - 0.09);
     s.push({ k: 'box', c: [0, 0.21 * t + j.pelvis[1] - sway * 0.2, (z0 + 0.09) / 2], r: [0.066, 0.012, (z0 - 0.09) / 2], axes: [[1, 0, 0], [0, Math.cos(lean), Math.sin(lean)], [0, -Math.sin(lean), Math.cos(lean)]], m: panel, part: 24 });
-  } else if (c.people === 'reichtonian' && weight !== 'light') {
+    } else if (f) {
+      // An apron over the skirt
+      const z0 = j.pelvis[2] + 0.04;
+      const lean = Math.atan2(0.1 * t, z0 - 0.2);
+      s.push({ k: 'box', c: [0, 0.2 * t + j.pelvis[1] - sway * 0.2, (z0 + 0.22) / 2], r: [0.1 * t, 0.012, (z0 - 0.22) / 2], axes: [[1, 0, 0], [0, Math.cos(lean), Math.sin(lean)], [0, -Math.sin(lean), Math.cos(lean)]], m: mat(w.light, { pattern: weave }), part: 24 });
+    }
+  } else if (c.people === 'reichtonian' && weight !== 'light' && !x.d.plain) {
     // The leather strips of the old legions
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -360,7 +377,7 @@ function trunk(x: Ctx): void {
     // A wide collar of beaten gold
     s.push({ k: 'drum', c: at([0, 0.02, 0.165]), r: 0.23 * t, top: 0.45, h: 0.045, axes: j.bodyAxes, m: mat(w.trim, { shine: 0.7, pattern: (u, v) => (Math.sin(Math.atan2(u, v) * 16) > 0.3 ? 0.12 : -0.14) }), part: 27 });
   }
-  if (c.people === 'brandari' && weight !== 'robe') {
+  if (c.people === 'brandari' && weight !== 'robe' && !x.d.plain) {
     // A plaid thrown over the shoulder
     const plaid = mat(w.main, { stain: ramp(w.trim, 7), pattern: (u, v) => (Math.abs((u * 11) % 1 - 0.5) < 0.09 || Math.abs(v) < 0.09 ? STAIN : (u * 11) % 1 < 0.24 ? -0.24 : 0) });
     s.push({ k: 'tube', a: at([-0.15 * t, 0.09 * t, 0.17]), b: at([0.16 * t, 0.14 * t, -0.2]), ra: 0.06, rb: 0.055, m: plaid, part: 28 });
@@ -376,7 +393,7 @@ function arms(x: Ctx): void {
   const leather = mat(w.leather, { pattern: weave });
   const trim = mat(w.trim, { shine: 0.5 });
   const bare = c.job === 'barbarian' || (c.people === 'sundarian' && weight !== 'robe');
-  const sleeve = mat(weight === 'light' ? w.light : w.main, { pattern: weave });
+  const sleeve = mat(weight === 'light' && !x.d.plain ? w.light : w.main, { pattern: weave });
   const claws = isBeast(c) || c.people === 'goblin';
   for (const i of [0, 1] as const) {
     const side = i === 0 ? 1 : -1;
@@ -394,7 +411,7 @@ function arms(x: Ctx): void {
         const inked: Material = ink ? { ...skin, paint: (u, v) => (u > 0.03 && u < 0.19 && (Math.abs(((u / 0.05) % 1) - 0.5) < 0.12 || (Math.floor(u / 0.05) % 2 === Math.floor((v + 2) * 2.4) % 2 && ((u / 0.05) % 1) > 0.7)) ? ink : null) } : skin;
         s.push({ k: 'tube', a: j.elbow[i], b: j.hand[i], ra: 0.062 * t, rb: 0.05 * t, m: inked, part: 32 + i });
         s.push({ k: 'tube', a: lerp3(j.elbow[i], j.hand[i], 0.74), b: lerp3(j.elbow[i], j.hand[i], 0.84), ra: 0.058 * t, rb: 0.056 * t, m: leather, part: 33 + i });
-      } else s.push({ k: 'tube', a: lerp3(j.elbow[i], j.hand[i], 0.22), b: lerp3(j.elbow[i], j.hand[i], 0.86), ra: 0.07 * t, rb: 0.058 * t, m: weight === 'heavy' ? plate : leather, part: 33 + i });
+      } else if (!x.d.plain) s.push({ k: 'tube', a: lerp3(j.elbow[i], j.hand[i], 0.22), b: lerp3(j.elbow[i], j.hand[i], 0.86), ra: 0.07 * t, rb: 0.058 * t, m: weight === 'heavy' ? plate : leather, part: 33 + i });
       if (c.people === 'sundarian') s.push({ k: 'tube', a: lerp3(j.shoulder[i], j.elbow[i], 0.62), b: lerp3(j.shoulder[i], j.elbow[i], 0.74), ra: 0.074 * t, rb: 0.074 * t, m: trim, part: 36 + i });
     }
     s.push({ k: 'egg', c: j.hand[i], r: [0.056 * t, 0.056 * t, 0.06 * t], m: skin, part: 38 + i });
@@ -418,7 +435,7 @@ function arms(x: Ctx): void {
       }
       if (c.people === 'minotaur' || c.people === 'dragonborn') s.push({ k: 'tube', a: add(up, j.body([side * 0.04, 0, 0.06])), b: add(up, j.body([side * 0.1, 0, 0.17])), ra: 0.035, rb: 0.006, m: trim, part: 44 });
     } else if (weight === 'robe') s.push({ k: 'egg', c: add(j.shoulder[i], [0, 0, 0.02]), r: [0.092 * t, 0.1 * t, 0.075], axes: j.bodyAxes, m: mat(w.second, { pattern: weave }), part: 40 + i });
-    else if (weight === 'light') s.push({ k: 'egg', c: add(j.shoulder[i], [0, 0, 0.02]), r: [0.09 * t, 0.092 * t, 0.07], axes: j.bodyAxes, m: { ...leather, paint: (_u, _v, z) => (z < -0.02 && z > -0.038 ? trim.ramp : null) }, part: 40 + i });
+    else if (weight === 'light' && !x.d.plain) s.push({ k: 'egg', c: add(j.shoulder[i], [0, 0, 0.02]), r: [0.09 * t, 0.092 * t, 0.07], axes: j.bodyAxes, m: { ...leather, paint: (_u, _v, z) => (z < -0.02 && z > -0.038 ? trim.ramp : null) }, part: 40 + i });
   }
   if (c.job === 'barbarian') {
     // A pelt across the shoulders
@@ -469,6 +486,16 @@ function back(x: Ctx): void {
     }
     return;
   }
+  if (x.d.shawl) {
+    // A shawl over both shoulders, its ends hanging in front
+    const m = mat(parseInt(x.d.shawl, 16), { pattern: weave });
+    for (const e of [-1, 1]) {
+      s.push({ k: 'tube', a: at([0, -0.12 * t, 0.15]), b: at([e * 0.2 * t, 0.0, 0.12]), ra: 0.075, rb: 0.08, m, part: 47 });
+      s.push({ k: 'tube', a: at([e * 0.2 * t, 0.0, 0.12]), b: at([e * 0.04, 0.17 * t, -0.08]), ra: 0.078, rb: 0.05, m, part: 47 });
+    }
+    s.push({ k: 'egg', c: at([0, -0.15 * t, 0.02]), r: [0.19 * t, 0.06, 0.15], axes: j.bodyAxes, m, part: 47 });
+  }
+  if (x.d.plain || x.d.cloak === false) return;
   const colour = c.job === 'paladin' ? w.second : c.job === 'cleric' ? w.second : w.main;
   const wearsCloak = weight === 'heavy' || c.job === 'ranger' || c.job === 'rogue' || c.job === 'cleric' || c.job === 'bard' || c.job === 'wizard';
   if (!wearsCloak) return;
@@ -490,6 +517,21 @@ function back(x: Ctx): void {
     s.push({ k: 'tube', a: at([-0.15 * wide, 0.02, 0.18]), b: at([0, 0.12 * t, 0.12]), ra: 0.055, rb: 0.05, m: hood, part: 47 }, { k: 'tube', a: at([0.15 * wide, 0.02, 0.18]), b: at([0, 0.12 * t, 0.12]), ra: 0.055, rb: 0.05, m: hood, part: 47 });
   } else if (c.job !== 'bard') s.push({ k: 'tube', a: at([-0.17 * wide, 0.0, 0.18]), b: at([0.17 * wide, 0.0, 0.18]), ra: 0.066, rb: 0.066, m: c.people === 'brandari' || c.people === 'dwarf' ? furry(0x8a7866) : mat(colour), part: 47 });
   s.push({ k: 'dab', c: at([0.1 * wide, 0.16 * t, 0.15]), r: 0.03, m: mat(w.trim, { shine: 0.7 }) });
+}
+
+/** What somebody running for their life would not leave behind. */
+function carry(x: Ctx): void {
+  const { j, s, d, w } = x;
+  const mid = lerp3(j.hand[0], j.hand[1], 0.5);
+  const at = add(mid, [0, 0.06, 0.06]);
+  if (d.carries === 'bundle') {
+    const cloth = mat(0xb89a72, { pattern: weave });
+    s.push({ k: 'egg', c: at, r: [0.17, 0.13, 0.13], m: cloth, part: 80 }, { k: 'egg', c: add(at, [0, 0, 0.14]), r: [0.05, 0.05, 0.05], m: cloth, part: 81 }, { k: 'tube', a: add(at, [-0.16, 0.03, 0.02]), b: add(at, [0.16, 0.03, 0.05]), ra: 0.02, rb: 0.02, m: mat(0x7a4a2c), part: 82 });
+    return;
+  }
+  // A small child, wrapped up, with its head on a shoulder
+  const wrap = mat(w.second, { pattern: weave });
+  s.push({ k: 'egg', c: at, r: [0.12, 0.11, 0.17], m: wrap, part: 80 }, { k: 'egg', c: add(at, [0.03, 0.0, 0.23]), r: [0.095, 0.095, 0.1], m: mat(0x8a5a34), part: 81 }, { k: 'egg', c: add(at, [0.03, 0.045, 0.215]), r: [0.07, 0.06, 0.07], m: mat(0xeec0a0), part: 82 });
 }
 
 /** The small things that tell you what someone does. */

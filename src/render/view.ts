@@ -94,7 +94,7 @@ export class View {
 
   constructor(
     private readonly stage: Stage,
-    private readonly scenery: Scenery,
+    readonly scenery: Scenery,
     private readonly art: EffectArt,
     private readonly figures: Record<string, Figure>,
     private readonly weapons: Record<string, WeaponArt>,
@@ -126,6 +126,19 @@ export class View {
     const P = this.particles;
     if (this.magic.react(e)) return;
     switch (e.type) {
+      case 'dust':
+        // Grit trickles from the ceiling
+        for (let i = 0; i < 7; i++) P.add({ x: e.x + (Math.random() - 0.5) * 1.2, y: e.y + (Math.random() - 0.5) * 0.6, z: 2.6 + Math.random(), vz: -1.4 - Math.random() * 2, fall: 4, tint: 0xb8b0c0, tint2: 0x6a6274, life: 1.1, alpha: 0.8 });
+        return;
+      case 'crash':
+        this.crash(e.x, e.y);
+        return;
+      case 'fall':
+        this.falling.push({ x: e.x, y: e.y, time: e.time, age: 0, stays: e.stays, turn: Math.random() * 3 });
+        return;
+      case 'weapon':
+        this.lying = Number.isFinite(e.x) ? { x: e.x, y: e.y } : null;
+        return;
       case 'miss':
         this.say(t('fight.miss'), 'white', e.actor.x, e.actor.y, 2, 1);
         return;
@@ -231,7 +244,95 @@ export class View {
     }
   }
 
-  private say(text: string, tone: Tone, x: number, y: number, z: number, size: number, life = 0.8): void {
+  /** During a film nobody wants to see numbers and bars. */
+  film = false;
+  /** Burning beams on their way down, and what is left of them. */
+  private readonly falling: { x: number; y: number; time: number; age: number; stays: boolean; turn: number }[] = [];
+  private readonly wrecks: Point[] = [];
+
+  private drawFalling(dt: number): void {
+    for (let i = this.falling.length - 1; i >= 0; i--) {
+      const f = this.falling[i]!;
+      f.age += dt;
+      const k = f.age / f.time;
+      if (k >= 1) {
+        this.falling.splice(i, 1);
+        this.blast(f.x, f.y, 1.7, true);
+        this.particles.burst(16, f.x, f.y, 0.4, 3, { tint: 0x8a7a80, tint2: 0x3a3038, picture: this.art.smoke[1]!, vz: 1.4, drag: 2, life: 1.3, size: 1, grow: 1.6, alpha: 0.6 });
+        if (f.stays) {
+          this.wrecks.push({ x: f.x, y: f.y });
+          this.scenery.burn(f.x, f.y + 0.1, 0.35, 'medium');
+        }
+        continue;
+      }
+      // It drops faster and faster, turning slowly
+      const z = 13 * (1 - k * k);
+      const p = toPicture(f.x + (1 - k) * 1.6, f.y, z);
+      const turn = f.turn + k * 1.4;
+      for (const [w, t, tint] of [[17, 3.2, 0x140c14], [15, 2.2, 0x4a2a22]] as const) this.above.draw(this.art.dot, p.x, p.y, { sx: w, sy: t, turn, tint });
+      this.above.draw(this.art.dot, p.x + 4, p.y + 3, { sx: 9, sy: 2.4, turn: turn + 1.1, tint: 0x3a2020 });
+      this.glow.draw(this.art.dot, p.x, p.y, { sx: 13, sy: 1.6, turn, tint: 0xff7a2a, alpha: 0.9, z: AIR_GLOW });
+      this.particles.add({ ...EMBERS, x: f.x + (1 - k) * 1.6 + (Math.random() - 0.5), y: f.y, z: z + 0.4, vz: 0.5, life: 0.6 });
+    }
+    const pile = this.figures.rubble;
+    if (pile) for (const w of this.wrecks) {
+      const p = toPicture(w.x, w.y);
+      this.sorted.draw(pile.at('idle', DOWN, 0).body, Math.round(p.x), Math.round(p.y), { ax: pile.def.ox / pile.def.w, ay: pile.def.oy / pile.def.h, z: p.y });
+    }
+    // Foam along everything that sails
+    for (const m of this.scenery.movers.values()) {
+      if (m.speed < 0.05) continue;
+      const at = m.parts[0]!;
+      for (let i = 0; i < (m.long > 10 ? 3 : 1); i++) {
+        const u = Math.random() * m.long;
+        this.particles.add({ x: at.x / PPM + m.dx + u, y: (at.y / PPM / SQUASH) + m.dy + 0.1 + Math.random() * 0.3, z: 0, vx: -0.4, vz: 0.1, life: 1.2, size: 1.2, tint: 0xc8dcf4, tint2: 0x4a6a9a, alpha: 0.6 });
+      }
+    }
+  }
+
+  /** A weapon on the floor, waiting for the hero. */
+  private lying: Point | null = null;
+  /** Places where the sky looks in through a broken roof. */
+  private readonly holes: Point[] = [];
+
+  /** The ceiling gives way: stones, dust, and red light from above. */
+  private crash(x: number, y: number): void {
+    const P = this.particles;
+    this.holes.push({ x, y });
+    this.flashes.push({ x, y, z: 1, r: 9, colour: 0xff5a3a, power: 1, flicker: 0, left: 0.9, life: 0.9 });
+    this.rings.push({ x, y, r: 3.4, age: 0, life: 0.5, tint: 0xf4dcc0, broken: true });
+    P.burst(60, x, y, 2.4, 4.6, { tint: 0x9a92a8, tint2: 0x4a4258, fall: 13, vz: 1.5, life: 1.3, size: 2, turn: 1 });
+    P.burst(26, x, y, 0.4, 3, { tint: 0xb8b0c0, tint2: 0x5a5268, picture: this.art.smoke[1]!, vz: 1, drag: 2, life: 1.4, size: 1, grow: 1.6, alpha: 0.6 });
+    P.burst(30, x, y, 2, 2.6, { ...EMBERS, vz: 1 });
+    this.stain(this.art.craterBig, x, y, 0.5, 9999, 0.9);
+  }
+
+  private drawStage(world: World): void {
+    for (const h of this.holes) {
+      // A shaft of burning sky
+      const p = toPicture(h.x, h.y);
+      const beat = 0.8 + 0.2 * Math.sin(this.time * 2.3);
+      for (const [w, a] of [[1, 0.16], [0.6, 0.2], [0.3, 0.2]] as const) this.glow.draw(this.art.dot, p.x + 14, p.y + 4, { ay: 1, sx: 16 * w, sy: 90, turn: 0.16, tint: 0xff5a34, alpha: a * beat, z: AIR_GLOW });
+      this.scenery.drawLight({ x: h.x, y: h.y, z: 0.4, r: 6.5, colour: 0xff6a44, power: 0.95 * beat, flicker: 0.2 }, this.time, this.lights);
+      if (Math.random() < 0.25) this.particles.add({ ...EMBERS, x: h.x + (Math.random() - 0.5) * 1.6, y: h.y + (Math.random() - 0.5), z: 3 + Math.random() * 2, vz: -0.9, fall: 0, life: 2.4 });
+    }
+    const l = this.lying;
+    if (!l) return;
+    const h = world.hero;
+    const art = this.weapons[h.weapon.picture];
+    const p = toPicture(l.x, l.y);
+    if (!art) return;
+    const o = { ax: 0.42, ay: 0.5, turn: 0.5, z: p.y };
+    this.sorted.draw(art.picture, p.x, p.y, o);
+    this.glow.draw(art.picture, p.x, p.y, { ...o, tint: 0xffd070, alpha: 0.5 + 0.35 * Math.sin(this.time * 6), z: p.y + 1 });
+    for (let i = 0; i < 26; i += 2) this.glow.draw(this.art.dot, p.x + Math.sin(i * 2.4) * 5, p.y - ((i + this.time * 10) % 26), { sx: 0.6, tint: 0xffd070, alpha: 0.7 * (1 - ((i + this.time * 10) % 26) / 26), z: p.y + 1 });
+    this.scenery.drawLight({ x: l.x, y: l.y, z: 0.3, r: 3.2, colour: 0xffd070, power: 0.9, flicker: 0.1 }, this.time, this.lights);
+  }
+
+  private say(...a: Parameters<View['write']>): void {
+    if (!this.film) this.write(...a);
+  }
+  private write(text: string, tone: Tone, x: number, y: number, z: number, size: number, life = 0.8): void {
     this.floating.push({ text, tone, x, y, z, vx: (Math.random() - 0.5) * 0.9, size, age: 0, life });
     if (this.floating.length > 60) this.floating.shift();
   }
@@ -286,6 +387,8 @@ export class View {
     this.drawFolk(world);
     this.drawDrops(world, alpha);
     this.drawShots(world, alpha);
+    this.drawStage(world);
+    this.drawFalling(dt);
     this.magic.draw(world, dt);
     if (world.hero.powers.on('reckless_attack')) this.magic.edges();
     this.drawPillars(dt);
@@ -300,9 +403,10 @@ export class View {
   private camera(world: World, alpha: number, dt: number): void {
     const h = world.hero;
     const boss = world.boss();
-    let x = h.px + (h.x - h.px) * alpha + Math.cos(h.angle) * 0.9;
-    let y = h.py + (h.y - h.py) * alpha + Math.sin(h.angle) * 0.9;
-    if (boss) {
+    const at = world.lookAt;
+    let x = at ? at.x : h.px + (h.x - h.px) * alpha + Math.cos(h.angle) * 0.9;
+    let y = at ? at.y : h.py + (h.y - h.py) * alpha + Math.sin(h.angle) * 0.9;
+    if (boss && !at) {
       // Lean toward the boss, so both stay in view.
       const dx = boss.x - x;
       const dy = boss.y - y;
@@ -317,10 +421,10 @@ export class View {
     const hh = world.map.h * PPM * SQUASH;
     const top = -this.scenery.theme.wallHeight;
     // Outdoors the picture ends at the last tree. Indoors a little darkness shows past the wall.
-    const past = world.map.data.grow ? 0 : 24;
+    const past = world.map.data.grow || this.scenery.theme.ash ? 0 : 24;
     p.x = w > halfW * 2 ? clamp(p.x, halfW - past, w - halfW + past) : w / 2;
     p.y = hh - top > halfH * 2 ? clamp(p.y, top + halfH - Math.min(past, 8), hh - halfH - Math.min(past, 4)) : (hh + top) / 2;
-    const k = this.cam.ready ? 1 - Math.exp(-dt * 7) : 1;
+    const k = this.cam.ready ? 1 - Math.exp(-dt * (at ? 2.4 : 7)) : 1;
     this.cam.x += (p.x - this.cam.x) * k;
     this.cam.y += (p.y - this.cam.y) * k;
     this.cam.ready = true;
@@ -353,7 +457,7 @@ export class View {
       l.clear();
     }
     this.painted = busy;
-    for (const w of world.warnings) this.drawWarning(w, g, l);
+    if (!this.film) for (const w of world.warnings) this.drawWarning(w, g, l);
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i]!;
       r.age += dt;
@@ -654,7 +758,7 @@ export class View {
     // Only big ones need it: on small ones nobody sees the difference, and a crowd of them is slow.
     if (a.r > 0.7) this.shades.draw(frame.body, X, Y, { ...o, tint: 0, z });
     if (frame.glow) this.glow.draw(frame.glow, X, Y, { ...o, alpha: fade * (a.alive ? 0.85 : 0.4), z: z + 0.1 });
-    if (a.flash > 0) {
+    if (a.flash > 0 && !(this.film && a.team !== 'demon')) {
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xffb6c4, alpha: 1, z: z + 0.1 });
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff90a0, alpha: 0.9, z: z + 0.1 });
     } else if (a.flush > 0) this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff1a3a, alpha: a.flush * (0.75 + 0.25 * Math.sin(this.time * 30)), z: z + 0.1 });
@@ -675,13 +779,13 @@ export class View {
     }
     if (a.data && a.alive && !crowd && (a.boss || settings.quality !== 'low')) this.scenery.drawLight({ x, y, z: 0.6, r: a.boss ? 7 : 2, colour: 0xff7040, power: a.boss ? 0.62 : 0.3, flicker: 0.5 }, this.time, this.lights);
     // Friends carry a little light, so they are never lost among the demons
-    if (!hero && a.team === 'hero' && a.alive) this.scenery.drawLight({ x, y, z: 0.6, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
+    if (!hero && a.team !== 'demon' && a.alive) this.scenery.drawLight({ x, y, z: 0.6, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
     if (hero && a.alive) {
       // When something huge stands in front of you, your outline still shows through.
       const hidden = this.big.some((b) => b.z > z && Math.abs(b.x - X) < b.w && Y - 12 > b.y - b.h && Y - 12 < b.y);
       if (hidden) this.above.draw(frame.body, X, Y, { ...o, tint: 0x4fe0c8, alpha: 0.55 });
       this.scenery.drawLight({ x, y, z: 0.6, r: 4.6, colour: 0xb8c4ff, power: 0.42, flicker: 0 }, this.time, this.lights);
-      if (!hero.isRolling && !hero.hidden && a.clip !== 'song') this.drawWeapon(hero, X, Y, z);
+      if (!hero.isRolling && !hero.hidden && !hero.unarmed && a.clip !== 'song' && a.clip !== 'death') this.drawWeapon(hero, X, Y, z);
       if ((a.clip === 'walk' || a.clip === 'guardwalk') && this.time - this.step > 0.26) {
         this.step = this.time;
         this.particles.burst(2, x, y, 0.05, 0.6, { ...DUST, life: 0.4, alpha: 0.35 });
@@ -690,7 +794,7 @@ export class View {
     const tall = a.data?.length || a.length > 0 ? (a.boss ? 88 : 24) : (this.gripUp / 13) * (hero ? 32 : 0) || a.r * 62 + 6;
     if (a.alive && (hero || a.on.size || a.shell || a.inspired)) this.magic.around(world, a, X, Y, tall, z);
     // A small health bar appears once someone is hurt
-    if (!hero && a.alive && !a.boss && !a.aloft && a.hp < a.maxHp) {
+    if (!hero && a.alive && !a.boss && !a.aloft && !this.film && a.team !== 'folk' && a.hp < a.maxHp) {
       const w = 16;
       const top = Y - Math.round(a.length > 0 ? 24 : a.r * 62 + 12);
       this.labels.draw(this.art.dot, X, top, { sx: (w + 2) / 2, sy: 2, tint: 0x12081c });
@@ -700,7 +804,7 @@ export class View {
       // A boss at the top of the screen still speaks below her own health bar
       const words = speech(a.bark.text);
       const top = this.stage.cam.y - this.stage.viewH / 2 + 30 + words.height;
-      this.labels.draw(words, X, Math.round(a.boss ? Math.max(top, Y - a.r * 60 - 20) : Y - a.r * 60 - 20), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
+      this.labels.draw(words, X, Math.round(Math.max(a.boss ? top : top - 24, Y - a.r * 60 - 20)), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
     }
   }
 
@@ -822,6 +926,16 @@ export class View {
 
   /** Embers drift up from the lava and fires all the time. */
   private ambientEmbers(): void {
+    if (this.scenery.theme.ash) {
+      const k = 1 / (PPM * SQUASH);
+      const spot = (): { x: number; y: number } => ({ x: (this.cam.x + (Math.random() - 0.5) * this.stage.viewW * 1.1) / PPM, y: (this.cam.y + (Math.random() - 0.5) * this.stage.viewH) * k });
+      if (settings.quality !== 'low') for (let i = 0; i < 3; i++) {
+        const f = this.scenery.someFire();
+        if (f) this.particles.add({ x: f.x + (Math.random() - 0.5), y: f.y, z: f.z + 1.6, picture: this.art.smoke[Math.floor(Math.random() * this.art.smoke.length)]!, tint: 0x54464e, tint2: 0x2a2228, vx: 0.5 + Math.random() * 0.5, vz: 1.3 + Math.random(), life: 3.4, size: 1.1, grow: 1.1, alpha: 0.4 });
+      }
+      if (Math.random() < 0.34) this.particles.add({ ...spot(), z: 3 + Math.random() * 3, vx: 0.5 + Math.random() * 0.6, vz: -0.55, life: 6, tint: Math.random() < 0.5 ? 0xb8acb0 : 0x786c74, tint2: 0x5a5058, alpha: 0.7 });
+      if (Math.random() < 0.3) this.particles.add({ ...EMBERS, ...spot(), z: 0.4 + Math.random() * 2, vx: 0.6 + Math.random(), vz: 0.7 + Math.random(), life: 3 });
+    }
     const leaves = this.scenery.theme.leaves;
     if (leaves && Math.random() < 0.3) {
       // Leaves and petals let go of the trees and drift across the view

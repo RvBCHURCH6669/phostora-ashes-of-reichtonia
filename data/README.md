@@ -9,7 +9,9 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `spells.csv` | The spells. `book` is 1 if wizards can learn it. `power` is the damage as a share of what the hero hits for. |
 | `audio.json` | Which music plays where: `calm` while it is quiet, `fight` when demons come. `then` names the next piece. `files` are looked for in the `music` folder and the first one that is there is played. `volume` goes from 0 to 1, `fade` is in seconds. |
 | `strings.json` | Every word in the menus and buttons. |
-| `maps/` | One file per place. Each letter in `rows` is one square metre: `.` stone floor, `b` brick floor, `#` wall, `~` lava, space is nothing. `objects` lists what stands there (x is across, y is down, in metres). |
+| `maps/` | One file per place. Each letter in `rows` is one square metre: `.` stone floor, `b` brick floor, `#` wall, `~` lava, space is nothing. In the story also `s` straw, `c` carpet, `B` bars, `G` a gate, `p` paving, `o` cobbles, `q` planks, `f` fence, `S` sea, `H` houses. `objects` lists what stands there (x is across, y is down, in metres). |
+| `dialogue/` | Everything people say, one file per chapter. `who` is somebody from `cast.json`, `you`, or empty for the storyteller. `{name}` becomes the hero's first name. `if` decides whether a line is said (`people=dwarf`, `body=f`, `saved`, `!saved`). `choices` are up to four answers: `need` asks for a score (`str 13`), `set` adds to the hidden numbers, `then` is the reply. |
+| `cast.json` | Everybody in the story: name, people, face, hair and clothes. `like` starts from somebody else and changes only what is written. |
 | `tuning.json` | The main rules: running speed, dodge, block, potions, difficulty. |
 | `classes.csv` | Health, armour, recommended scores, first weapon and the two abilities of each class. |
 | `class_choices.json` | Fighting styles, ranger animals and sorcerer bloodlines. |

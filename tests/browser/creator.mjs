@@ -131,6 +131,7 @@ if (job !== 'look') {
   await g.press($('.cbegin'));
   const playing = () => page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 20000 });
   await playing();
+  check('a new game begins in the jail', await page.evaluate(() => window.game.world.map.data.id === 'tripolis_jail' && window.game.world.hero.unarmed));
   console.log('     into the game in', Date.now() - t0, 'ms');
   const who = () => page.evaluate(() => { const h = window.game.world.hero; return JSON.stringify([h.name, h.who.people, h.who.job, h.who.skin, h.who.hair, h.weapon.id, h.maxHp]); });
   const before = await who();

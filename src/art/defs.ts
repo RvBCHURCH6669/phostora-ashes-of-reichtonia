@@ -1,9 +1,11 @@
-import { weaponOf, type Character } from '../core/character';
+import { cast, inCast } from '../core/cast';
+import { dressOf, weaponOf, type Character } from '../core/character';
 import { weapons } from '../core/data';
 import { hawk, wolf } from './beasts';
 import { bake, type Picture, type Shape } from './bake';
 import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
 import { brazier, hellThrall, HOUND_CLIPS, hound, imp, knightStatue } from './demons';
+import * as F from './furniture';
 import { hero, measure } from './hero';
 import { PERSON_CLIPS, personPose, type Clip } from './skeleton';
 
@@ -38,8 +40,10 @@ export function heroDef(c: Character): FigureDef {
   const tall = measure(c, false).top;
   const half = Math.max(26, Math.ceil(tall * 16.4 + 2));
   const shield = weapons.get(weaponOf(c))!.shield;
-  const own = { ...PERSON_CLIPS, power: { frames: 3, fps: 9, loop: false }, ...(c.job === 'bard' ? { song: { frames: 4, fps: 6, loop: true } } : {}) };
-  const clips = shield ? { ...own, guard: { frames: 1, fps: 1, loop: true }, guardwalk: PERSON_CLIPS.walk! } : own;
+  const own: Record<string, Clip> = { ...PERSON_CLIPS, power: { frames: 3, fps: 9, loop: false }, ...(c.job === 'bard' ? { song: { frames: 4, fps: 6, loop: true } } : {}) };
+  const { armed = false, clips: only } = dressOf(c);
+  const all: Record<string, Clip> = shield ? { ...own, guard: { frames: 1, fps: 1, loop: true }, guardwalk: PERSON_CLIPS.walk! } : own;
+  const clips = only ? Object.fromEntries(only.map((k) => [k, all[k]!])) : all;
   return {
     id: 'hero', w: half * 2, h: half * 2, ox: half, oy: Math.round(half * 1.66), ppm: 17.5, clips,
     shapes: (clip, t, f) => {
@@ -51,10 +55,29 @@ export function heroDef(c: Character): FigureDef {
       }
       if (clip === 'song') return hero(c, { frame: f, up: Math.sin(t * 6.283) * 0.02, lean: 0.06, twist: Math.sin(t * 6.283) * 0.12, nod: 0.12 + Math.sin(t * 12.57) * 0.06, armL: [0.95, 0.25, 0.9], armR: [0.45 + Math.sin(t * 12.57) * 0.16, 0.1, 1.5], legR: [-0.1, 0.05] }, { playing: true });
       const q = personPose(guard ? (clip === 'guard' ? 'idle' : 'walk') : clip, t, f);
-      return hero(c, guard ? { ...q, armL: [1.15, -0.3, 0.75], twist: (q.twist ?? 0) * 0.3 - 0.2 } : q);
+      // Somebody with full arms holds them in front
+      if (dressOf(c).carries) return hero(c, { ...q, armL: [0.75, 0.05, 1.1], armR: [0.75, 0.05, 1.1], lean: (q.lean ?? 0) + 0.05 });
+      return hero(c, guard ? { ...q, armL: [1.15, -0.3, 0.75], twist: (q.twist ?? 0) * 0.3 - 0.2 } : q, { armed });
     },
   };
 }
+
+/** The figure of a creature, a thing, or somebody from data/cast.json. */
+export function figureDef(id: string): FigureDef {
+  const f = FIGURES[id];
+  if (f) return f;
+  if (inCast(id)) return { ...heroDef(cast(id)), id };
+  throw new Error(`There is no figure called "${id}".`);
+}
+
+/** A thing that only stands there: how large its picture is, and where on it the ground is. */
+const thing = (id: string, w: number, h: number, up: number, shapes: () => Shape[]): FigureDef => ({ id, w, h, ox: w >> 1, oy: h - up, ppm: 17, clips: STILL, sides: [DOWN], shapes });
+const THINGS: FigureDef[] = [
+  thing('bunk', 44, 62, 12, F.bunk), thing('cot', 40, 26, 10, F.cot), thing('bucket', 18, 20, 6, F.bucket), thing('cards', 58, 42, 14, F.cards), thing('stool', 18, 20, 6, F.stool), thing('desk', 46, 44, 14, F.desk),
+  thing('shelf', 40, 58, 8, F.shelf), thing('rack', 40, 52, 8, F.rack), thing('crate', 24, 30, 9, F.crate), thing('barrel', 20, 30, 7, F.barrel), thing('rubble', 56, 40, 14, F.rubble), thing('barricade', 60, 42, 10, F.barricade),
+  thing('column', 26, 82, 10, () => F.column()), thing('stump', 60, 50, 14, () => F.column(true)), thing('fountain', 70, 84, 26, F.fountain), thing('stall', 50, 56, 12, F.stall), thing('bollard', 34, 28, 13, F.bollard), thing('cargo', 60, 44, 10, F.cargo),
+  thing('torch', 14, 34, 6, F.torch), thing('chained', 34, 48, 14, F.chained),
+];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
@@ -78,6 +101,7 @@ export const FIGURES: Record<string, FigureDef> = {
   trader: { id: 'trader', w: 58, h: 60, ox: 29, oy: 48, ppm: 17, clips: { idle: { frames: 4, fps: 4, loop: true } }, shapes: (_, t, f) => trader(t, f) },
   log: { id: 'log', w: 36, h: 18, ox: 18, oy: 12, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => log() },
   brazier: { id: 'brazier', w: 32, h: 32, ox: 16, oy: 26, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => brazier() },
+  ...Object.fromEntries(THINGS.map((t) => [t.id, t])),
 };
 
 /** Every picture of one move seen from one side, with its glow. */

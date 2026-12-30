@@ -24,6 +24,7 @@ export function pictureCanvas(p: Picture): HTMLCanvasElement {
 const MAP_COLOURS: Record<string, [number, number, number, number]> = {
   floor: [112, 102, 150, 235], brick: [132, 72, 98, 235], wall: [38, 28, 56, 235], lava: [240, 92, 36, 255], void: [0, 0, 0, 0],
   grass: [84, 128, 84, 235], road: [176, 116, 112, 245], water: [120, 130, 214, 245], thicket: [44, 58, 62, 235],
+  straw: [150, 122, 96, 235], carpet: [150, 50, 70, 235], bars: [120, 160, 200, 255], gate: [230, 190, 110, 255], paving: [140, 126, 132, 240], cobble: [112, 100, 112, 235], planks: [140, 100, 76, 240], fence: [70, 80, 104, 240], sea: [44, 60, 110, 240], building: [58, 34, 44, 240],
 };
 
 interface Bar {
@@ -247,6 +248,12 @@ export class Hud {
     const P = hero.powers;
     for (const slot of [0, 1] as const) {
       const id = `ability${slot + 1}`;
+      const ready = !hero.unarmed && slot < P.learned;
+      const gone = ready ? '' : 'none';
+      const box = this.slots.get(id);
+      if (box && box.style.display !== gone) box.style.display = gone;
+      this.touch.setShown(id, ready);
+      if (!ready) continue;
       const v = P.view(slot);
       this.cool(id, v.cool);
       const text = v.left > 0.05 && !v.live ? String(Math.ceil(v.left / P.recharge)) : '';
@@ -275,12 +282,13 @@ export class Hud {
       this.edge.className = `edge ${mood}`;
       if (mood === 'innate') this.edge.style.setProperty('--c', `#${(bloodColours(hero.who.path)[0] ?? 0xb07aff).toString(16).padStart(6, '0')}`);
     }
-    const rest = world.canRest ? 'rest' : '';
+    const use = world.use;
+    const rest = use?.label ?? '';
     if (this.shown.get('prompt') !== rest) {
       this.shown.set('prompt', rest);
-      this.touch.setIcon('interact', icon('fire'));
+      this.touch.setIcon('interact', icon(rest === 'rest.prompt' ? 'fire' : rest === 'use.talk' ? 'healing_word' : 'interact'));
       this.touch.setShown('interact', !!rest);
-      this.prompt.replaceChildren(...(rest ? [h('b', {}, keysFor('interact')[0]!.replace(/^Key/, '')), t('rest.prompt')] : []));
+      this.prompt.replaceChildren(...(rest ? [h('b', {}, keysFor('interact')[0]!.replace(/^Key/, '')), t(rest)] : []));
     }
     const last = this.trail.at(-1);
     if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > 1.6) {

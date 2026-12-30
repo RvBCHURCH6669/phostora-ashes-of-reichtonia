@@ -37,8 +37,14 @@ export interface Theme {
   top: number;
   ambient: [number, number, number];
   wallHeight: number;
+  /** Size of the stones in a wall. */
+  block?: readonly [number, number];
+  /** Pale stone along the top of every wall. */
+  rim?: number;
   /** Colours of the leaves that drift through the air, if there are any. */
   leaves?: readonly number[];
+  /** The city burns: ash drifts down and embers fly. */
+  ash?: boolean;
 }
 export const THEMES: Record<string, Theme> = {
   dungeon: {
@@ -50,6 +56,26 @@ export const THEMES: Record<string, Theme> = {
     top: 0x241a36,
     ambient: [0.46, 0.36, 0.61],
     wallHeight: 46,
+  },
+  prison: {
+    slabs: [0x8c8294, 0x9a8c98, 0x7c7488],
+    joint: 0x3a3244,
+    brick: 0x5a6a88,
+    wall: 0x566a8c,
+    ledge: 0x9cc0dc,
+    top: 0x221c2a,
+    ambient: [0.4, 0.4, 0.56],
+    wallHeight: 36,
+    block: [17, 9],
+    rim: 0x5f86a4,
+  },
+  street: {
+    slabs: [0xa2949a, 0xb0a098, 0x92868e],
+    joint: 0x3c2f3a,
+    brick: 0x8a6a68, wall: 0x9a7a78, ledge: 0xc0aca8, top: 0x2a1c24,
+    ambient: [0.6, 0.4, 0.46],
+    wallHeight: 0,
+    ash: true,
   },
   wilds: {
     slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,
@@ -120,6 +146,69 @@ function slabs(p: Picture, theme: Theme, seed: number): void {
   }
 }
 
+/** Small round stones, trampled grass and wet planks. */
+const cobble = (X: number, Y: number, seed: number): number => {
+  const row = Math.floor(Y / 6);
+  const x = X + (row & 1 ? 4 : 0);
+  const col = Math.floor(x / 8);
+  const ix = x - col * 8;
+  const iy = Y - row * 6;
+  const r = hash2(col, row, seed + 9);
+  const corner = (ix < 1 || ix > 6) && (iy < 1 || iy > 4);
+  if (ix === 7 || iy === 5 || corner) return 0x3a2e38;
+  return dim(mix(0x8e8088, r > 0.7 ? 0xa8968e : 0x6e6474, r * 0.7), (0.8 + r * 0.3) * (iy === 0 ? 1.18 : iy === 4 ? 0.82 : 1));
+};
+const GROUND: Record<'cobble' | 'fence' | 'building' | 'grass' | 'planks', (X: number, Y: number, seed: number) => number> = {
+  cobble,
+  fence: cobble,
+  building: (X, Y, seed) => dim(cobble(X, Y, seed), 0.55),
+  grass: (X, Y, seed) => {
+    const v = clouds(X * 0.06, Y * 0.09, seed + 2, 3);
+    const blade = hash2(X, Y >> 1, seed);
+    if (v < 0.36) return dim(0x7a6250, 0.8 + blade * 0.3);
+    return dim(mix(0x54703e, 0x8a7a3e, Math.max(0, v - 0.5) * 1.6), 0.72 + blade * 0.42);
+  },
+  planks: (X, Y, seed) => {
+    const row = Math.floor(Y / 7);
+    const cut = (X + row * 37) % 58;
+    const r = hash2(row, Math.floor((X + row * 37) / 58), seed);
+    if (Y % 7 === 6 || cut === 0) return 0x2e1e22;
+    const grainy = clouds(X * 0.05, Y * 0.9, row + 3, 2);
+    return dim(mix(0x9a7052, 0x6e5048, r), (0.76 + grainy * 0.4) * (Y % 7 === 0 ? 1.16 : 1) * (cut === 2 || cut === 55 ? (Y % 7 === 3 ? 0.4 : 1) : 1));
+  },
+};
+
+/** Loose straw, thinner toward its edges. */
+function straw(p: Picture, map: GameMap, cx: number, cy: number): void {
+  const inside = (x: number, y: number): boolean => map.cell(x, y) === 'straw';
+  for (let y = 0; y < TH; y++) {
+    for (let x = 0; x < TW; x++) {
+      const X = cx * TW + x;
+      const Y = cy * TH + y;
+      const edge = Math.min(inside(cx - 1, cy) ? 9 : x, inside(cx + 1, cy) ? 9 : TW - 1 - x, inside(cx, cy - 1) ? 9 : y, inside(cx, cy + 1) ? 9 : TH - 1 - y);
+      const row = Math.floor(Y / 3);
+      const blade = hash2(Math.floor((X + row * 5) / 6), row, 31);
+      if (blade > 0.4 + Math.min(0.55, edge * 0.12)) continue;
+      dot(p, X, Y, dim(blade > 0.5 ? 0xc89c58 : blade > 0.2 ? 0xd8b06a : 0xa87e48, (Y % 3 === 2 ? 0.72 : 1) * (0.9 + hash2(X, Y, 3) * 0.16)));
+    }
+  }
+}
+/** A red runner with golden borders. */
+function carpet(p: Picture, map: GameMap, cx: number, cy: number): void {
+  const inside = (x: number, y: number): boolean => map.cell(x, y) === 'carpet';
+  for (let y = 0; y < TH; y++) {
+    for (let x = 0; x < TW; x++) {
+      const X = cx * TW + x;
+      const Y = cy * TH + y;
+      const side = Math.min(inside(cx - 1, cy) ? 99 : x, inside(cx + 1, cy) ? 99 : TW - 1 - x);
+      const end = Math.min(inside(cx, cy - 1) ? 99 : y, inside(cx, cy + 1) ? 99 : TH - 1 - y);
+      const e = Math.min(side, end);
+      const c = e === 2 || e === 3 ? 0xd89a44 : e < 2 ? 0x6a1424 : (X + Y * 2) % 9 === 0 ? 0xb03444 : 0x982438;
+      dot(p, X, Y, dim(c, 0.88 + hash2(X, Y, 8) * 0.2 - (Y % 2 ? 0.05 : 0)));
+    }
+  }
+}
+
 /** The whole floor of a map as one picture. */
 export function paintFloor(map: GameMap, theme: Theme, seed: number): Picture {
   const p = blank(map.w * TW, map.h * TH);
@@ -127,7 +216,30 @@ export function paintFloor(map: GameMap, theme: Theme, seed: number): Picture {
   for (let cy = 0; cy < map.h; cy++) {
     for (let cx = 0; cx < map.w; cx++) {
       const c = map.cell(cx, cy);
-      if (c === 'floor') continue;
+      if (c === 'floor' || c === 'bars' || c === 'gate' || c === 'paving' || (c === 'fence' && !theme.ash)) continue;
+      if (c === 'cobble' || c === 'fence' || c === 'building' || c === 'grass' || c === 'planks') {
+        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) dot(p, cx * TW + x, cy * TH + y, GROUND[c](cx * TW + x, cy * TH + y, seed));
+        // A kerb where the pavement meets the road
+        for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+          if (map.cell(cx + dx, cy + dy) !== 'paving') continue;
+          for (let i = 0; i < (dx ? TH : TW); i++) {
+            for (let k = 0; k < 3; k++) {
+              const x = dx ? (dx > 0 ? TW - 1 - k : k) : i;
+              const y = dy ? (dy > 0 ? TH - 1 - k : k) : i;
+              dot(p, cx * TW + x, cy * TH + y, k === 0 ? 0x4a3c46 : i % 12 === 0 ? 0x6a5a62 : k === 1 ? 0xd0c0ba : 0xa09090);
+            }
+          }
+        }
+        continue;
+      }
+      if (c === 'straw') {
+        straw(p, map, cx, cy);
+        continue;
+      }
+      if (c === 'carpet') {
+        carpet(p, map, cx, cy);
+        continue;
+      }
       if (c === 'brick') {
         for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) dot(p, cx * TW + x, cy * TH + y, brickColour(cx * TW + x, cy * TH + y, theme.brick, seed));
         continue;
@@ -139,7 +251,7 @@ export function paintFloor(map: GameMap, theme: Theme, seed: number): Picture {
   for (let cy = 0; cy < map.h; cy++) {
     for (let cx = 0; cx < map.w; cx++) {
       const c = map.cell(cx, cy);
-      if (c !== 'floor' && c !== 'brick') continue;
+      if (map.blocks(cx, cy) && c !== 'bars' && c !== 'gate') continue;
       const X = cx * TW;
       const Y = cy * TH;
       if (map.cell(cx, cy - 1) === 'wall') for (let y = 0; y < 9; y++) for (let x = 0; x < TW; x++) shade(p, X + x, Y + y, 0.45 + y * 0.06);
@@ -172,8 +284,20 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
   const inside = (x: number, y: number): boolean => !isWall(x, y) && map.cell(x, y) !== 'void';
   // A wall with open floor behind it is kept low, so it never hides the player.
   const tall = (x: number, y: number): number => {
-    for (let i = 1; i <= 4; i++) if (inside(x, y - i)) return 10;
+    for (let i = 1; i <= Math.ceil(theme.wallHeight / TH); i++) if (inside(x, y - i)) return 10;
     return theme.wallHeight;
+  };
+  const near = (gx: number, gy: number, x: number, y: number): boolean => {
+    const R = 9;
+    for (let j = -1; j <= 1; j++) {
+      for (let i = -1; i <= 1; i++) {
+        if (!inside(gx + i, gy + j)) continue;
+        const dx = i < 0 ? x : i > 0 ? TW - 1 - x : 0;
+        const dy = j < 0 ? y : j > 0 ? TH - 1 - y : 0;
+        if (dx < R && dy < R * 0.8) return true;
+      }
+    }
+    return false;
   };
   for (let cy = 0; cy < map.h; cy++) {
     let cx = 0;
@@ -194,6 +318,8 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
         for (let y = 0; y < TH; y++) {
           for (let x = 0; x < TW; x++) {
             let c = dim(theme.top, 0.8 + clouds((gx * TW + x) * 0.07, (cy * TH + y) * 0.1, seed) * 0.45);
+            // Pale dressed stones along the edge of every room
+            if (theme.rim && near(gx, cy, x, y)) c = brickColour(gx * TW + x, cy * TH + y, theme.rim, seed + 5, [9, 6], true);
             if ((y === 0 && inside(gx, cy - 1)) || (x === 0 && !isWall(gx - 1, cy) && gx > 0) || (x === TW - 1 && !isWall(gx + 1, cy) && gx < map.w - 1)) c = theme.ledge;
             else if ((x === 1 && !isWall(gx - 1, cy) && gx > 0) || (x === TW - 2 && !isWall(gx + 1, cy) && gx < map.w - 1)) c = dim(theme.ledge, 0.5);
             dot(p, X + x, y, c);
@@ -208,7 +334,7 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
         const gx = (start + i) * TW;
         for (let y = 0; y < H; y++) {
           for (let x = 0; x < TW; x++) {
-            let c = brickColour(gx + x, y, theme.wall, seed);
+            let c = brickColour(gx + x, y, theme.wall, seed, theme.block, !!theme.rim);
             const down = y / H;
             c = dim(c, H > 20 ? 0.5 + down * 0.62 : 0.85);
             if (y < 5) c = y === 0 ? mix(theme.ledge, 0xffffff, 0.25) : y === 4 ? dim(theme.ledge, 0.42) : dim(theme.ledge, 0.86);
@@ -226,20 +352,19 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
 }
 
 /** Small bricks, used both for walls and for the edging beside the lava. */
-function brickColour(gx: number, y: number, colour: number, seed: number): number {
-  const bw = 12;
-  const bh = 6;
+function brickColour(gx: number, y: number, colour: number, seed: number, [bw, bh]: readonly [number, number] = [12, 6], cool = false): number {
   const row = Math.floor(y / bh);
   const iny = y - row * bh;
-  const x = gx + (row & 1 ? 6 : 0);
+  const x = gx + (row & 1 ? bw >> 1 : 0);
   const col = Math.floor(x / bw);
   const inx = x - col * bw;
   const r = hash2(col, row, seed);
-  if (inx === bw - 1 || iny === bh - 1) return 0x2a1330;
+  if (inx === bw - 1 || iny === bh - 1) return cool ? dim(colour, 0.36) : 0x2a1330;
   let k = 0.76 + r * 0.44;
   if (iny === 0) k *= 1.22;
   else if (iny === bh - 2) k *= 0.8;
   if (hash2(gx, y, seed + 3) > 0.92) k *= 0.82;
+  if (cool) return dim(mix(colour, r > 0.8 ? 0x7a90ac : 0x3c4c70, r * 0.42), k * (inx === 0 ? 1.12 : 1));
   return dim(mix(colour, r > 0.82 ? 0x7a6a96 : 0x60284a, r > 0.82 ? 0.55 : r * 0.5), k);
 }
 
@@ -324,6 +449,74 @@ export function paintRune(r: number): Picture {
         if (d < 5 && cut > 4.1) dot(p, Math.round(cx + x), Math.round(cy + y), y < 0 ? 0xc9bcec : 0xa090cc, 225);
       }
     }
+  }
+  return p;
+}
+
+/** One square of iron bars, standing on the ground line at the bottom of the picture. Bars stay see-through. */
+export function paintBars(kind: 'bars' | 'gate' | 'open' | 'fence', left = false, right = false): Picture {
+  const w = kind === 'open' ? 9 : TW;
+  const h = kind === 'fence' ? 26 : 46;
+  const p = blank(w, h);
+  const post = (x: number, y0: number, y1: number, wide = 3): void => {
+    for (let y = y0; y < y1; y++) {
+      for (let i = 0; i < wide; i++) dot(p, x + i, y, i === 0 ? 0x9cc4e4 : i === wide - 1 ? 0x2c3a5a : 0x5f82b0);
+      dot(p, x + wide, y, 0x141826, 170);
+    }
+  };
+  const rail = (y: number): void => {
+    for (let x = 0; x < w; x++) {
+      dot(p, x, y, 0xa8ccec);
+      dot(p, x, y + 1, 0x5a7aa8);
+      dot(p, x, y + 2, 0x26324e);
+    }
+  };
+  if (kind === 'fence') {
+    for (let x = 2; x < w; x += 8) {
+      post(x, 4, h, 2);
+      dot(p, x, 2, 0xb8d0e8);
+      dot(p, x + 1, 2, 0x6a84a8);
+      dot(p, x, 1, 0x9cb8d4);
+      dot(p, x, 3, 0x9cb8d4);
+      dot(p, x + 1, 3, 0x4a5e80);
+    }
+    rail(8);
+    rail(20);
+    return p;
+  }
+  if (kind === 'open') {
+    // A gate that stands open is seen from its narrow side
+    post(1, 2, h, 3);
+    post(5, 5, h + 0, 2);
+    for (const y of [6, 22, 40]) rail(y);
+    return p;
+  }
+  const step = kind === 'gate' ? 5 : 8;
+  for (let x = 1; x < w; x += step) post(x, 2, h, kind === 'gate' ? 2 : 3);
+  for (const y of kind === 'gate' ? [4, 16, 28, 41] : [7, 23, 40]) rail(y);
+  // Each bar ends in a small point
+  for (let x = 1; x < w; x += step) dot(p, x + 1, 1, 0xcfe4f8);
+  if (kind === 'gate' && left) post(0, 0, h, 4);
+  if (kind === 'gate' && right) {
+    post(w - 5, 0, h, 4);
+    for (let y = 21; y < 28; y++) for (let x = 2; x < 8; x++) dot(p, x, y, y === 21 || x === 2 ? 0xffe2a0 : (x === 4 || x === 5) && y > 22 && y < 26 ? 0x1c1420 : 0xc89040);
+  }
+  return p;
+}
+
+/** A narrow window high in the wall, with two bars. The light behind it is drawn apart. */
+export function paintSlit(): Picture {
+  const p = blank(13, 24);
+  for (let y = 0; y < 24; y++) {
+    for (let x = 0; x < 13; x++) {
+      const frame = x < 2 || x > 10 || y < 2 || y > 21;
+      const deep = x === 2 || y === 2;
+      dot(p, x, y, frame ? ((x + y * 2) % 7 === 0 ? 0x32425e : x < 2 || y < 2 ? 0x7a96b8 : 0x44587a) : deep ? 0x0e1220 : 0x1c2438);
+    }
+  }
+  for (const y of [7, 12, 17]) for (let x = 2; x < 11; x++) {
+    dot(p, x, y, 0x9cc4e4);
+    dot(p, x, y + 1, 0x3a4e74);
   }
   return p;
 }

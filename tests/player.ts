@@ -1,0 +1,115 @@
+import type { Intent } from '../src/core/input';
+import { SQUASH } from '../src/core/space';
+import type { Point } from '../src/core/settings';
+import { World } from '../src/combat/world';
+import { plainCharacter } from '../src/core/character';
+import { abilities } from '../src/core/data';
+import { t } from '../src/core/strings';
+import { Hero } from '../src/entities/hero';
+import { CHAPTERS, LINES } from '../src/story/chapters';
+import { Story, type Screen } from '../src/story/story';
+import { Talk, type Flags } from '../src/story/talk';
+import { Flow } from '../src/world/flow';
+import { GameMap } from '../src/world/map';
+import { mapData } from '../src/world/maps';
+import { think, type Skill } from './bot';
+
+export interface Told {
+  /** Where the chapter led, or null when the hero fell or time ran out. */
+  to: string | null;
+  fell: boolean;
+  time: number;
+  taken: number;
+  potions: number;
+  low: number;
+  level: number;
+  saves: string[];
+  said: string[];
+  flags: Flags;
+  world: World;
+}
+
+/** Plays a whole chapter without a screen: walks where the goal says, fights on the way, and answers with the first choice that works. */
+export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number } = {}): Told {
+  const plan = CHAPTERS[area]!;
+  const seed = o.seed ?? 1;
+  const map = new GameMap(mapData(area));
+  const who = plainCharacter(job, o.people ?? 'reichtonian', o.body ?? 'm');
+  who.name = 'Tessa Vale';
+  if (job === 'sorcerer') who.path = Object.keys(abilities.bloodlines)[seed % 5]!;
+  const hero = new Hero(who).put(map.data.start.x, map.data.start.y);
+  if (o.level) hero.setLevel(o.level);
+  const w = new World(map, seed, hero);
+  const flags: Flags = { ...o.flags };
+  const out: Told = { to: null, fell: false, time: 0, taken: 0, potions: 0, low: 1, level: 1, saves: [], said: [], flags, world: w };
+  let sword: Point | null = null;
+  const screen: Screen = {
+    talk: (lines, over) => {
+      const talk = new Talk(lines, { who, scores: hero.scores, flags });
+      for (let i = 0; talk.now && i < 200; i++) {
+        out.said.push(`${talk.now.who}: ${talk.text}`);
+        const can = talk.choices.map((c, n) => (c.works ? n : -1)).filter((n) => n >= 0);
+        if (talk.choices.length) talk.choose(can[(o.pick ?? 0) % can.length]!);
+        else talk.next();
+      }
+      over();
+    },
+    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, move: () => undefined, sails: () => undefined,
+    save: (place) => void out.saves.push(place),
+    go: (next) => void (out.to = next),
+    end: () => void (out.to = 'end'),
+  };
+  const story = new Story(w, screen, flags, o.place ?? 'start', plan.run, LINES);
+  const flow = new Flow(map);
+  /** Where a player would go next. */
+  const goal = (): Point | null => {
+    if (area === 'tripolis_jail') return story.goal === t('goal.weapon') ? sword : story.goal === t('goal.out') ? { x: 40, y: 21.5 } : null;
+    if (area === 'tripolis_street') {
+      if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
+      if (story.goal !== t('goal.docks')) return null;
+      // One corner after the other: the way is known only forty steps ahead
+      const far = flags.stood ? { x: 97, y: 22.6 } : { x: 61, y: 21 };
+      return far.x - hero.x > 24 ? { x: hero.x < 62 ? 76 : hero.x + 20, y: hero.x < 58 ? 24 : 20.6 } : far;
+    }
+    return story.goal === t('goal.ship') ? { x: 45, y: 38.4 } : { x: 32, y: 27 };
+  };
+  const start = hero.potions;
+  let was: Point = { x: hero.x, y: hero.y };
+  let still = 0;
+  let detour = 0;
+  let side = 1;
+  while (w.time < (o.limit ?? 260) && hero.alive && !out.to) {
+    const to = goal();
+    const hurry = area === 'tripolis_docks' && story.goal === t('goal.ship');
+    let i: Intent = think(w, skill, to ?? hero, hurry ? 1.4 : area === 'tripolis_docks' ? 7 : 8);
+    if (!i.attack) {
+      const d = to ? Math.hypot(to.x - hero.x, to.y - hero.y) : 0;
+      if (to && d > 0.6) {
+        flow.aim(to, w.time);
+        const a = (map.clearPath(hero, to) ? undefined : flow.way(hero)) ?? Math.atan2(to.y - hero.y, to.x - hero.x);
+        // Around crates and fallen beams
+        still = Math.hypot(hero.x - was.x, hero.y - was.y) < 0.03 ? still + 1 : 0;
+        was = { x: hero.x, y: hero.y };
+        if (still > 8 && detour <= 0) {
+          detour = 40;
+          side = -side;
+        }
+        const bend = detour-- > 0 ? side * 1.5 : 0;
+        i = { ...i, move: { x: Math.cos(a + bend), y: Math.sin(a + bend) * SQUASH } };
+      }
+    }
+    w.tick(i, false);
+    story.tick();
+    for (const e of w.events) {
+      if (e.type === 'hit' && e.target === hero) out.taken += e.amount;
+      if (e.type === 'weapon') sword = Number.isFinite(e.x) ? { x: e.x, y: e.y } : null;
+    }
+    w.events.length = 0;
+    out.low = Math.min(out.low, hero.hp / hero.maxHp);
+  }
+  out.fell = !hero.alive;
+  out.time = Math.round(w.time);
+  out.potions = start - hero.potions;
+  out.level = hero.level;
+  return out;
+}

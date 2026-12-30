@@ -10,7 +10,7 @@ describe('music list', () => {
   it('gives every place a track that exists', () => {
     for (const [scene, music] of Object.entries(audio.scenes)) {
       for (const track of Object.values(music)) expect([scene, track in tracks]).toEqual([scene, true]);
-      if (scene !== 'title') expect(mapData(scene).id).toBe(scene);
+      if (scene !== 'title' && scene !== 'farewell') expect(mapData(scene).id).toBe(scene);
     }
   });
   it('always ends with music that belongs to the game and is on GitHub', () => {

@@ -1,9 +1,11 @@
 import type { Affliction } from '../combat/status';
 import type { EnemyData, Status } from '../core/data';
+import type { Point } from '../core/settings';
 import { toSegment } from '../core/space';
 import type { World } from '../combat/world';
 
-export type Team = 'hero' | 'demon';
+/** "folk" are people who do not fight. Demons in the story leave them alone unless told otherwise. */
+export type Team = 'hero' | 'demon' | 'folk';
 
 /** Decides what a creature does. It runs once per game update. */
 export interface Brain {
@@ -56,8 +58,24 @@ export class Actor {
   hidden = false;
   /** Flies too high to be touched, or to touch anything. */
   aloft = false;
+  /** Stands on a deck: `u` metres from its left end, `v` metres in from its front edge. */
+  riding: { ship: Point; u: number; v: number; high: number } | null = null;
+  /** Leaves no experience and no loot behind. */
+  poor = false;
+  /** Too frightened to fight right now. Nobody bothers to hunt it. */
+  shy = false;
   /** Crosses lava and water for a moment. */
   gliding = false;
+  /** Has a shield to raise while waiting. */
+  guards = false;
+  /** Gets up again after the fight. */
+  keeps = false;
+  /** Has left the place. */
+  gone = false;
+  /** Whom it is after right now. */
+  mark: Actor | null = null;
+  /** Somebody shouted, and it cannot look away for a while. */
+  lured: { to: Actor; left: number } | null = null;
   /** Seconds of hearing a bard's song. Everything it can do comes back twice as fast. */
   inspired = 0;
   /** While helpers live, nothing can hurt it. */
@@ -74,10 +92,10 @@ export class Actor {
   bark: { text: string; left: number } | null = null;
 
   constructor(
-    readonly team: Team,
+    public team: Team,
     readonly kind: string,
     readonly name: string,
-    readonly figure: string,
+    public figure: string,
     public maxHp: number,
     public r: number,
     /** Long beasts are a line, not a dot. This is the length of that line. */

@@ -1,0 +1,72 @@
+{
+  "wake": [
+    { "who": "decimus", "text": "Still breathing, then. Pity. I had my eye on your blanket." },
+    { "who": "decimus", "if": "people=dwarf", "text": "A dwarf. They had to lower the shackles for you. The sergeant swore for an hour." },
+    { "who": "decimus", "if": "people=minotaur", "text": "It took four men and a door to bring you in. The door did not make it." },
+    { "who": "decimus", "if": "people=dragonborn", "text": "If you feel a sneeze coming on, kindly aim it at the lock." },
+    { "who": "decimus", "if": "people=aarakocra", "text": "They put someone with wings in a room with a ceiling. That is just cruel." },
+    { "who": "decimus", "if": "people=goblin", "text": "They searched you twice and still lost a spoon. I respect that." },
+    { "who": "decimus", "if": "people=lowell", "text": "An Aeriadorian, in a Reichtonian jail. Your king will write such a polite letter about this." },
+    { "who": "decimus", "if": "people=half_elf", "text": "You hummed in your sleep. Something about a boat. Nobody hit you for it, so it must have been good." },
+    { "who": "decimus", "if": "people=brandari", "text": "A Brandari, locked up by Brandari. Even they can't tell you apart from trouble." },
+    { "who": "decimus", "if": "people=sundarian", "text": "The guard needed a stool to hit you. I offered to hold it." },
+    { "who": "decimus", "if": "people=silvacin", "text": "I sat on you for a good while before I noticed. You Silvacin should wear a bell." },
+    { "who": "decimus", "if": "people=reichtonian", "text": "One of ours, at least. I would hate to grow old among strangers." },
+    {
+      "who": "decimus", "text": "Go on. You have the look of someone with a question.",
+      "choices": [
+        { "text": "Where am I?", "set": { "honesty": 1 }, "then": [{ "who": "decimus", "text": "Tripolis. The finest city in the world. This is the cheap end of it." }] },
+        { "text": "Your blanket smells of you.", "set": { "humour": 1 }, "then": [{ "who": "decimus", "text": "Ha! It talks, and it bites. We'll get along." }] },
+        { "text": "(Say nothing.)", "then": [{ "who": "decimus", "text": "The quiet kind. Good. The last one sang." }] }
+      ]
+    },
+    { "who": "decimus", "text": "The Brandari garrison swept the docks last night and took everyone with legs. Fishermen, clerks, drunks, you. Questions in the morning, they said." },
+    { "who": "decimus", "text": "Me, I earned my place. Twenty-two years in the legion, and then I said out loud that Reichtonians should rule Reichtonia. Sixty days. Decimus Varro. And you are?" },
+    {
+      "who": "you", "text": "...",
+      "choices": [
+        { "text": "{name}.", "set": { "honesty": 1 }, "then": [{ "who": "decimus", "text": "{name}. I'll try to remember it. At my age that is a compliment." }] },
+        { "text": "Does it matter?", "then": [{ "who": "decimus", "text": "It does to whoever cuts the stone. It says {name} on the list by the door, so {name} it is." }] },
+        { "text": "Someone who is leaving.", "set": { "humour": 1 }, "then": [{ "who": "decimus", "text": "Aren't we all. The list by the door says {name}. Tell me how the leaving goes, {name}." }] }
+      ]
+    }
+  ],
+  "fisherman": [{ "who": "prisoner_a", "text": "I sell herring. What do they think I know? Herring things?" }],
+  "washerwoman": [
+    { "who": "prisoner_b", "text": "The birds left the harbour yesterday. All of them, all at once. I told the sergeant. He laughed." },
+    { "who": "prisoner_b", "if": "body=f", "text": "Stay near the wall tonight, dear. I don't like the air." }
+  ],
+  "dockhand": [{ "who": "prisoner_d", "text": "Three ships in the harbour with blue sails. Kings, someone said. Kings do not visit for the food." }],
+  "clerk": [{ "who": "prisoner_e", "text": "I counted barrels for the garrison for nine years. Tonight they counted me." }],
+  "thunder": [
+    { "who": "decimus", "text": "That was not thunder." }
+  ],
+  "guard_dies": [
+    { "who": "jailer", "text": "Don't let... don't let Reichtonia fall." }
+  ],
+  "after_imp": [
+    { "who": "decimus", "text": "Twenty-two years, and I never saw one of those. I could have done without it." },
+    { "who": "decimus", "text": "His name was Marcus. He cheated at cards and he came running anyway. Remember that second part." },
+    { "who": "decimus", "text": "Sword. Shield. Still warm. I'll look after them for you, lad." },
+    {
+      "who": "decimus", "text": "Well. The door is open and the sky is on fire. After you, {name}.",
+      "choices": [
+        { "text": "What about the others in the cells?", "set": { "kindness": 1, "asked": 1 }, "then": [{ "who": "decimus", "text": "The keys hang in the jailer's office, straight across the corridor. If you have a heart, be quick about it." }] },
+        { "text": "We leave. Now.", "then": [{ "who": "decimus", "text": "Cold. Sensible. I've known men who were both. Most of them are still alive, and nobody visits. The jailer's keys are across the corridor, if it keeps you awake later." }] },
+        { "text": "You said 'after you' because of the imps.", "set": { "humour": 1 }, "then": [{ "who": "decimus", "text": "I said it because of my manners. And the imps. If you want to let the others out, the keys are in the office across the corridor." }] }
+      ]
+    }
+  ],
+  "keys": [{ "who": "", "text": "A ring of heavy keys, and a list of names. Yours is at the bottom. Under 'reason' somebody wrote: was there." }],
+  "goblin_free": [
+    { "who": "prisoner_c", "text": "You came back. Nobody comes back. Who comes back?" },
+    { "who": "prisoner_c", "if": "people=goblin", "text": "Cousin. I knew it. I said to the big one: that is a cousin." },
+    { "who": "prisoner_f", "text": "I will carry him. He is slow. Thank you, small friend." }
+  ],
+  "guardroom": [
+    { "who": "decimus", "text": "They were playing for the late watch. Nobody is going to take it now." }
+  ],
+  "exit": [
+    { "who": "decimus", "text": "Breathe in, {name}. That was the last clean air you'll get for a while." }
+  ]
+}

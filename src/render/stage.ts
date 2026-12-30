@@ -21,6 +21,7 @@ export class Stage {
   renderer!: Renderer;
   /** Art pixels to real screen pixels. */
   scale = 3;
+  private page = { x: 0, y: 0, dpr: 1 };
   viewW = 480;
   viewH = 270;
   /** Centre of the view, in art pixels. */
@@ -80,6 +81,8 @@ export class Stage {
     const w = Math.max(320, Math.round(innerWidth * dpr));
     const h = Math.max(200, Math.round(innerHeight * dpr));
     this.renderer.resize(w, h);
+    // Asking the page for its size every frame would make it work everything out again
+    this.page = { x: innerWidth / 2, y: innerHeight / 2, dpr };
     const target = { near: 350, normal: 430, far: 540 }[settings.camera];
     const byArea = Math.round(Math.sqrt(w * h) / target);
     const byHeight = Math.ceil(h / 420);
@@ -102,8 +105,8 @@ export class Stage {
   /** Where a ground position is on the web page, in page pixels. Used to aim with the mouse. */
   toPage(x: number, y: number, z = 0): Point {
     const p = toPicture(x, y, z);
-    const k = this.scale / Math.min(4, window.devicePixelRatio || 1);
-    return { x: innerWidth / 2 + (p.x - this.cam.x) * k, y: innerHeight / 2 + (p.y - this.cam.y) * k };
+    const k = this.scale / this.page.dpr;
+    return { x: this.page.x + (p.x - this.cam.x) * k, y: this.page.y + (p.y - this.cam.y) * k };
   }
 
   /** True when something at this picture position could be on screen. */

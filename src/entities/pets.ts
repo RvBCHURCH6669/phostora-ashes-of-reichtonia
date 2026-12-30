@@ -194,6 +194,7 @@ class HawkBrain implements Brain {
 /** A fallen animal gets back on its feet. */
 export function rise(self: Actor, world: World, share: number): void {
   if (self.alive) return;
+  self.stunned = 0;
   const p = world.spotNear(world.hero, 0.9, 1.8, 0.4);
   self.dead = -1;
   self.hp = self.maxHp * share;

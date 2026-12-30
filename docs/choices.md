@@ -68,11 +68,11 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - Dragonborn crests have the colour of their scales, so they have no hair colour.
 - Each people has at least 20 names for men, 20 for women and 20 last names. I made up all of them.
 - Favourites keep three whole heroes in this browser. They are not part of a save.
-- New Game goes to the Proving Ground until the story exists.
+- New Game leads into the story. The Proving Ground stays on the title screen for practice.
 - Heroes swing any melee weapon as fast and as far as `items.csv` says; found steel takes the shape your class uses.
 
 ## Abilities
-- Both abilities work from the start for now. Your story gives the second one in Tripolis; that comes with chapter 2.
+- In the practice places both abilities work from the start. In the story the second one comes in Tripolis.
 - Choosing a spell or a Metamagic stops the world for that moment, so nobody hits you while you read. On PC you can
   hold the key, turn the wheel and let go, or press a number.
 - **Barbarian:** potions count as magic, so no drinking while raging. **Paladin:** five hits make one holy charge, three at
@@ -93,9 +93,32 @@ Small things I invented or decided so the game could move forward. Tell me if an
   water, and right after it their shots do 25% more. Dwarves hit harder in the Proving Ground, not on the Old Road.
 - The goblin's bigger bag comes when bags have a limit.
 
+## The story so far: chapters 1 to 3
+- **New Game** now leads from the creator into the jail. The three practice places are still on the title screen. The
+  chapters can be picked one by one in the debug menu.
+- **The prison** follows your two pictures: bars, bunks, straw, a guardroom with cards and weapon racks, and outside the
+  grey front with the round tower and pale columns.
+- **Names I made up:** the guard is Marcus, the officer at the docks is Centurion Falk, the captain on the temple road is
+  Ysolde, and the little girl is Liesl. Decimus is 58, served twenty-two years and got sixty days in jail.
+- **Extra things to do:** keys for the other cell (kindness, a potion), a mother and child cornered in an alley, and
+  something to find in two side streets. All of them can be skipped.
+- **Decimus** joins once the guard has fallen. He fights by himself, shouts demons away from you now and then, and gets
+  up again after a fight. He cannot die for good.
+- **Side streets:** small demons there are afraid of the crowd. They only come for you when you leave the wide road.
+- **The second power** and level 2 come at the temple square, never earlier, however many demons you kill before.
+- **Reichtonians and women who fight:** a mother, a legionary and the centurion say "You shouldn't be out here", all of
+  them worried, none of them rude. After she has stood in the line they thank her. Aeriadorians do not say it.
+- **The last gate** holds for 60 seconds. Demons come through the arch and over the wall, and burning stones fall. The
+  soldiers cannot die before the ship leaves.
+- **The farewell** has no words. Six fall one by one, then the centurion and one of the Azure Guard stand back
+  to back until the end. The last picture is the burning city. Every film has a small Skip button.
+- **Checkpoints:** in the open cell, at the start of the street, at the temple square (twice), at the docks, and at sea.
+- After chapter 3 the game says that the next chapter is being written and goes back to the title.
+- Kindness, respect, honesty and humour are counted quietly. The game never says which answers matter.
+
 ## Signs and armour (from your pictures)
-- Reichtonia under Brandaria: a golden sun over laurel in a ring, on crimson. It is painted and waits for the chapters in
-  Tripolis and for the moment Nolan burns it.
+- Reichtonia under Brandaria: a golden sun over laurel in a ring, on crimson. It hangs in the
+  jail of Tripolis and waits for the moment Nolan burns it.
 - Reichtonia: golden phoenix on purple, banded steel, bare forearms where the tattoo colour shows.
 - Aeriador: blue tabard over steel with the crescent, dagger and star, and a pointed shield with a ring of stars.
 - Brandaria: golden eagle with sun rays on green, instead of the knot.

@@ -1,5 +1,5 @@
 import { hash2 } from '../core/rng';
-import { ancestryOf, looksOf, type Character } from '../core/character';
+import { ancestryOf, looksOf, type Character, dressOf } from '../core/character';
 import { GLOW, flat, mat, type Axes, type Material, type Shape, type V3 } from './bake';
 import { dim, mix, ramp } from './colour';
 import { marked, scarred } from './marks';
@@ -322,10 +322,58 @@ function folk(c: Character, h: HeadSpot): Shape[] {
     if ((c.features.beard ?? 0) === 0 || f) q.dab([0, 0.18, MOUTH], 0.026, { ramp: flat(mix(dim(c.skin, 0.6), 0x7a1f28, 0.5)) });
   }
   ears(c, q, base);
-  hair(c, q);
+  const helm = dressOf(c).helm;
+  if (helm === 'legion' || helm === 'officer' || helm === 'azure') helmet(q, helm, wide);
+  else if (helm) scarf(c, q, helm);
+  else hair(c, q);
   if (!f || c.people === 'dwarf') beard(c, q);
   if (goblin) for (const x of [-1, 1]) q.tube([x * 0.03, 0.175, MOUTH - 0.012], [x * 0.034, 0.19, MOUTH + 0.03], 0.011, 0.004, mat(0xf4ecd0), 54);
   return q.s;
+}
+
+/** Steel on the head: the brimmed helmet of the legions, or the winged one of the Azure Guard. */
+function helmet(q: Clay, kind: 'legion' | 'officer' | 'azure', wide: number): void {
+  const azure = kind === 'azure';
+  const steel = mat(azure ? 0xc4d0ea : 0xb4bccf, { shine: 0.9 });
+  const gold = mat(azure ? 0xe8eefc : 0xe8b04a, { shine: 0.8 });
+  const { h } = q;
+  // The bowl sits low on the brow and covers the back of the head
+  q.s.push({ k: 'form', c: h.on([0, 0, 0]), r: [0.26, 0.28, 0.3], f: scalp(wide, 0.03, 0.082, -0.11, -0.005), size: h.k, axes: h.axes, m: { ...steel, paint: (x, y, z) => (z < 0.106 && y > 0.05 ? gold.ramp : azure && Math.abs(x) < 0.02 ? gold.ramp : null) }, part: 51 });
+  for (const x of [-1, 1]) {
+    // Cheek guards
+    q.tube([x * 0.178 * wide, 0.075, 0.03], [x * 0.128 * wide, 0.15, -0.135], 0.042, 0.03, steel, 61);
+    q.tube([x * 0.17 * wide, 0.05, 0.02], [x * 0.14 * wide, 0.1, -0.12], 0.045, 0.03, steel, 61);
+    if (azure) q.tube([x * 0.19, 0.0, 0.08], [x * 0.25, -0.14, 0.25], 0.045, 0.008, gold, 62);
+  }
+  if (azure) {
+    // A ridge like the crest of a wave, and a guard for the nose
+    q.chain([[0, 0.17, 0.12], [0, 0.12, 0.27], [0, -0.04, 0.335], [0, -0.2, 0.25]], 0.03, 0.028, gold, 63);
+    q.tube([0, 0.2, 0.12], [0, 0.215, -0.03], 0.02, 0.014, gold, 63);
+    return;
+  }
+  // A brim in front, a flared guard over the neck
+  q.tube([-0.13 * wide, 0.19, 0.09], [0.13 * wide, 0.19, 0.09], 0.026, 0.026, gold, 63);
+  q.egg([0, -0.17, -0.1], [0.19 * wide, 0.09, 0.026], steel, 61);
+  if (kind === 'legion') {
+    q.tube([0, -0.01, 0.28], [0, -0.01, 0.35], 0.022, 0.008, gold, 63);
+    return;
+  }
+  // An officer's brush runs from ear to ear
+  for (let i = 0; i < 9; i++) {
+    const a = ((i - 4) / 4) * 1.15;
+    q.tube([Math.sin(a) * 0.2, -0.02, 0.06 + Math.cos(a) * 0.2], [Math.sin(a) * 0.38, -0.03, 0.06 + Math.cos(a) * 0.4], 0.034, 0.042, mat(0xb02238, { pattern: (_u, v) => Math.sin(v * 9) * 0.2 }), 64 + (i % 2));
+  }
+}
+/** A headscarf, or a hood pulled up. */
+function scarf(c: Character, q: Clay, kind: string): void {
+  const { h } = q;
+  const colour = parseInt(dressOf(c).shawl ?? dressOf(c).wear?.second ?? '6a4a3a', 16);
+  const m = mat(colour, { pattern: (u, v, w) => Math.sin(Math.atan2(u, v) * 7 + w * 9) * 0.1 });
+  const wide = BEND[c.people]?.[5] ?? 1;
+  q.s.push({ k: 'form', c: h.on([0, 0, 0]), r: [0.27, 0.29, 0.32], f: scalp(wide, kind === 'hood' ? 0.05 : 0.022, 0.115, -0.15, -0.14), size: h.k, axes: h.axes, m, part: 51 });
+  for (const x of [-1, 1]) q.tube([x * 0.18, 0.05, 0.02], [x * 0.09, 0.12, -0.2], 0.045, 0.05, m, 51);
+  // A little hair at the brow
+  if (kind === 'scarf') q.egg([0, 0.13, 0.125], [0.11, 0.05, 0.03], hairMat(c.hairColour), 50);
 }
 
 function ears(c: Character, q: Clay, skin: Material): void {

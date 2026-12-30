@@ -51,6 +51,8 @@ export class Powers {
   spell = '';
   readonly book: string[] = [];
   wardIn = 0;
+  /** How many of the two abilities are awake. The second one comes in Tripolis. */
+  learned = 2;
   /** Clan Fury. */
   stacks = 0;
   private stacksLeft = 0;
@@ -535,13 +537,14 @@ export class Powers {
   }
 
   save(): Record<string, unknown> {
-    return { cool: this.cool.map((c) => Math.round(c)), charges: this.charges, pool: Number(this.pool.toFixed(3)), rested: this.rested, spell: this.spell, book: [...this.book] };
+    return { learned: this.learned, cool: this.cool.map((c) => Math.round(c)), charges: this.charges, pool: Number(this.pool.toFixed(3)), rested: this.rested, spell: this.spell, book: [...this.book] };
   }
   load(value: unknown): void {
     if (!value || typeof value !== 'object') return;
     const v = value as Record<string, unknown>;
     const n = (x: unknown, low: number, high: number, plain: number): number => (Number.isFinite(Number(x)) ? Math.min(high, Math.max(low, Number(x))) : plain);
     if (Array.isArray(v.cool)) for (const i of [0, 1] as const) this.cool[i] = this.full[i] = n(v.cool[i], 0, 200, 0);
+    this.learned = n(v.learned, 1, 2, 2);
     this.charges = n(v.charges, 0, A.holy_smite.charges, 0);
     this.pool = n(v.pool, 0, A.lay_on_hands.pool, A.lay_on_hands.pool);
     this.rested = v.rested !== false;

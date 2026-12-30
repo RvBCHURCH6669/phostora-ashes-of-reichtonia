@@ -24,6 +24,32 @@ export interface Character {
   points: Scores;
 }
 
+/** What people of the story wear when it is not the gear of a class. */
+export interface Dress {
+  weight?: 'heavy' | 'medium' | 'light' | 'robe';
+  /** Other colours than those of their home. */
+  wear?: Partial<Record<'main' | 'second' | 'trim' | 'metal' | 'leather' | 'light', string>>;
+  helm?: 'legion' | 'officer' | 'azure' | 'scarf' | 'hood';
+  emblem?: string;
+  /** Townsfolk and prisoners: no armour, no belt full of tools, no cloak. */
+  plain?: boolean;
+  /** A shawl or a short cape in this colour. */
+  shawl?: string;
+  cloak?: boolean;
+  /** Something carried in the arms. */
+  carries?: 'bundle' | 'child';
+  /** Holds its weapon and shield. */
+  armed?: boolean;
+  /** How large, compared with others of their people. */
+  size?: number;
+  /** Only these moves are drawn, so a crowd loads quickly. */
+  clips?: string[];
+}
+export interface Npc extends Character {
+  dress: Dress;
+}
+export const dressOf = (c: Character): Dress => (c as Partial<Npc>).dress ?? {};
+
 /** A source of chance: a number from 0 up to 1. */
 export type Chance = () => number;
 export const FACES = 6;

@@ -21,15 +21,20 @@ import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
 import { View, type LootArt, type WeaponArt } from './render/view';
+import { CHAPTERS, LINES } from './story/chapters';
 import { Director } from './story/director';
+import { Story, type Screen } from './story/story';
+import type { Flags } from './story/talk';
 import { debug, DebugMenu } from './ui/debug';
 import { bagPage, gearKind, rarityColour } from './ui/bag';
 import { Creator } from './ui/creator';
+import { Curtain } from './ui/curtain';
 import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
 import { Menus } from './ui/menus';
 import { Picker } from './ui/picker';
+import { TalkBox } from './ui/talkbox';
 import { TouchControls } from './ui/touch';
 import { GameMap } from './world/map';
 import { mapData } from './world/maps';
@@ -44,6 +49,7 @@ const PLACES = [
   { id: 'proving_ground', area: 'proving_ground', wave: 0 },
   { id: 'gravemaw', area: 'proving_ground', wave: 3 },
   { id: 'old_road', area: 'old_road', wave: 0 },
+
 ];
 
 /** Holds everything together: the title, the menus and the place the player is in. */
@@ -55,7 +61,8 @@ export class Game {
   readonly root = document.getElementById('ui')!;
   mode: Mode = 'title';
   world: World | null = null;
-  director: Director | null = null;
+  /** Sends in the waves of a practice place, or tells the story. */
+  director: Director | Story | null = null;
 
   private readonly touch: TouchControls;
   private readonly menus: Menus;
@@ -64,6 +71,11 @@ export class Game {
   private readonly hud: Hud;
   private readonly corner: HTMLElement;
   private readonly picker = new Picker(document.getElementById('ui')!);
+  private readonly curtain = new Curtain(document.getElementById('ui')!, () => {
+    if (this.director instanceof Story) this.director.skipped = true;
+  });
+  readonly talk = new TalkBox(document.getElementById('ui')!);
+  private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
   private titleScene: TitleScene | null = null;
@@ -107,7 +119,7 @@ export class Game {
       givePotions: (n) => this.world && (this.world.hero.potions += n),
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
-      places: () => PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })),
+      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true }))],
       goTo: (id) => this.go(this.fresh(this.world?.hero.who ?? plainCharacter(), id)),
       say: (text) => toast(this.root, text),
     });
@@ -146,6 +158,9 @@ export class Game {
 
   private toTitle(): void {
     this.world = this.view = null;
+    this.director = null;
+    this.talk.close();
+    this.curtain.clear();
     this.stage.clear();
     this.titleScene = new TitleScene(this.stage, this.effects);
     this.setMode('title');
@@ -167,7 +182,7 @@ export class Game {
       store: localStorage,
       start: (who) => {
         this.creator = null;
-        this.go(this.fresh(who, 'proving_ground'));
+        this.go(this.fresh(who, 'tripolis_jail'));
       },
       back: () => void this.menus.back(),
     });
@@ -187,7 +202,7 @@ export class Game {
 
   /** A brand new save at the start of a place. */
   private fresh(who: Character, place: string): SaveData {
-    const p = PLACES.find((x) => x.id === place) ?? PLACES[0]!;
+    const p = CHAPTERS[place] ? { area: place, wave: 'start' } : (PLACES.find((x) => x.id === place) ?? PLACES[0]!);
     return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: who.name || t('trial.name'), place: t(`area.${p.area}`), level: 1 }, area: p.area, checkpoint: String(p.wave), seed: Math.floor(Math.random() * 1e9), player: { job: who.job, character: copyCharacter(who) }, flags: {} };
   }
 
@@ -207,6 +222,9 @@ export class Game {
       who.name ||= d.title.name;
       const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id]).map((f) => [f.id, () => makeFigure(f.id)]);
       jobs.push(['hero', () => makeFigure(who)]);
+      const chapter = CHAPTERS[d.area];
+      for (const id of chapter?.cast ?? []) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
+      this.talk.prepare(chapter?.speakers ?? []);
       let ready = 0;
       await Promise.all(
         jobs.map(async ([id, make]) => {
@@ -226,6 +244,7 @@ export class Game {
       hero.bag = (Array.isArray(p.bag) ? p.bag.map(String) : []).filter((id) => gear.has(id));
       for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[slot as GearSlot] = id;
       hero.setLevel(d.title.level);
+      hero.unarmed = p.unarmed === true;
       hero.powers.load(p.powers);
       if (typeof p.mana === 'number' && hero.maxMana) hero.mana = Math.min(hero.maxMana, Math.max(0, p.mana));
       if (typeof p.hp === 'number') hero.hp = Math.min(hero.maxHp, Math.max(1, p.hp));
@@ -238,13 +257,20 @@ export class Game {
       this.world = new World(map, d.seed, hero);
       this.view = new View(this.stage, scenery, this.effects, this.figures, this.weaponArt, this.lootArt);
       this.view.sky.day = typeof d.flags.day === 'number' ? d.flags.day : this.view.sky.day;
-      this.director = new Director(d.area, Number(d.checkpoint) || 0);
-      this.director.onWave = (n) => this.reach(n);
-      this.director.onDone = (text) => {
-        this.reach(0);
-        this.hud.moment('news', this.bossDied || t('fight.over'), text);
-        this.bossDied = '';
-      };
+      const { day: _day, ...told } = d.flags;
+      this.flags = { ...told };
+      this.talk.close();
+      this.curtain.clear();
+      if (chapter) this.director = new Story(this.world, this.screen(), this.flags, d.checkpoint, chapter.run, LINES);
+      else {
+        const waves = (this.director = new Director(d.area, Number(d.checkpoint) || 0));
+        waves.onWave = (n) => this.reach(String(n));
+        waves.onDone = (text) => {
+          this.reach('0');
+          this.hud.moment('news', this.bossDied || t('fight.over'), text);
+          this.bossDied = '';
+        };
+      }
       this.checkpoint = d;
       this.fallenIn = 0;
       for (const id of ['interact', 'command']) this.touch.setShown(id, false);
@@ -253,29 +279,81 @@ export class Game {
       this.hud.drawMapBase(map);
       this.setMode('playing');
       this.music.scene(map.data.id);
-      this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
+      if (chapter && d.checkpoint === 'start') this.curtain.shut();
+      if (!chapter) this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
     } finally {
       cover.remove();
     }
   }
 
-  private snapshot(wave: number): SaveData {
+  /** What the story may do to the screen. */
+  private screen(): Screen {
+    const pc = (): string => (this.input.device === 'touch' ? 'touch' : 'pc');
+    return {
+      talk: (lines, over) => {
+        const { hero } = this.world!;
+        this.input.release();
+        this.touch.setActive(false);
+        this.talk.start(lines, { who: hero.who, scores: hero.scores, flags: this.flags }, () => {
+          this.touch.setActive(this.mode === 'playing');
+          over();
+        });
+      },
+      black: (words) => this.curtain.black(words),
+      film: (on) => {
+        if (this.director instanceof Story) this.director.skipped = false;
+        this.curtain.film(on);
+        if (this.view) this.view.film = on;
+        this.input.release();
+        this.touch.setActive(!on && this.mode === 'playing');
+      },
+      sails: (id, set) => this.view?.scenery.sails(id, set),
+      hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`) : null),
+      save: (place) => this.reach(place),
+      go: (area, place) => {
+        // Until the next chapter is written, the story pauses here
+        if (!CHAPTERS[area]) {
+          this.curtain.black(t('story.next'));
+          setTimeout(() => this.toTitle(), 5200);
+          return;
+        }
+        this.curtain.black('');
+        const save = this.snapshot(place);
+        save.area = area;
+        save.title.place = t(`area.${area}`);
+        delete save.player.x;
+        delete save.player.y;
+        setTimeout(() => this.go(save), 950);
+      },
+      end: () => {
+        this.curtain.black(t('story.next'));
+        setTimeout(() => this.toTitle(), 5200);
+      },
+      gate: (squares) => this.view?.scenery.openGate(squares),
+      torn: (k) => this.view && (this.view.scenery.torn = k),
+      music: (id) => this.music.scene(id),
+      news: (title, line) => this.hud.moment('news', title, line),
+      move: (id, dx, dy) => this.view?.scenery.move(id, dx, dy),
+    };
+  }
+
+  private snapshot(place: string): SaveData {
     const hero = this.world!.hero;
     return {
       version: SAVE_VERSION,
       savedAt: Date.now(),
       title: { name: hero.name, place: t(`area.${this.world!.map.data.id}`), level: hero.level },
       area: this.world!.map.data.id,
-      checkpoint: String(wave),
+      checkpoint: place,
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
-      flags: { day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
+      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
+      flags: { ...this.flags, day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
     };
   }
 
   /** A checkpoint: saves by itself and becomes the place to get up after a defeat. */
-  private reach(wave: number): void {
-    const save = this.snapshot(wave);
+  private reach(place: string): void {
+    const save = this.snapshot(place);
     // Waking up at a checkpoint should never mean waking up nearly dead.
     save.player.hp = Math.max(Number(save.player.hp), Math.round(this.world!.hero.maxHp * 0.75));
     this.checkpoint = save;
@@ -291,11 +369,18 @@ export class Game {
     if (!this.world) return t('save.failed');
     if (this.world.inCombat) return t('save.blocked');
     try {
-      this.saves.write(slot, this.snapshot(this.director?.finished ? 0 : (this.director?.wave ?? 0)));
+      // In the story a save takes you back to the last checkpoint, with everything you carry
+      this.saves.write(slot, this.snapshot(this.place()));
       return null;
     } catch {
       return t('save.failed');
     }
+  }
+
+  /** The checkpoint a save would start at. */
+  private place(): string {
+    const d = this.director;
+    return d instanceof Story ? d.place : String(d?.finished ? 0 : (d?.wave ?? 0));
   }
 
   private onPress(a: Action): void {
@@ -304,7 +389,7 @@ export class Game {
       if (this.mode === 'playing') this.openBag();
       else if (this.mode === 'paused' && this.root.querySelector('.bagpanel')) this.menus.back() || this.resume();
     }
-    if (a !== 'pause') return;
+    if (a !== 'pause' || this.talk.open) return;
     if (this.mode === 'playing') this.pause();
     else if (!this.menus.back() && this.mode === 'paused') this.resume();
   }
@@ -338,7 +423,7 @@ export class Game {
     w.god = debug.god;
     if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = 0;
     // The world holds its breath while a spell is chosen
-    if (this.picker.open) {
+    if (this.picker.open || this.talk.open) {
       this.input.sample();
       return;
     }
@@ -377,7 +462,7 @@ export class Game {
 
   /** Resting by a fire also makes it the place to get up again. */
   private rested(): void {
-    this.reach(this.director?.finished ? 0 : (this.director?.wave ?? 0));
+    this.reach(this.place());
     this.hud.say(t('note.rested'));
   }
 
@@ -385,7 +470,8 @@ export class Game {
     if (this.world && this.view) {
       const still = this.mode === 'paused';
       const held = this.picker.open;
-      this.view.draw(this.world, still || held ? 1 : alpha, still ? 0 : held ? dt * 0.15 : dt);
+      const talk = this.talk.open;
+      this.view.draw(this.world, still || held || talk ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);
       this.hud.update(this.world, this.director?.goal ?? '', dt);

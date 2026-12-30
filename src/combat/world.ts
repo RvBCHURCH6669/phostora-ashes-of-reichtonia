@@ -67,6 +67,12 @@ export type WorldEvent =
   | { type: 'soak'; actor: Actor; left: number }
   | { type: 'miss'; actor: Actor }
   | { type: 'rest' }
+  /** Dust from the ceiling, a hole in it, and a weapon lying on the floor (or picked up, when x is not a number). */
+  | { type: 'dust'; x: number; y: number }
+  | { type: 'crash'; x: number; y: number }
+  | { type: 'weapon'; x: number; y: number }
+  /** Something burning comes down from a roof and lands after `time` seconds. What is left of it stays. */
+  | { type: 'fall'; x: number; y: number; time: number; stays: boolean }
   | { type: 'blast'; x: number; y: number; r: number; big: boolean }
   | { type: 'ward'; actor: Actor }
   | { type: 'fallen'; actor: Actor }
@@ -95,6 +101,19 @@ export interface Folk {
   quiet: number;
   said: number;
 }
+
+/** Something close by that can be used. */
+export interface Use {
+  x: number;
+  y: number;
+  r: number;
+  /** Key of the word on the button. */
+  label: string;
+  /** Follows this person around. */
+  on?: Actor;
+  act: () => void;
+}
+const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
 
 /** Everything alive in one place, and the rules between them. Knows nothing about drawing. */
 export class World {
@@ -128,6 +147,12 @@ export class World {
   readonly pet: Actor | null = null;
   /** Campfires, where you can rest. */
   readonly fires: Point[];
+  /** Things and people the hero can use when close: talk, open, pick up. */
+  uses: Use[] = [];
+  /** What the camera looks at instead of the hero. */
+  lookAt: Point | null = null;
+  /** During a scene the hero does only what the story says. */
+  scene = false;
   /** A building, cave or ruin. Dwarves like it here. */
   readonly enclosed: boolean;
 
@@ -171,6 +196,29 @@ export class World {
   get canRest(): boolean {
     return this.calm > 1.5 && this.hero.alive && this.fires.some((f) => Math.hypot(f.x - this.hero.x, f.y - this.hero.y) < 2.4);
   }
+  /** The closest thing that can be used right now. */
+  get use(): Use | null {
+    if (this.scene || !this.hero.alive) return null;
+    let best: Use | null = null;
+    let near = Infinity;
+    for (const u of this.uses) {
+      const d = Math.hypot((u.on?.x ?? u.x) - this.hero.x, (u.on?.y ?? u.y) - this.hero.y);
+      if (d > u.r || d > near || (u.on && !u.on.alive)) continue;
+      near = d;
+      best = u;
+    }
+    return best ?? (this.canRest ? { x: 0, y: 0, r: 0, label: 'rest.prompt', act: () => this.hero.rest(this) } : null);
+  }
+  /** Puts somebody into the world: a person of the story, on one side or another. */
+  join(kind: string, name: string, team: Actor['team'], x: number, y: number, health: number, brain: Actor['brain'] = null): Actor {
+    const a = new Actor(team, kind, name, kind, health, 0.32, 0, 1, 0.25);
+    a.id = this.nextId++;
+    a.put(x, y);
+    a.brain = brain;
+    this.actors.push(a);
+    return a;
+  }
+
   /** The demon closest to an aim: nearest to the line first, then nearest in distance. */
   aimed(from: Point, angle: number, reach: number, degrees: number): Actor | null {
     let best: Actor | null = null;
@@ -312,10 +360,10 @@ export class World {
     a.ward = null;
     a.on.clear();
     a.stunned = 0;
-    if (a.team === 'demon' && a.data && this.hero.alive) this.hero.learn(this, a.data.xp);
+    if (a.team === 'demon' && a.data && !a.poor && this.hero.alive) this.hero.learn(this, a.data.xp);
     if (!a.boss) {
       this.emit({ type: 'death', actor: a });
-      if (a.team === 'demon') spill(this, a);
+      if (a.team === 'demon' && !a.poor) spill(this, a);
       return;
     }
     this.emit({ type: 'fallen', actor: a });
@@ -348,14 +396,22 @@ export class World {
       a.stunned = Math.max(0, a.stunned - TICK);
       if (a.bark && (a.bark.left -= TICK) <= 0) a.bark = null;
       a.inspired = Math.max(0, a.inspired - TICK);
+      if (a.lured && (a.lured.left -= TICK) <= 0) a.lured = null;
       if ((a.shellLeft -= TICK) <= 0) a.shell = 0;
       if (!a.alive) a.dead += TICK;
       else if (a.on.size) tickStatus(this, a);
     }
-    if (this.hero.alive) this.hero.control(this, intent, touch);
+    if (this.hero.alive) this.hero.control(this, this.scene ? NOBODY : intent, touch);
+    for (const a of this.actors) {
+      if (!a.riding) continue;
+      a.x = a.riding.ship.x + a.riding.u;
+      a.y = a.riding.ship.y - a.riding.v;
+      a.z = a.riding.high;
+      a.wx = a.wy = a.kx = a.ky = 0;
+    }
     this.flow.aim(this.hero, this.time);
     this.striking = 0;
-    for (const a of this.row) if (a.brain?.striking) this.striking++;
+    for (const a of this.row) if (a.brain?.striking && a.mark === this.hero) this.striking++;
     for (const a of this.row) {
       if (!a.brain || !a.alive) continue;
       if (a.stunned > 0 && !a.boss) {
@@ -381,7 +437,7 @@ export class World {
     this.watch();
     this.chat();
     // The dead lie there for a while, then sink away.
-    for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i]!.team === 'demon' && this.actors[i]!.dead > 6) this.actors.splice(i, 1);
+    for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i]!.gone || (this.actors[i]!.team === 'demon' && this.actors[i]!.dead > 6)) this.actors.splice(i, 1);
   }
 
   /** Bursts run over the body of a dead boss, faster and faster, until it comes apart. */
@@ -439,7 +495,7 @@ export class World {
         const b = live[j]!;
         // The list runs left to right, so nobody further along can touch this one either.
         if (b.x - a.x > a.r + a.length / 2 + widest + 0.5) break;
-        if (a.ghost || b.ghost) continue;
+        if (a.ghost || b.ghost || a.riding || b.riding) continue;
         const reach = a.r + b.r + (a.length + b.length) / 2;
         if (Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) continue;
         const long = a.length >= b.length ? a : b;
@@ -471,7 +527,7 @@ export class World {
         long.y -= dy * push * (small.weight / total);
       }
     }
-    for (const a of live) if (!a.aloft) this.map.collide(a, a.r, a.gliding);
+    for (const a of live) if (!a.aloft && !a.riding) this.map.collide(a, a.r, a.gliding);
   }
 
   private fly(): void {
@@ -488,7 +544,7 @@ export class World {
         s.y += (s.vy * TICK) / 2;
         if (this.map.stopsShots(s.x, s.y)) gone = true;
         for (const a of this.actors) {
-          if (gone || !a.alive || a.team === s.team || a.gap(s.x, s.y) > 0.16) continue;
+          if (gone || !a.alive || a.team === s.team || a.team === 'folk' || a.gap(s.x, s.y) > 0.16) continue;
           this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });
           struck = a;
           gone = true;
@@ -508,7 +564,7 @@ export class World {
     else this.emit({ type: 'spell', x: s.x, y: s.y, r: s.blast, element: s.element, big: s.big });
     if (s.big) this.emit({ type: 'shake', power: 2.2 });
     for (const a of this.actors) {
-      if (a === struck || !a.alive || a.team === s.team || a.gap(s.x, s.y) > s.blast) continue;
+      if (a === struck || !a.alive || a.team === s.team || a.team === 'folk' || a.gap(s.x, s.y) > s.blast) continue;
       this.hero.splash(this, a, s.damage * 0.5, s.knock * (s.big ? 1.6 : 0.7), s.x, s.y, { element: s.element, spell: s.spell, ranged: true, echo: true });
     }
   }
@@ -517,8 +573,8 @@ export class World {
   private watch(): void {
     const near = this.actors.some((a) => a.team === 'demon' && a.alive && (a.boss || (a.alert && Math.hypot(a.x - this.hero.x, a.y - this.hero.y) < 16)));
     this.calm = near ? 0 : this.calm + TICK;
-    // Animals get up again once it is quiet
-    if (this.pet && !this.pet.alive && this.calm > 3) rise(this.pet, this, 0.6);
+    // Animals and companions get up again once it is quiet
+    if (this.calm > 3) for (const a of this.actors) if (!a.alive && (a === this.pet || a.keeps)) rise(a, this, 0.6);
   }
 
   private chat(): void {

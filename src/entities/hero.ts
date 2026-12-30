@@ -24,6 +24,8 @@ export class Hero extends Actor {
   maxMana: number;
   weapon: WeaponData;
   coins = 0;
+  /** Empty hands: the story has not given out a weapon yet. */
+  unarmed = false;
   /** Everything carried, by id. What is worn stays in the bag too. */
   bag: string[] = [];
   worn: Partial<Record<GearSlot, string>> = {};
@@ -105,8 +107,11 @@ export class Hero extends Actor {
   }
 
   /** Experience. Enough of it and the hero grows stronger on the spot, wounds and all. */
+  /** The story may hold back a level until its moment comes. 0 means it does not. */
+  cap = 0;
   learn(world: World, xp: number): void {
     this.xp += xp;
+    if (this.cap && this.level >= this.cap && this.level < levels.length) this.xp = Math.min(this.xp, levels[this.level]! - 1);
     while (this.level < levels.length && this.xp >= levels[this.level]!) {
       const before = this.maxHp;
       this.level++;
@@ -229,9 +234,11 @@ export class Hero extends Actor {
 
     if (intent.pressed.has('potion')) this.drink(world);
     if (intent.pressed.has('dodge')) this.wantDodge = 0.15;
-    if (intent.pressed.has('ability1')) P.press(world, 0);
-    if (intent.pressed.has('ability2')) P.press(world, 1);
-    if (intent.pressed.has('interact') && world.canRest) this.rest(world);
+    if (!this.unarmed) {
+      if (intent.pressed.has('ability1')) P.press(world, 0);
+      if (intent.pressed.has('ability2') && P.learned > 1) P.press(world, 1);
+    }
+    if (intent.pressed.has('interact')) world.use?.act();
     if (push > 0.1 || intent.attack || intent.block) P.hush();
     if (this.wantDodge > 0 && this.rolling <= 0 && this.dodgeCooldown <= 0) this.roll(world, push > 0.1 ? moveAngle : this.angle);
 
@@ -250,9 +257,9 @@ export class Hero extends Actor {
       return;
     }
 
-    this.blocking = intent.block && this.weapon.shield && this.stamina > 0;
+    this.blocking = intent.block && !this.unarmed && this.weapon.shield && this.stamina > 0;
     if (this.strikeIn >= 0 && (this.strikeIn -= TICK) < 0) this.cut(world);
-    if (intent.attack && !this.blocking && this.attackCooldown <= 0) this.attack(world);
+    if (intent.attack && !this.unarmed && !this.blocking && this.attackCooldown <= 0) this.attack(world);
     P.move(world, push, moveAngle, false);
 
     const busy = this.swing > 0 || this.attackCooldown > 0.1;
@@ -276,7 +283,7 @@ export class Hero extends Actor {
     let best = tuning.combat.aimAssistDegrees * RAD;
     let out = angle;
     for (const a of world.actors) {
-      if (a.team === this.team || !a.alive) continue;
+      if (a.team !== 'demon' || !a.alive) continue;
       const d = Math.hypot(a.x - this.x, a.y - this.y);
       if (d > (this.weapon.kind === 'melee' ? 4 : this.weapon.reach)) continue;
       const off = turnTo(angle, Math.atan2(a.y - this.y, a.x - this.x));
@@ -429,7 +436,7 @@ export class Hero extends Actor {
     const reach = w.reach * (heavy ? 1.18 : 1);
     const arc = this.powers.arc ?? w.arc;
     for (const a of world.actors) {
-      if (a.team === this.team || !a.alive || a.gap(this.x, this.y) > reach) continue;
+      if (a.team !== 'demon' || !a.alive || a.gap(this.x, this.y) > reach) continue;
       const gap = a.gap(this.x, this.y);
       const off = Math.abs(turnTo(this.angle, Math.atan2(a.y - this.y, a.x - this.x)));
       const inArc = off < arc / 2 + Math.asin(clamp(a.r / Math.max(a.r, Math.hypot(a.x - this.x, a.y - this.y)), 0, 1)) + (a.length > 0 ? 0.5 : 0);

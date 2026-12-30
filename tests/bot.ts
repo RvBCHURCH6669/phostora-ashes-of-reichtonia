@@ -28,7 +28,7 @@ export function arena(job: string, wave = 0, seed = 1, people = 'reichtonian'): 
 }
 
 /** Plays like a person: aims at the nearest demon, keeps its distance, steps out of warnings a little late. */
-export function think(w: World, skill: Skill): Intent {
+export function think(w: World, skill: Skill, home = { x: 23, y: 17 }, reach = 99): Intent {
   const h = w.hero;
   const pressed = new Set<Action>();
   let mx = 0;
@@ -39,7 +39,7 @@ export function think(w: World, skill: Skill): Intent {
     mx += (x / n) * k;
     my += (y / n) * k;
   };
-  const foes = w.foes().sort((a, b) => a.gap(h.x, h.y) - b.gap(h.x, h.y));
+  const foes = w.foes().filter((a) => !a.shy && !a.untouchable && a.gap(h.x, h.y) < reach).sort((a, b) => a.gap(h.x, h.y) - b.gap(h.x, h.y));
   const f = foes[0];
   const melee = h.weapon.kind === 'melee';
   if (f) {
@@ -47,8 +47,8 @@ export function think(w: World, skill: Skill): Intent {
     if (gap > (melee ? 0.9 : 6)) add(f.x - h.x, f.y - h.y, 1);
     else if (!melee && gap < 4) add(h.x - f.x, h.y - f.y, 1);
     if (!melee) add(-(f.y - h.y), f.x - h.x, 0.7);
-    const mid = Math.hypot(23 - h.x, 17 - h.y);
-    add(23 - h.x, 17 - h.y, mid > 9 ? 1.2 : 0.1);
+    const mid = Math.hypot(home.x - h.x, home.y - h.y);
+    add(home.x - h.x, home.y - h.y, mid > 9 ? 1.2 : 0.1);
   }
   const careful = (id: number): boolean => ((id * 7919) % 100) / 100 < skill.care;
   const out = (v: Warning): void => {

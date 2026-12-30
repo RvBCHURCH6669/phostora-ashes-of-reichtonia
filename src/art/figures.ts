@@ -2,7 +2,7 @@ import { Assets, Rectangle, Texture } from 'pixi.js';
 import overrides from '../../data/art.json';
 import type { Character } from '../core/character';
 import { pack } from './atlas';
-import { DOWN, FIGURES, heroDef, SIDE, UP, type Bytes, type FigureDef, type Side } from './defs';
+import { DOWN, figureDef, FIGURES, heroDef, SIDE, UP, type Bytes, type FigureDef, type Side } from './defs';
 import { studio } from './studio';
 
 export { DOWN, FIGURES, heroDef, SIDE, UP, type FigureDef, type Side };
@@ -36,7 +36,7 @@ export class Figure {
 
 /** Sculpts every frame of a figure in the background. If data/art.json names an image file for it, that is used instead. */
 export async function makeFigure(who: string | Character): Promise<Figure> {
-  const def = typeof who === 'string' ? FIGURES[who]! : heroDef(who);
+  const def = typeof who === 'string' ? figureDef(who) : heroDef(who);
   const custom = (overrides as Record<string, string>)[def.id];
   if (custom) return fromImage(def, custom);
   const jobs = Object.keys(def.clips).flatMap((clip) => (def.sides ?? ([DOWN, SIDE, UP] as const)).map((side) => ({ name: `${clip}/${side}`, strip: studio.strip(who, clip, side) })));
