@@ -18,7 +18,7 @@ export function* cove(s: Story): Script {
   const { world: w, screen } = s;
   const h = w.hero;
   h.unarmed = false;
-  h.cap = 4;
+  h.cap = 3;
   const won = s.place === 'won';
   h.put(30, 26.6);
   h.angle = NORTH;

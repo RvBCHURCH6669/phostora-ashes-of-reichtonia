@@ -12,6 +12,8 @@ import { Talk, type Flags } from '../src/story/talk';
 import { Flow } from '../src/world/flow';
 import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';
+import numbers from '../data/story.json';
+import { Road } from '../src/story/road';
 import { think, type Skill } from './bot';
 
 export interface Told {
@@ -32,7 +34,7 @@ export interface Told {
 }
 
 /** Plays a whole chapter without a screen: walks where the goal says, fights on the way, and answers with the first choice that works. */
-export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void } = {}): Told {
+export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void; help?: readonly string[] } = {}): Told {
   const plan = CHAPTERS[area]!;
   const seed = o.seed ?? 1;
   const map = new GameMap(mapData(area));
@@ -45,6 +47,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   const flags: Flags = { ...o.flags };
   const out: Told = { to: null, fell: false, time: 0, taken: 0, potions: 0, low: 1, level: 1, saves: [], said: [], sides: [], flags, world: w };
   let sword: Point | null = null;
+  let heading = '';
   const screen: Screen = {
     talk: (lines, over) => {
       const talk = new Talk(lines, { who, scores: hero.scores, flags });
@@ -68,6 +71,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   };
   const story = new Story(w, screen, flags, o.place ?? 'start', plan.run, LINES);
   const flow = new Flow(map);
+  const way = map.data.grow ? new Road(map.data.grow.roads[0]!.points.map(([x, y]) => ({ x, y }))) : null;
   /** Where a player would go next. */
   const goal = (): Point | null => {
     if (area === 'tripolis_jail') return story.goal === t('goal.weapon') ? sword : story.goal === t('goal.out') ? { x: 40, y: 21.5 } : null;
@@ -83,6 +87,20 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
     }
     if (area === 'the_crossing') return story.goal === t('goal.crossing') ? { x: hero.riding!.ship.x + 18.6, y: hero.riding!.ship.y - 1.9 } : null;
     if (area === 'cove') return story.goal === t('goal.inland') ? (hero.y > 20 ? { x: 30, y: 19 } : hero.x > 25 ? { x: 24, y: 14.8 } : { x: 5, y: 11.4 }) : { x: 30, y: 24.6 };
+    if (area === 'march') {
+      const foe = w.foes().filter((a) => a.alert && !a.shy).sort((a, b) => a.gap(hero.x, hero.y) - b.gap(hero.x, hero.y))[0];
+      if ((story.goal === t('goal.chase') || story.goal === t('goal.river')) && foe) return foe;
+      const s0 = way!.near(hero).s;
+      const next = numbers.march.villages.find((v) => (o.help ?? []).includes(v.id) && !flags[v.id] && way!.near(v).s > s0 - 16);
+      const doors: Record<string, Point> = { erlen: { x: 155, y: 15.4 }, kornau: { x: 135, y: 45.4 }, konrad: { x: 92.4, y: 17 }, stein: { x: 73.4, y: 46.6 }, hoch: { x: 38.4, y: 19 } };
+      // Once somebody has turned off the road for a village, they see it through
+      if (next && (heading === next.id || way!.near(next).s < s0 + 7)) {
+        heading = next.id;
+        return doors[next.id]!;
+      }
+      const n = way!.near(hero);
+      return n.off > 3 ? way!.at(n.s) : way!.at(Math.min(way!.length - 8, n.s + 7));
+    }
     if (area === 'tripolis_street') {
       if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
       if (story.goal !== t('goal.docks')) return null;
@@ -118,6 +136,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
     }
     if (area === 'athanor_hall' && w.use?.on?.kind === (['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy'][out.sides.length] ?? 'lucian')) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
+    if (area === 'march' && w.use && !w.foes().some((a) => a.alert && a.gap(hero.x, hero.y) < 5)) i = { ...i, move: { x: 0, y: 0 }, held: true, pressed: new Set(['interact']) };
     w.tick(i, false);
     story.tick();
     o.each?.(w);
