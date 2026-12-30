@@ -1,7 +1,8 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { pack, single } from '../art/atlas';
 import { CITY_H, CITY_W, farCity, midCity, nearWall, statue, STREET, WALK, type CityLayer } from '../art/city';
-import { banner, fiend, flag, FLAG_FRAMES, legionary, MARCH_FRAMES, pane, WING_FRAMES } from '../art/cityLife';
+import { flying, hanging } from '../art/flags';
+import { fiend, flag, FLAG_FRAMES, legionary, MARCH_FRAMES, pane, WING_FRAMES } from '../art/cityLife';
 import { mix } from '../art/colour';
 import type { EffectArt } from '../art/effects';
 import { hash2 } from '../core/rng';
@@ -15,6 +16,8 @@ interface CityArt {
   statues: Texture[];
   flags: Texture[];
   banners: Texture[];
+  /** The great flags on the towers of the wall. */
+  standards: Texture[];
   soldiers: Texture[];
   bearers: Texture[];
   fiends: Texture[];
@@ -25,11 +28,11 @@ let art: CityArt | null = null;
 /** Painted once, then kept, so coming back to the menu is instant. */
 function paint(): CityArt {
   const frames = (n: number, make: (f: number) => ReturnType<typeof flag>): ReturnType<typeof flag>[] => Array.from({ length: n }, (_, f) => make(f));
-  const t = pack([...frames(FLAG_FRAMES, flag), ...frames(FLAG_FRAMES, banner), ...frames(MARCH_FRAMES, (f) => legionary(f, false)), ...frames(MARCH_FRAMES, (f) => legionary(f, true)), ...frames(WING_FRAMES, fiend), statue(false), statue(true), pane()]);
+  const t = pack([...frames(FLAG_FRAMES, flag), ...frames(FLAG_FRAMES, (f) => hanging(f / FLAG_FRAMES)), ...frames(FLAG_FRAMES, (f) => flying(f / FLAG_FRAMES)), ...frames(MARCH_FRAMES, (f) => legionary(f, false)), ...frames(MARCH_FRAMES, (f) => legionary(f, true)), ...frames(WING_FRAMES, fiend), statue(false), statue(true), pane()]);
   const cut = (n: number): Texture[] => t.splice(0, n);
   return {
     layers: [farCity(), midCity(), nearWall()].map((data) => ({ data, picture: single(data.picture) })),
-    flags: cut(FLAG_FRAMES), banners: cut(FLAG_FRAMES), soldiers: cut(MARCH_FRAMES), bearers: cut(MARCH_FRAMES), fiends: cut(WING_FRAMES), statues: cut(2), pane: t[0]!,
+    flags: cut(FLAG_FRAMES), banners: cut(FLAG_FRAMES), standards: cut(FLAG_FRAMES), soldiers: cut(MARCH_FRAMES), bearers: cut(MARCH_FRAMES), fiends: cut(WING_FRAMES), statues: cut(2), pane: t[0]!,
   };
 }
 
@@ -268,7 +271,7 @@ export class TitleScene {
         const beat = 0.45 + 0.55 * Math.sin(t * (1.1 + hash2(i, 1) * 3.4) + i * 2.4);
         this.glow.draw(a.pane, w.x + X, w.y, { sx: 1.1, tint: w.c, alpha: 0.16 + 0.5 * beat * beat, z });
       });
-      data.flags.forEach((f, i) => sees(f.x) && slice.back.draw(a.flags[Math.floor(t * 9 + i * 3) % FLAG_FRAMES]!, f.x, f.y + 4, { ax: 3.5 / 34, ay: 1 }));
+      data.flags.forEach((f, i) => sees(f.x) && slice.back.draw((d === 2 ? a.standards : a.flags)[Math.floor(t * 9 + i * 3) % FLAG_FRAMES]!, f.x, f.y + 4, { ax: 3.5 / (d === 2 ? 51 : 34), ay: 1 }));
       data.banners.forEach((f, i) => sees(f.x) && slice.solid.draw(a.banners[Math.floor(t * 6 + i * 3) % FLAG_FRAMES]!, f.x, f.y, { ay: 0 }));
 
       if (d === 2) this.march(slice.solid, z);

@@ -30,22 +30,6 @@ export function flag(f: number): Picture {
   return p;
 }
 
-/** A long banner hanging down a wall. */
-export function banner(f: number): Picture {
-  const p = blank(22, 46);
-  for (let x = 1; x < 21; x++) dot(p, x, 1, GOLD[x % 3 ? 1 : 2]!);
-  for (let y = 0; y < 42; y++) {
-    const a = y * 0.26 - (f / FLAG_FRAMES) * Math.PI * 2;
-    const push = Math.sin(a) * (y / 42) * 2.2;
-    for (let x = 0; x < 15; x++) {
-      if (y > 35 && Math.abs(x - 7) < y - 35) continue;
-      const mark = BIRD[y - 9]?.[x - 3] === '#';
-      cloth(p, Math.round(3.5 + x + push), 2 + y, Math.cos(a + x * 0.16), mark || x === 0 || x === 14 || (y > 20 && y < 23));
-    }
-  }
-  return p;
-}
-
 /** One soldier of the legion on the wall. The bearer carries the phoenix on a pole. */
 export const MARCH_FRAMES = 6;
 export function legionary(f: number, bearer: boolean): Picture {

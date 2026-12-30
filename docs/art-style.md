@@ -77,7 +77,9 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
 - They bleed: pools, sprays and pieces stay on the floor for a while. Low graphics keeps fewer of them.
 
 ## Faces and the three kings (from the user's pictures)
-- Faces are sharp: a clear jaw line, cheekbones, a bridge to the nose, narrow serious eyes. Never round, puffy cheeks.
+- Faces are sharp: a clear jaw line, cheekbones, a bridge to the nose, narrow serious eyes. Never round, puffy cheeks,
+  and never dirty-looking shadows: a woman's cheek runs down to the chin in one clean line, and skin gets warmer in the
+  shade, not grey.
 - **Nolan**, King of Aeriador: shoulder-length dark wavy hair, short dark beard, grey-blue eyes, a thin scar on the
   brow. At court a high-collared deep blue coat with silver cords, silver epaulettes, silver leaves on collar and
   cuffs, a skull medal and an eye medal. In battle brown studded leather over quilted blue, a blue sash with a

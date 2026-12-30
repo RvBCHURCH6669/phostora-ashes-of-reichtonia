@@ -50,12 +50,12 @@ const FACES: Record<'m' | 'f', Face[]> = {
   ],
   f: [
     // Gentle, fierce, strong, sharp, weathered, bright
-    { jaw: 0.114, chin: 0.034, cheek: 0.158, long: 0.08, hollow: 0.3, eye: [0.046, 0.028, 0.1, 0.081], brow: [0.0085, 0.08, 0.051], nose: [0.02, 0.092, 0.026], mouth: [0.036, 0.0185, 0.06] },
-    { jaw: 0.12, chin: 0.04, cheek: 0.162, long: 0.084, hollow: 0.65, eye: [0.046, 0.0205, 0.26, 0.081], brow: [0.0115, 0.46, 0.04], nose: [0.022, 0.108, 0.034], mouth: [0.041, 0.016, -0.08] },
-    { jaw: 0.138, chin: 0.056, cheek: 0.166, long: 0.088, hollow: 0.45, eye: [0.042, 0.022, 0.04, 0.084], brow: [0.015, 0.18, 0.041], nose: [0.03, 0.1, 0.036], mouth: [0.048, 0.0215, 0.0] },
-    { jaw: 0.1, chin: 0.026, cheek: 0.158, long: 0.086, hollow: 0.85, eye: [0.049, 0.0225, 0.38, 0.081], brow: [0.0085, 0.44, 0.047], nose: [0.0185, 0.106, 0.032], mouth: [0.033, 0.0205, 0.02] },
-    { jaw: 0.116, chin: 0.042, cheek: 0.156, long: 0.098, hollow: 0.95, eye: [0.041, 0.018, -0.06, 0.079], brow: [0.0105, -0.06, 0.044], nose: [0.026, 0.13, 0.046], mouth: [0.042, 0.0105, -0.16], lines: true },
-    { jaw: 0.126, chin: 0.044, cheek: 0.17, long: 0.08, hollow: 0.5, eye: [0.043, 0.026, 0.02, 0.086], brow: [0.0125, 0.04, 0.052], nose: [0.03, 0.08, 0.03], mouth: [0.052, 0.018, 0.2] },
+    { jaw: 0.128, chin: 0.05, cheek: 0.158, long: 0.082, hollow: 0.2, eye: [0.05, 0.031, 0.08, 0.079], brow: [0.0085, 0.1, 0.055], nose: [0.019, 0.088, 0.024], mouth: [0.036, 0.019, 0.05] },
+    { jaw: 0.13, chin: 0.046, cheek: 0.161, long: 0.088, hollow: 0.45, eye: [0.05, 0.024, 0.2, 0.079], brow: [0.0105, 0.38, 0.045], nose: [0.02, 0.1, 0.03], mouth: [0.039, 0.0175, -0.05] },
+    { jaw: 0.143, chin: 0.062, cheek: 0.163, long: 0.088, hollow: 0.3, eye: [0.047, 0.026, 0.05, 0.081], brow: [0.013, 0.2, 0.047], nose: [0.026, 0.094, 0.031], mouth: [0.045, 0.0215, 0.02] },
+    { jaw: 0.12, chin: 0.038, cheek: 0.16, long: 0.09, hollow: 0.6, eye: [0.052, 0.0255, 0.3, 0.079], brow: [0.008, 0.4, 0.051], nose: [0.0175, 0.1, 0.028], mouth: [0.034, 0.021, 0.0] },
+    { jaw: 0.131, chin: 0.052, cheek: 0.157, long: 0.094, hollow: 0.65, eye: [0.046, 0.0235, 0.0, 0.078], brow: [0.0105, 0.02, 0.048], nose: [0.023, 0.112, 0.036], mouth: [0.042, 0.0135, -0.06], lines: true },
+    { jaw: 0.137, chin: 0.054, cheek: 0.167, long: 0.08, hollow: 0.2, eye: [0.049, 0.031, 0.02, 0.083], brow: [0.0115, 0.06, 0.057], nose: [0.024, 0.08, 0.026], mouth: [0.047, 0.02, 0.14] },
   ],
 };
 /** Each people bends the six faces its own way: jaw, eye height, eye slant, nose width, nose length, whole width. */
@@ -70,6 +70,9 @@ const MOUTH = -0.135;
 const hairMat = (c: number): Material => mat(c, { pattern: (u, v, w) => (noise3(Math.atan2(u, v + 0.02) * 6, w * 3, 1) - 0.5) * 0.5 });
 /** Hair in a lock: strands that run along it. */
 const lockMat = (c: number): Material => mat(c, { pattern: (u, v) => Math.sin(v * 7 + noise3(u * 9, v * 2, 3) * 5) * 0.13 - 0.03 });
+/** Skin gets warmer in the shade, never grey. */
+const shade = (skin: number, k: number): number => mix(dim(skin, k), 0xb03a3c, (1 - k) * 0.55);
+export const skinRamp = (skin: number): number[] => [mix(shade(skin, 0.36), 0x3a1230, 0.3), shade(skin, 0.56), shade(skin, 0.74), shade(skin, 0.89), skin, mix(skin, 0xfff0d8, 0.2), mix(skin, 0xfff4e2, 0.42)];
 const lip = (skin: number, f: boolean): number[] => ramp(mix(skin, f ? 0xb02848 : 0x7a2430, f ? 0.46 : 0.34), 7);
 
 /** Answers, for a place on the face, which colours belong there. */
@@ -83,17 +86,17 @@ function painter(c: Character, face: Face, small: boolean): (x: number, y: numbe
   const rim = flat(dim(c.eyes, 0.45));
   const black = flat(0x140a1c);
   const lash = flat(mix(0x1a0c18, dim(skin, 0.3), f ? 0 : 0.35));
-  const fold = ramp(dim(skin, 0.7), 7);
-  const bridge = ramp(dim(skin, 0.86), 7);
-  const cut = ramp(dim(skin, 0.9), 7);
+  const fold = skinRamp(shade(skin, f ? 0.8 : 0.7));
+  const bridge = skinRamp(shade(skin, f ? 0.92 : 0.85));
+  const cut = skinRamp(shade(skin, 0.9));
   const shine = flat(0xffffff);
-  const brow = ramp(mix(c.hairColour, 0x1a1018, 0.32), 7);
+  const brow = ramp(mix(c.hairColour, 0x4a2418, 0.42), 7);
   const mouthLine = flat(mix(dim(skin, 0.4), 0x4a0c1c, 0.5));
   const lips = lip(skin, f);
   const scar = ramp(mix(skin, skin > 0x900000 ? 0xc8505a : 0xe8a090, 0.55), 7);
   const ink = c.mark ? ramp(c.markColour, 7) : null;
   const shadow = ramp(mix(skin, mix(c.hairColour, 0x30242c, 0.5), 0.2), 7);
-  const blush = ramp(mix(skin, 0xd83a4a, 0.13), 7);
+  const blush = skinRamp(mix(skin, 0xe05058, 0.11));
   const freckle = ramp(mix(skin, 0x9a4a2a, 0.42), 7);
   const freckled = looksOf(c).freckles;
   return (x, y, z) => {
@@ -122,7 +125,7 @@ function painter(c: Character, face: Face, small: boolean): (x: number, y: numbe
       if (f && u > 0.8 && u < 1.42 && Math.abs(ez - (u - 0.8) * 0.016) < 0.0055) return lash;
       // The crease above the eye and the shadow below it
       if (Math.abs(u) < 1.05 && ez > lid + 0.008 && ez < lid + 0.0135 && !f) return fold;
-      if (Math.abs(u) < 0.8 && ez < -lid * 0.72 && ez > -lid * 0.72 - 0.0055) return fold;
+      if (!f && Math.abs(u) < 0.8 && ez < -lid * 0.72 && ez > -lid * 0.72 - 0.0055) return fold;
       const bz = z - EYE - face.brow[2] - ex * (face.brow[1] * 0.55);
       const taper = 1 - Math.max(0, ex / (rx * 1.6)) * 0.75;
       if (ex > -rx * 1.15 && ex < rx * 1.45 && Math.abs(bz) < face.brow[0] * taper) return brow;
@@ -138,22 +141,22 @@ function painter(c: Character, face: Face, small: boolean): (x: number, y: numbe
       if (ax < mw * 0.5 && mz < -mf * 1.7 && mz > -mf * 1.7 - 0.006) return fold;
       // The shadow side of the nose and the cut of the cheek
       const nz = 0.03 - face.nose[1];
-      if (ax < face.nose[0] * 0.95 && z < nz - 0.004 && z > nz - 0.0125) return fold;
+      if (ax < face.nose[0] * (f ? 0.8 : 0.95) && z < nz - 0.004 && z > nz - (f ? 0.0095 : 0.0125)) return fold;
       // The bridge: a soft line down each side, wider toward the tip
-      if (z < 0.024 && z > nz + 0.004) {
+      if (z < (f ? nz + 0.045 : 0.024) && z > nz + 0.004) {
         const k = (0.024 - z) / (0.024 - nz);
         if (Math.abs(ax - 0.013 - (face.nose[0] - 0.011) * k * k) < 0.0052) return bridge;
       }
-      if (face.hollow > 0.6 && Math.abs(z + 0.079 - (ax - 0.115) * 0.62) < 0.0065 && ax > 0.088 && ax < 0.142) return cut;
+      if (!f && face.hollow > 0.6 && Math.abs(z + 0.079 - (ax - 0.115) * 0.62) < 0.0065 && ax > 0.088 && ax < 0.142) return cut;
       if (face.lines) {
-        if (Math.abs(ax - 0.046 - (nz + 0.012 - z) * 0.4) < 0.005 && z < nz + 0.01 && z > MOUTH - 0.004) return fold;
-        if (ax < 0.075 && Math.abs(z - 0.118 - ax * 0.08) < 0.0045) return fold;
+        if (Math.abs(ax - 0.046 - (nz + 0.012 - z) * 0.4) < (f ? 0.0035 : 0.005) && z < nz + (f ? 0 : 0.01) && z > MOUTH + (f ? 0.012 : -0.004)) return fold;
+        if (!f && ax < 0.075 && Math.abs(z - 0.118 - ax * 0.08) < 0.0045) return fold;
         if (Math.abs(ex) < rx * 0.9 && Math.abs(ez + rz + 0.0165) < 0.0045) return fold;
       }
     }
     if (ink && marked(c.mark, x / 0.19, z / 0.215)) return ink;
     if (small) return null;
-    if (f && Math.hypot(ax - 0.112, (z + 0.056) * 1.9) < 0.03 && c.people !== 'goblin') return blush;
+    if (f && Math.hypot(ax - 0.104, (z + 0.058) * 1.7) < 0.034 && c.people !== 'goblin') return blush;
     if (face.stubble && !f && (c.features.beard ?? 0) === 0 && (z < -0.118 - (ax - 0.1) * 0.2 || (z < -0.1 && ax < 0.05))) return shadow;
     if (freckled && z < -0.012 && z > -0.1 && ax < 0.17 && hash2(Math.floor(x * 95), Math.floor(z * 95), 7) > 0.8) return freckle;
     return null;
@@ -196,9 +199,9 @@ class Clay {
 const LOW = -0.27;
 const CELLS = 160;
 const CELL = 0.54 / CELLS;
-/** A list of heights and values, in straight lines between them: that is what keeps a face angular. */
-function profile(list: readonly (readonly [number, number])[]): Float32Array {
-  return Float32Array.from({ length: CELLS + 1 }, (_, n) => {
+/** A list of heights and values, in straight lines between them. `soften` rounds the corners a little. */
+function profile(list: readonly (readonly [number, number])[], soften = 0): Float32Array {
+  let out = Float32Array.from({ length: CELLS + 1 }, (_, n) => {
     const z = LOW + n * CELL;
     if (z <= list[0]![0]) return list[0]![1];
     const i = list.findIndex((p) => p[0] >= z);
@@ -207,6 +210,8 @@ function profile(list: readonly (readonly [number, number])[]): Float32Array {
     const [z1, v1] = list[i]!;
     return v0 + ((v1 - v0) * (z - z0)) / (z1 - z0);
   });
+  for (let k = 0; k < soften; k++) out = out.map((v, i, a) => (i < 2 || i > CELLS - 2 || v === 0 ? v : (a[i - 2]! + a[i - 1]! * 2 + v * 3 + a[i + 1]! * 2 + a[i + 2]!) / 9));
+  return out;
 }
 const read = (p: Float32Array, z: number): number => {
   const n = (z - LOW) / CELL;
@@ -223,21 +228,31 @@ const bump = (x: number, z: number, x0: number, z0: number, rx: number, rz: numb
 /** The skull and face in one piece: jaw line, cheekbones, brow, eye sockets, nose and lips. */
 function skull(face: Face, f: boolean, wide: number): { f: (x: number, y: number, z: number) => number; r: V3; bottom: number } {
   const bottom = MOUTH - face.long;
-  // Half widths, front and back at each height
-  const W = profile([[bottom - 0.012, 0.0], [bottom, face.chin * 0.8], [bottom + 0.022, face.chin], [MOUTH + 0.004, face.jaw * 0.955], [MOUTH + 0.04, face.jaw], [-0.042, face.cheek], [-0.012, face.cheek * 1.005], [0.03, 0.172], [0.1, 0.182], [0.165, 0.172], [0.215, 0.128], [0.243, 0.07], [0.256, 0.0]].map(([z, v]) => [z!, v! * wide] as const));
-  const F = profile([[bottom - 0.012, 0.09], [bottom, 0.158], [bottom + 0.026, 0.174], [MOUTH - 0.028, 0.16], [MOUTH, 0.17], [-0.09, 0.166], [-0.03, 0.165], [0.03, 0.166], [0.052, 0.18], [0.12, 0.178], [0.18, 0.15], [0.225, 0.095], [0.256, 0.0]]);
+  // Half widths, front and back at each height. A woman's cheek runs down to the chin in one clean line; a man's
+  // jaw has a corner.
+  const top = [[0.03, 0.172], [0.1, 0.182], [0.165, 0.172], [0.215, 0.128], [0.243, 0.07], [0.256, 0.0]];
+  const low = f
+    ? [[bottom - 0.012, 0.0], [bottom, face.chin * 0.72], [bottom + 0.014, face.chin], [bottom + 0.05, face.chin + (face.jaw - face.chin) * 0.6], [MOUTH + 0.012, face.jaw * 0.96], [MOUTH + 0.05, face.jaw + (face.cheek - face.jaw) * 0.55], [-0.05, face.cheek * 0.985], [-0.012, face.cheek * 1.01]]
+    : [[bottom - 0.012, 0.0], [bottom, face.chin * 0.8], [bottom + 0.022, face.chin], [MOUTH + 0.004, face.jaw * 0.955], [MOUTH + 0.04, face.jaw], [-0.042, face.cheek], [-0.012, face.cheek * 1.005]];
+  const W = profile([...low, ...top].map(([z, v]) => [z!, v! * wide] as const), f ? 5 : 2);
+  const F = profile(f
+    ? [[bottom - 0.012, 0.08], [bottom, 0.14], [bottom + 0.024, 0.157], [MOUTH - 0.028, 0.151], [MOUTH, 0.158], [-0.09, 0.158], [-0.03, 0.161], [0.03, 0.166], [0.052, 0.174], [0.12, 0.176], [0.18, 0.15], [0.225, 0.095], [0.256, 0.0]]
+    : [[bottom - 0.012, 0.09], [bottom, 0.158], [bottom + 0.026, 0.174], [MOUTH - 0.028, 0.16], [MOUTH, 0.17], [-0.09, 0.166], [-0.03, 0.165], [0.03, 0.166], [0.052, 0.18], [0.12, 0.178], [0.18, 0.15], [0.225, 0.095], [0.256, 0.0]], f ? 4 : 1);
   const B = profile([[bottom, 0.0], [MOUTH - 0.04, 0.03], [MOUTH, 0.06], [-0.08, 0.13], [-0.02, 0.19], [0.06, 0.212], [0.14, 0.2], [0.2, 0.14], [0.256, 0.0]]);
   const [nw, nl, no] = face.nose;
   const tipZ = 0.03 - nl;
   const gap = face.eye[3];
   const relief = (x: number, z: number): number => {
     const ax = Math.abs(x);
-    let d = -0.02 * bump(ax, z, gap, EYE + 0.004, 0.062, 0.038);
+    let d = (f ? -0.012 : -0.02) * bump(ax, z, gap, EYE + 0.004, 0.062, 0.038);
     // Brow bone and cheekbone, with the hollow under it
     d += (f ? 0.006 : 0.012) * bump(ax, z, gap * 0.92, 0.056, 0.085, 0.024);
-    const slope = z + 0.046 + (ax - 0.115) * -0.32;
-    if (ax > 0.05 && ax < 0.185) d += 0.012 * Math.max(0, 1 - Math.abs(slope) / 0.024) * Math.min(1, (ax - 0.05) / 0.04);
-    d -= (f ? 0.003 : 0.006) * face.hollow * bump(ax, z, 0.108, -0.112, 0.055, 0.056);
+    if (f) d += 0.007 * bump(ax, z, 0.1, -0.04, 0.075, 0.06);
+    else {
+      const slope = z + 0.046 + (ax - 0.115) * -0.32;
+      if (ax > 0.05 && ax < 0.185) d += 0.008 * Math.max(0, 1 - Math.abs(slope) / 0.03) ** 1.5 * Math.min(1, (ax - 0.05) / 0.04);
+    }
+    d -= (f ? 0.0025 : 0.006) * face.hollow * bump(ax, z, 0.108, -0.112, 0.055, 0.056);
     // Nose: a straight ridge with sides, cut off sharply underneath
     if (z < 0.05 && z > tipZ - 0.012) {
       const k = Math.min(1, (0.05 - z) / (0.05 - tipZ));
@@ -295,7 +310,7 @@ function folk(c: Character, h: HeadSpot): Shape[] {
   const raw = FACES[f ? 'f' : 'm'][c.face]!;
   const goblin = c.people === 'goblin';
   const face: Face = { ...raw, jaw: raw.jaw * bj, chin: raw.chin * (goblin ? 0.7 : bj), long: raw.long * (c.people === 'dwarf' ? 0.92 : goblin ? 1.12 : 1), eye: [raw.eye[0], raw.eye[1] * be, raw.eye[2] + bs, raw.eye[3] * (wide > 1.05 ? 1.04 : 1)], nose: [raw.nose[0] * bn, raw.nose[1] * (goblin ? 1.05 : 1), raw.nose[2] * bl] };
-  const base = mat(c.skin, { soft: h.fine ? 0.12 : 0.1 });
+  const base: Material = { ramp: skinRamp(c.skin), soft: h.fine ? (f ? 0.42 : 0.2) : 0.12 };
   const shape = skull(face, f, wide);
   q.s.push({ k: 'form', c: h.on([0, 0, 0]), r: shape.r, f: shape.f, size: h.k, axes: h.axes, m: { ...base, paint: painter(c, face, !h.fine) }, part: 50 });
   if (h.fine) {
@@ -883,7 +898,7 @@ export function hide(c: Character): Material {
     case 'minotaur':
       return mat(c.skin, { pattern: (u, v, w) => (noise3(u * 26, v * 9, w * 9, 3) - 0.5) * 0.34 });
     default:
-      return mat(c.skin);
+      return { ramp: skinRamp(c.skin) };
   }
 }
 /** Skin with light in the veins, for sorcerers. */

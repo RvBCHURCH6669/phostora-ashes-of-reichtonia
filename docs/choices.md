@@ -42,7 +42,8 @@ Small things I invented or decided so the game could move forward. Tell me if an
 ## The menu picture
 - The city is my picture of Tripolis: marble temples, domes, an arena, a victory arch and an aqueduct from the Roman
   side; steep timber houses, needle spires, round towers and fir woods from the Germanic side.
-- The sign of Reichtonia is a golden phoenix with raised wings on purple. It is on the flags, banners, columns and shields.
+- The Empire's flag is a golden phoenix in a laurel wreath on purple, with a golden fringe. It already hangs on the menu
+  and in the Proving Ground. In the story it first flies after Joseph's speech in Athanor; before that, crimson hangs there.
 - Two giant statues of legionaries guard the wall while the legion marches past.
 - The camera shake when a great fireball lands follows the Screen shake setting.
 

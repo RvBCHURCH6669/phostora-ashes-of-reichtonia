@@ -2,6 +2,7 @@ import { Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { single } from '../art/atlas';
 import type { EffectArt } from '../art/effects';
 import type { Figure } from '../art/figures';
+import { hanging } from '../art/flags';
 import { paintFloor, paintLava, paintRune, paintWalls, THEMES, TH, TW, type Theme } from '../art/tiles';
 import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
@@ -34,6 +35,7 @@ export class Scenery {
   private readonly fires: { x: number; y: number; z: number; size: 'small' | 'medium' | 'large'; seed: number }[] = [];
   private readonly standing: { s: Sprite; x: number; y: number; w: number; h: number; tall: boolean }[] = [];
   private mist: TilingSprite | null = null;
+  private flagPicture: Texture | null = null;
   private readonly lava: { base: TilingSprite; glow: TilingSprite }[] = [];
 
   constructor(
@@ -242,21 +244,14 @@ export class Scenery {
     this.stage.sorted.addChild(g);
   }
 
-  /** The new banner of Reichtonia: a gold phoenix on purple. */
+  /** The flag of the Empire: a golden phoenix in a laurel wreath on purple. */
   private banner(x: number, y: number): void {
-    const g = new Graphics();
-    const X = Math.round(x) - 10;
-    const Y = Math.round(y);
-    g.rect(X - 2, Y - 1, 24, 2).fill(0xd9a94a);
-    for (let i = 0; i < 20; i++) {
-      const tail = 27 - Math.round(Math.abs(i - 9.5) * -0.55 + 4);
-      g.rect(X + i, Y + 1, 1, tail).fill(i % 7 < 2 ? 0x4c2380 : i % 7 < 5 ? 0x6a34ad : 0x5a2a96);
-    }
-    g.rect(X, Y + 1, 1, 24).fill(0xe0b04c).rect(X + 19, Y + 1, 1, 24).fill(0xe0b04c);
-    const bird = ['....yy....', '...yyyy...', 'y...yy...y', 'yy.yyyy.yy', '.yyyyyyyy.', '..yyyyyy..', '...yyyy...', '..y.yy.y..', '.y..yy..y.', '....yy....'];
-    bird.forEach((row, j) => [...row].forEach((c, i) => c === 'y' && g.rect(X + 5 + i, Y + 6 + j, 1, 1).fill(j < 4 ? 0xffdf8a : 0xe8a83c)));
-    g.zIndex = y + 60;
-    this.stage.sorted.addChild(g);
+    this.flagPicture ??= single(hanging(0.1));
+    const s = new Sprite(this.flagPicture);
+    s.anchor.set(0.5, 0);
+    s.position.set(Math.round(x), Math.round(y));
+    s.zIndex = y + 60;
+    this.stage.sorted.addChild(s);
   }
 
   private chains(x: number, y: number): void {
