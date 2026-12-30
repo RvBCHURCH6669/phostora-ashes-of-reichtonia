@@ -158,7 +158,7 @@ export class Story {
   /** Walks somebody along a few places. Their own mind waits until they are there. */
   private readonly leads = new Map<Actor, number>();
   private readonly minds = new Map<Actor, NonNullable<Actor['brain']>>();
-  *lead(a: Actor, way: readonly Point[], speed: number): Script {
+  *lead(a: Actor, way: readonly Point[], speed: number, step = 'walk'): Script {
     // Whoever is sent somewhere else forgets the way before
     const turn = (this.leads.get(a) ?? 0) + 1;
     this.leads.set(a, turn);
@@ -174,7 +174,7 @@ export class Story {
         a.wx = Math.cos(angle) * v;
         a.wy = Math.sin(angle) * v;
         a.angle = angle;
-        a.play('walk', speed / 3.2);
+        a.play(step, speed / (step === 'limp' ? 1.8 : 3.2));
         yield;
       }
     }

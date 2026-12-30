@@ -20,7 +20,7 @@ import { onSettings, settings } from './core/settings';
 import { story } from './core/storyData';
 import { t } from './core/strings';
 import { Hero } from './entities/hero';
-import { Outro } from './render/outro';
+import { Outro, prepareOutro } from './render/outro';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
@@ -269,10 +269,10 @@ export class Game {
     try {
       const who = readCharacter(d.player.character, String(d.player.job ?? 'fighter'));
       who.name ||= d.title.name;
-      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id] && !LATE.includes(f.id)).map((f) => [f.id, () => makeFigure(f.id)]);
+      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id] && !LATE.includes(f.id) && !(d.area in CHAPTERS && f.id === 'gravemaw')).map((f) => [f.id, () => makeFigure(f.id)]);
       jobs.push(['hero', () => makeFigure(who)]);
       const chapter = CHAPTERS[d.area];
-      for (const id of chapter?.cast ?? []) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
+      for (const id of [...(chapter?.cast ?? []), ...(chapter?.crowd?.() ?? [])]) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare(chapter?.speakers ?? [], LINES);
       let ready = 0;
       await Promise.all(
@@ -283,6 +283,7 @@ export class Game {
       );
       if (!Object.keys(this.weaponArt).length) this.weaponArt = makeWeapons();
       this.lootArt ??= makeLoot();
+      if (d.area === 'the_ship') prepareOutro();
 
       const map = new GameMap(mapData(d.area));
       const hero = new Hero(who);
@@ -403,10 +404,11 @@ export class Game {
       this.outro = null;
       over();
     };
-    this.music.ending('menu', O.seconds + S.black + S.rush);
     this.stage.clear();
     this.view = null;
     this.outro = new Outro(this.stage, this.effects, this.figures);
+    // Only now, with everything painted: the last swell has to meet the title
+    this.music.ending('menu', O.seconds + S.black + S.rush);
     this.curtain.black(null);
     const waits: number[] = [];
     let slam: (() => void) | null = null;

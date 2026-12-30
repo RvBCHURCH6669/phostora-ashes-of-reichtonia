@@ -6,7 +6,8 @@ import { hanging, type FlagKind } from '../art/flags';
 import { building, type BuildingPlan } from '../art/buildings';
 import { farCity } from '../art/city';
 import { flying } from '../art/flags';
-import { BOAT, boatArt, hurtMasts, paintSea, SHIP, shipArt, type ShipPicture } from '../art/ship';
+import { coastland } from '../art/land';
+import { BOAT, boatArt, hurtMasts, paintSea, SHIP, shipArt, STROKES, type ShipPicture } from '../art/ship';
 import { paintBars, paintFloor, paintLava, paintRune, paintSlit, paintWalls, THEMES, TH, TW, type Theme } from '../art/tiles';
 import { mix } from '../art/colour';
 import { FIGURES } from '../art/defs';
@@ -36,6 +37,14 @@ const FIRELIGHT = 0xffa466;
 const LAVALIGHT = 0xff4a2a;
 
 /** Builds everything that does not move: floor, walls, lava, braziers, statues and their lights. */
+interface Oars {
+  s: Sprite;
+  strokes: Texture[];
+  /** Which picture of the stroke, and how hard they pull: 0 is resting. */
+  at: number;
+  pull: number;
+}
+
 export class Scenery {
   readonly theme: Theme;
   readonly lights: Light[] = [];
@@ -43,8 +52,22 @@ export class Scenery {
   private readonly standing: { s: Sprite; x: number; y: number; w: number; h: number; tall: boolean }[] = [];
   private mist: TilingSprite | null = null;
   private readonly flags = new Map<FlagKind, Texture>();
+  private fleet: ReturnType<typeof shipArt> | null = null;
+  private strokes: Texture[] | null = null;
+  /** The oars of every ship under way. At the quay they rest in the water. */
+  private row(dt: number): void {
+    for (const m of this.movers.values()) {
+      const o = m.oars;
+      if (!o) continue;
+      o.pull += ((m.speed > 0.012 ? 1 : 0) - o.pull) * Math.min(1, dt * 1.5);
+      const near = Math.round(o.at / STROKES) * STROKES;
+      if (o.pull > 0.08) o.at += dt * 5.2 * (0.35 + 0.65 * o.pull);
+      else if (Math.abs(near - o.at) > 0.1) o.at += Math.sign(near - o.at) * dt * 4;
+      o.s.texture = o.strokes[((Math.floor(o.at) % STROKES) + STROKES) % STROKES]!;
+    }
+  }
   /** Large things the story can move, such as a ship. */
-  readonly movers = new Map<string, { parts: { s: Sprite; x: number; y: number; z: number }[]; sails: [Sprite, Sprite] | null; lights: { l: Light; x: number; y: number }[]; long: number; dx: number; dy: number; speed: number }>();
+  readonly movers = new Map<string, { parts: { s: Sprite; x: number; y: number; z: number }[]; sails: [Sprite, Sprite] | null; lights: { l: Light; x: number; y: number }[]; long: number; dx: number; dy: number; speed: number; oars: Oars | null }>();
   move(id: string, dx: number, dy: number): void {
     const m = this.movers.get(id);
     if (!m) return;
@@ -90,10 +113,17 @@ export class Scenery {
     };
     const lights: Light[] = [];
     let sails: [Sprite, Sprite] | null = null;
+    let row: Oars | null = null;
     if (big) {
-      const a = shipArt();
+      const a = (this.fleet ??= shipArt());
       put(a.body, y - size.wide * TH - 6);
       put(a.rail, y + 1);
+      const strokes = (this.strokes ??= a.oars.map((p) => single(p)));
+      const s = new Sprite(strokes[0]!);
+      s.anchor.set(a.oars[0]!.ox / a.oars[0]!.w, a.oars[0]!.oy / a.oars[0]!.h);
+      this.stage.sorted.addChild(s);
+      parts.push({ s, x, y, z: y + 1.5 });
+      row = { s, strokes, at: 0, pull: 0 };
       const mid = y - (size.wide * TH) / 2;
       sails = [put(a.furled, mid), put(o.hurt ? hurtMasts() : a.set, mid)];
       const set = !!o.set;
@@ -110,7 +140,7 @@ export class Scenery {
       lights.push({ x: o.x + 2.5, y: o.y - 0.6, z: 0.8, r: 4, colour: 0xffc890, power: 0.7, flicker: 0.2 });
     }
     this.lights.push(...lights);
-    this.movers.set(String(o.id), { parts, sails, lights: lights.map((l) => ({ l, x: l.x, y: l.y })), long: size.length, dx: 0, dy: 0, speed: 0 });
+    this.movers.set(String(o.id), { parts, sails, lights: lights.map((l) => ({ l, x: l.x, y: l.y })), long: size.length, dx: 0, dy: 0, speed: 0, oars: row });
     this.move(String(o.id), 0, 0);
   }
   private readonly trails: { x: number; y: number; z: number }[] = [];
@@ -465,7 +495,17 @@ export class Scenery {
         }
         for (let i = 0; i < 60; i++) sky.rect(Math.floor(hash2(i, 1) * this.map.w * TW), Math.floor(hash2(i, 2) * high * 0.6), 1, 1).fill({ color: 0xd8d4f0, alpha: 0.6 });
         this.stage.ground.addChild(sky);
-        for (let n = -2; n <= 2; n++) {
+        // On both sides of the city the country burns: hills, woods and fields
+        const wide = this.map.w * TW;
+        const land = coastland(wide, [Math.round(p.x - 480 * k + 8), Math.round(p.x + 480 * k - 8)]);
+        const hot = new Sprite(single({ w: land.w, h: land.h, px: land.glow! }));
+        for (const [q, layer] of [[new Sprite(single(land)), this.stage.ground], [hot, this.stage.lights]] as const) {
+          q.position.set(0, Math.round(p.y) - land.h + 2);
+          layer.addChild(q);
+        }
+        hot.blendMode = 'add';
+        for (const x of land.smoke) this.trails.push({ x: x / TW, y: o.y - 0.2, z: 0.6 });
+        for (const n of [0]) {
           const s = new Sprite(far);
           const flip = n % 2 ? -1 : 1;
           s.anchor.set(0.5, 268 / 440);
@@ -591,7 +631,10 @@ export class Scenery {
   }
 
   /** Moves the lava, the fires and the lights. */
+  private last = 0;
   draw(time: number, fire: Batch, glow: Batch, lights: Batch, hero: { x: number; y: number }): void {
+    this.row(Math.max(0, Math.min(0.1, time - this.last)));
+    this.last = time;
     for (const w of this.slits) {
       const beat = 0.8 + 0.2 * Math.sin(time * 3.1 + w.light.x) * this.torn;
       const c = mix(0x5a78c8, 0xff4a2a, this.torn);

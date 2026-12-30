@@ -5,13 +5,14 @@ import type { Actor } from '../entities/actor';
 import { Bystander, Companion } from '../entities/allies';
 import { arm } from './cell';
 import { CITIZENS } from './people';
+import { populate } from './townsfolk';
 import type { Script, Story } from './story';
 import { ride } from './voyage';
 
 const NORTH = -Math.PI / 2;
 const A = story.arrival;
 /** Where the ship lies when it has arrived. */
-const BERTH = { x: 40, y: 69.4 };
+const BERTH = { x: 46.4, y: 69 };
 
 /** The next morning: land, a white city, and a street that leads up to a hall. */
 export function* arrival(s: Story): Script {
@@ -36,7 +37,10 @@ export function* arrival(s: Story): Script {
   stand('azure', 45.4, 21.8, Math.PI / 2);
   stand('azure', 36, 59.2, Math.PI / 2);
   stand('azure', 48, 59.2, Math.PI / 2);
-  for (const [i, x, y] of [[0, 28, 60.6], [4, 60, 60.8], [1, 24, 52.4], [2, 64, 53], [0, 58, 36.4], [4, 22.6, 36.8]] as const) stand(CITIZENS[i]!, x, y, w.rng.range(-3, 3));
+  // The people of Athanor: every race of Aeriador, and none of them the many
+  const carter = stand('ath_centaur_a', 50.6, 60.2, Math.PI * 0.8);
+  carter.r = 0.5;
+  populate(s, 'athanor');
 
   if (!later) {
     h.team = 'folk';
@@ -47,8 +51,8 @@ export function* arrival(s: Story): Script {
     ride(h, ship, 14.2, 3.2, NORTH);
     ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 12.8, 3.4, NORTH);
     ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 18.4, 2, NORTH);
-    ride(s.call('joseph', 'joseph', 'folk', 0, 0, 90), ship, 11, 1.6, NORTH);
-    ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 10, 1.7, NORTH);
+    ride(s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90), ship, 10.4, 1.7, Math.PI / 2, 'sit');
+    ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 11.6, 2.2, NORTH);
     ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 16.6, 1.2, NORTH);
     const look = ride(w.join('sailor', '', 'folk', 0, 0, 40), ship, 20.2, 2, NORTH);
     [[5.8, 2.9], [6.8, 1.6], [7.8, 3], [9, 3.2], [15.3, 2.9], [17.3, 3]].forEach(([u, v], i) => ride(w.join(CITIZENS[i % 5]!, '', 'folk', 0, 0, 40), ship, u!, v!, NORTH));
@@ -108,8 +112,9 @@ export function* arrival(s: Story): Script {
     d.brain = null;
     d.angle = NORTH;
     const nolan = s.call('nolan', 'nolan', 'folk', 42.6, 58.6, 90);
-    const joseph = s.call('joseph', 'joseph', 'folk', 41, 58.2, 90);
-    const guide = s.call('guide', 'azure_woman', 'folk', 40, 58.6, 90);
+    // He walks off the ship on his own feet, with somebody close enough to catch him
+    const joseph = s.call('joseph', 'joseph_hurt', 'folk', 41, 58.2, 90);
+    const guide = s.call('guide', 'azure_woman', 'folk', 40.2, 58.4, 90);
     const lucian = s.call('lucian', 'lucian', 'folk', 44.8, 58, 90);
     for (const a of [nolan, joseph, guide, lucian]) a.angle = Math.PI / 2;
     screen.film(false);
@@ -120,8 +125,8 @@ export function* arrival(s: Story): Script {
     yield* s.talk('athanor');
     d.brain = mind;
     // They go up ahead of us
-    for (const [a, x, speed] of [[nolan, 42.4, 2.5], [joseph, 41.4, 2.1], [guide, 40.5, 2.1], [lucian, 43.6, 2.3]] as const) s.meanwhile((function* (): Script {
-      yield* s.lead(a, [{ x, y: 48 }, { x: x < 42 ? 38.6 : 45.6, y: 33 }, { x, y: 21.6 }], speed);
+    for (const [a, x, speed] of [[nolan, 42.4, 2.1], [joseph, 41.3, 1.6], [guide, 40.6, 1.6], [lucian, 43.6, 2.2]] as const) s.meanwhile((function* (): Script {
+      yield* s.lead(a, [{ x, y: 48 }, { x: x < 42 ? 38.6 : 45.6, y: 33 }, { x, y: 21.6 }], speed, a === joseph ? 'limp' : 'walk');
       a.gone = true;
     })());
   } else {
@@ -133,6 +138,7 @@ export function* arrival(s: Story): Script {
   s.chat(mason, 'mason');
   s.chat(gardener, 'gardener');
   s.chat(old, 'refugee');
+  s.chat(carter, 'carter');
   s.aim('goal.hall');
   w.beacon = { x: 42, y: 21.4 };
   yield* s.until(() => s.near(42, 22.4, 2.4));

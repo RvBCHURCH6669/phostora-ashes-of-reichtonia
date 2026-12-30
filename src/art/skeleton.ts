@@ -119,6 +119,10 @@ export const EXTRA_CLIPS: Record<string, Clip> = {
   point: { frames: 2, fps: 5, loop: true },
   freeze: { frames: 2, fps: 11, loop: true },
   stumble: { frames: 5, fps: 7, loop: false },
+  sit: { frames: 2, fps: 0.8, loop: true },
+  haul: { frames: 6, fps: 11, loop: true },
+  hold: { frames: 2, fps: 1.4, loop: true },
+  talk: { frames: 6, fps: 5, loop: true },
 };
 
 export function personPose(clip: string, t: number, frame: number): Pose {
@@ -139,6 +143,17 @@ export function personPose(clip: string, t: number, frame: number): Pose {
       };
     case 'pray':
       return { frame, up: -0.3, lean: 0.16 + 0.05 * frame, nod: 0.42 + 0.1 * frame, legL: [0.12, 1.62], legR: [0.02, 1.62], armL: [0.75, -0.28, 1.35], armR: [0.75, -0.28, 1.35], cloak: 0 };
+    case 'sit':
+      // On the planks, back against something, looking at nothing
+      return { frame, up: -0.5 - frame * 0.006, lean: -0.1, nod: 0.5 + frame * 0.05, twist: 0.06, legL: [1.5, 0.22], legR: [1.62, 0.95], armL: [0.42, 0.12, 0.55], armR: [0.85, -0.05, 0.75], cloak: 0 };
+    case 'haul':
+    case 'hold': {
+      // Both hands on the poles of a stretcher. The arms hang straight, only the legs work.
+      const k = clip === 'haul' ? 1 : 0;
+      return { frame, up: (Math.abs(c) * 0.04 - 0.02) * k, lean: 0.1, twist: 0, nod: 0.05, legL: [s * 0.62 * k + 0.05, c > 0 ? 0.7 * c * k : 0.1], legR: [-s * 0.62 * k - 0.05, c < 0 ? -0.7 * c * k : 0.1], armL: [0.12, 0.13, 0.12], armR: [0.12, 0.13, 0.12], cloak: 0.1 * k };
+    }
+    case 'talk':
+      return { frame, up: 0.012 * s, lean: 0.04, twist: s * 0.1, nod: 0.06 * c, armL: [0.55 + 0.35 * s, 0.35, 1.2], armR: [0.35 + 0.3 * c, 0.3, 1.0 + 0.3 * s], cloak: 0.03 };
     case 'limp':
       // One leg drags, one arm holds what hurts
       return { frame, up: -0.05 + Math.max(0, s) * 0.05, lean: 0.34, twist: 0.15 + s * 0.1, nod: 0.2, legL: [s * 0.55, c > 0 ? 0.7 * c : 0.1], legR: [-s * 0.22 - 0.1, 0.12], armL: [-s * 0.5, 0.35, 0.4], armR: [0.75, -0.35, 1.5], cloak: 0.1 };

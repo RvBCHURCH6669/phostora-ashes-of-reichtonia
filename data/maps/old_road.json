@@ -1,6 +1,7 @@
 {
  "id": "old_road",
  "theme": "wilds",
+  "peaceful": false,
  "start": {
   "x": 31,
   "y": 25.4

@@ -13,6 +13,8 @@ export interface MapObject {
 export interface MapData {
   id: string;
   theme: string;
+  /** Nobody fights here: weapons stay sheathed until a demon shows up. */
+  peaceful?: boolean;
   rows: string[];
   start: Point;
   objects: MapObject[];

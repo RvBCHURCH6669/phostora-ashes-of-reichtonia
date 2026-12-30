@@ -273,6 +273,12 @@ export class Hud {
     }
     this.powers(world);
     this.command(world);
+    // Buttons that do nothing in a peaceful place rest as well
+    const peace = world.peace && !hero.unarmed ? 'yes' : '';
+    if (this.shown.get('peace') !== peace) {
+      this.shown.set('peace', peace);
+      document.body.classList.toggle('atpeace', !!peace);
+    }
     this.cool('dodge', hero.dodgeCooldown / 0.9);
     this.cool('potion', hero.potionCooldown / 8);
     if (this.weapon !== hero.weapon.id) {

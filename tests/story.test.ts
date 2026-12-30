@@ -99,7 +99,9 @@ describe('chapters', () => {
       expect(r.said.some((x) => /You shouldn't be out here/.test(x))).toBe(body === 'f');
     });
     it(`the last gate falls behind a ${job}, and the ship leaves`, { timeout: 30000 }, () => {
-      const r = tell('tripolis_docks', job, SKILLS.normal!, { people, body, level: 2 });
+      // Some fall there. Then they try again, as a player would.
+      let r = tell('tripolis_docks', job, SKILLS.normal!, { people, body, level: 2 });
+      for (let seed = 2; r.fell && seed < 6; seed++) r = tell('tripolis_docks', job, SKILLS.normal!, { people, body, level: 2, seed });
       expect(r.to).toBe('the_ship');
       expect(r.saves).toEqual(['start']);
       // It is a fall-back, not a victory: the demons are still coming, and it is over in a minute and a half

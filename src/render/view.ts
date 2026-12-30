@@ -803,7 +803,8 @@ export class View {
   }
 
   private drawActor(world: World, a: Actor, hero: Hero | null, alpha: number): void {
-    const f = this.figures[a.figure];
+    // Companions put their weapons away as well
+    const f = (world.peace && this.figures[`${a.figure}_calm`]) || this.figures[a.figure];
     if (!f) throw new Error(`There is no picture for "${a.figure}".`);
     const x = a.px + (a.x - a.px) * alpha;
     const y = a.py + (a.y - a.py) * alpha;
@@ -893,10 +894,41 @@ export class View {
     }
   }
 
+  /** Small weapons hang at the belt, long ones across the back. On the way there they follow a short arc. */
+  private drawSheathed(h: Hero, art: WeaponArt, X: number, Y: number, z: number): void {
+    const up0 = this.gripUp;
+    const c = Math.cos(h.angle);
+    const n = Math.sin(h.angle) * SQUASH;
+    const side = Math.abs(c) > Math.abs(n) * 0.95;
+    const way = c < 0 ? -1 : 1;
+    const up = !side && n < 0;
+    const id = h.weapon.id;
+    const long = ['greatsword', 'axe', 'staff', 'bow'].includes(id) || h.weapon.kind !== 'melee';
+    // Where it rests: the place of the grip, the way it points, and whether the body hides it
+    const rest = long
+      ? id === 'bow'
+        ? { x: side ? -4 * way : 0, y: -up0 - 1, a: side ? (way > 0 ? Math.PI : 0) : up ? -0.6 : Math.PI + 0.6, back: !up }
+        : h.weapon.family === 'staff'
+          ? { x: side ? -4 * way : up ? -2 : 2, y: -up0 + 2, a: -Math.PI / 2 - (side ? way * 0.22 : up ? 0.42 : -0.42), back: !up }
+          : { x: side ? -3 * way : up ? -6 : 6, y: -up0 - 8, a: side ? Math.PI / 2 + way * 0.3 : Math.PI / 2 + (up ? -0.6 : 0.6), back: !up }
+      : { x: side ? -way : up ? -5 : 5, y: -up0 + 6, a: Math.PI / 2 + (side ? way * 0.75 : up ? 0.35 : -0.35), back: up };
+    const k = h.sheath * h.sheath * (3 - 2 * h.sheath);
+    const from = pictureAngle(h.angle) - way * 0.84;
+    const arc = Math.sin(k * Math.PI);
+    const turn = from + turnTo(from, rest.a) * k;
+    const x = X + Math.round(Math.cos(from) * 5 * (1 - k) + rest.x * k);
+    const y = Y + Math.round((-up0 + Math.sin(from) * 4) * (1 - k) + rest.y * k - arc * 7);
+    const o = { ax: art.ax, ay: art.ay, sx: 1, sy: Math.cos(turn) < 0 ? -1 : 1, turn, z: z + (k > 0.55 && rest.back ? -0.5 : 0.5) };
+    this.sorted.draw(art.picture, x, y, o);
+    if (id === 'twin' || id === 'daggers') this.sorted.draw(art.picture, x - (side ? 3 * way : rest.x * 2 * k), y, { ...o, turn: side ? turn : Math.PI - turn, sy: -o.sy });
+    if (h.sheath < 1 && h.sheath > 0.4 && Math.random() < 0.25) this.glow.draw(this.art.spark, x, y, { sx: 0.7, tint: 0xe6ecff, z: z + 1 });
+  }
+
   private drawWeapon(h: Hero, X: number, Y: number, z: number): void {
     // A better weapon keeps the shape the hero fights with, in new colours
     const art = this.weapons[h.worn.weapon ? `${h.worn.weapon}/${h.weapon.picture}` : h.weapon.picture];
     if (!art) return;
+    if (h.sheath > 0) return this.drawSheathed(h, art, X, Y, z);
     const up0 = this.gripUp;
     let a = pictureAngle(h.angle);
     const up = Math.sin(a) < -0.45;

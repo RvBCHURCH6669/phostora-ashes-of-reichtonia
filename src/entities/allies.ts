@@ -66,6 +66,70 @@ export class Bystander implements Brain {
   }
 }
 
+/** Walks up and down a street without any hurry, and stops now and then to look at something. */
+export class Stroller implements Brain {
+  private way = 1;
+  private rest = 0;
+  private look = 0;
+  private stuck = 0;
+  private was: Point = { x: 0, y: 0 };
+  private readonly feet = new Feet();
+  constructor(private readonly path: readonly Point[], private at: number, private readonly speed: number, private readonly pause: readonly [number, number]) {}
+
+  think(self: Actor, world: World): void {
+    if (this.rest > 0) {
+      this.rest -= TICK;
+      turn(self, this.look, 3);
+      self.play('idle', 0.9);
+      return;
+    }
+    const to = this.path[this.at + (this.way > 0 ? 1 : 0)]!;
+    const far = Math.hypot(to.x - self.x, to.y - self.y);
+    if (far < 0.7) {
+      const next = this.at + this.way;
+      if (next < 0 || next > this.path.length - 2) this.way = -this.way;
+      else this.at = next;
+      if (world.rng.chance(0.45)) this.stop(self, world);
+      return;
+    }
+    // Whoever stands in the way of somebody waits a moment, then turns round
+    const slow = Math.hypot(self.x - this.was.x, self.y - this.was.y) < this.speed * TICK * 0.3;
+    this.was = { x: self.x, y: self.y };
+    this.stuck = slow ? this.stuck + TICK : Math.max(0, this.stuck - TICK * 2);
+    if (this.stuck > 1.6) {
+      this.stuck = 0;
+      this.way = -this.way;
+      return;
+    }
+    if (world.rng.chance(0.0006)) return this.stop(self, world);
+    const a = toward(self, to) + Math.sin(world.time * 0.5 + self.id * 2) * 0.16;
+    self.wx = Math.cos(a) * this.speed;
+    self.wy = Math.sin(a) * this.speed;
+    this.feet.steer(self);
+    turn(self, a, 6);
+    self.play('walk', this.speed / 2.3);
+  }
+  private stop(self: Actor, world: World): void {
+    this.rest = world.rng.range(this.pause[0], this.pause[1]);
+    this.look = self.angle + world.rng.range(-1.6, 1.6);
+  }
+}
+
+/** Stands in a small circle with others. One speaks, the others listen. */
+export class Chatter implements Brain {
+  constructor(private readonly home: Point, private readonly face: number, private readonly turn: number, private readonly among: number) {}
+  think(self: Actor, world: World): void {
+    if (Math.hypot(this.home.x - self.x, this.home.y - self.y) > 0.4) {
+      walk(self, world, this.home, 1.4);
+      self.play('walk', 0.6);
+      return;
+    }
+    turn(self, this.face, 5);
+    const speaks = Math.floor((world.time + this.home.x * 3) / 3.4) % this.among === this.turn;
+    self.play(speaks ? 'talk' : 'idle', 0.9);
+  }
+}
+
 /** Runs along a row of places and is gone at the end. */
 export class Runner implements Brain {
   private at = 0;

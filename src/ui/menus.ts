@@ -4,6 +4,7 @@ import { SLOTS } from '../core/save';
 import { changeSettings, settings, type Settings } from '../core/settings';
 import { t } from '../core/strings';
 import { button, h, moveFocus, toast } from './dom';
+import { steers } from './focusRows';
 import { logo } from './logo';
 
 /** What the menus can ask the game to do. */
@@ -41,7 +42,11 @@ export class Menus {
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
       if (dir && tag !== 'TEXTAREA' && !(slider && dir[0] !== 0)) {
         e.preventDefault();
-        moveFocus(top.querySelector<HTMLElement>('.cover') ?? top, dir[0]!, dir[1]!);
+        const cover = top.querySelector<HTMLElement>('.cover');
+        const own = top.matches('.creator') ? top : top.querySelector('.creator');
+        const steer = !cover && own ? steers.get(own) : undefined;
+        if (steer) steer.move(dir[0]!, dir[1]!, false);
+        else moveFocus(cover ?? top, dir[0]!, dir[1]!);
       }
     });
   }

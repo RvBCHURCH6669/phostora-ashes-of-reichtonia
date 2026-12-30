@@ -115,7 +115,7 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - Kindness, respect, honesty and humour are counted quietly. The game never says which answers matter.
 
 ## Playtest fixes, round 1
-- **The jail:** the guard is there about a second after the imp lands. He waits at the door before the crash. Keys, the
+- **The jail:** keys, the
   letter, coins and potions are picked up by walking over them. Things glint so that you see them.
 - **Imps** pounce from about three metres and find the gaps in armour: only 40% of your armour counts against them. The four in
   the guardroom have 45% more health, are 15% faster and hit 30% harder. On Normal a fighter loses about a quarter of their health
@@ -141,6 +141,28 @@ Small things I invented or decided so the game could move forward. Tell me if an
   to three answers, left, up and right on the D-pad pick one. On a Switch pad the buttons keep their place, not their letter.
 - **The menu:** every soldier on the wall has one of six kinds of fear. Fireballs become an imp or a Hell Thrall when they
   land. On Low there are 9 soldiers and at most 4 demons, on High 18 and 13.
+
+## Playtest fixes, round 2
+- **The guard** reaches the imp 5 seconds after the crash. It was 10 at first and 1 after round 1. The number is `guardArrives` in
+  `data/story.json`. He runs from the far end of the corridor and fumbles with the lock for a moment.
+- **His last words** ("Don't let Reichtonia fall") stay, because they are in your original text. Nobody mentions him after that.
+- **Joseph** lies on a stretcher that an Azure Guard and a legionary carry together. On the ship he sits against the mast with
+  a bandage and says nothing. In Athanor he walks off the ship himself, limping, with a guard beside him.
+- **The empty shore:** boats that have not left by then are gone when the ship sails. Those far out on the water stay.
+- **The country around Tripolis** is painted once while the ship is loading. The land by the sea in the ship scene burns as well.
+- **The ships of Aeriador** are triremes now, everywhere: at the docks of Tripolis, on the sea and in Athanor. The oars row only
+  while a ship moves. The small boats at Tripolis stay plain wood.
+- **Peaceful places** have `"peaceful": true` in their map file. Aiming turns you, and dodging and potions still work. Attack, block and
+  both abilities rest, and their buttons fade. As soon as a demon is there, the weapon comes out. Small weapons hang at the
+  belt, long ones across the back. Midstad and the villages are not built yet. The story can switch the peace on and off, for day and night.
+- **Athanor's crowd:** 25 different people in `data/cast.json`, with 20, 36 or 56 of them about, depending on the graphics quality.
+  No race makes up more than about a quarter. Three are centaurs, and no player can be one. One of them, a carter on the quay,
+  can be spoken to.
+- **The creator with a controller:** up and down go from row to row, left and right stay in a row, and each row remembers its
+  place. On the race page the homelands lie to the right of the last column. On the class page the styles, animals and bloodlines open by going right from
+  the class you have chosen. After a choice the cursor goes on to the next thing to choose. It stays where you try things one
+  after the other: points, scars, hair colours. The two triggers turn the figure. The rainbow button gives a random colour, because no
+  browser opens its colour window for a controller.
 
 ## Signs and armour (from your pictures)
 - Reichtonia under Brandaria: a golden sun over laurel in a ring, on crimson. It hangs in the

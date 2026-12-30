@@ -40,6 +40,8 @@ export class Hero extends Actor {
   swingDir = 1;
   swingTime = 0.2;
   wantDodge = 0;
+  /** 0 is the weapon in the hand, 1 is the weapon put away. In a peaceful place it stays away. */
+  sheath = 0;
 
   private attackCooldown = 0;
   private combo = 0;
@@ -196,8 +198,12 @@ export class Hero extends Actor {
     this.mana = this.maxMana;
   }
 
-  control(world: World, intent: Intent, touch: boolean): void {
+  control(world: World, given: Intent, touch: boolean): void {
     const T = tuning;
+    // Where nobody fights, aiming only turns the hero. No swings, no spells, no raised shield.
+    const peace = world.peace;
+    const intent = peace ? { ...given, attack: false, block: false } : given;
+    this.sheath = clamp(this.sheath + (peace ? TICK / T.sheathe.away : -TICK / T.sheathe.draw), 0, 1);
     this.wx = this.wy = 0;
     const P = this.powers;
     P.tick(world);
@@ -239,7 +245,7 @@ export class Hero extends Actor {
 
     if (intent.pressed.has('potion')) this.drink(world);
     if (intent.pressed.has('dodge')) this.wantDodge = 0.15;
-    if (!this.unarmed) {
+    if (!this.unarmed && !peace) {
       if (intent.pressed.has('ability1')) P.press(world, 0);
       if (intent.pressed.has('ability2') && P.learned > 1) P.press(world, 1);
     }

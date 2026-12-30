@@ -1,0 +1,38 @@
+{
+  "athanor": {
+    "people": { "low": 20, "medium": 36, "high": 56 },
+    "kinds": { "low": 12, "medium": 18, "high": 25 },
+    "speed": [1.0, 1.7],
+    "pause": [1.5, 5],
+    "wordsEvery": [7, 15],
+    "figures": [
+      "ath_dragon_blue", "ath_dwarf_m", "ath_lowell_f", "ath_centaur_a", "ath_goblin_f", "ath_sundarian_m", "ath_minotaur_m", "ath_aarakocra_m", "ath_half_elf_f", "ath_dragon_red", "ath_silvacin_f", "ath_goblin_m",
+      "ath_centaur_b", "ath_dragon_green", "ath_dwarf_f", "ath_dragon_black", "ath_minotaur_f", "ath_dragon_white",
+      "ath_aarakocra_f", "ath_half_elf_m", "ath_centaur_c", "ath_brandari_f", "ath_lowell_m", "ath_sundarian_f", "ath_silvacin_m"
+    ],
+    "walks": [
+      { "way": [[38.2, 57], [38.2, 48], [38.4, 38], [35, 33]], "wide": 1.1 },
+      { "way": [[4, 58.8], [22, 58.7], [40, 58.6], [58, 58.7], [79, 58.8]], "wide": 0.5 },
+      { "way": [[45.6, 33.4], [45.4, 41], [45.4, 50], [45.6, 57]], "wide": 1.1 },
+      { "way": [[5, 54], [20, 53.8], [34, 54.4]], "wide": 1.8 },
+      { "way": [[50, 54.2], [64, 53.8], [78, 54]], "wide": 1.8 },
+      { "way": [[4, 38.2], [18, 37.6], [34, 38]], "wide": 1.5 },
+      { "way": [[49, 38], [62, 37.6], [79, 38]], "wide": 1.5 },
+      { "way": [[14.4, 52], [14.4, 40.5]], "wide": 0.9 },
+      { "way": [[70.4, 52], [70.4, 40.5]], "wide": 0.9 },
+      { "way": [[6, 62.2], [24, 62.2], [36, 62.2]], "wide": 0.4 },
+      { "way": [[50, 62.2], [64, 62.2], [79, 62.2]], "wide": 0.4 },
+      { "way": [[32, 24.6], [32, 30.4], [36.6, 31.6]], "wide": 0.8 },
+      { "way": [[52, 24.6], [51.6, 30.2], [47.6, 31.6]], "wide": 0.8 }
+    ],
+    "groups": [
+      { "x": 40.6, "y": 54.6, "n": 3 }, { "x": 27.4, "y": 61, "n": 2 }, { "x": 61.4, "y": 61, "n": 2 }, { "x": 44.6, "y": 28.4, "n": 3 }, { "x": 30, "y": 55.6, "n": 3 }, { "x": 53.6, "y": 55.8, "n": 3 },
+      { "x": 40, "y": 40, "n": 2 }, { "x": 33.4, "y": 60.9, "n": 2 }, { "x": 55, "y": 60.9, "n": 2 }, { "x": 27.6, "y": 36.8, "n": 3 }, { "x": 56.4, "y": 36.6, "n": 2 }, { "x": 18, "y": 55.8, "n": 2 },
+      { "x": 67, "y": 55.6, "n": 3 }, { "x": 39.4, "y": 28.6, "n": 2 }, { "x": 8, "y": 37.4, "n": 2 }, { "x": 76, "y": 39, "n": 2 }
+    ],
+    "words": [
+      "Fresh bread! Still warm!", "They say Tripolis is gone. All of it.", "Let them through. They've lost everything.", "Blankets to the quay! Bring blankets!", "Mind the hooves, please.", "Did you see the towers burn? I did.",
+      "The bell still rings. That's something.", "Is it true that the Emperor is alive?", "My roof has a hole in it. I can see the moon now.", "Fish! Fish that has never met a demon!", "Somebody give that child some soup."
+    ]
+  }
+}

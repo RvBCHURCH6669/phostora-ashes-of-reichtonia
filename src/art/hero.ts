@@ -161,6 +161,8 @@ export interface HeroView {
   fine?: boolean;
   /** Draw the weapon in the hand. In play the game draws it, so it can swing. */
   armed?: boolean;
+  /** Only the upper half, for somebody who has other legs. */
+  legless?: boolean;
   /** A bard with the lute in the hands instead of on the back. */
   playing?: boolean;
 }
@@ -175,7 +177,7 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   const s: Shape[] = [];
   const dress = dressOf(c);
   const ctx: Ctx = { c, q, b, j, w, s, d: dress, fine, f: c.body === 'f', g: b.girth, skin: w.blood ? veins(hide(c), w.blood[0]!) : hide(c), weight: dress.weight ?? job.weight, sway: q.cloak ?? 0, at: (p) => add(j.chest, j.body(p)), on: (p) => add(j.pelvis, j.body(p)) };
-  legs(ctx);
+  if (!view.legless) legs(ctx);
   trunk(ctx);
   arms(ctx);
   back(ctx);
@@ -185,6 +187,7 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   // Chest places for beards and braids: a little further out over armour
   const chest = (p: V3): V3 => add(j.chest, j.body([p[0] * Math.sqrt(b.girth), p[1] * (0.86 + 0.14 * b.girth) + Math.sign(p[1]) * 0.03 * b.girth, p[2]]));
   s.push(...head(c, { on: (p) => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k])), axes: j.faceAxes, k: b.k, at: chest, sway: ctx.sway, fine }));
+  if (dress.bandage) bandage(ctx);
   if (weapon.shield && !dress.plain && dress.armed !== false) shield(ctx);
   if (view.armed && !dress.plain && dress.armed !== false) {
     const pair = weapon.id === 'twin' || weapon.id === 'daggers';
@@ -520,6 +523,18 @@ function back(x: Ctx): void {
 }
 
 /** What somebody running for their life would not leave behind. */
+/** A band around the head and one from the shoulder to the ribs. The blood has come through. */
+function bandage(x: Ctx): void {
+  const { j, b, s, at, g } = x;
+  const t = Math.sqrt(g);
+  const linen = mat(0xeee6d6, { stain: mat(0x9c2430).ramp, pattern: (u, v, w) => (v > 0.05 * b.k && u > 0.02 * b.k && u < 0.13 * b.k ? 50.1 : Math.sin(w * 160) * 0.1) });
+  const on = (p: V3): V3 => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k]));
+  s.push({ k: 'egg', c: on([0, -0.005, 0.105]), r: [0.215 * b.k, 0.225 * b.k, 0.062 * b.k], axes: j.faceAxes, m: linen, part: 85 });
+  s.push({ k: 'tube', a: on([-0.16, -0.14, 0.09]), b: on([-0.2, -0.24, -0.06]), ra: 0.026 * b.k, rb: 0.016 * b.k, m: linen, part: 86 });
+  const wrap = mat(0xeee6d6, { stain: mat(0x9c2430).ramp, pattern: (u, _v, w) => (u > 0.17 && u < 0.27 ? 50.1 : Math.sin(w * 120) * 0.1) });
+  s.push({ k: 'tube', a: at([0.17 * t, 0.07 * t, 0.17]), b: at([-0.15 * t, 0.13 * t, -0.16]), ra: 0.062, rb: 0.062, m: wrap, part: 87 });
+  s.push({ k: 'tube', a: at([0.17 * t, 0.05 * t, 0.18]), b: at([-0.1 * t, -0.16 * t, -0.14]), ra: 0.062, rb: 0.062, m: wrap, part: 87 });
+}
 function carry(x: Ctx): void {
   const { j, s, d, w } = x;
   const mid = lerp3(j.hand[0], j.hand[1], 0.5);

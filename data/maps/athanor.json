@@ -1,6 +1,7 @@
 {
  "id": "athanor",
  "theme": "athanor",
+  "peaceful": true,
  "rows": [
   "HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
   "HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
@@ -348,8 +349,8 @@
   {"type": "smoke", "x": 54, "y": 19, "z": 9},
   {"type": "smoke", "x": 78.6, "y": 31, "z": 4.6},
   {"type": "ship", "x": 4, "y": 71, "id": "lying1"},
-  {"type": "ship", "x": 58, "y": 72.4, "id": "lying2", "hurt": 1, "set": 1},
+  {"type": "ship", "x": 70, "y": 72.4, "id": "lying2", "hurt": 1, "set": 1},
   {"type": "ship", "x": 29, "y": 92, "id": "ship", "set": 1},
-  {"type": "plank", "x": 46, "y": 64.6}
+  {"type": "plank", "x": 48.6, "y": 64.8}
  ]
 }

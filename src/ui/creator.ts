@@ -11,6 +11,7 @@ import { settings } from '../core/settings';
 import { t } from '../core/strings';
 import { Preview, toCanvas } from './creatorPreview';
 import { button, h, toast } from './dom';
+import { CreatorRows } from './focusRows';
 import { icon } from './icons';
 
 const TABS = ['race', 'body', 'face', 'hair', 'features', 'marks', 'class', 'stats'] as const;
@@ -30,6 +31,7 @@ export interface CreatorHost {
 /** The character creator: one screen, eight tabs, and a figure that shows every change at once. */
 export class Creator {
   readonly el = h('div', { class: 'creator' });
+  private readonly rows = new CreatorRows(this.el, () => this.tab);
   private c: Character;
   private tab: Tab = 'race';
   private readonly preview = new Preview(settings.quality === 'low');
@@ -56,7 +58,8 @@ export class Creator {
       this.luckyName = false;
     };
     this.name.onkeydown = (e) => {
-      e.stopPropagation();
+      // Up and down leave the field, everything else belongs to it
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') e.stopPropagation();
       if (e.key === 'Enter' || e.key === 'Escape') this.name.blur();
     };
     const top = h(
@@ -71,6 +74,12 @@ export class Creator {
     const arrow = (way: 1 | -1, name: string): HTMLElement => h('button', { class: 'btn plain cturn', type: 'button', 'aria-label': t(`creator.turn.${name}`), onclick: () => this.preview.turn(way) }, way < 0 ? '◀' : '▶');
     const view = h('div', { class: 'cview' }, this.preview.canvas, arrow(-1, 'left'), arrow(1, 'right'));
     this.el.append(top, view, this.panel, this.tabs);
+    for (const [i, e] of [...top.querySelectorAll<HTMLElement>('button, input')].entries()) e.dataset.key = `top-${i}`;
+    // Keys and controllers press without a pointer. For them the highlight moves on by itself.
+    this.panel.addEventListener('click', (e) => {
+      const key = (e.target as HTMLElement).closest<HTMLElement>('[data-key]')?.dataset.key;
+      if (e.detail === 0 && key) this.rows.picked(key);
+    });
     this.preview.show(this.c);
     this.open('race');
   }
@@ -335,7 +344,13 @@ export class Creator {
     }
     if (any) {
       const own = !colours.includes(now);
-      const input = h('input', { type: 'color', 'aria-label': t('creator.anyColour') });
+      const input = h('input', { type: 'color', 'aria-label': t('creator.anyColour'), 'data-key': `${key}wheel` });
+      // No browser opens its colour window for a controller, so there the wheel spins
+      input.onclick = (e) => {
+        if (e.isTrusted) return;
+        e.preventDefault();
+        set(Math.floor(random() * 0xffffff));
+      };
       input.value = css(now);
       input.onchange = () => set(hex(input.value.slice(1)));
       const el = h('label', { class: `swatch wheel ${own ? 'on' : ''}`, title: t('creator.anyColour') }, input);

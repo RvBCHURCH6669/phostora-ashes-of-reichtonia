@@ -8,6 +8,7 @@ import { Runner, Soldier } from '../entities/allies';
 import { Rush, type BruteBrain } from '../entities/legion';
 import { arm } from './cell';
 import { AZURE, CITIZENS, LEGION, soldier } from './people';
+import { bear, litter, type Litter } from './litter';
 import type { Script, Story } from './story';
 
 const NORTH = -Math.PI / 2;
@@ -53,7 +54,8 @@ export function* docks(s: Story): Script {
 
   // ---- Everybody at the last gate
   const line = [
-    soldier(s, 'a1', 'azure', 29.7, 27.4, NORTH), soldier(s, 'a2', 'azure_woman', 31.2, 27.9, NORTH), soldier(s, 'a3', 'azure', 32.9, 27.9, NORTH), soldier(s, 'a4', 'azure', 34.4, 27.4, NORTH),
+    // They stand aside, so that the stretcher can pass
+    soldier(s, 'a1', 'azure', 27.6, 26.2, -0.4), soldier(s, 'a2', 'azure_woman', 28.6, 27.6, -0.5), soldier(s, 'a3', 'azure', 36.4, 27.6, Math.PI + 0.5), soldier(s, 'a4', 'azure', 37.4, 26.2, Math.PI + 0.4),
     soldier(s, 'l1', 'legionary', 40.2, 30.4, Math.PI), soldier(s, 'l2', 'legionary', 41.2, 31.4, Math.PI), soldier(s, 'l3', 'legionary', 40.4, 32.4, Math.PI), soldier(s, 'falk', 'centurion', 39.4, 31.2, Math.PI),
   ];
   const sailors = [[12.4, 2.6], [20, 2.1]].map(([u, v]) => {
@@ -74,21 +76,27 @@ export function* docks(s: Story): Script {
   screen.film(true);
   w.scene = true;
   s.look({ x: 32, y: 25.6 });
-  const nolan = s.call('nolan', 'nolan', 'folk', 31.8, 20.4, 90);
-  const joseph = s.call('joseph', 'joseph', 'folk', 32.4, 18.4, 90);
-  const lead = s.call('guide', 'azure_woman', 'folk', 33.4, 18.4, 90);
-  const lucian = s.call('lucian', 'lucian', 'folk', 31.6, 16.6, 90);
+  const nolan = s.call('nolan', 'nolan', 'folk', 30.6, 20.4, 90);
+  // The Emperor lies on a stretcher. An Azure Guard and a legionary carry him together.
+  const joseph = litter(s, { x: 32.2, y: 16.6 }, SOUTH);
+  const lucian = s.call('lucian', 'lucian', 'folk', 33.8, 14.6, 90);
   let here = 0;
-  for (const [a, way, v] of [[nolan, [{ x: 31.2, y: 25.6 }, { x: 30.6, y: 29 }], 2.9], [joseph, [{ x: 32, y: 24 }, { x: 31.9, y: 26.2 }], 2.1], [lead, [{ x: 33, y: 24 }, { x: 32.9, y: 26.3 }], 2.1], [lucian, [{ x: 31, y: 23 }, { x: 34.8, y: 29 }], 2.7]] as const)
+  s.meanwhile((function* (): Script {
+    yield* bear(s, joseph, [{ x: 32, y: 24 }, { x: 31.4, y: 26 }, { x: 33, y: 26.7 }], 2.9);
+    here++;
+  })());
+  for (const [a, way, v] of [[nolan, [{ x: 30.4, y: 25.6 }, { x: 30.2, y: 28.4 }], 3.3], [lucian, [{ x: 34, y: 23 }, { x: 34.8, y: 29 }], 3.3]] as const)
     s.meanwhile((function* (): Script {
       yield* s.lead(a, way, v);
       here++;
     })());
   yield* s.wait(0.9);
   screen.black(null);
-  yield* s.until(() => here === 4);
-  nolan.angle = Math.atan2(joseph.y - nolan.y, joseph.x - nolan.x);
-  joseph.angle = lucian.angle = SOUTH;
+  yield* s.wait(1.2);
+  nolan.say('Careful with him! This way!', 2.4);
+  yield* s.until(() => here === 3);
+  nolan.angle = Math.atan2(joseph.man.y - nolan.y, joseph.man.x - nolan.x);
+  lucian.angle = SOUTH;
   yield* s.wait(0.4);
   screen.film(false);
   s.look({ x: 32, y: 28.4 });
@@ -105,11 +113,17 @@ export function* docks(s: Story): Script {
     yield* embark(a, ship, 6.6, u, v);
   })());
   const quay = [{ x: 39.6, y: 34.6 }, { x: 45, y: 39.4 }];
-  go(joseph, quay, 2.8, 10.4, 1.7);
-  go(lead, quay, 2.8, 11.5, 1.5);
+  // They run with him, and Nolan runs beside them
+  s.meanwhile((function* (): Script {
+    yield* bear(s, joseph, [{ x: 34.6, y: 30.6 }, ...quay], 3.7);
+    for (const [i, a] of [joseph.front, joseph.man, joseph.back].entries()) s.meanwhile((function* (): Script {
+      yield* s.wait(i * 0.45);
+      yield* embark(a, ship, 6.6, [13.4, 12.1, 10.8][i]!, 1.6, i === 1 ? 'walk' : 'haul', 0);
+    })());
+  })());
   go(lucian, [{ x: 38, y: 33.6 }, ...quay], 3.2, 16.6, 1.2);
-  go(nolan, [{ x: 36, y: 33 }, ...quay], 3.2, 18.6, 1.9);
-  for (const [i, x, y] of [[4, 36.2, 27.6], [5, 37.6, 28.2], [6, 39, 27.8], [7, 33.4, 29.4]] as const) line[i]!.brain = new Soldier(LEGION, { x, y }, 3.2, NORTH);
+  go(nolan, [{ x: 36, y: 33 }, ...quay], 3.9, 18.6, 1.9);
+  for (const [i, x, y] of [[0, 29.7, 27.4], [1, 31.2, 27.9], [2, 32.9, 27.9], [3, 34.4, 27.4], [4, 36.2, 27.6], [5, 37.6, 28.2], [6, 39, 27.8], [7, 33.4, 29.4]] as const) line[i]!.brain = new Soldier(i < 4 ? AZURE : LEGION, { x, y }, 3.2, NORTH);
 
   // ---- The blocks: Azure Guard on the left, the legion on the right
   const ranks = D.soldiers[q];
@@ -141,9 +155,11 @@ export function* docks(s: Story): Script {
   let saved = 0;
   let lost = 0;
   let fallen = false;
+  /** True once the ship casts off. After that nobody comes through the gate any more. */
+  let left = false;
   const boats: Boat[] = D.boats.map(([id, x]) => ({ id: String(id), at: { x: Number(x), y: 42.4 }, home: { x: Number(x), y: 42.4 }, state: 'here', coming: 0, aboard: [], waited: 0 }));
   for (const b of boats) s.meanwhile(ferry(s, b, () => time));
-  const seats: [number, number][] = [[7, 2.7], [12.7, 3.1], [13.4, 2.9], [14.4, 1.6], [15.4, 2.7], [5.6, 1.3], [8.4, 1.2], [17.2, 3]];
+  const seats: [number, number][] = [[7, 2.7], [14.2, 3.2], [15, 2.9], [14, 1.4], [19.4, 2.2], [5.6, 1.3], [7.5, 1.3], [17.6, 3.1]];
   const passengers: Actor[] = [];
   const folk = new Set<Actor>();
   const flee = (y: number): void => {
@@ -187,6 +203,7 @@ export function* docks(s: Story): Script {
         a.brain = null;
       }
       s.tally = [{ label: t('tally.saved'), n: saved, tone: 'good' }, { label: t('tally.lost'), n: lost, tone: 'bad' }];
+      if (left) return;
       if ((next -= TICK) < 0 && time < D.civiliansUntil && folk.size < D.civilians[q] * w.load) {
         next = w.rng.range(...pair(D.civilianEvery));
         flee(w.rng.range(8, 12));
@@ -324,11 +341,11 @@ export function* docks(s: Story): Script {
     if (front.y >= D.front.to - 0.6 && h.y < front.y + 1.4 && h.alive) h.ky = Math.max(h.ky, 2);
     yield;
   }
-  yield* farewell(s, { ship, d, sailors, kings: [nolan, joseph, lead, lucian], passengers, men, board, stop: () => (flood = false), boats, folk, count: () => [saved, lost] });
+  yield* farewell(s, { ship, d, sailors, kings: [nolan, joseph.front, joseph.back, lucian], joseph, passengers, men, board, stop: () => void ((flood = false), (left = true)), boats, folk, count: () => [saved, lost] });
 }
 
 /** Up the gangway and along the deck to a place. */
-function* embark(a: Actor, ship: Point, u: number, toU: number, toV: number): Script {
+function* embark(a: Actor, ship: Point, u: number, toU: number, toV: number, clip = 'walk', facing?: number): Script {
   const seat = { ship, u, v: SHIP.wide + 2, high: 0 };
   a.riding = seat;
   a.brain = null;
@@ -337,21 +354,21 @@ function* embark(a: Actor, ship: Point, u: number, toU: number, toV: number): Sc
   for (let k = 0; k < 1; k += TICK / 1.1) {
     seat.v = SHIP.wide + 2 - k * 2.2;
     seat.high = Math.min(1, k * 1.15) * SHIP.high;
-    a.play('walk', 0.9);
+    a.play(clip, 0.9);
     yield;
   }
   seat.high = SHIP.high;
   while (Math.hypot(toU - seat.u, toV - seat.v) > 0.06) {
     const far = Math.hypot(toU - seat.u, toV - seat.v);
     const step = Math.min(far, TICK * 2.6);
-    a.angle = Math.atan2(-(toV - seat.v), toU - seat.u);
+    a.angle = facing ?? Math.atan2(-(toV - seat.v), toU - seat.u);
     seat.u += ((toU - seat.u) / far) * step;
     seat.v += ((toV - seat.v) / far) * step;
-    a.play('walk', 0.9);
+    a.play(clip, 0.9);
     yield;
   }
-  a.angle = NORTH;
-  a.play('idle', 0.8);
+  a.angle = facing ?? NORTH;
+  a.play(clip === 'haul' ? 'hold' : 'idle', 0.8);
 }
 /** Over the edge of the quay, and down into the boat. */
 function* climbIn(a: Actor, b: Boat, seat: number): Script {
@@ -418,6 +435,7 @@ interface Leaving {
   d: Actor;
   sailors: Actor[];
   kings: Actor[];
+  joseph: Litter;
   passengers: Actor[];
   men: Actor[];
   boats: Boat[];
@@ -447,22 +465,31 @@ function* farewell(s: Story, o: Leaving): Script {
   w.warnings = [];
   w.hazards = [];
   w.front = null;
-  for (const a of o.folk) a.gone = true;
   w.drops = [];
-  for (const b of o.boats) {
-    // Nobody is left to row them back
-    if (b.state !== 'here' || b.aboard.length) continue;
+  // Whoever could be saved is out on the water by now. Nobody but soldiers and demons is left on the quay.
+  for (const b of o.boats) if (b.at.y - b.home.y < 5) {
+    for (const a of b.aboard) a.gone = true;
+    b.aboard = [];
+    b.at.y = b.home.y + 40;
     screen.move(b.id, 0, 40);
   }
   o.folk.clear();
+  const aboard = new Set<Actor>([h, d, ...sailors, ...o.kings, ...o.passengers, o.joseph.man, ...o.boats.flatMap((b) => b.aboard)]);
+  for (const a of w.actors) if (a.team === 'folk' && !aboard.has(a)) a.gone = true;
   if (w.pet) w.pet.gone = true;
   h.team = d.team = 'folk';
   h.hp = h.maxHp;
   h.on.clear();
-  board(h, ship, 10.4, 3.4);
-  board(d, ship, 11.5, 3.3);
-  const places: [number, number][] = [[18.6, 1.9], [10.4, 1.7], [11.5, 1.5], [16.6, 1.2]];
+  board(h, ship, 11.6, 3.4);
+  board(d, ship, 12.8, 3.3);
+  const places: [number, number][] = [[16, 1.7], [11.8, 2.2], [8.9, 1.4], [18.3, 1.5]];
   o.kings.forEach((a, i) => board(a, ship, ...places[i]!));
+  // They have set him down against the mast, and wrapped up what they could
+  o.joseph.man.gone = true;
+  const joseph = s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90);
+  board(joseph, ship, 10.4, 1.7);
+  joseph.angle = SOUTH;
+  joseph.play('sit', 1);
   for (const a of sailors) a.angle = 0;
   // Whatever ran after the hero is brought back into one dark mass before the last of the line
   for (const a of w.actors) if (a.team === 'demon') a.gone = true;

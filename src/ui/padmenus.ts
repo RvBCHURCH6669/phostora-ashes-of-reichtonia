@@ -1,5 +1,6 @@
 import type { PadButton, PadMenus } from '../core/gamepad';
 import { moveFocus } from './dom';
+import { steers } from './focusRows';
 import type { Picker } from './picker';
 import type { TalkBox } from './talkbox';
 
@@ -52,12 +53,16 @@ export class PadMenu implements PadMenus {
     }
     if (!now || !layer.contains(now)) return this.first(layer);
     const before = now;
-    moveFocus(layer, dx, dy);
+    const steer = steers.get(layer);
+    if (steer) steer.move(dx, dy, true);
+    else moveFocus(layer, dx, dy);
     // Nothing to jump to: move what is on the page instead
     if (document.activeElement === before && dy) (before.closest('.scroll') ?? layer.querySelector('.scroll'))?.scrollBy({ top: dy * 90, behavior: 'smooth' });
   }
 
   private first(layer: HTMLElement): void {
+    const steer = steers.get(layer);
+    if (steer) return steer.settle();
     const all = [...layer.querySelectorAll<HTMLElement>('button, input[type=range]')].filter((e) => e.getClientRects().length > 0 && !(e as HTMLButtonElement).disabled);
     (all.find((e) => e.matches('.crimson, .on')) ?? all[0])?.focus();
   }
@@ -116,8 +121,12 @@ export class PadMenu implements PadMenus {
       if (tabs.length) {
         tabs[(at + (b === 'rb' ? 1 : -1) + tabs.length) % tabs.length]!.click();
         const now = [...layer.querySelectorAll<HTMLElement>('[role=tab]')].find((t) => t.getAttribute('aria-selected') === 'true');
-        now?.focus();
+        if (steers.has(layer)) this.first(layer);
+        else now?.focus();
       }
+    } else if ((b === 'lt' || b === 'rt') && layer.matches('.creator')) {
+      // The triggers turn the figure
+      layer.querySelectorAll<HTMLElement>('.cturn')[b === 'lt' ? 0 : 1]?.click();
     }
     requestAnimationFrame(() => this.settle());
   }

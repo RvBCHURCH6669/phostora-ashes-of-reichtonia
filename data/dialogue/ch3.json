@@ -1,9 +1,8 @@
 {
   "docks": [
-    { "who": "nolan", "mood": "sad", "text": "Joseph. The ship is this way. One foot, and then the other." },
-    { "who": "joseph", "mood": "sad", "text": "..." },
+    { "who": "nolan", "mood": "afraid", "text": "Careful with him! This way, this way! Mind the step!" },
     { "who": "decimus", "mood": "sad", "text": "That's our Emperor. Joseph Reinhkar. I stood behind him the day the wall came down and the line broke." },
-    { "who": "decimus", "mood": "tears", "text": "He held the breach alone. One man with half a shield, until the rest of us remembered what we were. That is the man they are leading by the arm." },
+    { "who": "decimus", "mood": "tears", "text": "He held the breach alone. One man with half a shield, until the rest of us remembered what we were. That is the man they are carrying." },
     { "who": "nolan", "mood": "grim", "text": "Guards. That's enough. Everyone on the ship. That is an order." },
     { "who": "azure", "mood": "grim", "text": "No, sire." },
     { "who": "nolan", "mood": "sad", "text": "..." },

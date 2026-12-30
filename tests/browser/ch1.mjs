@@ -22,7 +22,7 @@ await g.wait(260);
 await shot('crash');
 await page.waitForFunction(() => window.game.director.flags.fight, null, { timeout: 25000 });
 const came = (await S('(G, w) => w.time')) - fell;
-check('the guard is there almost at once', came < 2.4, `${came.toFixed(1)} s`);
+check('the guard comes running after about five seconds', came > 3.8 && came < 6.2, `${came.toFixed(1)} s`);
 await g.wait(350);
 await shot('guard');
 await talk(0);

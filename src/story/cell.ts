@@ -85,7 +85,8 @@ export function* cell(s: Story): Script {
     yield* s.wait(0.9, () => w.rng.chance(0.4) && w.emit({ type: 'dust', x: h.x + w.rng.range(-8, 8), y: h.y + w.rng.range(-3, 5) }));
     yield* s.talk('thunder');
     guard.say('To the cells! Open the cells!', 2);
-    s.meanwhile(s.lead(guard, [{ x: 17.4, y: 12.5 }], J.guardSpeed * 0.7));
+    // He is at the far end of the corridor when it happens, shouting for the others
+    s.meanwhile(s.lead(guard, [{ x: 31, y: 12.6 }], J.guardRun));
     for (let k = 0; k < 1; k += 1 / 90) {
       screen.torn(k);
       if (w.rng.chance(0.2)) s.shake(3 + k * 5);
@@ -111,16 +112,31 @@ export function* cell(s: Story): Script {
     (d.brain as Bystander).afraid = true;
     imp.say('Meat in a box!', 1.6);
     s.aim('goal.away');
-    yield* s.wait(J.guardDelay);
+    s.meanwhile(chase(s, imp));
+    // A short beat in which nobody believes it
+    guard.angle = Math.PI;
+    yield* s.wait(J.guardBeat);
     d.say('MOVE! Get away from it, MOVE!', 2.4);
     for (const a of crowd) a.say(w.rng.pick(FEAR), 1.6);
 
-    // The guard is there at once
-    s.meanwhile(chase(s, imp));
-    yield* s.lead(guard, [{ x: 17, y: 11.4 }], J.guardSpeed);
+    // The guard runs. `guardArrives` in data/story.json says how long after the crash he stands before the imp.
+    const gate = { x: 17, y: 11.4 };
+    const inside = { x: 17, y: 9.2 };
+    const beside = { x: 19.5, y: 7.9 };
+    const run = Math.hypot(guard.x - gate.x, guard.y - gate.y) + 2.2 + Math.hypot(beside.x - inside.x, beside.y - inside.y);
+    const left = Math.max(0.6, J.guardArrives - J.guardBeat - J.guardLock);
+    const pace = Math.max(J.guardRun, run / left);
+    yield* s.wait(left - run / pace);
+    guard.say('Hold on! HOLD ON!', 1.8);
+    yield* s.lead(guard, [gate], pace);
+    guard.angle = -Math.PI / 2;
+    yield* s.wait(J.guardLock);
     screen.gate(w.map.openGate(16, 10));
     w.emit({ type: 'stomp', x: 17, y: 10.4, r: 0.8 });
-    yield* s.lead(guard, [{ x: 17, y: 9.2 }, { x: imp.x - 0.9, y: imp.y + 0.3 }], J.guardSpeed);
+    // Now the imp has somebody to look at
+    s.flags.hunted = true;
+    s.meanwhile(s.lead(imp, [{ x: beside.x + 1, y: beside.y - 0.3 }], 5.5));
+    yield* s.lead(guard, [inside, beside], pace);
     s.flags.fight = true;
     guard.angle = Math.atan2(imp.y - guard.y, imp.x - guard.x);
     guard.play('attack', 1, true);
@@ -146,7 +162,7 @@ export function* cell(s: Story): Script {
     // ---- The weapon
     const drop = { x: Math.min(22.4, Math.max(12, guard.x - 0.9)), y: Math.min(8.8, guard.y + 0.4) };
     w.emit({ type: 'weapon', x: drop.x, y: drop.y });
-    d.say(h.weapon.id === 'sword' ? 'His sword! Take his sword!' : 'He had it from the locker! Take it!', 3);
+    d.say(h.weapon.id === 'sword' ? 'The sword! On the floor! Take it!' : 'There! On the floor! Take it!', 3);
     s.aim('goal.weapon');
     s.meanwhile(harry(s, imp, d));
     yield* s.until(() => s.near(drop.x, drop.y, J.pickupReach));
@@ -166,7 +182,7 @@ export function* cell(s: Story): Script {
       shown += 1 / 60;
       if (shown > 5 && shown < 5.05) screen.hint('dodge');
       if (shown > 1.5 && d.team === 'folk' && imp.hp < imp.maxHp * 0.75) {
-        // Decimus reaches for the dead man's sword and shield
+        // Decimus picks up a sword and a shield
         yield* s.lead(d, [{ x: guard.x, y: guard.y }], 5);
         arm(d, 1);
       }
@@ -239,7 +255,7 @@ export function* cell(s: Story): Script {
 /** The imp jumps about the cell until somebody stops it. */
 function* chase(s: Story, imp: Actor): Script {
   const spots = [{ x: 21.4, y: 7 }, { x: 19, y: 8.4 }, { x: 20.6, y: 6.6 }];
-  for (let i = 0; !s.flags.fight; i++) yield* s.lead(imp, [spots[i % 3]!], 4.5);
+  for (let i = 0; !s.flags.hunted; i++) yield* s.lead(imp, [spots[i % 3]!], 4.5);
 }
 /** While the hero goes for the weapon, it plays with the old man. */
 function* harry(s: Story, imp: Actor, d: Actor): Script {

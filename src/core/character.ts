@@ -45,6 +45,12 @@ export interface Dress {
   cloak?: boolean;
   /** Something carried in the arms. */
   carries?: 'bundle' | 'child';
+  /** White linen around the head and over one shoulder, not quite clean. */
+  bandage?: boolean;
+  /** Stands on the body of a horse: a centaur. Colours of the coat, the lower legs and the cloth on the back. */
+  horse?: { coat: string; socks?: string; cloth?: string };
+  /** Lies on a stretcher. */
+  carried?: boolean;
   /** Holds its weapon and shield. */
   armed?: boolean;
   /** How large, compared with others of their people. */

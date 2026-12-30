@@ -210,6 +210,10 @@ export class World {
   }
   /** During a scene the hero does only what the story says. */
   scene = false;
+  /** A place where nobody fights. The story can change it, for places that are quiet by day only. */
+  quietPlace = false;
+  /** Peace right now: a quiet place, and no demon anywhere in it. */
+  peace = false;
   /** A building, cave or ruin. Dwarves like it here. */
   readonly enclosed: boolean;
 
@@ -225,6 +229,8 @@ export class World {
     this.flow = new Flow(map);
     this.fires = map.data.objects.filter((o) => o.type === 'campfire');
     this.enclosed = !map.data.grow;
+    this.peace = this.quietPlace = map.data.peaceful === true;
+    hero.sheath = this.peace ? 1 : 0;
     if (hero.who.job === 'ranger') {
       this.pet = makePet(hero.who.path || 'wolf', hero.level);
       this.pet.id = this.nextId++;
@@ -496,6 +502,7 @@ export class World {
       if (fair(a)) this.hunted.push(a);
       else if (a.team === 'demon' && a.dead < 0) this.hunters.push(a);
     }
+    this.peace = this.quietPlace && !this.hunters.length;
     this.flow.aim(this.hero, this.time);
     this.striking = 0;
     for (const a of this.row) if (a.brain?.striking && a.mark === this.hero) this.striking++;

@@ -23,7 +23,7 @@
    "text": "Your people will have beds tonight, Joseph. All of them. I promise you that."
   },
   {
-   "who": "joseph",
+   "who": "joseph_hurt",
    "mood": "sad",
    "text": "..."
   },
@@ -120,6 +120,22 @@
    "who": "azure_woman",
    "mood": "calm",
    "text": "The kings are inside, and half the world with them. Nobody is shouting yet. Go in, before that changes."
+  }
+ ],
+ "carter": [
+  {
+   "who": "ath_centaur_a",
+   "mood": "warm",
+   "text": "Off the ship from Tripolis? Then sit down a while. I carry fish on this road, but today I carry blankets."
+  },
+  {
+   "who": "ath_centaur_a",
+   "if": "people=minotaur | people=dragonborn | people=aarakocra | people=goblin",
+   "text": "And nobody here will stare at you, {name}. Look around. Which of us would start?"
+  },
+  {
+   "who": "ath_centaur_a",
+   "text": "They came over the water three nights ago. The city held. We were lucky, and we had walls. That's all it was."
   }
  ]
 }

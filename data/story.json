@@ -1,7 +1,9 @@
 {
   "jail": {
-    "guardDelay": 0.3,
-    "guardSpeed": 11,
+    "guardArrives": 5,
+    "guardBeat": 0.7,
+    "guardLock": 0.45,
+    "guardRun": 5.4,
     "guardFight": 0.35,
     "firstImp": {"health": 1.4, "speed": 1, "damage": 0.8, "cooldown": 1.1},
     "imps": {"health": 1.45, "speed": 1.15, "damage": 1.3, "cooldown": 0.75},
@@ -67,7 +69,7 @@
     "lastCharge": 6.5
   },
   "ship": { "quiet": 3.2, "looks": 1.5, "after": 2.6 },
-  "outro": { "seconds": 10.5, "near": 1.9, "far": 0.27, "demons": { "low": 260, "medium": 460, "high": 760 }, "wings": { "low": 26, "medium": 44, "high": 70 } },
+  "outro": { "seconds": 10.5, "near": 1.9, "wide": 4200, "tall": 2700, "beyond": 0.34, "demons": { "low": 260, "medium": 460, "high": 760 }, "wings": { "low": 26, "medium": 44, "high": 70 } },
   "slam": { "black": 0.55, "rush": 0.95, "hold": 3.6, "fade": 1.8 },
   "arrival": { "sea": 3.4, "pan": 13, "sail": 3.1 },
   "menu": { "soldiers": { "low": 9, "medium": 13, "high": 18 }, "demons": { "low": 4, "medium": 8, "high": 13 }, "demonLife": [7, 12], "burnt": 0.75 }

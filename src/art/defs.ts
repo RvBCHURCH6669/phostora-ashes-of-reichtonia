@@ -8,6 +8,7 @@ import { brazier, hellThrall, HOUND_CLIPS, hound, imp, knightStatue } from './de
 import * as F from './furniture';
 import { BRUTE_CLIPS, burningLegion, FLY_CLIPS, infernalHexer, pitBrute, wingedFiend } from './legion';
 import { hero, measure } from './hero';
+import { centaur, stretcher } from './riders';
 import { EXTRA_CLIPS, PERSON_CLIPS, personPose, type Clip } from './skeleton';
 
 // What every figure looks like. Nothing in here touches the page, so it can also run in a background worker.
@@ -67,7 +68,12 @@ export function heroDef(c: Character): FigureDef {
 export function figureDef(id: string): FigureDef {
   const f = FIGURES[id];
   if (f) return f;
-  if (inCast(id)) return { ...heroDef(cast(id)), id };
+  if (inCast(id)) {
+    const c = cast(id);
+    if (c.dress.horse) return { id, w: 92, h: 92, ox: 46, oy: 70, ppm: 17.5, clips: { idle: PERSON_CLIPS.idle!, walk: { frames: 8, fps: 10, loop: true }, talk: EXTRA_CLIPS.talk! }, shapes: (clip, t, f) => centaur(c, clip, t, f) };
+    if (c.dress.carried) return { id, w: 84, h: 74, ox: 42, oy: 48, ppm: 17.5, clips: { idle: { frames: 2, fps: 1.2, loop: true }, walk: PERSON_CLIPS.walk! }, shapes: (clip, t, f) => stretcher(c, clip, t, f) };
+    return { ...heroDef(c), id };
+  }
   throw new Error(`There is no figure called "${id}".`);
 }
 
