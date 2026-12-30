@@ -68,9 +68,10 @@
     "lastLook": 5,
     "lastCharge": 6.5
   },
-  "ship": { "quiet": 3.2, "looks": 1.5, "after": 2.6 },
+  "ship": { "quiet": 3.2, "looks": 1.5, "after": 2.6, "front": 16.7, "beacon": 25 },
   "outro": { "seconds": 10.5, "near": 1.9, "wide": 4200, "tall": 2700, "beyond": 0.34, "demons": { "low": 260, "medium": 460, "high": 760 }, "wings": { "low": 26, "medium": 44, "high": 70 } },
   "slam": { "black": 0.55, "rush": 0.95, "hold": 3.6, "fade": 1.8 },
+  "hall": { "enter": 2.4, "hush": 2.6, "burn": 3.1, "fall": 3.4, "lucian": 3.2 },
   "arrival": { "sea": 3.4, "pan": 13, "sail": 3.1 },
   "menu": { "soldiers": { "low": 9, "medium": 13, "high": 18 }, "demons": { "low": 4, "medium": 8, "high": 13 }, "demonLife": [7, 12], "burnt": 0.75 }
 }

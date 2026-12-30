@@ -37,6 +37,14 @@ export interface Screen {
   outro(over: () => void): void;
   /** Brings down a building that has a name in the map file. */
   wreck(id: string): void;
+  /** Shows what a people offers. Calls back with true when the hero stands with them. */
+  side(id: string, over: (chosen: boolean) => void): void;
+  /** Draws the hero again, in what they wear now. */
+  redress(): void;
+  /** The old flags burn blue, and new ones fall down where they hung. */
+  banners(state: 'burn' | 'new'): void;
+  /** Opens or shuts the gate of a great wall. */
+  doors(id: string, shut: boolean): void;
 }
 
 /** One chapter: a script that runs a step with every update of the game. `from` is the checkpoint to start at. */
@@ -47,6 +55,8 @@ export class Story {
   goal = '';
   /** Numbers under the goal, such as how many were saved. */
   tally: { label: string; n: number; tone: 'good' | 'bad' }[] = [];
+  /** Long bars at the top of the screen, such as how near the hunt is. */
+  gauges: { id: string; label: string; share: number; tone: 'hunt' | 'life'; text?: string }[] = [];
   finished = false;
   readonly wave = 0;
   private script: Script | null = null;
@@ -107,11 +117,37 @@ export class Story {
     });
     yield;
   }
+  /** The six offers. Returns true in `chosen` when the hero stands with this people. */
+  *offerOf(id: string, chosen: (yes: boolean) => void): Script {
+    this.talking = true;
+    this.world.scene = true;
+    this.screen.side(id, (yes) => {
+      this.talking = false;
+      this.world.scene = false;
+      chosen(yes);
+    });
+    yield;
+  }
   /** Somebody who can be spoken to when you stand beside them. */
   chat(a: Actor, id: string, label = 'use.talk'): void {
     const use = { x: a.x, y: a.y, r: 1.7, label, on: a, act: () => this.meanwhile(this.talk(id)) };
     this.world.uses.push(use);
   }
+  /** Like chat, but the long talk happens only once. After it there is `again`, if the dialogue files have it. */
+  once(a: Actor, id: string, as = ''): void {
+    const use = { x: a.x, y: a.y, r: 1.7, label: 'use.talk', on: a, act: (): void => {
+      this.world.uses = this.world.uses.filter((u) => u !== use);
+      const story = this;
+      this.meanwhile((function* (): Script {
+        yield* story.talk(id, as);
+        story.told.add(id);
+        if (story.lines[`${id}_again`]) story.chat(a, `${id}_again`);
+      })());
+    } };
+    this.world.uses.push(use);
+  }
+  /** Every talk that was opened with `once` and is over. */
+  readonly told = new Set<string>();
   offer(x: number, y: number, r: number, label: string, act: () => void): { stop: () => void } {
     const use = { x, y, r, label, act };
     this.world.uses.push(use);
@@ -165,6 +201,7 @@ export class Story {
     const mind = this.minds.get(a) ?? a.brain;
     if (mind) this.minds.set(a, mind);
     a.brain = null;
+    a.led = true;
     for (const p of way) {
       let patience = 12;
       if (this.skipped) a.put(p.x, p.y);
@@ -180,6 +217,7 @@ export class Story {
     }
     if (this.leads.get(a) !== turn) return;
     this.minds.delete(a);
+    a.led = false;
     a.wx = a.wy = 0;
     a.play('idle');
     a.brain = mind;

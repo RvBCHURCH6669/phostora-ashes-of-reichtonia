@@ -144,6 +144,7 @@ export class Pad {
       // With "aim only", pressing the stick in is the attack
       attack: auto ? push >= ATTACK_ZONE : down.has('rs'),
       block: held('block'),
+      held: held('interact'),
     };
     for (const b of fresh) {
       const a = PAD_ACTIONS.find((x) => padFor(x) === b);

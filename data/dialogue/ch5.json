@@ -1,0 +1,403 @@
+{
+ "hall_open": [
+  {
+   "who": "thane",
+   "mood": "grim",
+   "text": "Two of our gates are walled up. We did it ourselves, from the inside. That's how things stand under the mountain."
+  },
+  {
+   "who": "sunspeaker",
+   "mood": "sad",
+   "text": "They came over the sand in a line as long as the horizon. We laughed at them until noon, my friends. After noon, nobody laughed."
+  },
+  {
+   "who": "envoy",
+   "mood": "calm",
+   "text": "The glass cities are still hidden. But something burns our woods from the edge inward. It is not in a hurry."
+  },
+  {
+   "who": "reich_elder",
+   "mood": "tears",
+   "text": "Reichtonia has no gates left to wall up. We came here in borrowed blankets."
+  },
+  {
+   "who": "nolan",
+   "mood": "sad",
+   "text": "Nobody in this room is here to win an argument, Consul. Not today."
+  },
+  {
+   "who": "nolan",
+   "mood": "sad",
+   "text": "Lucian. You haven't said a word since the harbour."
+  },
+  {
+   "who": "lucian",
+   "mood": "sad",
+   "text": "..."
+  },
+  {
+   "who": "nolan",
+   "mood": "warm",
+   "text": "Then I'll talk for the three of us, the way I did when we were young and in trouble."
+  }
+ ],
+ "hall_nolan": [
+  {
+   "who": "nolan",
+   "mood": "calm",
+   "text": "You all want to know what Aeriador will do. Aeriador will stand with whatever Reichtonia decides."
+  },
+  {
+   "who": "thane",
+   "mood": "sad",
+   "text": "With respect, sire. There is no Reichtonia to decide anything."
+  },
+  {
+   "who": "nolan",
+   "mood": "calm",
+   "text": "..."
+  }
+ ],
+ "hall_brothers": [
+  {
+   "who": "nolan",
+   "mood": "sad",
+   "text": "I can't give you Tripolis back. But I can at least give your men a place to sleep. But you're the reason I know what a good man looks like, Joseph."
+  },
+  {
+   "who": "nolan",
+   "mood": "warm",
+   "text": "I'm not asking you to become an emperor to stand alone. I'm asking you to become an emperor because humanity needs one now more than ever."
+  }
+ ],
+ "hall_joseph": [
+  {
+   "who": "joseph_hurt",
+   "mood": "sad",
+   "text": "Tripolis burns. But Reichtonia is not a city. It's us."
+  },
+  {
+   "who": "joseph_hurt",
+   "mood": "grim",
+   "text": "We kept our oaths to every master who broke theirs, and today that ends."
+  },
+  {
+   "who": "joseph_hurt",
+   "mood": "grim",
+   "text": "Loyalty, to whom you choose. We choose ourselves."
+  },
+  {
+   "who": "joseph_hurt",
+   "mood": "angry",
+   "text": "We will never live under another banner again."
+  }
+ ],
+ "hall_lucian": [
+  {
+   "who": "",
+   "text": "Every face in the hall turns to Lucian. The dwarves. The Sundarians. His own Highlanders, too."
+  },
+  {
+   "who": "lucian",
+   "mood": "grim",
+   "text": "..."
+  },
+  {
+   "who": "",
+   "text": "He looks at the purple flags for a long time. Then at his own people, who are waiting. Slowly, as if it costs him something, he bows his head. Once."
+  }
+ ],
+ "hall_together": [
+  {
+   "who": "reich_elder",
+   "mood": "tears",
+   "text": "That was a king of Brandaria, and he said yes. Did you see it? He said yes."
+  },
+  {
+   "who": "sunspeaker",
+   "mood": "warm",
+   "text": "Then listen, my friends! Six peoples in one room, and not one of us is sensible. The demons don't know what is coming for them."
+  },
+  {
+   "who": "thane",
+   "mood": "grim",
+   "text": "None of us can hold alone. So none of us will. The dwarves will open one gate again. For allies."
+  },
+  {
+   "who": "envoy",
+   "mood": "calm",
+   "text": "Silvacin will show you paths that are on no map. We ask only that you forget them afterwards."
+  },
+  {
+   "who": "nolan",
+   "mood": "calm",
+   "text": "Then each of us goes home, and each of us takes with him whatever the others can spare."
+  },
+  {
+   "who": "nolan",
+   "mood": "warm",
+   "text": "And you, {name}. You held a gate that wasn't yours to hold. Every leader here has asked me who you are."
+  },
+  {
+   "who": "nolan",
+   "mood": "calm",
+   "text": "Talk to them. Hear what each of them offers. Then choose where you will stand."
+  }
+ ],
+ "lead_nolan": [
+  {
+   "who": "nolan",
+   "if": "kindness>=3",
+   "mood": "warm",
+   "text": "{name}. You went from one person to the next on that ship, and listened to all of them. I noticed. So did they."
+  },
+  {
+   "who": "nolan",
+   "if": "!kindness>=3",
+   "mood": "sad",
+   "text": "{name}. We hardly spoke on the ship. That was my fault. I had my eyes on the fire."
+  },
+  {
+   "who": "nolan",
+   "mood": "calm",
+   "text": "Aeriador has walls, ships and candles. The candles are the part I'm proud of. Come and see what we offer."
+  }
+ ],
+ "lead_nolan_again": [
+  {
+   "who": "nolan",
+   "mood": "warm",
+   "text": "Take all the time you need. I mean that kindly, and I also mean that we have very little."
+  }
+ ],
+ "lead_joseph": [
+  {
+   "who": "joseph_hurt",
+   "if": "cloak",
+   "mood": "warm",
+   "text": "On the ship, somebody put a cloak over me. I couldn't thank you then. I couldn't do anything then. Thank you."
+  },
+  {
+   "who": "joseph_hurt",
+   "if": "!cloak",
+   "mood": "sad",
+   "text": "You were at the gate in Tripolis. I'm told that you were among the last to leave it."
+  },
+  {
+   "who": "joseph_hurt",
+   "if": "body=f & people=reichtonian",
+   "mood": "warm",
+   "text": "You shouldn't have had to stand there, my lady. No woman should. But you did, and I'd be a poor emperor if I didn't say it: I'm proud of you."
+  },
+  {
+   "who": "joseph_hurt",
+   "mood": "calm",
+   "text": "This Empire is an hour old. It owns some flags and three hundred blankets. Look at what we can give, before you laugh."
+  }
+ ],
+ "lead_joseph_again": [
+  {
+   "who": "joseph_hurt",
+   "mood": "calm",
+   "text": "An hour ago I couldn't stand. Take your time. I know what a hard choice looks like."
+  }
+ ],
+ "lead_lucian": [
+  {
+   "who": "lucian",
+   "mood": "sad",
+   "text": "..."
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "He says good day. Well, no, he doesn't. But he would. I'm Ewan. I say things for him until he's ready to say them himself."
+  },
+  {
+   "who": "ewan",
+   "if": "respect>=2",
+   "mood": "sad",
+   "text": "He remembers you from the ship. You stood with him at the rail and didn't ask for anything. Not many do that for a king."
+  },
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "The way home to Midstad goes over a beach, a burnt country and a mountain, with every demon in Reichtonia behind us. He won't ask you to come. So I'm asking."
+  }
+ ],
+ "lead_lucian_again": [
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "Back again? Good. I told him you would be. He owes me a drink now."
+  }
+ ],
+ "lead_thane": [
+  {
+   "who": "thane",
+   "if": "people=dwarf",
+   "mood": "warm",
+   "text": "A child of the Deep Halls, and I find you at a gate in Tripolis! Your grandmother would be furious. And she'd tell everybody."
+  },
+  {
+   "who": "thane",
+   "if": "honesty>=2",
+   "mood": "warm",
+   "text": "They say that you speak plainly. Good. I'm three hundred and four, and I've no time left for the other kind."
+  },
+  {
+   "who": "thane",
+   "mood": "calm",
+   "text": "Orrik Stonehand. I speak for the Deep Halls. Let me show you what the mountain gives its friends."
+  }
+ ],
+ "lead_thane_again": [
+  {
+   "who": "thane",
+   "mood": "calm",
+   "text": "Stone is patient. I'm a little less so. Look again."
+  }
+ ],
+ "lead_sunspeaker": [
+  {
+   "who": "sunspeaker",
+   "if": "humour>=2",
+   "mood": "warm",
+   "text": "Ah, this one! Somebody told me that you made jokes on that ship. On that ship! Come here, let me look at you."
+  },
+  {
+   "who": "sunspeaker",
+   "if": "people=sundarian",
+   "mood": "warm",
+   "text": "Child of the sun, so far from home! Have you eaten? You have not eaten. I can see it from here."
+  },
+  {
+   "who": "sunspeaker",
+   "mood": "warm",
+   "text": "I am Ngozi, Sun-Speaker of Del'Dacia. We have sand, sun and very good soup. And we have this."
+  }
+ ],
+ "lead_sunspeaker_again": [
+  {
+   "who": "sunspeaker",
+   "mood": "warm",
+   "text": "You are still thinking? Good. Only fools and heroes choose quickly, and I have met too many of both."
+  }
+ ],
+ "lead_envoy": [
+  {
+   "who": "envoy",
+   "if": "honesty>=2",
+   "mood": "warm",
+   "text": "You tell people the truth, even when it's not kind. I have been listening. We don't meet many like you."
+  },
+  {
+   "who": "envoy",
+   "if": "!honesty>=2",
+   "mood": "calm",
+   "text": "You say little about yourself. I noticed that. We are the same way."
+  },
+  {
+   "who": "envoy",
+   "mood": "calm",
+   "text": "Caelin Voss. I'm told I make people nervous. This is what Silvacin offers. It is more than it looks like."
+  }
+ ],
+ "lead_envoy_again": [
+  {
+   "who": "envoy",
+   "mood": "calm",
+   "text": "You came back. People don't, as a rule. We're hard to find a second time."
+  }
+ ],
+ "hall_decimus": [
+  {
+   "who": "decimus",
+   "mood": "tears",
+   "text": "I said it in a tavern. \"Reichtonia for Reichtonians.\" Sixty days, they gave me. And today an Emperor says it, and a king lights the candles for him."
+  },
+  {
+   "who": "decimus",
+   "mood": "warm",
+   "text": "Wherever you go, I'm going too. You're the only cellmate I've got left."
+  }
+ ],
+ "hall_decimus_again": [
+  {
+   "who": "decimus",
+   "mood": "warm",
+   "text": "Don't look at me. You choose. I'll complain about it afterwards."
+  }
+ ],
+ "hall_consul": [
+  {
+   "who": "reich_elder",
+   "mood": "tears",
+   "text": "My grandmother was born under the crimson flag, and so was my mother, and so was I. I never thought I'd see it burn. And I never thought that I'd be glad.",
+   "choices": [
+    {
+     "text": "It was a good fire.",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "reich_elder",
+       "mood": "warm",
+       "text": "It was. It was the first good fire this week."
+      }
+     ]
+    },
+    {
+     "text": "What happens to your people now?",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "reich_elder",
+       "mood": "warm",
+       "text": "They sleep. For the first time in three days they sleep in beds. Tomorrow they are an Empire."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "choose_brandaria": [
+  {
+   "who": "",
+   "text": "Lucian looks at you. Then he takes the plaid from his own shoulder, and puts it around yours."
+  },
+  {
+   "who": "lucian",
+   "mood": "warm",
+   "text": "..."
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "HA! I knew it! Ewan Mac Brannoch, at your side, from here to the end of the road. And I'm a big target, so stand behind me when it gets loud."
+  },
+  {
+   "who": "decimus",
+   "mood": "grim",
+   "text": "A Brandari. I spent sixty days in a cell because of Brandari. ...Is he always this loud?"
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "Only when I'm awake, old man."
+  },
+  {
+   "who": "nolan",
+   "mood": "grim",
+   "text": "My ships are ready. But not for your own harbour, Lucian. They'll be waiting for you there. They know which way a king goes home."
+  },
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "Then we land where nobody goes. A cove on the Reichtonian coast. From there it's the pass, or nothing."
+  }
+ ]
+}

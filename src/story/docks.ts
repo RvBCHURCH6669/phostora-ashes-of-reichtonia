@@ -6,7 +6,7 @@ import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Runner, Soldier } from '../entities/allies';
 import { Rush, type BruteBrain } from '../entities/legion';
-import { arm } from './cell';
+import { arm } from './party';
 import { AZURE, CITIZENS, LEGION, soldier } from './people';
 import { bear, litter, type Litter } from './litter';
 import type { Script, Story } from './story';

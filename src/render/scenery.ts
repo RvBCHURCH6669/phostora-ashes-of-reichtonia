@@ -2,13 +2,14 @@ import { Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { single } from '../art/atlas';
 import type { EffectArt } from '../art/effects';
 import type { Figure } from '../art/figures';
-import { hanging, type FlagKind } from '../art/flags';
+import { blueFire, burning, FLAME_ROOM, hanging, type FlagKind } from '../art/flags';
+import { citadel, rampart, type RampartPlan } from '../art/rampart';
 import { building, type BuildingPlan } from '../art/buildings';
 import { farCity } from '../art/city';
 import { flying } from '../art/flags';
 import { coastland } from '../art/land';
 import { BOAT, boatArt, hurtMasts, paintSea, SHIP, shipArt, STROKES, type ShipPicture } from '../art/ship';
-import { paintBars, paintFloor, paintLava, paintRune, paintSlit, paintWalls, THEMES, TH, TW, type Theme } from '../art/tiles';
+import { paintBars, paintFloor, paintLava, paintRune, paintShore, paintSlit, paintWalls, THEMES, TH, TW, type Theme } from '../art/tiles';
 import { mix } from '../art/colour';
 import { FIGURES } from '../art/defs';
 import { hash2 } from '../core/rng';
@@ -289,6 +290,17 @@ export class Scenery {
         this.lava.push({ base: a, glow: b, slow: kind === 'sea' });
         if (kind === 'sea') {
           b.alpha = this.theme.pale ? 0.3 : 0.5;
+          if (this.theme.wild) {
+            // A beach: wet sand and foam over the first metres of water
+            if (map.cell(x, y - 1) !== 'sea') {
+              const foam = new Sprite(this.shoreArt());
+              foam.position.set(0, y * TH - 8);
+              this.foam.push(foam);
+              this.stage.ground.addChild(foam);
+            }
+            for (let j = 3; j < h; j += 6) for (let i = 4; i < w; i += 9) this.lights.push({ x: x + i, y: y + j, z: 0, r: 9, colour: 0x7a88c0, power: 0.36, flicker: 0 });
+            continue;
+          }
           // The quay drops down to the water: planks on dark posts
           const edge = new Graphics();
           for (let i = 0; i < w; i++) {
@@ -308,6 +320,73 @@ export class Scenery {
         for (let j = 1; j < h; j += 3) this.lights.push({ x: x + w / 2, y: y + j, z: 0, r: 5.2, colour: LAVALIGHT, power: 0.72, flicker: 0.25 });
       }
     }
+  }
+
+  /** The line of foam comes and goes. */
+  private readonly foam: Sprite[] = [];
+  private shore: Texture | null = null;
+  private shoreArt(): Texture {
+    return (this.shore ??= single(paintShore(this.map.w, 5)));
+  }
+
+  // ---- Great walls ----
+
+  private readonly gates = new Map<string, Sprite[]>();
+  /** Opens or shuts the gate of a great wall. */
+  doors(id: string, shut: boolean): void {
+    for (const s of this.gates.get(id) ?? []) s.visible = shut;
+  }
+  /** A wall with a walk on top. `x` is its left end and `y` its front. */
+  private great(o: MapObject): void {
+    const plan: RampartPlan = { w: Number(o.w), h: Number(o.h), d: Number(o.d), gate: Number(o.gate), stone: parseInt(String(o.stone ?? '8a8898'), 16), snow: !!o.snow, flag: String(o.flag ?? 'brandaria') as FlagKind };
+    const a = rampart(plan);
+    const [x, y] = [Math.round(o.x * TW), Math.round(o.y * TH)];
+    const back = y - plan.d * TH - 6;
+    const put = (t: Texture, z: number, layer = this.stage.sorted, tint = 0xffffff): Sprite => {
+      const s = new Sprite(t);
+      s.anchor.set(0, a.oy / a.body.h);
+      s.position.set(x, y);
+      s.zIndex = z;
+      s.tint = tint;
+      layer.addChild(s);
+      return s;
+    };
+    const [body, rail, doors] = [single(a.body), single(a.rail), single(a.doors)];
+    const dark = put(body, back, this.stage.glow, 0);
+    dark.alpha = 1;
+    put(body, back);
+    put(rail, y + 1);
+    put(rail, y + 1, this.stage.glow, 0);
+    const hot = put(single({ w: a.body.w, h: a.body.h, px: a.body.glow! }), back + 0.5, this.stage.glow);
+    hot.blendMode = 'add';
+    const gate = [put(doors, back + 1), put(doors, back + 1, this.stage.glow, 0)];
+    this.gates.set(String(o.id ?? 'gate'), gate);
+    this.doors(String(o.id ?? 'gate'), !!o.shut);
+    for (const f of a.fires) {
+      this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: 'small', seed: this.fires.length * 3 });
+      this.lights.push({ x: (x + f.x) / TW, y: o.y + 0.7, z: 2, r: 6, colour: 0xffa860, power: 0.9, flicker: 1 });
+    }
+    for (let i = 3; i < plan.w; i += 6) this.lights.push({ x: o.x + i, y: o.y, z: plan.h * 0.8, r: 6, colour: 0xb8c0dc, power: 0.4, flicker: 0 });
+  }
+  /** Midstad on its hill, behind everything else. */
+  private city(o: MapObject): void {
+    const wide = Math.min(this.map.w * TW, 780);
+    const c = citadel(wide);
+    const put = (t: Texture, layer = this.stage.sorted, tint = 0xffffff): Sprite => {
+      const s = new Sprite(t);
+      s.anchor.set(c.ox / c.w, c.oy / c.h);
+      s.position.set(Math.round(o.x * TW), Math.round(o.y * TH));
+      s.zIndex = -1e3;
+      s.tint = tint;
+      layer.addChild(s);
+      return s;
+    };
+    const body = single(c);
+    put(body);
+    put(body, this.stage.glow, 0);
+    put(single({ w: c.w, h: c.h, px: c.glow! }), this.stage.glow).blendMode = 'add';
+    for (let i = 0; i < 7; i++) this.lights.push({ x: o.x - 15 + i * 5, y: o.y, z: 4 + (3 - Math.abs(i - 3)) * 3, r: 9, colour: 0xc8b8d0, power: 0.5, flicker: 0 });
+    for (const [dx, z] of [[-9, 9], [6, 6], [14, 3], [-16, 2.4]] as const) this.trails.push({ x: o.x + dx, y: o.y, z });
   }
 
   private walls(seed: number): void {
@@ -465,6 +544,14 @@ export class Scenery {
         shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, stall: 2, rubble: 2.2 }[id] ?? 1.5);
         this.stage.shadows.addChild(shade);
       };
+      if (o.type === 'rampart') {
+        this.great(o);
+        continue;
+      }
+      if (o.type === 'citadel') {
+        this.city(o);
+        continue;
+      }
       if (o.type === 'ship' || o.type === 'boat') {
         this.afloat(o);
         continue;
@@ -557,6 +644,12 @@ export class Scenery {
         put('torch');
         this.fires.push({ x: o.x, y: o.y + 0.18, z: 1.26, size: 'small', seed: this.fires.length * 3 });
         this.lights.push({ x: o.x, y: o.y + 0.8, z: 0.8, r: 5.4, colour: 0xffa460, power: 0.95, flicker: 1 });
+      } else if (o.type === 'round_table') {
+        put('round_table');
+        for (const [dx, dy] of [[1, 1.2], [1.3, -1], [-1.2, -1], [-1.3, 0.9]] as const) this.lights.push({ x: o.x + dx, y: o.y + dy, z: 1, r: 5, colour: 0xffc880, power: 0.8, flicker: 0.6 });
+      } else if (o.type === 'shrine') {
+        put('shrine');
+        this.lights.push({ x: o.x + 0.2, y: o.y + 0.5, z: 0.4, r: 3, colour: 0xffb060, power: 0.7, flicker: 0.6 });
       } else if (o.type === 'cards' || o.type === 'desk') {
         put(o.type);
         this.lights.push({ x: o.x + (o.type === 'desk' ? 0.7 : -1.1), y: o.y, z: 0.9, r: 3.4, colour: 0xffb868, power: 0.85, flicker: 0.5 });
@@ -575,7 +668,7 @@ export class Scenery {
         g.tint = 0xff3a66;
         this.stage.lights.addChild(g);
       } else if (o.type === 'pillar') this.pillar(p.x, p.y);
-      else if (o.type === 'banner') this.banner(p.x, p.y - H + 7, o.flag === 'crimson' ? 'crimson' : 'empire');
+      else if (o.type === 'banner') this.banner(p.x, p.y - H + 7, String(o.flag ?? 'empire') as FlagKind);
       else if (o.type === 'chains') this.chains(p.x, p.y - H + 6);
       else if (o.type === 'bones') this.bones(p.x, p.y, o.x);
       else if (props[o.type] && FIGURES[o.type]) put(o.type);
@@ -596,7 +689,7 @@ export class Scenery {
     this.stage.sorted.addChild(g);
   }
 
-  /** A flag of Reichtonia: the Empire's, or the crimson one from before Athanor. */
+  /** A flag on the wall. */
   private banner(x: number, y: number, kind: FlagKind): void {
     if (!this.flags.has(kind)) this.flags.set(kind, single(hanging(0.1, kind)));
     const s = new Sprite(this.flags.get(kind)!);
@@ -604,6 +697,77 @@ export class Scenery {
     s.position.set(Math.round(x), Math.round(y));
     s.zIndex = y + 60;
     this.stage.sorted.addChild(s);
+    if (kind === 'crimson') this.old.push({ s, x: Math.round(x), y: Math.round(y), glow: null, state: 'hangs', time: 0, wait: this.old.length * 0.13 + hash2(this.old.length, 3) * 0.25 });
+  }
+
+  // ---- The hour when Reichtonia changes its flag ----
+
+  private readonly old: { s: Sprite; x: number; y: number; glow: Sprite | null; state: 'hangs' | 'burns' | 'gone' | 'falls' | 'new'; time: number; wait: number }[] = [];
+  private blaze: { body: Texture; glow: Texture }[] | null = null;
+  private static readonly STEPS = 14;
+  /** Nolan's fire, painted once: from the first spark to the last thread. */
+  private blazeArt(): { body: Texture; glow: Texture }[] {
+    if (!this.blaze) {
+      const cloth = hanging(0.1, 'crimson');
+      const list = Array.from({ length: Scenery.STEPS }, (_, i) => blueFire(burning(cloth, 0.05 + (i / (Scenery.STEPS - 1)) * 0.98, i, 3, 'down', 4)));
+      const t = pack([...list, ...list.map((p) => ({ w: p.w, h: p.h, px: p.glow! }))]);
+      this.blaze = list.map((_, i) => ({ body: t[i]!, glow: t[list.length + i]! }));
+    }
+    return this.blaze;
+  }
+  banners(state: 'burn' | 'new'): void {
+    if (state === 'burn') this.blazeArt();
+    if (!this.flags.has('empire')) this.flags.set('empire', single(hanging(0.1, 'empire')));
+    for (const f of this.old) {
+      f.state = state === 'burn' ? 'burns' : 'falls';
+      f.time = 0;
+    }
+  }
+  private cloths(dt: number, time: number, lights: Batch): void {
+    for (const f of this.old) {
+      if (f.state === 'hangs' || f.state === 'new' || f.state === 'gone') continue;
+      f.time += dt;
+      const t = f.time - f.wait;
+      if (t < 0) continue;
+      if (f.state === 'burns') {
+        const k = t / 2.1;
+        const set = this.blazeArt();
+        if (k >= 1) {
+          f.state = 'gone';
+          f.s.visible = false;
+          f.glow?.destroy();
+          f.glow = null;
+          continue;
+        }
+        const a = set[Math.min(set.length - 1, Math.floor(k * set.length))]!;
+        f.s.texture = a.body;
+        f.s.position.y = f.y - FLAME_ROOM;
+        if (!f.glow) {
+          f.glow = new Sprite(a.glow);
+          f.glow.anchor.set(0.5, 0);
+          f.glow.position.set(f.x, f.y - FLAME_ROOM);
+          f.glow.blendMode = 'add';
+          f.glow.zIndex = f.s.zIndex + 1;
+          this.stage.glow.addChild(f.glow);
+        }
+        f.glow.texture = a.glow;
+        this.drawLight({ x: f.x / TW, y: (f.y + this.theme.wallHeight) / TH + 1, z: 1.4, r: 7, colour: 0x5aa8ff, power: 0.9 * Math.sin(Math.min(1, k * 1.3) * Math.PI) + 0.2, flicker: 1 }, time, lights);
+        continue;
+      }
+      // The new cloth drops from the pole, and swings out
+      const k = Math.min(1, t / 0.55);
+      const drop = k < 1 ? 1 - (1 - k) ** 2 : 1 + Math.sin((t - 0.55) * 11) * 0.05 * Math.exp(-(t - 0.55) * 3);
+      f.glow?.destroy();
+      f.glow = null;
+      f.s.visible = true;
+      f.s.texture = this.flags.get('empire')!;
+      f.s.position.y = f.y;
+      f.s.scale.y = Math.max(0.05, drop);
+      if (t > 2.4) {
+        f.s.scale.y = 1;
+        f.state = 'new';
+      }
+    }
   }
 
   private chains(x: number, y: number): void {
@@ -630,10 +794,22 @@ export class Scenery {
     this.stage.decals.addChild(g);
   }
 
+  private readonly foamY = new Map<Sprite, number>();
+  private foamAt(s: Sprite): number {
+    let y = this.foamY.get(s);
+    if (y === undefined) this.foamY.set(s, (y = s.position.y));
+    return y;
+  }
   /** Moves the lava, the fires and the lights. */
   private last = 0;
   draw(time: number, fire: Batch, glow: Batch, lights: Batch, hero: { x: number; y: number }): void {
-    this.row(Math.max(0, Math.min(0.1, time - this.last)));
+    const dt = Math.max(0, Math.min(0.1, time - this.last));
+    this.row(dt);
+    this.cloths(dt, time, lights);
+    for (const f of this.foam) {
+      f.position.y = Math.round(this.foamAt(f) + Math.sin(time * 0.9) * 2.4);
+      f.alpha = 0.94 + Math.sin(time * 0.9 + 1) * 0.06;
+    }
     this.last = time;
     for (const w of this.slits) {
       const beat = 0.8 + 0.2 * Math.sin(time * 3.1 + w.light.x) * this.torn;

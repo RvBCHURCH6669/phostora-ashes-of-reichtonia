@@ -8,6 +8,8 @@ interface Entry {
   people?: string;
   body?: 'm' | 'f';
   job?: string;
+  /** Fighting style, animal or bloodline. */
+  path?: string;
   look?: { skin?: number; eyes?: string; face?: number; hair?: number; hairColour?: string; features?: Record<string, number>; scars?: string[] };
   dress?: Dress;
 }
@@ -39,6 +41,8 @@ export function cast(id: string): Npc {
   c.scars = l.scars ?? [];
   settle(c);
   c.job = e.job ?? 'fighter';
+  if (e.path) c.path = e.path;
+  if (e.dress?.hide) c.skin = parseInt(e.dress.hide, 16);
   c.name = e.name ?? id;
   const npc: Npc = { ...c, dress: e.dress ?? {} };
   made.set(id, npc);

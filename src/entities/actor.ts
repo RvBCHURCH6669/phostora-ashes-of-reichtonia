@@ -7,6 +7,16 @@ import type { World } from '../combat/world';
 /** "folk" are people who do not fight. Demons in the story leave them alone unless told otherwise. */
 export type Team = 'hero' | 'demon' | 'folk';
 
+/** A place on something that moves, such as a ship, a wagon or the top of a wall. */
+export interface Seat {
+  ship: Point;
+  u: number;
+  v: number;
+  high: number;
+  /** Set for whoever may walk about up there: how far, and what stands in the way (u, v and radius). */
+  walk?: { u: readonly [number, number]; v: readonly [number, number]; round?: readonly (readonly [number, number, number])[]; /** Toward this end the deck draws in: from here on, to this v. */ bow?: { from: number; v: number } };
+}
+
 /** Decides what a creature does. It runs once per game update. */
 export interface Brain {
   think(self: Actor, world: World): void;
@@ -61,7 +71,7 @@ export class Actor {
   /** Flies too high to be touched, or to touch anything. */
   aloft = false;
   /** Stands on a deck: `u` metres from its left end, `v` metres in from its front edge. */
-  riding: { ship: Point; u: number; v: number; high: number } | null = null;
+  riding: Seat | null = null;
   /** Does not fight, but the demons go for it all the same. */
   hunted = false;
   /** In the air: feet and swords do not reach it, arrows and magic do. */
@@ -70,6 +80,8 @@ export class Actor {
   poor = false;
   /** One of a great many: it leaves only a few coins and a little life. */
   little = false;
+  /** The story walks this one along a way. Its own mind and hands rest until it is there. */
+  led = false;
   /** Too frightened to fight right now. Nobody bothers to hunt it. */
   shy = false;
   /** Crosses lava and water for a moment. */

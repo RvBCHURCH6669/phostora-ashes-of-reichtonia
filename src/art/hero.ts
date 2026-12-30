@@ -39,7 +39,7 @@ function bodyOf(c: Character, fine: boolean): Body {
 /** Sizes in metres: the top of the figure, the middle of its head, the head's half width with ears and horns, and where the weapon hand is. */
 export function measure(c: Character, fine = true): { top: number; head: number; wide: number; grip: number } {
   const b = bodyOf(c, fine);
-  const size = peopleOf(c).size;
+  const size = peopleOf(c).size * (dressOf(c).size ?? 1);
   const mid = b.hip + b.torso + b.neck + b.head;
   const [up, wide] = { goblin: [0.32, 0.5], minotaur: [0.46, 0.5], dragonborn: [0.44, 0.4], aarakocra: [0.42, 0.36], lowell: [0.3, 0.42], half_elf: [0.3, 0.36] }[c.people] ?? [0.3, 0.33];
   return { top: (mid + up * b.k) * size, head: (mid + 0.02 * b.k) * size, wide: wide * b.k * size, grip: (b.hip + b.torso) * size };
@@ -108,6 +108,7 @@ function wearOf(c: Character): Wear {
   const own = dressOf(c).wear;
   if (own) {
     for (const [k, v] of Object.entries(own)) o[k as 'main'] = hex(v!);
+    o.blood = bloodOf(c);
     return o;
   }
   if (c.job === 'paladin') return { ...o, main: 0xf2ecdf, second: o.main, metal: 0xd4dcee };
@@ -129,8 +130,9 @@ const furry = (colour: number): Material => mat(colour, { pattern: (u, v, w) => 
 function cloth(c: Character, colour: number, w: Wear, half: number, round: number, hem = true): Material {
   const trim = ramp(w.trim, 7);
   const second = ramp(w.second, 7);
-  const border = HEMS[c.people]!;
-  const tartan = c.people === 'brandari';
+  const cut = dressOf(c).cut ?? c.people;
+  const border = HEMS[cut]!;
+  const tartan = cut === 'brandari';
   const patch = c.people === 'goblin';
   const light = ramp(w.light, 7);
   return mat(colour, {
@@ -154,7 +156,7 @@ function cloth(c: Character, colour: number, w: Wear, half: number, round: numbe
 }
 
 /** Weapons in the hand of the large picture: which way they point (x is the figure's left). */
-const HOLD: Record<string, V3> = { sword: [-0.42, 0.4, 0.82], greatsword: [-0.3, 0.22, 0.93], twin: [-0.46, 0.45, 0.76], axe: [-0.24, 0.2, 0.95], mace: [-0.38, 0.42, 0.82], daggers: [-0.3, 0.8, 0.5], rapier: [-0.34, 0.72, 0.6], staff: [-0.05, 0.03, 1], bow: [-0.5, 0.8, 0.1] };
+const HOLD: Record<string, V3> = { sword: [-0.42, 0.4, 0.82], greatsword: [-0.3, 0.22, 0.93], twin: [-0.46, 0.45, 0.76], axe: [-0.24, 0.2, 0.95], mace: [-0.38, 0.42, 0.82], daggers: [-0.3, 0.8, 0.5], rapier: [-0.34, 0.72, 0.6], spear: [-0.06, 0.12, 1], staff: [-0.05, 0.03, 1], bow: [-0.5, 0.8, 0.1] };
 
 export interface HeroView {
   /** The tall figure with a painted face, for the creator and portraits. */
@@ -188,15 +190,17 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   const chest = (p: V3): V3 => add(j.chest, j.body([p[0] * Math.sqrt(b.girth), p[1] * (0.86 + 0.14 * b.girth) + Math.sign(p[1]) * 0.03 * b.girth, p[2]]));
   s.push(...head(c, { on: (p) => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k])), axes: j.faceAxes, k: b.k, at: chest, sway: ctx.sway, fine }));
   if (dress.bandage) bandage(ctx);
-  if (weapon.shield && !dress.plain && dress.armed !== false) shield(ctx);
-  if (view.armed && !dress.plain && dress.armed !== false) {
+  if (dress.horns) horns(ctx);
+  const held = dress.weapon ?? weapon.picture;
+  if (weapon.shield && !dress.plain && !dress.weapon && dress.armed !== false) shield(ctx);
+  if (view.armed && (!dress.plain || dress.weapon) && dress.armed !== false) {
     const pair = weapon.id === 'twin' || weapon.id === 'daggers';
-    for (const i of pair ? ([1, 0] as const) : weapon.id === 'bow' ? ([0] as const) : ([1] as const)) {
-      const d = HOLD[weapon.id] ?? HOLD.sword!;
+    for (const i of pair ? ([1, 0] as const) : held === 'bow' ? ([0] as const) : ([1] as const)) {
+      const d = HOLD[held] ?? HOLD[weapon.id] ?? HOLD.sword!;
       const dir: V3 = i === 0 ? [-d[0], d[1], d[2]] : d;
       const [ax, ay, az] = along(dir, [0, 1, 0]);
       const turn = (p: V3): V3 => add(add([az[0] * p[0], az[1] * p[0], az[2] * p[0]], [ay[0] * p[1], ay[1] * p[1], ay[2] * p[1]]), [ax[0] * p[2], ax[1] * p[2], ax[2] * p[2]]);
-      s.push(...place(weaponShapes(weapon.picture), turn, j.hand[i], [0, 0, 0], fine ? 1.05 : 1).map((x): Shape => ({ ...x, part: 90 + i })));
+      s.push(...place(weaponShapes(held), turn, j.hand[i], [0, 0, 0], fine ? 1.05 : 1).map((x): Shape => ({ ...x, part: 90 + i })));
     }
   }
   const size = peopleOf(c).size * (dress.size ?? 1);
@@ -284,10 +288,11 @@ function trunk(x: Ctx): void {
   /** The front of a chest piece with the sign of its people on it. */
   const signed = (base: Material, size = 0.2, colours = signRamp): Material => ({ ...base, paint: (u, v, z) => (v > 0 && inEmblem(sign, u, z - 0.015, size, fine) ? colours : (base.paint?.(u, v, z) ?? null)) });
   // Aeriador wears its blue over the steel: a tabard with a silver edge
-  const tabard = c.people === 'lowell' && !x.d.plain && (weight === 'heavy' || weight === 'medium');
+  const cut = x.d.cut ?? c.people;
+  const tabard = cut === 'lowell' && !x.d.plain && (weight === 'heavy' || weight === 'medium');
   const blue = ramp(w.main, 7);
   // The banded armour of the legions
-  const legion = c.people === 'reichtonian' && weight === 'heavy';
+  const legion = cut === 'reichtonian' && weight === 'heavy';
   const bright = ramp(mix(w.metal, 0xffffff, 0.35), 7);
   const bare = c.job === 'barbarian';
   const plate = metal(w.metal);
@@ -348,7 +353,7 @@ function trunk(x: Ctx): void {
       const lean = Math.atan2(0.1 * t, z0 - 0.2);
       s.push({ k: 'box', c: [0, 0.2 * t + j.pelvis[1] - sway * 0.2, (z0 + 0.22) / 2], r: [0.1 * t, 0.012, (z0 - 0.22) / 2], axes: [[1, 0, 0], [0, Math.cos(lean), Math.sin(lean)], [0, -Math.sin(lean), Math.cos(lean)]], m: mat(w.light, { pattern: weave }), part: 24 });
     }
-  } else if (c.people === 'reichtonian' && weight !== 'light' && !x.d.plain) {
+  } else if (cut === 'reichtonian' && weight !== 'light' && !x.d.plain) {
     // The leather strips of the old legions
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -357,7 +362,7 @@ function trunk(x: Ctx): void {
       s.push({ k: 'tube', a: p, b: e, ra: 0.036, rb: 0.036, m: mat(i % 2 ? w.main : mix(w.main, w.leather, 0.5), { stain: signRamp, pattern: (u) => (u > 0.2 && u < 0.225 ? STAIN + 0.1 : 0) }), part: 23 + (i % 2) });
     }
   } else {
-    const long = c.people === 'brandari' || c.job === 'barbarian' ? 0.27 : weight === 'light' ? 0.3 : 0.22;
+    const long = cut === 'brandari' || c.job === 'barbarian' ? 0.27 : weight === 'light' ? 0.3 : 0.22;
     const hem = add(on([0, 0, 0.04]), [0, -sway * 0.3, -long]);
     s.push(skirt(waist, hem, hipR * 0.95, hipR * 1.34, cloth(c, w.main, w, far(waist, hem) / 2, hipR * 1.2), 23));
   }
@@ -380,7 +385,7 @@ function trunk(x: Ctx): void {
     // A wide collar of beaten gold
     s.push({ k: 'drum', c: at([0, 0.02, 0.165]), r: 0.23 * t, top: 0.45, h: 0.045, axes: j.bodyAxes, m: mat(w.trim, { shine: 0.7, pattern: (u, v) => (Math.sin(Math.atan2(u, v) * 16) > 0.3 ? 0.12 : -0.14) }), part: 27 });
   }
-  if (c.people === 'brandari' && weight !== 'robe' && !x.d.plain) {
+  if ((x.d.cut ?? c.people) === 'brandari' && weight !== 'robe' && !x.d.plain) {
     // A plaid thrown over the shoulder
     const plaid = mat(w.main, { stain: ramp(w.trim, 7), pattern: (u, v) => (Math.abs((u * 11) % 1 - 0.5) < 0.09 || Math.abs(v) < 0.09 ? STAIN : (u * 11) % 1 < 0.24 ? -0.24 : 0) });
     s.push({ k: 'tube', a: at([-0.15 * t, 0.09 * t, 0.17]), b: at([0.16 * t, 0.14 * t, -0.2]), ra: 0.06, rb: 0.055, m: plaid, part: 28 });
@@ -500,7 +505,7 @@ function back(x: Ctx): void {
   }
   if (x.d.plain || x.d.cloak === false) return;
   const colour = c.job === 'paladin' ? w.second : c.job === 'cleric' ? w.second : w.main;
-  const wearsCloak = weight === 'heavy' || c.job === 'ranger' || c.job === 'rogue' || c.job === 'cleric' || c.job === 'bard' || c.job === 'wizard';
+  const wearsCloak = x.d.cloak === true || weight === 'heavy' || c.job === 'ranger' || c.job === 'rogue' || c.job === 'cleric' || c.job === 'bard' || c.job === 'wizard';
   if (!wearsCloak) return;
   const low = c.job === 'bard' ? j.pelvis[2] * 0.75 : c.job === 'rogue' ? j.pelvis[2] * 0.5 : 0.16;
   const wide = b.shoulderWide / 0.24;
@@ -510,7 +515,7 @@ function back(x: Ctx): void {
     const a = at([e * 0.17 * wide, -0.12 * t, 0.14]);
     const hem: V3 = [j.chest[0] + e * 0.26 * wide, j.chest[1] - 0.22 * t - sway - 0.04 * (1 - Math.abs(e)), low + sway * 0.4];
     const l = far(a, hem);
-    const tartan = c.people === 'brandari';
+    const tartan = (x.d.cut ?? c.people) === 'brandari';
     s.push({ k: 'tube', a, b: hem, ra: 0.072 * wide, rb: 0.112 * wide, m: mat(colour, { stain: trimRamp, pattern: (u, v, d) => (u > l - 0.002 && d > 0.25 ? STAIN + 0.03 : tartan && Math.abs((u * 8) % 1 - 0.5) < 0.07 ? STAIN - 0.05 : tartan && (u * 8) % 1 < 0.25 ? -0.25 : Math.sin(v * 5) * 0.09 - 0.1 * (u / l)) }), part: 48 });
   }
   if (c.job === 'ranger' || c.job === 'rogue') {
@@ -518,7 +523,7 @@ function back(x: Ctx): void {
     const hood = mat(colour, { pattern: weave });
     s.push({ k: 'egg', c: at([0, -0.12 * t, 0.2]), r: [0.17 * wide, 0.12, 0.09], axes: j.bodyAxes, m: hood, part: 47 });
     s.push({ k: 'tube', a: at([-0.15 * wide, 0.02, 0.18]), b: at([0, 0.12 * t, 0.12]), ra: 0.055, rb: 0.05, m: hood, part: 47 }, { k: 'tube', a: at([0.15 * wide, 0.02, 0.18]), b: at([0, 0.12 * t, 0.12]), ra: 0.055, rb: 0.05, m: hood, part: 47 });
-  } else if (c.job !== 'bard') s.push({ k: 'tube', a: at([-0.17 * wide, 0.0, 0.18]), b: at([0.17 * wide, 0.0, 0.18]), ra: 0.066, rb: 0.066, m: c.people === 'brandari' || c.people === 'dwarf' ? furry(0x8a7866) : mat(colour), part: 47 });
+  } else if (c.job !== 'bard') s.push({ k: 'tube', a: at([-0.17 * wide, 0.0, 0.18]), b: at([0.17 * wide, 0.0, 0.18]), ra: 0.066, rb: 0.066, m: (x.d.cut ?? c.people) === 'brandari' || c.people === 'dwarf' ? furry(0x8a7866) : mat(colour), part: 47 });
   s.push({ k: 'dab', c: at([0.1 * wide, 0.16 * t, 0.15]), r: 0.03, m: mat(w.trim, { shine: 0.7 }) });
 }
 
@@ -534,6 +539,17 @@ function bandage(x: Ctx): void {
   const wrap = mat(0xeee6d6, { stain: mat(0x9c2430).ramp, pattern: (u, _v, w) => (u > 0.17 && u < 0.27 ? 50.1 : Math.sin(w * 120) * 0.1) });
   s.push({ k: 'tube', a: at([0.17 * t, 0.07 * t, 0.17]), b: at([-0.15 * t, 0.13 * t, -0.16]), ra: 0.062, rb: 0.062, m: wrap, part: 87 });
   s.push({ k: 'tube', a: at([0.17 * t, 0.05 * t, 0.18]), b: at([-0.1 * t, -0.16 * t, -0.14]), ra: 0.062, rb: 0.062, m: wrap, part: 87 });
+}
+/** Two black horns that curl back over the hair. */
+function horns(x: Ctx): void {
+  const { j, b, s } = x;
+  const m = mat(0x2a2230, { shine: 0.5, pattern: (u) => (Math.sin(u * 90) > 0.4 ? 0.14 : -0.04) });
+  const on = (p: V3): V3 => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k]));
+  const line: V3[] = [[0.1, 0.1, 0.17], [0.17, 0.11, 0.29], [0.24, 0.0, 0.36], [0.27, -0.14, 0.33], [0.25, -0.2, 0.24]];
+  for (const e of [-1, 1]) for (let i = 1; i < line.length; i++) {
+    const [p, q] = [line[i - 1]!, line[i]!];
+    s.push({ k: 'tube', a: on([p[0] * e, p[1], p[2]]), b: on([q[0] * e, q[1], q[2]]), ra: (0.052 - (i - 1) * 0.011) * b.k, rb: (0.052 - i * 0.011) * b.k, m, part: 88 });
+  }
 }
 function carry(x: Ctx): void {
   const { j, s, d, w } = x;

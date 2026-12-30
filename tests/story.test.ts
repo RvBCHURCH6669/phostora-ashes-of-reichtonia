@@ -118,20 +118,39 @@ describe('chapters', () => {
     expect(late.to).toBe('tripolis_docks');
     expect(late.time).toBeLessThan(40);
     expect(tell('tripolis_docks', 'cleric', SKILLS.good!, { place: 'after' }).to).toBe('the_ship');
-    expect(tell('athanor', 'cleric', SKILLS.good!, { place: 'pier', level: 2 }).to).toBe('end');
+    expect(tell('athanor', 'cleric', SKILLS.good!, { place: 'pier', level: 2 }).to).toBe('athanor_hall');
   });
   it('asks its question on the ship, and Nolan answers', { timeout: 30000 }, () => {
     const r = tell('the_ship', 'bard', SKILLS.normal!, { level: 2 });
-    expect(r.said).toHaveLength(2);
+    const last = r.said.slice(-2);
     // Anybody but Decimus or a soldier
-    expect(r.said[0]).toMatch(/^citizen_[a-e]: What does this mean\?$/);
-    expect(r.said[1]).toBe('nolan: Tripolis and Reichtonia have fallen.');
+    expect(last[0]).toMatch(/^citizen_[a-e]: What does this mean\?$/);
+    expect(last[1]).toBe('nolan: Tripolis and Reichtonia have fallen.');
     expect(r.to).toBe('athanor');
   });
   it('arrives in Athanor and walks up to the hall', { timeout: 30000 }, () => {
     const r = tell('athanor', 'fighter', SKILLS.normal!, { level: 2 });
-    expect(r.to).toBe('end');
+    expect(r.to).toBe('athanor_hall');
     expect(r.saves).toEqual(['pier', 'hall']);
+  });
+  it('lets every people speak in the hall, and stands with Brandaria', { timeout: 30000 }, () => {
+    for (const [job, gearId] of [['fighter', 'highland_warmail'], ['ranger', 'highland_leathers'], ['wizard', 'highland_robe']] as const) {
+      const r = tell('athanor_hall', job, SKILLS.normal!, { level: 2, flags: { cloak: 1, respect: 3 } });
+      const all = r.said.join('\n');
+      expect(all).toContain("I can't give you Tripolis back. But I can at least give your men a place to sleep.");
+      expect(all).toContain('We will never live under another banner again.');
+      expect(all).toContain('somebody put a cloak over me');
+      expect(r.said.filter((x) => x.startsWith('lucian:')).every((x) => x === 'lucian: ...')).toBe(true);
+      expect(new Set(r.sides).size).toBe(6);
+      expect(r.to).toBe('the_crossing');
+      const { hero } = r.world;
+      expect(hero.level).toBe(3);
+      expect(hero.worn.chest).toBe(gearId);
+      expect(hero.worn.cloak).toBe('highland_warcloak');
+      expect(hero.gift).toBe('same_land');
+      expect(r.flags).toMatchObject({ side: 'brandaria', ewan: true });
+      expect(r.saves).toEqual(['start', 'choice']);
+    }
   });
   it('lets some people kneel and pray, but not all of them', { timeout: 30000 }, () => {
     let kneeling = 0;

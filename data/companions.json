@@ -55,6 +55,101 @@
   "passive": [
    "Nobody Left Behind",
    "Falls in a fight, and gets up again when it is over."
-  ]
+  ],
+  "fight": {
+   "health": 150,
+   "healthPerLevel": 24,
+   "damage": 8,
+   "damagePerLevel": 2,
+   "reach": 1.7,
+   "every": 0.95,
+   "speed": 4.6,
+   "armour": 0.25,
+   "shield": true,
+   "tauntEvery": 28,
+   "shouts": [
+    "Here! Over here!",
+    "For Reichtonia!",
+    "This is MY city!"
+   ]
+  }
+ },
+ "ewan": {
+  "title": "Highland bodyguard",
+  "about": "Bodyguard to Lucian, as his father was to the old king. They sing about him in two valleys. He says the songs are too short.",
+  "scores": {
+   "str": 18,
+   "dex": 11,
+   "con": 17,
+   "int": 9,
+   "wis": 12,
+   "cha": 15
+  },
+  "gear": {
+   "weapon": [
+    "Brannoch's Claymore",
+    "sword",
+    "b8c4d8",
+    "It was his father's. It is taller than some of his cousins."
+   ],
+   "chest": [
+    "Highland Mail",
+    "plate",
+    "6f8a9c",
+    "Dented on the left. He turns that way when he laughs."
+   ],
+   "cloak": [
+    "Plaid of Clan Brannoch",
+    "cloak",
+    "1a6a38",
+    "A cloak by day, a blanket by night, a flag when needed."
+   ],
+   "hands": [
+    "Worn Leather Grips",
+    "gloves",
+    "6a4630",
+    "The left one is mended with a boot lace."
+   ],
+   "boots": [
+    "Drover's Boots",
+    "boots",
+    "5a3c2a",
+    "They have walked home from three wars."
+   ]
+  },
+  "abilities": [
+   [
+    "Sweeping Blow",
+    "Swings the claymore in a wide arc and throws back everybody it hits."
+   ],
+   [
+    "Big Laugh",
+    "The first time he is badly hurt in a fight, he laughs, and a good part of his wounds close."
+   ]
+  ],
+  "passive": [
+   "Nobody Left Behind",
+   "Falls in a fight, and gets up again when it is over."
+  ],
+  "fight": {
+   "health": 210,
+   "healthPerLevel": 30,
+   "damage": 17,
+   "damagePerLevel": 3,
+   "reach": 2.35,
+   "every": 1.5,
+   "speed": 4.7,
+   "armour": 0.3,
+   "wide": -0.35,
+   "knock": 6,
+   "laughAt": 0.35,
+   "laughHeal": 0.3,
+   "tauntEvery": 36,
+   "shouts": [
+    "Come on, then! All of you!",
+    "For the glens!",
+    "Is that everybody?"
+   ]
+  }
  }
 }

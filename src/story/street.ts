@@ -4,7 +4,7 @@ import { story } from '../core/storyData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Bystander, Runner } from '../entities/allies';
-import { arm } from './cell';
+import { arm } from './party';
 import { drop, siege, soldier, steady, stray, stream, threats } from './people';
 import type { Script, Story } from './story';
 

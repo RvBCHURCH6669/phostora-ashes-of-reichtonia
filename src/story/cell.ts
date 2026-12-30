@@ -1,21 +1,11 @@
 import { story } from '../core/storyData';
-import { Bystander, Companion } from '../entities/allies';
+import { Bystander } from '../entities/allies';
+import { arm } from './party';
 import type { Actor } from '../entities/actor';
 import type { Script, Story } from './story';
 
 const FEAR = ['No, no, no...', 'What is that?!', 'Get it away!', 'Mother of light!'];
-export const DECIMUS = { damage: 8, reach: 1.7, every: 0.95, speed: 4.6 };
-const SHOUTS = ['Here! Over here!', 'For Reichtonia!', 'This is MY city!'];
 const J = story.jail;
-
-/** Decimus with sword and shield, from now on beside the hero. */
-export function arm(d: Actor, level: number): void {
-  d.figure = 'decimus_armed';
-  d.team = 'hero';
-  d.guards = d.keeps = true;
-  d.maxHp = d.hp = 150 + (level - 1) * 24;
-  d.brain = new Companion({ ...DECIMUS, damage: DECIMUS.damage + (level - 1) * 2 }, SHOUTS);
-}
 
 /** Chapter 1: the jail of Tripolis, the night before it burned. */
 export function* cell(s: Story): Script {

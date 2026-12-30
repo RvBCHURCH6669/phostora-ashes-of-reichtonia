@@ -8,7 +8,7 @@ import { Music } from './audio/music';
 import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
-import { copyCharacter, plainCharacter, readCharacter, weaponOf, type Character } from './core/character';
+import { copyCharacter, dressed, plainCharacter, readCharacter, weaponOf, type Character } from './core/character';
 import { barks, bosses, enemies, gear, spells, weapons, type GearSlot } from './core/data';
 import { coin, gearPicture, scrollPicture, vial } from './art/loot';
 import { showError } from './core/errors';
@@ -39,6 +39,7 @@ import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
 import { Menus } from './ui/menus';
 import { PadMenu } from './ui/padmenus';
+import { Rewards } from './ui/rewards';
 import { Picker } from './ui/picker';
 import { Sheet } from './ui/sheet';
 import { TalkBox } from './ui/talkbox';
@@ -85,6 +86,7 @@ export class Game {
     this.stopOutro?.();
   });
   readonly talk = new TalkBox(document.getElementById('ui')!);
+  readonly rewards = new Rewards(document.getElementById('ui')!);
   private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
@@ -107,8 +109,9 @@ export class Game {
       root: this.root,
       talk: this.talk,
       picker: this.picker,
-      playing: () => this.mode === 'playing' && !this.root.querySelector('.debug'),
+      playing: () => this.mode === 'playing' && !this.root.querySelector('.debug') && !this.rewards.open,
       back: () => {
+        if (this.rewards.open) return this.rewards.back();
         if (this.mode === 'title' || this.mode === 'paused') this.menus.back() || (this.mode === 'paused' && this.resume());
       },
       start: () => this.onPress('pause'),
@@ -196,6 +199,7 @@ export class Game {
     this.world = this.view = null;
     this.director = null;
     this.talk.close();
+    this.rewards.close();
     this.curtain.clear();
     this.stage.clear();
     this.titleScene = new TitleScene(this.stage, this.effects, this.figures);
@@ -270,7 +274,8 @@ export class Game {
       const who = readCharacter(d.player.character, String(d.player.job ?? 'fighter'));
       who.name ||= d.title.name;
       const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id] && !LATE.includes(f.id) && !(d.area in CHAPTERS && f.id === 'gravemaw')).map((f) => [f.id, () => makeFigure(f.id)]);
-      jobs.push(['hero', () => makeFigure(who)]);
+      const worn = (d.player.worn ?? {}) as Record<string, string>;
+      jobs.push(['hero', () => makeFigure(dressed(who, worn))]);
       const chapter = CHAPTERS[d.area];
       for (const id of [...(chapter?.cast ?? []), ...(chapter?.crowd?.() ?? [])]) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare(chapter?.speakers ?? [], LINES);
@@ -295,6 +300,8 @@ export class Game {
       for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[(slot === 'armour' ? 'chest' : slot) as GearSlot] = id;
       hero.setLevel(d.title.level);
       hero.unarmed = p.unarmed === true;
+      hero.gift = String(p.gift ?? '');
+      this.clothes = this.outfit(hero);
       hero.powers.load(p.powers);
       if (typeof p.mana === 'number' && hero.maxMana) hero.mana = Math.min(hero.maxMana, Math.max(0, p.mana));
       if (typeof p.hp === 'number') hero.hp = Math.min(hero.maxHp, Math.max(1, p.hp));
@@ -310,6 +317,7 @@ export class Game {
       const { day: _day, ...told } = d.flags;
       this.flags = { ...told };
       this.talk.close();
+      this.rewards.close();
       this.curtain.clear();
       if (chapter) this.director = new Story(this.world, this.screen(), this.flags, d.checkpoint, chapter.run, LINES);
       else {
@@ -334,6 +342,21 @@ export class Game {
     } finally {
       cover.remove();
     }
+  }
+
+  /** What the hero was last drawn in. */
+  private clothes = '';
+  private outfit(hero: Hero): string {
+    return JSON.stringify((dressed(hero.who, hero.worn) as { dress?: unknown }).dress ?? '');
+  }
+  /** Another people's clothes change the hero's figure. It is drawn in the background and swapped when it is ready. */
+  private redress(): void {
+    const { world: w } = this;
+    if (!w || this.outfit(w.hero) === this.clothes) return;
+    this.clothes = this.outfit(w.hero);
+    void makeFigure(dressed(w.hero.who, w.hero.worn)).then((f) => {
+      if (this.world === w) this.figures.hero = f;
+    }, showError);
   }
 
   /** What the story may do to the screen. */
@@ -362,6 +385,18 @@ export class Game {
       caption: (key) => this.curtain.caption(key ? t(key) : null),
       outro: (over) => this.pullBack(over),
       wreck: (id) => this.view?.scenery.wreck(id),
+      side: (id, over) => {
+        this.input.release();
+        this.touch.setActive(false);
+        this.rewards.show(id, this.world!.hero, (yes) => {
+          this.touch.setActive(this.mode === 'playing');
+          over(yes);
+        });
+        this.padMenu.settle();
+      },
+      redress: () => this.redress(),
+      banners: (state) => this.view?.scenery.banners(state),
+      doors: (id, shut) => this.view?.scenery.doors(id, shut),
       hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
       save: (place) => this.reach(place),
       go: (area, place) => {
@@ -439,7 +474,7 @@ export class Game {
       area: this.world!.map.data.id,
       checkpoint: place,
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
+      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
       flags: { ...this.flags, day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
     };
   }
@@ -477,6 +512,10 @@ export class Game {
   }
 
   private onPress(a: Action): void {
+    if (this.rewards.open) {
+      if (a === 'pause') this.rewards.back();
+      return;
+    }
     if (a === 'debug') this.debugMenu.toggle();
     if (a === 'inventory') {
       if (this.mode === 'playing') this.openBag();
@@ -508,6 +547,7 @@ export class Game {
   private resume(): void {
     this.menus.closeAll();
     this.setMode('playing');
+    this.redress();
   }
 
   private fall(): void {
@@ -528,7 +568,7 @@ export class Game {
     w.god = debug.god;
     if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = 0;
     // The world holds its breath while a spell is chosen
-    if (this.picker.open || this.talk.open) {
+    if (this.picker.open || this.talk.open || this.rewards.open) {
       this.input.sample();
       return;
     }
@@ -591,11 +631,11 @@ export class Game {
     if (this.world && this.view) {
       const still = this.mode === 'paused';
       const held = this.picker.open;
-      const talk = this.talk.open;
+      const talk = this.talk.open || this.rewards.open;
       this.view.draw(this.world, still || held || talk ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);
-      this.hud.update(this.world, this.director?.goal ?? '', dt, this.director instanceof Story ? this.director.tally : []);
+      this.hud.update(this.world, this.director?.goal ?? '', dt, this.director instanceof Story ? this.director.tally : [], this.director instanceof Story ? this.director.gauges : []);
     } else this.titleScene?.draw(dt);
     this.fps.textContent = debug.fps ? `${Math.round(this.loop.fps)} fps  ${settings.quality}  x${this.stage.scale}  ${this.world?.actors.length ?? 0} alive` : '';
     this.stage.render();

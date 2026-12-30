@@ -1,0 +1,78 @@
+{
+  "order": ["brandaria", "aeriador", "reichtonia", "dwarves", "sundarians", "silvacin"],
+  "sides": {
+    "brandaria": {
+      "name": "Brandaria", "flag": "brandaria", "playable": true,
+      "motto": "\"Highland or Lowland, we all stand on the same land.\"",
+      "companion": { "who": "ewan", "title": "Highland bodyguard", "line": "Big, loud and loyal, with a claymore as tall as you are. When he laughs, half the room laughs along. When he goes quiet, stay close to him." },
+      "gear": {
+        "title": "Highland war gear",
+        "sword": { "ids": ["highland_warmail", "highland_warcloak"] },
+        "bow": { "ids": ["highland_leathers", "highland_warcloak"] },
+        "staff": { "ids": ["highland_robe", "highland_warcloak"] }
+      },
+      "perk": { "id": "same_land", "name": "Same Land", "text": "Friends who fight close to you take 15% less damage." },
+      "dress": { "cut": "brandari", "emblem": "eagle", "cloak": true, "wear": { "main": "1f7a3c", "second": "3c3226", "trim": "f0b93c", "metal": "98a4b4", "leather": "6a4630", "light": "d8ccb4" } }
+    },
+    "aeriador": {
+      "name": "Aeriador", "flag": "aeriador", "playable": false,
+      "motto": "\"We held a light for you. We still do.\"",
+      "companion": { "who": "aveline", "title": "Azure Guard shield-bearer", "line": "Says exactly what she thinks, and tells you when you are being a fool. Once you have her trust, she steps in front of a demon for you." },
+      "gear": {
+        "title": "Gear of the Azure Guard",
+        "sword": { "name": "Crescent Scale Mail", "picture": "plate", "colour": "4a5a8c", "line": "Dark iron scales over royal blue, with a silver crescent clasp." },
+        "bow": { "name": "Crescent Leathers", "picture": "coat", "colour": "2c56b0", "line": "Blue quilted leather with a silver crescent clasp." },
+        "staff": { "name": "Crescent Robe", "picture": "robe", "colour": "2c56b0", "line": "A royal blue robe with a silver crescent clasp." }
+      },
+      "perk": { "id": "aeriadors_hope", "name": "Aeriador's Hope", "text": "Beside a friend, health and stamina slowly come back to both of you, even while you move." }
+    },
+    "reichtonia": {
+      "name": "Reichtonia", "flag": "empire", "playable": false,
+      "motto": "\"We choose ourselves.\"",
+      "companion": { "who": "lucan", "title": "Standard-bearer", "line": "He carried the old banner out of Tripolis, and now he carries the phoenix. It has never touched the ground. Kind to everybody he meets." },
+      "gear": {
+        "title": "Gear of the new Empire",
+        "sword": { "name": "Phoenix Legion Plate", "picture": "plate", "colour": "8a86a8", "line": "Banded steel, a purple cloak and a small golden phoenix on the chest." },
+        "bow": { "name": "Phoenix Scout's Coat", "picture": "coat", "colour": "5e2a9c", "line": "Purple leather with a small golden phoenix on the chest." },
+        "staff": { "name": "Phoenix Vestment", "picture": "robe", "colour": "5e2a9c", "line": "A purple robe with a small golden phoenix on the chest." }
+      },
+      "perk": { "id": "oathbound", "name": "Oathbound", "text": "When a friend falls, you and everybody near you gain a short burst of speed and damage." }
+    },
+    "dwarves": {
+      "name": "The Dwarves", "flag": "dwarves", "playable": false,
+      "motto": "\"Stone remembers who stood on it.\"",
+      "companion": { "who": "brunna", "title": "Mountaineer sharpshooter", "line": "A very large gun and an even larger laugh. She loves a feast, hates a quiet room, and never lets anything reach you from the side." },
+      "gear": {
+        "title": "Rune-etched gear",
+        "sword": { "name": "Rune-Etched Plate", "picture": "plate", "colour": "5a5468", "line": "Dark metal. The runes glow faintly when a fight begins." },
+        "bow": { "name": "Rune-Etched Leathers", "picture": "coat", "colour": "6a4a3a", "line": "Thick hide with small runes burnt into the seams." },
+        "staff": { "name": "Rune-Hemmed Robe", "picture": "robe", "colour": "7a3a24", "line": "Runes are stitched into the hem. A young Nolan once wore one like it." }
+      },
+      "perk": { "id": "unshaken", "name": "Unshaken", "text": "No enemy can knock you down or make you stagger." }
+    },
+    "sundarians": {
+      "name": "The Sundarians", "flag": "sundarians", "playable": false,
+      "motto": "\"The sun does not ask who deserves it.\"",
+      "companion": { "who": "ayo", "title": "Sun Warrior", "line": "Nearly as tall as a minotaur, and twice as kind. He laughs through every fight and thinks that helmets are for people with something to hide." },
+      "gear": {
+        "title": "Sun Warrior gear",
+        "sword": { "name": "Bronze of Del'Dacia", "picture": "plate", "colour": "d8a04a", "line": "Bronze chest and arm guards, a jaguar cloak, a golden sun. No helmet." },
+        "bow": { "name": "Jaguar Leathers", "picture": "coat", "colour": "c88a3a", "line": "Leather under a jaguar cloak, with a golden sun." },
+        "staff": { "name": "Beaded Sun Robe", "picture": "robe", "colour": "e8842c", "line": "Bare shoulders, beaded edges, and a golden sun." }
+      },
+      "perk": { "id": "laugh_it_off", "name": "Laugh It Off", "text": "The longer a fight lasts, the faster your stamina returns. Late in a fight your wounds begin to close." }
+    },
+    "silvacin": {
+      "name": "Silvacin", "flag": "silvacin", "playable": false,
+      "motto": "\"You did not see us. That was a kindness.\"",
+      "companion": { "who": "mirela", "title": "Witch of the Glass Cities", "line": "Golden eyes, black horns and a slow smile. Her vines trip your enemies, hold them down, and close your wounds. She will call you \"darling\"." },
+      "gear": {
+        "title": "Living-vine gear",
+        "sword": { "name": "Bark-Plated Armour", "picture": "plate", "colour": "5a6a44", "line": "Bark as hard as iron, held by living vines and a glass-leaf clasp." },
+        "bow": { "name": "Vine-Woven Leathers", "picture": "coat", "colour": "2c5a44", "line": "Dark leather with living vines and a glass-leaf clasp." },
+        "staff": { "name": "Vine-Trimmed Robe", "picture": "robe", "colour": "1e6670", "line": "A dark robe with vines along every hem and a glass-leaf clasp." }
+      },
+      "perk": { "id": "spirit_of_mysterium", "name": "Spirit of Mysterium", "text": "Slip out of cover or shadow for a burst of speed and damage. Your shots do 5% more for as long as none of them misses." }
+    }
+  }
+}

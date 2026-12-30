@@ -137,5 +137,425 @@
    "who": "ath_centaur_a",
    "text": "They came over the water three nights ago. The city held. We were lucky, and we had walls. That's all it was."
   }
+ ],
+ "deck_decimus": [
+  {
+   "who": "decimus",
+   "mood": "sad",
+   "text": "Fifty-eight years I complained about that city. The smell of the harbour. The price of bread. The bells."
+  },
+  {
+   "who": "decimus",
+   "mood": "tears",
+   "text": "I'd give my good arm to hear one of those bells now.",
+   "choices": [
+    {
+     "text": "What would you tell her, if she could hear you?",
+     "set": {
+      "kindness": 1,
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "decimus",
+       "mood": "tears",
+       "text": "That I didn't mean it about the bread."
+      }
+     ]
+    },
+    {
+     "text": "You still have your good arm. We'll need it.",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "decimus",
+       "mood": "warm",
+       "text": "Hm. You're right. It's the left one. The right one only holds the shield."
+      }
+     ]
+    },
+    {
+     "text": "We'll take her back.",
+     "set": {
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "decimus",
+       "mood": "sad",
+       "text": "You say that as if you mean it. Say it again on a day when I can stand up straight."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "deck_decimus_again": [
+  {
+   "who": "decimus",
+   "mood": "sad",
+   "text": "Go on. Talk to the others. I'm only an old man looking at the water."
+  }
+ ],
+ "deck_joseph": [
+  {
+   "who": "",
+   "text": "The Emperor sits against the mast. His eyes are open. He isn't looking at anything on this ship."
+  },
+  {
+   "who": "you",
+   "text": "...",
+   "choices": [
+    {
+     "text": "(Take off your cloak and put it over him.)",
+     "set": {
+      "respect": 2,
+      "kindness": 1,
+      "cloak": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "He doesn't move. But his hand closes on the edge of the cloth, and doesn't let go."
+      }
+     ]
+    },
+    {
+     "text": "(Sit down beside him for a while.)",
+     "set": {
+      "respect": 1,
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "You sit. The ship creaks. After a time, his breathing is as slow as yours."
+      }
+     ]
+    },
+    {
+     "text": "Your people are still here, sire. Look at them.",
+     "set": {
+      "honesty": 1,
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "joseph_hurt",
+       "mood": "sad",
+       "text": "..."
+      },
+      {
+       "who": "",
+       "text": "For a moment he does look. Then his eyes go back to wherever they were."
+      }
+     ]
+    },
+    {
+     "text": "(Leave him in peace.)",
+     "then": [
+      {
+       "who": "",
+       "text": "You leave him to the dark. Nobody on this deck would do otherwise."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "deck_joseph_again": [
+  {
+   "who": "joseph_hurt",
+   "mood": "sad",
+   "text": "..."
+  }
+ ],
+ "deck_lucian": [
+  {
+   "who": "",
+   "text": "The King of Brandaria stands apart from everybody, with both hands on the rail. He turns his head when he hears you."
+  },
+  {
+   "who": "lucian",
+   "mood": "sad",
+   "text": "...",
+   "choices": [
+    {
+     "text": "(Nod to him.)",
+     "set": {
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "It takes a long time. Then he nods back."
+      }
+     ]
+    },
+    {
+     "text": "Say something. They're all waiting for it.",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "He opens his mouth. Nothing comes. He looks almost surprised."
+      }
+     ]
+    },
+    {
+     "text": "(Stand beside him and watch the fires.)",
+     "set": {
+      "kindness": 1,
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "He moves his hands a little, to make room at the rail. That is all. It is not a small thing."
+      }
+     ]
+    },
+    {
+     "text": "I've had worse company tonight.",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "The corner of his mouth moves. It isn't a smile. It remembers being one."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "deck_lucian_again": [
+  {
+   "who": "lucian",
+   "mood": "sad",
+   "text": "..."
+  }
+ ],
+ "deck_guard": [
+  {
+   "who": "azure_woman",
+   "mood": "sad",
+   "text": "I was in that line at the gate. Then somebody had to carry the Emperor, and I was the one standing closest."
+  },
+  {
+   "who": "azure_woman",
+   "mood": "tears",
+   "text": "Three steps to the left, and I'd still be there with them.",
+   "choices": [
+    {
+     "text": "They were glad that one of you got out.",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "azure_woman",
+       "mood": "sad",
+       "text": "...Thank you. I'll try to believe that by morning."
+      }
+     ]
+    },
+    {
+     "text": "Then don't waste it.",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "azure_woman",
+       "mood": "grim",
+       "text": "No. I won't."
+      }
+     ]
+    },
+    {
+     "text": "Tell me their names.",
+     "set": {
+      "kindness": 1,
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "azure_woman",
+       "mood": "warm",
+       "text": "Osric. Leofa. Little Edmund, who was taller than all of us. And Tam, who still owes me six coppers."
+      },
+      {
+       "who": "azure_woman",
+       "mood": "tears",
+       "text": "Six coppers. He got away with it."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "deck_mother": [
+  {
+   "who": "citizen_b",
+   "mood": "warm",
+   "text": "It's you! Liesl, look who it is. She wouldn't sleep until she had counted everybody on the deck.",
+   "if": "saved"
+  },
+  {
+   "who": "citizen_b",
+   "mood": "warm",
+   "text": "She says you are number forty-one. She was worried about forty-one.",
+   "choices": [
+    {
+     "text": "Tell her that forty-one is fine.",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "citizen_b",
+       "mood": "warm",
+       "text": "She heard you. She's pretending to be asleep."
+      }
+     ]
+    },
+    {
+     "text": "(Wave to Liesl.)",
+     "set": {
+      "kindness": 1,
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "A very small hand comes out of the blanket and waves back."
+      }
+     ]
+    }
+   ],
+   "if": "saved"
+  },
+  {
+   "who": "citizen_b",
+   "mood": "sad",
+   "text": "She asked me where we're going. I said, somewhere with a garden. I don't know why I said that.",
+   "choices": [
+    {
+     "text": "It sounds like a good place.",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "citizen_b",
+       "mood": "warm",
+       "text": "It does, doesn't it? I hope there is one."
+      }
+     ]
+    },
+    {
+     "text": "You should have told her the truth.",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "citizen_b",
+       "mood": "tears",
+       "text": "What is it? Do you know? Then you tell her."
+      }
+     ]
+    }
+   ],
+   "if": "!saved"
+  }
+ ],
+ "deck_girl": [
+  {
+   "who": "citizen_d",
+   "mood": "sad",
+   "text": "I grabbed the first thing I saw when we ran. Do you want to know what it is?"
+  },
+  {
+   "who": "citizen_d",
+   "mood": "warm",
+   "text": "It's a sack of onions. We had silver in that house. I saved the onions.",
+   "choices": [
+    {
+     "text": "You can't eat silver.",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "citizen_d",
+       "mood": "sad",
+       "text": "That's what I told my father. He laughed. He has not stopped crying since, but he laughed."
+      }
+     ]
+    },
+    {
+     "text": "Share them out. People are hungry.",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "citizen_d",
+       "mood": "warm",
+       "text": "...Yes. Yes, I could do that. I could do something."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "deck_girl_again": [
+  {
+   "who": "citizen_d",
+   "mood": "warm",
+   "text": "Onion? They're from the best street in Tripolis."
+  }
+ ],
+ "deck_oldman": [
+  {
+   "who": "citizen_c",
+   "mood": "sad",
+   "text": "My father saw this harbour burn when he was a boy. He said that it always comes back. He never said how long it took.",
+   "choices": [
+    {
+     "text": "How long did it take?",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "citizen_c",
+       "mood": "tears",
+       "text": "I looked it up once. Forty years. I'm seventy-one. Somebody else will have to go and see."
+      }
+     ]
+    },
+    {
+     "text": "(Stay with him until the light behind you is small.)",
+     "set": {
+      "kindness": 2
+     },
+     "then": [
+      {
+       "who": "citizen_c",
+       "mood": "warm",
+       "text": "You're a good neighbour. That's a word from before today, isn't it? Neighbour."
+      }
+     ]
+    }
+   ]
+  }
  ]
 }

@@ -72,6 +72,21 @@ Object.assign(ART, {
   vicious_mockery: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'wwkkwwwwkkww', 'wwwkkwwkkwww', 'wwwwwwwwwwww', 'wwkkkkkkkkww', 'wwkwkwkwkkww', 'wwwkrrrrkwww', 'wwwwrppwwwww', '.wwwrppwwww.', '...ww.......', '..ww........'],
 });
 
+/** The lasting gifts of the six peoples. */
+Object.assign(ART, {
+  gift_same_land: ['.....yy.....', '....yffy....', '...yffffy...', '..yffffffy..', '.yffeeeeffy.', 'yffeeeeeeffy', '............', '.w..w..w..w.', 'wwwwwwwwwwww', '.w..w..w..w.', '.b..b..b..b.', '.b..b..b..b.'],
+  gift_aeriadors_hope: ['....llll....', '..llllb.....', '.lllb....y..', '.llb....yyy.', 'lllb.....y..', 'lllb........', 'lllb....rr.r', '.llb...rrrrr', '.lllb..rrrrr', '..llllb.rrr.', '....llll.r..', '............'],
+  gift_oathbound: ['v....yy....v', 'vv..yyyy..vv', 'vvv..yy..vvv', '.vvv.yy.vvv.', '..vvyyyyvv..', '...yyyyyy...', '....yyyy....', '...y.yy.y...', '..y..yy..y..', '..o..yy..o..', '...oooooo...', '............'],
+  gift_unshaken: ['..gggggggg..', '.ggwwggggdd.', '.gwwggggddd.', '.ggggggoddd.', '.gggooooddd.', '.ggo....odd.', '..ggooooddd.', '..gggggdddd.', '.dddddddddd.', 'dddddddddddd', 'kkkkkkkkkkkk', '............'],
+  gift_laugh_it_off: ['.....yy.....', '.y..yyyy..y.', '..yyyyyyyy..', '..ykkyykky..', '.yyyyyyyyyy.', 'yyykkkkkkyyy', 'yyykwwwwkyyy', '.yyykrrkyyy.', '..yyykkyyy..', '..yyyyyyyy..', '.y..yyyy..y.', '.....yy.....'],
+  gift_spirit_of_mysterium: ['........ff..', '......ffef..', '....ffeef...', '...feewef...', '..feewef..c.', '.ffeeeef.c..', '.feeewef....', '.feeeff...c.', '.fefff..cc..', '..ff........', '.f...c......', 'f...cc......'],
+});
+/** What the story hands over. */
+Object.assign(ART, {
+  flask: ['....kkk.....', '....knk.....', '...kkkkk....', '...kgwgk....', '..kgggggk...', '.kggwgggdk..', '.kgwggyydk..', '.kgggyyydk..', '.kgggyygdk..', '.kggggggdk..', '..kdddddk...', '...kkkkk....'],
+  survivors: ['...ss.......', '..ssss..ss..', '..ssss.ssss.', '...ss..ssss.', '..nnnn..ss..', '.nnnnnnbbbb.', '.nnnnnbbbbbb', '.nnnn.bbbbbb', '..nn..bbbbb.', '..nn...bbb..', '..nn...bbb..', '..kk...kkk..'],
+});
+
 export function icon(name: string): SVGSVGElement {
   const rows = ART[name] ?? ART.menu!;
   const ns = 'http://www.w3.org/2000/svg';

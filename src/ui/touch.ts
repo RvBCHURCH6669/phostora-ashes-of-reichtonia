@@ -116,6 +116,7 @@ export class TouchControls {
       el.classList.toggle('down', down);
       if (spec.hold === 'attack') this.input.touch.attack = down;
       if (spec.hold === 'block') this.input.touch.block = down;
+      if (spec.id === 'interact') this.input.touch.held = down;
     };
     el.addEventListener('pointerdown', (e) => {
       if (this.el.classList.contains('edit')) return;

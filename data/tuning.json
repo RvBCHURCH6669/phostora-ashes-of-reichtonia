@@ -15,6 +15,8 @@
   "dodge": { "time": 0.4, "cooldown": 0.9, "stamina": 20, "distance": 3.5, "perDexterity": 0.03, "safeFrom": 0.03, "safeTo": 0.33 },
   "block": { "reduction": 0.75, "staminaPerHit": 14, "arcDegrees": 150, "moveSpeed": 0.5 },
   "potion": { "heal": 0.4, "time": 2, "cooldown": 8, "start": 3 },
+  "revive": { "seconds": 2, "health": 0.5 },
+  "sameLand": { "less": 0.15, "radius": 4 },
   "sheathe": { "away": 0.6, "draw": 0.3 },
   "combat": { "calmAfter": 5, "noticeRange": 13, "aimAssistDegrees": 14 },
   "difficulty": {

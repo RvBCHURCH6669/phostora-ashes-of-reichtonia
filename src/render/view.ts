@@ -71,6 +71,19 @@ function arrowPicture(): Texture {
   return single({ w, h: rows.length, px });
 }
 
+/** A picture from rows of letters. */
+function rows(list: readonly string[], ink: Record<string, number>): Texture {
+  const w = list[0]!.length;
+  const px = new Uint8ClampedArray(w * list.length * 4);
+  list.forEach((row, y) => [...row].forEach((c, x) => ink[c] !== undefined && px.set([ink[c]! >> 16, (ink[c]! >> 8) & 255, ink[c]! & 255, 255], (y * w + x) * 4)));
+  return single({ w, h: list.length, px });
+}
+const flaskPicture = (): Texture => rows(['..kkk..', '..kbk..', '.kkkkk.', 'kgwggdk', 'kwggydk', 'kgggydk', 'kggggdk', '.kkkkk.'], { k: 0x140c18, b: 0x7a4a2a, g: 0xa8a4b4, w: 0xf4f0f8, d: 0x6a6478, y: 0xd8a848 });
+/** Somebody here needs help: a hand in a golden shield. */
+const pleaPicture = (): Texture => rows([
+  '.kkkkkkkkkkkkk.', 'kyyyyyyyyyyyyyk', 'kyrrrrrrrrrrryk', 'kyrrrrwrrrrrryk', 'kyrrrwwrwrrrryk', 'kyrrrwwwwwrrryk', 'kyrrrwwwwwwrryk', 'kyrrwwwwwwwrryk', 'kyrrwwwwwwwrryk', 'kyrrrwwwwwrrryk', 'kyrrrrwwwrrrryk', '.kyrrrwwwrrryk.', '..kyrrrrrrryk..', '...kyyrrryyk...', '....kkyyykk....', '......kyk......', '.......k.......',
+], { k: 0x140c18, y: 0xffc850, r: 0xb02a30, w: 0xfff0dc });
+
 /** Draws the living world: characters, warnings, fire, numbers and the camera. */
 export class View {
   readonly particles: Particles;
@@ -147,6 +160,9 @@ export class View {
         return;
       case 'fall':
         this.falling.push({ x: e.x, y: e.y, time: e.time, age: 0, stays: e.stays, turn: Math.random() * 3 });
+        return;
+      case 'toss':
+        this.thrown.push({ ...e, age: 0 });
         return;
       case 'weapon':
         this.lying = Number.isFinite(e.x) ? { x: e.x, y: e.y } : null;
@@ -317,6 +333,37 @@ export class View {
   private readonly falling: { x: number; y: number; time: number; age: number; stays: boolean; turn: number }[] = [];
   private readonly wrecks: Point[] = [];
 
+  /** Small things in the air, and the picture of the one that matters. */
+  private readonly thrown: { x: number; y: number; z: number; tx: number; ty: number; tz: number; time: number; age: number }[] = [];
+  private flask: Texture | null = null;
+  private drawThrown(dt: number): void {
+    for (let i = this.thrown.length - 1; i >= 0; i--) {
+      const f = this.thrown[i]!;
+      f.age += dt;
+      const k = Math.min(1, f.age / f.time);
+      if (f.age > f.time) {
+        this.thrown.splice(i, 1);
+        continue;
+      }
+      const p = toPicture(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, f.z + (f.tz - f.z) * k + Math.sin(k * Math.PI) * 1.8);
+      this.flask ??= flaskPicture();
+      this.above.draw(this.flask, p.x, p.y, { turn: k * 9 });
+      this.glow.draw(this.art.spark, p.x, p.y, { sx: 0.7, turn: k * 4, tint: 0xffe0a0, alpha: 0.7, z: AIR_GLOW });
+    }
+  }
+  /** Signs above places worth a visit. */
+  private drawMarks(world: World): void {
+    if (this.film) return;
+    for (const m of world.marks) {
+      if (m.kind !== 'village') continue;
+      const p = toPicture(m.x, m.y);
+      const y = p.y - 78 - Math.abs(Math.sin(this.time * 2.4)) * 4;
+      if (!this.stage.sees(p.x, y, 30)) continue;
+      this.labels.draw((this.plea ??= pleaPicture()), Math.round(p.x), Math.round(y), {});
+    }
+  }
+  private plea: Texture | null = null;
+
   private drawFalling(dt: number): void {
     for (let i = this.falling.length - 1; i >= 0; i--) {
       const f = this.falling[i]!;
@@ -469,6 +516,8 @@ export class View {
     this.drawShots(world, alpha);
     this.drawStage(world);
     this.drawFalling(dt);
+    this.drawThrown(dt);
+    this.drawMarks(world);
     this.drawFront(world);
     this.drawBeacon(world);
     this.drawOrders(world);
@@ -497,7 +546,7 @@ export class View {
       x += dx * k;
       y += dy * k;
     }
-    const p = toPicture(x, y, 0.8);
+    const p = toPicture(x, y, 0.8 + (!at && h.riding ? h.z : 0));
     const halfW = this.stage.viewW / 2;
     const halfH = this.stage.viewH / 2;
     const w = world.map.w * PPM;

@@ -2,7 +2,7 @@ import { SHIP } from '../art/ship';
 import { TICK } from '../core/loop';
 import type { Point } from '../core/settings';
 import { story } from '../core/storyData';
-import type { Actor } from '../entities/actor';
+import type { Actor, Seat } from '../entities/actor';
 import { CITIZENS } from './people';
 import type { Script, Story } from './story';
 
@@ -31,7 +31,12 @@ export function* swell(s: Story, ship: Point, speed: Point = { x: 0, y: 0 }): Sc
   }
 }
 
-/** Chapter 4, at night: one question, one answer. Then Tripolis for the last time, and the title. */
+/** Where the hero may walk on a trireme, around the masts and the hatch. */
+export function deckWalk(others: readonly Actor[] = []): NonNullable<Seat['walk']> {
+  return { u: [1.7, 19.4], v: [0.75, 3.2], round: [[9.4, 1.95, 0.2], [17, 1.9, 0.18], [12.7, 2.05, 0.42], [13.4, 2.05, 0.42], ...others.filter((a) => a.riding).map((a) => [a.riding!.u, a.riding!.v, 0.1] as const)], bow: { from: 14.8, v: 1.85 } };
+}
+
+/** Chapter 4, at night: a walk along the deck, one question, one answer. Then Tripolis for the last time, and the title. */
 export function* voyage(s: Story): Script {
   const { world: w, screen } = s;
   const h = w.hero;
@@ -41,15 +46,15 @@ export function* voyage(s: Story): Script {
   screen.film(true);
   w.scene = true;
   s.mark('start');
-  ride(h, ship, 8.7, 3.3, NORTH);
-  const d = ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 9.9, 3.4, NORTH);
+  ride(h, ship, 4.6, 3, 0);
+  const d = ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 6.4, 3.1, NORTH);
   // Joseph has let himself sink down and does not get up again
   const joseph = ride(s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90), ship, 10.4, 1.7, Math.PI / 2, 'sit');
-  const guide = ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 11.7, 2.4, Math.PI);
-  ride(s.call('bearer', 'bearer_legion', 'folk', 0, 0, 90), ship, 4.7, 2.2, NORTH);
-  const nolan = ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 15.8, 1.7, NORTH);
-  const lucian = ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 19.6, 2.1, 0);
-  const seats: [number, number, string][] = [[5.8, 2.9, 'pray'], [6.6, 1.4, 'idle'], [7.6, 1.3, 'pray'], [12.6, 1.1, 'idle'], [12.4, 3.5, 'idle'], [14.6, 3.2, 'pray'], [16.9, 3, 'idle'], [17.7, 1.3, 'pray']];
+  const guide = ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 11.6, 2.9, Math.PI);
+  ride(s.call('bearer', 'bearer_legion', 'folk', 0, 0, 90), ship, 2.6, 2.2, NORTH);
+  const nolan = ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 18.7, 1.8, 0);
+  const lucian = ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 15.2, 2.7, NORTH);
+  const seats: [number, number, string][] = [[4.2, 1.2, 'pray'], [7.6, 1.2, 'idle'], [8.4, 3, 'idle'], [11.3, 1, 'idle'], [14.7, 1.1, 'idle'], [6, 1.3, 'pray'], [16.1, 1.2, 'pray'], [2.9, 1.1, 'idle']];
   const folk = seats.map(([u, v, clip], i) => ride(w.join(CITIZENS[i % CITIZENS.length]!, '', 'folk', 0, 0, 40), ship, u, v, NORTH, clip));
   ride(w.join('sailor', '', 'folk', 0, 0, 40), ship, 20.6, 1.7, 0);
   s.meanwhile(swell(s, ship, { x: 0.16, y: 0.05 }));
@@ -59,15 +64,47 @@ export function* voyage(s: Story): Script {
   screen.black(null);
   yield* s.wait(V.quiet, eye);
 
+  // ---- A while on deck. Nobody hurries.
+  screen.film(false);
+  w.scene = false;
+  h.riding!.walk = deckWalk([d, joseph, guide, nolan, lucian, ...folk]);
+  s.aim('goal.deck');
+  s.once(d, 'deck_decimus');
+  s.once(joseph, 'deck_joseph');
+  s.once(lucian, 'deck_lucian');
+  s.once(guide, 'deck_guard');
+  s.once(folk[1]!, 'deck_mother');
+  s.once(folk[3]!, 'deck_girl');
+  s.once(folk[2]!, 'deck_oldman');
+  let time = 0;
+  while (h.riding!.u < V.front) {
+    time += TICK;
+    // Whoever is spoken to looks up
+    for (const a of [d, guide, folk[1]!, folk[2]!, folk[3]!]) a.angle = Math.hypot(a.x - h.x, a.y - h.y) < 1.8 ? Math.atan2(h.y - a.y, h.x - a.x) : a === guide ? Math.PI : NORTH;
+    if (time > V.beacon && !w.beacon) w.beacon = { x: 0, y: 0 };
+    if (w.beacon) w.beacon = { x: nolan.x - 0.9, y: nolan.y - 1.4 };
+    eye();
+    yield;
+  }
+  w.beacon = null;
+  s.quiet();
+  s.aim('');
+  delete h.riding!.walk;
+  screen.film(true);
+  w.scene = true;
+  h.angle = 0;
+  h.play('idle', 0.7);
+  yield* s.wait(0.9, eye);
+
   // ---- Somebody has to ask it. Not a soldier, and nobody important.
-  const one = folk[3 + w.rng.int(0, 2)]!;
+  const one = folk[w.rng.pick([3, 4])]!;
   one.play('idle', 0.8);
-  const near = { u: 13.4, v: 1.3 };
+  const near = { u: 16.4, v: h.riding!.v > 2 ? 1.2 : 2.6 };
   const from = { u: one.riding!.u, v: one.riding!.v };
-  for (let k = 0; k < 1 && !s.skipped; k += TICK / 1.1) {
+  for (let k = 0; k < 1 && !s.skipped; k += TICK / 1.6) {
     one.riding!.u = from.u + (near.u - from.u) * k;
     one.riding!.v = from.v + (near.v - from.v) * k;
-    one.angle = near.u > from.u ? 0 : Math.PI;
+    one.angle = 0;
     one.play('walk', 0.8);
     eye();
     yield;
@@ -84,7 +121,7 @@ export function* voyage(s: Story): Script {
   yield* s.wait(0.5, eye);
   yield* s.talk('ship_fallen', one.kind);
   w.scene = true;
-  nolan.angle = NORTH;
+  nolan.angle = 0;
   for (const a of [d, guide, lucian, h]) a.angle = NORTH;
   yield* s.wait(V.after, eye);
   screen.black('');

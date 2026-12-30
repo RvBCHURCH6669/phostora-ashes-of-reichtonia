@@ -24,13 +24,15 @@ export interface MapData {
 
 export type Cell =
   | 'void' | 'floor' | 'brick' | 'wall' | 'lava' | 'grass' | 'road' | 'water' | 'thicket'
-  | 'straw' | 'carpet' | 'bars' | 'gate' | 'paving' | 'cobble' | 'planks' | 'fence' | 'sea' | 'building';
-const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket', s: 'straw', c: 'carpet', B: 'bars', G: 'gate', p: 'paving', o: 'cobble', q: 'planks', f: 'fence', S: 'sea', H: 'building' };
-const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket', 'bars', 'gate', 'fence', 'sea', 'building']);
+  | 'straw' | 'carpet' | 'bars' | 'gate' | 'paving' | 'cobble' | 'planks' | 'fence' | 'sea' | 'building'
+  | 'sand' | 'snow' | 'field' | 'rock' | 'abyss';
+const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket', s: 'straw', c: 'carpet', B: 'bars', G: 'gate', p: 'paving', o: 'cobble', q: 'planks', f: 'fence', S: 'sea', H: 'building', d: 'sand', n: 'snow', y: 'field', k: 'rock', a: 'abyss' };
+const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket', 'bars', 'gate', 'fence', 'sea', 'building', 'abyss']);
 const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building']);
 
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
+  round_table: 2.15, railing: [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]], railing_broken: [[-0.8, 0, 0.22], [-0.2, 0, 0.22]], well: 0.66, shrine: 0.42, scarecrow: 0.2, nets: [[-0.9, 0, 0.12], [-0.3, 0, 0.16], [0.3, 0, 0.16], [0.9, 0, 0.12]], charred_0: 0.24, charred_1: 0.24, charred_2: 0.24, boulder: 1.1,
   bunk: [[-0.6, 0, 0.4], [0, 0, 0.4], [0.6, 0, 0.4]], cot: [[-0.5, 0, 0.34], [0, 0, 0.34], [0.5, 0, 0.34]], bucket: 0.2, cards: [[-0.95, 0, 0.55], [-0.3, 0, 0.55], [0.35, 0, 0.55], [0.95, 0, 0.55]], stool: 0.18,
   desk: [[-0.65, 0, 0.45], [0, 0, 0.45], [0.65, 0, 0.45]], shelf: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], rack: [[-0.5, 0, 0.25], [0, 0, 0.25], [0.5, 0, 0.25]], crate: 0.45, barrel: 0.34,
   rubble: [[-0.6, 0.1, 0.5], [0.1, 0, 0.6], [0.7, 0.1, 0.5]], barricade: [[-1.1, 0.1, 0.4], [-0.4, 0.1, 0.4], [0.4, 0.1, 0.4], [1.1, 0.1, 0.4]], column: 0.42, stump: [[0, 0, 0.42], [0.9, 0.3, 0.35]], fountain: 1.8,

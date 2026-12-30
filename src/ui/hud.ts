@@ -37,8 +37,18 @@ const MAP_COLOURS: Record<string, [number, number, number, number]> = {
   floor: [112, 102, 150, 235], brick: [132, 72, 98, 235], wall: [38, 28, 56, 235], lava: [240, 92, 36, 255], void: [0, 0, 0, 0],
   grass: [84, 128, 84, 235], road: [176, 116, 112, 245], water: [120, 130, 214, 245], thicket: [44, 58, 62, 235],
   straw: [150, 122, 96, 235], carpet: [150, 50, 70, 235], bars: [120, 160, 200, 255], gate: [230, 190, 110, 255], paving: [140, 126, 132, 240], cobble: [112, 100, 112, 235], planks: [140, 100, 76, 240], fence: [70, 80, 104, 240], sea: [44, 60, 110, 240], building: [58, 34, 44, 240],
+  sand: [196, 172, 128, 235], snow: [208, 216, 232, 235], field: [120, 92, 66, 235], rock: [116, 112, 130, 235], abyss: [24, 28, 48, 235],
 };
 
+/** One long bar the story shows: how full it is, from 0 to 1. */
+export interface Gauge {
+  id: string;
+  label: string;
+  share: number;
+  /** `hunt` is bad when it is full, `life` when it is empty. */
+  tone: 'hunt' | 'life';
+  text?: string;
+}
 interface Bar {
   el: HTMLElement;
   fill: HTMLElement;
@@ -75,6 +85,9 @@ export class Hud {
   private goalText = '';
   private readonly tallyEl = h('div', { class: 'tally' });
   private tallyText = '';
+  /** Long bars of the story: how near the hunt is, how the column is doing. */
+  private readonly gauges = h('div', { class: 'gauges' });
+  private readonly gauge = new Map<string, Bar>();
   private readonly potionCount = h('span', { class: 'count' });
   private readonly touchCount = h('span', { class: 'count' });
   private readonly slots = new Map<string, HTMLElement>();
@@ -124,6 +137,7 @@ export class Hud {
       this.edge,
       h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el, h('div', { class: 'xp' }, this.xp), h('div', { class: 'coins' }, icon('coin'), this.purse))),
       this.boss.el,
+      this.gauges,
       h('div', { class: 'side' }, h('div', { class: 'mapbox' }, h('div', {}, this.map)), this.goal, this.cards),
       this.bannerEl,
       this.levelEl,
@@ -232,7 +246,29 @@ export class Hud {
     b.text.textContent = text;
   }
 
-  update(world: World, goal: string, dt: number, tally: readonly { label: string; n: number; tone: string }[] = []): void {
+  /** Shows the bars the story asks for, and takes away the others. */
+  private measure(list: readonly Gauge[]): void {
+    for (const [id, b] of this.gauge) if (!list.some((g) => g.id === id)) {
+      b.el.parentElement!.remove();
+      this.gauge.delete(id);
+    }
+    for (const g of list) {
+      let b = this.gauge.get(g.id);
+      if (!b) {
+        const fill = h('i', {});
+        const text = h('span', {});
+        b = { el: h('div', { class: `bar gauge ${g.tone}` }, fill, text), fill, text, last: '' };
+        this.gauge.set(g.id, b);
+        this.gauges.append(h('div', {}, h('b', {}, g.label), b.el));
+      }
+      this.set(b, g.share, 1, g.text ?? '');
+      const near = g.tone === 'hunt' ? g.share > 0.75 : g.share < 0.35;
+      b.el.classList.toggle('near', near);
+    }
+  }
+
+  update(world: World, goal: string, dt: number, tally: readonly { label: string; n: number; tone: string }[] = [], gauges: readonly Gauge[] = []): void {
+    this.measure(gauges);
     const hero = world.hero;
     this.set(this.bars.health, hero.hp, hero.maxHp, `${Math.ceil(hero.hp)} / ${hero.maxHp}`);
     this.set(this.bars.stamina, hero.stamina, hero.maxStamina, '');
@@ -346,11 +382,16 @@ export class Hud {
     }
     const use = world.use;
     const rest = use?.label ?? '';
+    const held = use?.hold ? `${Math.round(world.held * 100)}%` : '';
+    if (this.shown.get('held') !== held) {
+      this.shown.set('held', held);
+      for (const el of [this.prompt, this.touch.buttonElement('interact')]) el?.style.setProperty('--held', held || '0%');
+    }
     if (this.shown.get('prompt') !== rest) {
       this.shown.set('prompt', rest);
-      this.touch.setIcon('interact', icon(rest === 'rest.prompt' ? 'fire' : rest === 'use.talk' ? 'healing_word' : 'interact'));
+      this.touch.setIcon('interact', icon(rest === 'rest.prompt' ? 'fire' : rest === 'use.talk' ? 'healing_word' : rest === 'use.revive' ? 'second_wind' : 'interact'));
       this.touch.setShown('interact', !!rest);
-      this.prompt.replaceChildren(...(rest ? [this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)), t(rest)] : []));
+      this.prompt.replaceChildren(...(rest ? [this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)), use?.hold ? t('use.hold', { what: t(rest) }) : t(rest)] : []));
     }
     const last = this.trail.at(-1);
     if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > 1.6) {
@@ -388,6 +429,22 @@ export class Hud {
       const inside = (v: number, o: number): number => Math.min(n - 3 - o, Math.max(3 - o, v));
       mark(inside(s.x, ox), inside(s.y, oy), 3, '#f4c667');
     }
+    // Places to go to stay on the map: at its edge, if they are too far away
+    for (const k of world.marks) {
+      const x = Math.min(n - 4, Math.max(4, ox + k.x));
+      const y = Math.min(n - 4, Math.max(4, oy + k.y));
+      g.fillStyle = '#1a0c14';
+      g.fillRect(Math.round(x) - 3, Math.round(y) - 3, 7, 7);
+      g.fillStyle = k.kind === 'village' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
+      g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+      if (k.kind === 'village') {
+        g.fillStyle = '#7a1c14';
+        g.fillRect(Math.round(x), Math.round(y) - 1, 1, 2);
+        g.fillRect(Math.round(x), Math.round(y) + 2, 1, 1);
+      }
+    }
+    const b = world.beacon;
+    if (b) mark(Math.min(n - 4 - ox, Math.max(3 - ox, b.x)), Math.min(n - 4 - oy, Math.max(3 - oy, b.y)), Math.floor(world.time * 3) % 2 ? 4 : 3, '#ffe88a');
     const all = world.pet?.aloft || hero.powers.on('wildsight');
     for (const a of world.actors) {
       if (!a.alive) continue;

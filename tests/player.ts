@@ -25,6 +25,8 @@ export interface Told {
   level: number;
   saves: string[];
   said: string[];
+  /** The peoples whose offer was shown. */
+  sides: string[];
   flags: Flags;
   world: World;
 }
@@ -41,7 +43,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   if (o.level) hero.setLevel(o.level);
   const w = new World(map, seed, hero);
   const flags: Flags = { ...o.flags };
-  const out: Told = { to: null, fell: false, time: 0, taken: 0, potions: 0, low: 1, level: 1, saves: [], said: [], flags, world: w };
+  const out: Told = { to: null, fell: false, time: 0, taken: 0, potions: 0, low: 1, level: 1, saves: [], said: [], sides: [], flags, world: w };
   let sword: Point | null = null;
   const screen: Screen = {
     talk: (lines, over) => {
@@ -54,7 +56,12 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
       over();
     },
-    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, caption: () => undefined, outro: (over) => over(),
+    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: () => undefined, doors: () => undefined,
+    side: (id, over) => {
+      // Reads all six offers before taking one, as the story invites them to
+      out.sides.push(id);
+      over(id === 'brandaria' && out.sides.length > 6);
+    },
     save: (place) => void out.saves.push(place),
     go: (next) => void (out.to = next),
     end: () => void (out.to = 'end'),
@@ -64,8 +71,16 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   /** Where a player would go next. */
   const goal = (): Point | null => {
     if (area === 'tripolis_jail') return story.goal === t('goal.weapon') ? sword : story.goal === t('goal.out') ? { x: 40, y: 21.5 } : null;
-    if (area === 'the_ship') return null;
+    if (area === 'the_ship') return story.goal === t('goal.deck') ? { x: hero.riding!.ship.x + 18.6, y: hero.riding!.ship.y - 1.9 } : null;
     if (area === 'athanor') return story.goal === t('goal.hall') ? (hero.y > 32.6 && hero.y < 36 ? { x: 39, y: 31 } : hero.y > 27 && hero.y <= 32.6 ? { x: 38.6, y: 25 } : { x: 42, y: 22 }) : null;
+    if (area === 'athanor_hall') {
+      if (story.goal !== t('goal.sides')) return null;
+      // Straight to the next leader: finding a way through a crowd is not what this is about
+      const next = ['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy'][out.sides.length] ?? 'lucian';
+      const a = w.actors.find((x) => x.kind === next)!;
+      if (!w.scene && Math.hypot(a.x - hero.x, a.y - hero.y) > 1.4) hero.put(a.x + (a.x < 19 ? 0.9 : -0.9), a.y + 0.5);
+      return null;
+    }
     if (area === 'tripolis_street') {
       if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
       if (story.goal !== t('goal.docks')) return null;
@@ -100,6 +115,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
         i = { ...i, move: { x: Math.cos(a + bend), y: Math.sin(a + bend) * SQUASH } };
       }
     }
+    if (area === 'athanor_hall' && w.use?.on?.kind === (['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy'][out.sides.length] ?? 'lucian')) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
     w.tick(i, false);
     story.tick();
     o.each?.(w);

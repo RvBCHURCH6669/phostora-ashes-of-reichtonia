@@ -3,6 +3,7 @@ import type { Chapter } from './story';
 import { arrival } from './arrival';
 import { cell } from './cell';
 import { docks } from './docks';
+import { meeting } from './meeting';
 import { street } from './street';
 import { townsfolk } from './townsfolk';
 import { voyage } from './voyage';
@@ -42,12 +43,17 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   the_ship: {
     area: 'the_ship', run: voyage,
     cast: ['decimus_armed', 'decimus_armed_calm', 'azure_woman', 'bearer_legion', 'nolan', 'joseph_hurt', 'lucian', 'sailor', 'burning_legion', 'winged_fiend', 'pit_brute', ...CROWD],
-    speakers: ['nolan'],
+    speakers: ['nolan', 'decimus', 'joseph_hurt', 'lucian', 'azure_woman', 'citizen_b', 'citizen_c', 'citizen_d'],
   },
   athanor: {
     area: 'athanor', run: arrival,
     cast: ['decimus_armed', 'decimus_armed_calm', 'azure', 'azure_woman', 'nolan', 'joseph_hurt', 'lucian', 'sailor', ...CROWD],
     crowd: () => townsfolk('athanor'),
     speakers: ['nolan', 'joseph_hurt', 'decimus', 'azure', 'azure_woman', 'citizen_c', 'citizen_d', 'ath_centaur_a'],
+  },
+  athanor_hall: {
+    area: 'athanor_hall', run: meeting,
+    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'nolan', 'joseph_hurt', 'lucian', 'azure', 'azure_woman', 'legionary', 'centurion', 'reich_elder', 'highlander_calm', 'highlander_calm_f', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'sunspeaker', 'sun_guard', 'envoy', 'silva_guard', 'round_table', ...CROWD],
+    speakers: ['nolan', 'joseph_hurt', 'lucian', 'ewan', 'thane', 'sunspeaker', 'envoy', 'reich_elder', 'decimus'],
   },
 };

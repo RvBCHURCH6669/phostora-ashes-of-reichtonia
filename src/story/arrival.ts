@@ -3,7 +3,7 @@ import type { Point } from '../core/settings';
 import { story } from '../core/storyData';
 import type { Actor } from '../entities/actor';
 import { Bystander, Companion } from '../entities/allies';
-import { arm } from './cell';
+import { arm } from './party';
 import { CITIZENS } from './people';
 import { populate } from './townsfolk';
 import type { Script, Story } from './story';
@@ -148,7 +148,7 @@ export function* arrival(s: Story): Script {
   guard.angle = Math.PI / 2;
   s.mark('hall');
   yield* s.talk('hall_door');
-  screen.end();
+  screen.go('athanor_hall', 'start');
   yield* s.wait(99);
 }
 

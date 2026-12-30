@@ -42,7 +42,8 @@ function pickGear(world: World): GearData | null {
     if ((roll -= share) < 0) break;
   }
   const lying = new Set(world.drops.map((d) => d.gear?.id));
-  const fresh = [...gear.values()].filter((g) => world.hero.canWear(g) && !world.hero.bag.includes(g.id) && !lying.has(g.id));
+  // Legendary pieces are only ever given by the story
+  const fresh = [...gear.values()].filter((g) => g.rarity !== 'legendary' && world.hero.canWear(g) && !world.hero.bag.includes(g.id) && !lying.has(g.id));
   const pool = fresh.filter((g) => g.rarity === rarity);
   const list = pool.length ? pool : fresh.filter((g) => g.rarity !== 'epic');
   return list.length ? world.rng.pick(list) : null;

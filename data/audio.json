@@ -69,6 +69,12 @@
     },
     "athanor": {
       "calm": "calm"
+    },
+    "athanor_hall": {
+      "calm": "calm2"
+    },
+    "empire": {
+      "calm": "menu"
     }
   }
 }

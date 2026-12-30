@@ -60,6 +60,13 @@ export class Hero extends Actor {
   /** Seconds left of holding a steady ray. */
   steady = 0;
 
+  /** The lasting gift of the people the hero stands with, or empty. */
+  gift = '';
+  /** "Highland or Lowland, we all stand on the same land": friends close to the hero take less. */
+  sheltered(a: Actor): boolean {
+    return this.gift === 'same_land' && a !== this && this.alive && Math.hypot(a.x - this.x, a.y - this.y) < tuning.sameLand.radius;
+  }
+
   readonly job: ClassData;
   readonly powers: Powers;
 
@@ -204,6 +211,7 @@ export class Hero extends Actor {
     const peace = world.peace;
     const intent = peace ? { ...given, attack: false, block: false } : given;
     this.sheath = clamp(this.sheath + (peace ? TICK / T.sheathe.away : -TICK / T.sheathe.draw), 0, 1);
+    if (this.led) return;
     this.wx = this.wy = 0;
     const P = this.powers;
     P.tick(world);
@@ -249,7 +257,11 @@ export class Hero extends Actor {
       if (intent.pressed.has('ability1')) P.press(world, 0);
       if (intent.pressed.has('ability2') && P.learned > 1) P.press(world, 1);
     }
-    if (intent.pressed.has('interact')) world.use?.act();
+    const use = intent.pressed.has('interact') ? world.use : null;
+    if (use && !use.hold && world.time - world.usedAt > 0.3) {
+      world.usedAt = world.time;
+      use.act();
+    }
     if (push > 0.1 || intent.attack || intent.block) P.hush();
     if (this.wantDodge > 0 && this.rolling <= 0 && this.dodgeCooldown <= 0) this.roll(world, push > 0.1 ? moveAngle : this.angle);
 

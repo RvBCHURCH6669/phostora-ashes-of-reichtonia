@@ -49,6 +49,14 @@ export interface Theme {
   pale?: boolean;
   /** The city burns: ash drifts down and embers fly. */
   ash?: boolean;
+  /** Open country without squares: sand, snow, rock and mud run into each other. */
+  wild?: boolean;
+  /** Walls are cliffs, with snow on top. */
+  cliff?: boolean;
+  /** It snows. */
+  snow?: boolean;
+  /** Carpets of another colour than red. */
+  runner?: readonly [number, number, number];
 }
 export const THEMES: Record<string, Theme> = {
   dungeon: {
@@ -99,6 +107,31 @@ export const THEMES: Record<string, Theme> = {
     ambient: [0.6, 0.4, 0.46],
     wallHeight: 0,
     ash: true,
+  },
+  /** The meeting hall of Athanor: pale marble by candlelight. */
+  hall: {
+    slabs: [0xd8d2e0, 0xe6e0ea, 0xc8c4d4],
+    joint: 0x9a96b0,
+    brick: 0xb8b4c8, wall: 0xc4c0d4, ledge: 0xf0ecf6, top: 0x3a4068,
+    ambient: [0.88, 0.84, 0.92],
+    wallHeight: 58,
+    block: [20, 11],
+    rim: 0xd0cce0,
+    runner: [0x142a5e, 0x24489c, 0x2c56b0],
+  },
+  /** A cold beach before dawn. */
+  cove: {
+    slabs: [0x8a8494, 0x948e9c, 0x7c7688], joint: 0x3a3448, brick: 0x5a5668, wall: 0x5c586e, ledge: 0x8a869c, top: 0x2a2a38,
+    ambient: [0.42, 0.46, 0.72],
+    wallHeight: 40,
+    open: true, wild: true, cliff: true,
+  },
+  /** Grey stone, snow, and one road. */
+  pass: {
+    slabs: [0x9a98a8, 0xa6a4b2, 0x8a8898], joint: 0x4a4858, brick: 0x6a6878, wall: 0x6e6c80, ledge: 0xa8a8bc, top: 0xc8d0e0,
+    ambient: [0.74, 0.76, 0.92],
+    wallHeight: 58,
+    open: true, wild: true, cliff: true, snow: true,
   },
   wilds: {
     slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,
@@ -217,7 +250,7 @@ function straw(p: Picture, map: GameMap, cx: number, cy: number): void {
   }
 }
 /** A red runner with golden borders. */
-function carpet(p: Picture, map: GameMap, cx: number, cy: number): void {
+function carpet(p: Picture, map: GameMap, cx: number, cy: number, red: readonly number[] = [0x6a1424, 0x982438, 0xb03444]): void {
   const inside = (x: number, y: number): boolean => map.cell(x, y) === 'carpet';
   for (let y = 0; y < TH; y++) {
     for (let x = 0; x < TW; x++) {
@@ -226,16 +259,144 @@ function carpet(p: Picture, map: GameMap, cx: number, cy: number): void {
       const side = Math.min(inside(cx - 1, cy) ? 99 : x, inside(cx + 1, cy) ? 99 : TW - 1 - x);
       const end = Math.min(inside(cx, cy - 1) ? 99 : y, inside(cx, cy + 1) ? 99 : TH - 1 - y);
       const e = Math.min(side, end);
-      const c = e === 2 || e === 3 ? 0xd89a44 : e < 2 ? 0x6a1424 : (X + Y * 2) % 9 === 0 ? 0xb03444 : 0x982438;
+      const c = e === 2 || e === 3 ? 0xd89a44 : e < 2 ? red[0]! : (X + Y * 2) % 9 === 0 ? red[2]! : red[1]!;
       dot(p, X, Y, dim(c, 0.88 + hash2(X, Y, 8) * 0.2 - (Y % 2 ? 0.05 : 0)));
     }
   }
+}
+
+/** Which way the ground runs over from one square into the next: a shift of up to half a metre that changes slowly. */
+function drift(w: number, h: number, seed: number): (x: number, y: number) => [number, number] {
+  const a = slowly(w, h, (x, y) => (clouds(x * 0.075, y * 0.1, seed + 51, 3) - 0.5) * 34);
+  const b = slowly(w, h, (x, y) => (clouds(x * 0.075, y * 0.1, seed + 57, 3) - 0.5) * 28);
+  return (x, y) => [a(x, y), b(x, y)];
+}
+/** Something that changes slowly over a large picture: worked out every fourth pixel, and blended in between. */
+function slowly(w: number, h: number, f: (x: number, y: number) => number): (x: number, y: number) => number {
+  const S = 4;
+  const gw = Math.ceil(w / S) + 2;
+  const g = new Float32Array(gw * (Math.ceil(h / S) + 2));
+  for (let i = 0; i < g.length; i++) g[i] = f((i % gw) * S, Math.floor(i / gw) * S);
+  return (x, y) => {
+    const i = (y >> 2) * gw + (x >> 2);
+    const u = (x & 3) / S;
+    const v = (y & 3) / S;
+    return (g[i]! * (1 - u) + g[i + 1]! * u) * (1 - v) + (g[i + gw]! * (1 - u) + g[i + gw + 1]! * u) * v;
+  };
+}
+/** Open ground: every pixel asks which square it belongs to, a little off the true place, so nothing has straight edges. */
+function paintWild(p: Picture, map: GameMap, seed: number): Picture {
+  const off = drift(p.w, p.h, seed);
+  const at = (X: number, Y: number): string => map.cell(Math.max(0, Math.min(map.w - 0.01, X / TW)), Math.max(0, Math.min(map.h - 0.01, Y / TH)));
+  const slowAt = slowly(p.w, p.h, (x, y) => clouds(x * 0.03, y * 0.045, seed + 3, 3));
+  const heapAt = slowly(p.w, p.h, (x, y) => clouds(x * 0.06, y * 0.1, seed + 9, 2));
+  const mistAt = slowly(p.w, p.h, (x, y) => clouds(x * 0.012, y * 0.05, seed + 31, 3));
+  const snowy = map.data.theme === 'pass';
+  // How far below the edge of a ravine each column of pixels is
+  const fall = new Float32Array(p.w).fill(0);
+  for (let y = 0; y < p.h; y++) {
+    for (let x = 0; x < p.w; x++) {
+      const own = map.cell(x / TW, y / TH);
+      if (own === 'wall') {
+        // The cliff itself stands on top of this
+        dot(p, x, y, 0x4a4860);
+        fall[x] = 0;
+        continue;
+      }
+      const [dx, dy] = off(x, y);
+      let c = own === 'planks' || own === 'paving' || own === 'building' || own === 'cobble' ? own : at(x + dx, y + dy);
+      if (c === 'paving' && own !== 'paving') c = own;
+      if (c === 'abyss') fall[x] = Math.min(400, fall[x]! + 1);
+      else fall[x] = 0;
+      const grain = hash2(x, y, seed);
+      const slow = slowAt(x, y);
+      let v: number;
+      switch (c) {
+        case 'paving':
+          continue;
+        case 'planks':
+        case 'cobble':
+        case 'building':
+          v = GROUND[c](x, y, seed);
+          break;
+        case 'sand':
+        case 'sea': {
+          const ripple = Math.sin(y * 0.55 + Math.sin(x * 0.05) * 2.4 + slow * 9);
+          v = mix(0xa8926c, 0xd8c49a, slow * 0.9 + ripple * 0.07);
+          if (grain > 0.975) v = 0xf0e4c8;
+          else if (grain < 0.03) v = dim(v, 0.72);
+          break;
+        }
+        case 'snow': {
+          const heap = heapAt(x, y);
+          v = mix(0xaeb8d4, 0xf2f5fb, 0.25 + heap * 0.6 + slow * 0.25);
+          if (grain > 0.985) v = 0xffffff;
+          else if (slow < 0.34 && grain < 0.2) v = mix(v, 0x6a7058, 0.55);
+          break;
+        }
+        case 'road': {
+          // Mud, ruts, and what the snow has not covered yet
+          const rut = Math.abs((((y + Math.sin(x * 0.02) * 5) % 26) + 26) % 26 - 13) < 2.4;
+          v = mix(0x5e5058, 0x8c7c7c, slow);
+          if (rut && slow > 0.4) v = dim(v, 0.74);
+          if (grain > 0.95) v = mix(v, 0xd8d4dc, 0.5);
+          else if (grain < 0.06) v = dim(v, 0.76);
+          if (snowy && heapAt(x, y) > 0.6) v = mix(v, 0xd8def0, 0.7);
+          break;
+        }
+        case 'field': {
+          const row = (((y + Math.sin(x * 0.03) * 2) % 7) + 7) % 7;
+          v = dim(mix(0x4a3632, 0x7a5a42, slow), row < 2 ? 0.66 : row > 5 ? 1.16 : 1);
+          if (grain > 0.96) v = 0xb89a5a;
+          break;
+        }
+        case 'rock':
+        case 'wall':
+          v = cliffColour(x, y, 0x6e6c80, seed, 0.3);
+          break;
+        case 'abyss': {
+          // The edge breaks off, then the rock falls away into the mist
+          const deep = fall[x]!;
+          v = deep < 4 ? 0xe4eaf6 : deep < 46 ? dim(cliffColour(x, y, 0x6a6a86, seed, 0.2), 1 - deep / 90) : mix(0x2a3050, 0x5a6a94, Math.min(1, (deep - 46) / 90) * (0.35 + mistAt(x, y) * 0.8));
+          if (deep >= 4 && deep < 46) v = mix(v, 0x2a3050, Math.max(0, deep - 20) / 40);
+          break;
+        }
+        default: {
+          const blade = hash2(x, y >> 1, seed);
+          v = dim(mix(snowy ? 0x5c6656 : 0x44603c, snowy ? 0x8a8a70 : 0x7c7a40, Math.max(0, slow - 0.35) * 1.5), 0.74 + blade * 0.4);
+          if (slow < 0.3) v = dim(0x6a5648, 0.8 + blade * 0.3);
+        }
+      }
+      dot(p, x, y, v);
+    }
+  }
+  // Shade at the foot of the cliffs
+  for (let cy = 0; cy < map.h; cy++) for (let cx = 0; cx < map.w; cx++) {
+    if (map.cell(cx, cy) === 'wall' || map.cell(cx, cy - 1) !== 'wall') continue;
+    for (let y = 0; y < 14; y++) for (let x = 0; x < TW; x++) shade(p, cx * TW + x, cy * TH + y, 0.56 + y * 0.03);
+  }
+  return p;
+}
+/** The line where the sea reaches the sand: wet sand, and foam that comes and goes. `y` is the first row of water. */
+export function paintShore(wide: number, seed: number): Picture {
+  const p = blank(wide * TW, 44);
+  for (let x = 0; x < p.w; x++) {
+    const edge = 17 + (clouds(x * 0.02, 3, seed, 3) - 0.5) * 34 + Math.sin(x * 0.045) * 2.6;
+    for (let y = 0; y < p.h; y++) {
+      const d = edge - y;
+      if (d > 0) dot(p, x, y, d < 6 ? mix(0x6a5c4c, 0x8a7a60, d / 6) : mix(0x8a7a60, 0xb8a47c, Math.min(1, (d - 6) / 12)));
+      else if (d > -3) dot(p, x, y, hash2(x >> 1, y, seed) > 0.2 ? 0xe8f0f8 : 0x9ab4cc);
+      else if (d > -11 && hash2(x >> 1, y >> 1, seed + 2) > 0.62 - d * 0.03) dot(p, x, y, 0xb8cce0, 200);
+    }
+  }
+  return p;
 }
 
 /** The whole floor of a map as one picture. */
 export function paintFloor(map: GameMap, theme: Theme, seed: number): Picture {
   const p = blank(map.w * TW, map.h * TH);
   slabs(p, theme, seed);
+  if (theme.wild) return paintWild(p, map, seed);
   for (let cy = 0; cy < map.h; cy++) {
     for (let cx = 0; cx < map.w; cx++) {
       const c = map.cell(cx, cy);
@@ -264,7 +425,7 @@ export function paintFloor(map: GameMap, theme: Theme, seed: number): Picture {
         continue;
       }
       if (c === 'carpet') {
-        carpet(p, map, cx, cy);
+        carpet(p, map, cx, cy, theme.runner);
         continue;
       }
       if (c === 'brick') {
@@ -345,6 +506,12 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
         for (let y = 0; y < TH; y++) {
           for (let x = 0; x < TW; x++) {
             let c = dim(theme.top, 0.8 + clouds((gx * TW + x) * 0.07, (cy * TH + y) * 0.1, seed) * 0.45);
+            if (theme.cliff) {
+              const v = clouds((gx * TW + x) * 0.04, (cy * TH + y) * 0.07, seed + 4, 3);
+              if (v > (theme.snow ? 0.62 : 0.3)) c = cliffColour(gx * TW + x, cy * TH + y, theme.wall, seed, 0.5);
+              dot(p, X + x, y, y === TH - 1 && front[i] ? mix(c, 0xffffff, theme.snow ? 0.5 : 0.14) : c);
+              continue;
+            }
             // Pale dressed stones along the edge of every room
             if (theme.rim && near(gx, cy, x, y)) c = brickColour(gx * TW + x, cy * TH + y, theme.rim, seed + 5, [9, 6], true);
             if ((y === 0 && inside(gx, cy - 1)) || (x === 0 && !isWall(gx - 1, cy) && gx > 0) || (x === TW - 1 && !isWall(gx + 1, cy) && gx < map.w - 1)) c = theme.ledge;
@@ -361,6 +528,12 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
         const gx = (start + i) * TW;
         for (let y = 0; y < H; y++) {
           for (let x = 0; x < TW; x++) {
+            if (theme.cliff) {
+              // A lip of snow that hangs over, then rock
+              const lip = theme.snow ? 3 + clouds((gx + x) * 0.12, 5, seed, 2) * 9 : 0;
+              dot(p, X + x, TH + y, y < lip ? mix(0xdfe6f2, 0xaab6d0, y / 12) : cliffColour(gx + x, y + cy * 40, theme.wall, seed, y / H));
+              continue;
+            }
             let c = brickColour(gx + x, y, theme.wall, seed, theme.block, !!theme.rim);
             const down = y / H;
             c = dim(c, H > 20 ? 0.5 + down * 0.62 : 0.85);
@@ -376,6 +549,20 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
     }
   }
   return out;
+}
+
+/** Broken rock: tall slabs with dark gaps, lighter where they catch the light. `down` runs from the top (0) to the foot (1). */
+function cliffColour(x: number, y: number, colour: number, seed: number, down: number): number {
+  const bend = clouds(x * 0.05, y * 0.05, seed + 21, 2) * 16;
+  const col = Math.floor((x + bend) / 11);
+  const off = hash2(col, 3, seed) * 26;
+  const row = Math.floor((y + off) / 26);
+  const ix = (((x + bend) % 11) + 11) % 11;
+  const iy = (((y + off) % 26) + 26) % 26;
+  const r = hash2(col, row, seed + 6);
+  if (ix < 1.4 || iy < 1.2) return dim(colour, 0.34);
+  const grain = hash2(Math.floor(x), Math.floor(y), seed);
+  return dim(mix(colour, r > 0.6 ? 0x9a98ac : 0x4a4660, r * 0.5), (0.72 + r * 0.34) * (ix < 3.4 ? 1.24 : ix > 9 ? 0.78 : 1) * (iy < 3 ? 1.18 : 1) * (0.92 + grain * 0.16) * (1.06 - down * 0.32));
 }
 
 /** Small bricks, used both for walls and for the edging beside the lava. */

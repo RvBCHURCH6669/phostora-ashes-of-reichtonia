@@ -185,6 +185,21 @@ export interface Fighter {
   reach: number;
   every: number;
   speed: number;
+  /** How wide the swing goes, as the cosine of half its angle: 0.35 is in front, -0.5 is nearly all around. */
+  wide?: number;
+  knock?: number;
+  /** Shoots from this far away instead of walking up. */
+  shoots?: number;
+}
+
+/** An arrow from somebody who is not the hero. */
+function loose(self: Actor, world: World, damage: number): void {
+  const a = self.angle + world.rng.range(-0.05, 0.05);
+  const x = self.x + Math.cos(a) * 0.5;
+  const y = self.y + Math.sin(a) * 0.5;
+  const speed = 17;
+  world.shots.push({ kind: 'arrow', element: 'blow', spell: null, x, y, px: x, py: y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, left: 0.75, damage, knock: 1.4, by: self, team: 'hero', blast: 0, big: false });
+  world.emit({ type: 'shoot', x, y, angle: a, kind: 'arrow', element: 'blow' });
 }
 
 /** A soldier with a post. Fights whoever comes near, and goes back to it. */
@@ -216,7 +231,7 @@ export class Soldier implements Brain {
   private look = 0;
   protected target(self: Actor, world: World): Actor | null {
     // In a great battle a soldier does not look around at every step
-    if (world.hunters.length > 14 && --this.look > 0 && (!this.seen || (this.seen.alive && !this.seen.high && !this.seen.gone))) return this.seen;
+    if (world.hunters.length > 14 && --this.look > 0 && (!this.seen || (this.seen.alive && (!this.seen.high || !!this.f.shoots) && !this.seen.gone))) return this.seen;
     this.look = 7;
     return (this.seen = this.search(self, world));
   }
@@ -224,7 +239,7 @@ export class Soldier implements Brain {
     let best: Actor | null = null;
     let near = this.leash + 2;
     for (const a of world.hunters) {
-      if (a.team !== 'demon' || !a.alive || a.ward || a.shy || a.high) continue;
+      if (a.team !== 'demon' || !a.alive || a.ward || a.shy || (a.high && !this.f.shoots)) continue;
       const home = Math.hypot(a.x - this.post.x, a.y - this.post.y);
       const d = a.gap(self.x, self.y);
       if (home > this.leash + 1.4 || d > near || !world.map.clearPath(self, a)) continue;
@@ -255,6 +270,15 @@ export class Soldier implements Brain {
         self.play('attack', 1, true);
         return;
       }
+      if (this.f.shoots && gap < this.f.shoots) {
+        // Archers stay where they are, and aim
+        turn(self, toward(self, t), 12);
+        if (this.cooldown > 0) return self.play('idle');
+        this.cooldown = this.f.every * world.rng.range(0.85, 1.25);
+        self.play('attack', 1, true);
+        loose(self, world, this.f.damage);
+        return;
+      }
       walk(self, world, t, this.f.speed);
       this.feet.steer(self);
       self.play('walk', this.f.speed / 3.4);
@@ -276,11 +300,12 @@ export class Soldier implements Brain {
   }
 
   private hit(self: Actor, world: World): void {
-    world.emit({ type: 'swing', actor: self, angle: self.angle, dir: world.rng.chance(0.5) ? 1 : -1, reach: this.f.reach, heavy: false });
+    const wide = this.f.wide ?? 0.35;
+    world.emit({ type: 'swing', actor: self, angle: self.angle, dir: world.rng.chance(0.5) ? 1 : -1, reach: this.f.reach, heavy: wide < 0 });
     for (const a of world.foes()) {
       if (a.high || a.gap(self.x, self.y) - self.r > this.f.reach) continue;
-      if (Math.cos(toward(self, a) - self.angle) < 0.35) continue;
-      world.strike(a, { amount: this.f.damage, x: self.x, y: self.y, knock: 2.4, by: self });
+      if (Math.cos(toward(self, a) - self.angle) < wide) continue;
+      world.strike(a, { amount: this.f.damage, x: self.x, y: self.y, knock: this.f.knock ?? 2.4, by: self });
     }
   }
 }
@@ -290,8 +315,17 @@ export class Companion extends Soldier {
   private shout = 6;
   /** What the hero asked for. Without it, a companion does what makes sense. */
   told: { kind: 'attack'; target: Actor } | { kind: 'hold'; at: Point } | null = null;
-  constructor(f: Fighter, private readonly taunts: readonly string[] = []) {
+  /** Laughs once in every fight, when it goes badly. */
+  private laughed = false;
+  constructor(f: Fighter, private readonly taunts: readonly string[] = [], private readonly own: { tauntEvery: number; laughAt?: number; laughHeal?: number } = { tauntEvery: 28 }) {
     super(f, { x: 0, y: 0 }, 7);
+  }
+  hurt(self: Actor, world: World): void {
+    const { laughAt, laughHeal } = this.own;
+    if (!laughAt || this.laughed || !self.alive || self.hp > self.maxHp * laughAt || self.hp <= 0) return;
+    this.laughed = true;
+    self.say(world.rng.pick(['HA! Is that all of it?', 'HAHA! Again! Do that again!']), 2.2);
+    world.heal(self, self.maxHp * (laughHeal ?? 0));
   }
   get fighter(): Fighter {
     return this.f;
@@ -313,12 +347,13 @@ export class Companion extends Soldier {
       const p = world.spotNear(h, 1.2, 2.4, 0.4);
       self.put(p.x, p.y);
     }
+    if (world.calm > 5) this.laughed = false;
     if (world.calm > 2) self.hp = Math.min(self.maxHp, self.hp + self.maxHp * 0.06 * TICK);
     this.shout -= TICK * (self.inspired > 0 ? 2 : 1);
     if (this.shout <= 0 && this.taunts.length) {
       const near = world.foes().filter((a) => !a.boss && a.gap(self.x, self.y) < 7);
       if (near.length >= 2) {
-        this.shout = 28;
+        this.shout = this.own.tauntEvery;
         self.say(world.rng.pick(this.taunts), 1.8);
         world.emit({ type: 'roar', actor: self });
         for (const a of near) a.lured = { to: self, left: 5 };

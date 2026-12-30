@@ -123,6 +123,9 @@ export const EXTRA_CLIPS: Record<string, Clip> = {
   haul: { frames: 6, fps: 11, loop: true },
   hold: { frames: 2, fps: 1.4, loop: true },
   talk: { frames: 6, fps: 5, loop: true },
+  drink: { frames: 3, fps: 3, loop: false },
+  heave: { frames: 3, fps: 7, loop: false },
+  grip: { frames: 2, fps: 1.4, loop: true },
 };
 
 export function personPose(clip: string, t: number, frame: number): Pose {
@@ -154,6 +157,19 @@ export function personPose(clip: string, t: number, frame: number): Pose {
     }
     case 'talk':
       return { frame, up: 0.012 * s, lean: 0.04, twist: s * 0.1, nod: 0.06 * c, armL: [0.55 + 0.35 * s, 0.35, 1.2], armR: [0.35 + 0.3 * c, 0.3, 1.0 + 0.3 * s], cloak: 0.03 };
+    case 'drink': {
+      // The flask goes up, the head goes back
+      const k = [0.4, 0.85, 1][frame]!;
+      return { frame, lean: -0.1 * k, nod: -0.42 * k, twist: 0.08, armR: [1.35 + 0.5 * k, -0.3, 1.7], armL: [0.1, 0.25, 0.4], cloak: 0.02 };
+    }
+    case 'grip':
+      // Holds somebody up by the collar, without any trouble
+      return { frame, up: 0.01 * frame, lean: -0.08, nod: 0.1, legL: [0.22, 0.12], legR: [-0.2, 0.1], armL: [1.5, -0.05, 0.35], armR: [1.5, -0.05, 0.35], cloak: 0.04 };
+    case 'heave': {
+      // And lets go
+      const k = frame / 2;
+      return { frame, up: 0.03 * k, lean: -0.22 + 0.62 * k, nod: 0.05, legL: [0.45, 0.25], legR: [-0.4, 0.15], armL: [2.5 - 1.1 * k, 0.1, 0.25], armR: [2.5 - 1.1 * k, 0.1, 0.25], cloak: 0.1 + 0.25 * k };
+    }
     case 'limp':
       // One leg drags, one arm holds what hurts
       return { frame, up: -0.05 + Math.max(0, s) * 0.05, lean: 0.34, twist: 0.15 + s * 0.1, nod: 0.2, legL: [s * 0.55, c > 0 ? 0.7 * c : 0.1], legR: [-s * 0.22 - 0.1, 0.12], armL: [-s * 0.5, 0.35, 0.4], armR: [0.75, -0.35, 1.5], cloak: 0.1 };

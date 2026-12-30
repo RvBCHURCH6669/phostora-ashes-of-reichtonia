@@ -17,6 +17,7 @@ const LEAVES: Record<string, readonly number[]> = {
   crimson: [0x360a1c, 0x651022, 0x981a28, 0xc72d30, 0xe6523c, 0xf78a58, 0xffc28e],
   amber: [0x40150f, 0x782a14, 0xb04a1a, 0xda7224, 0xf09a3a, 0xffc463, 0xffe8a4],
   green: [0x10241e, 0x1b3d2a, 0x2d5a34, 0x497b3e, 0x709f4c, 0x9fc264, 0xd2e48e],
+  snow: [0x14222e, 0x1e3a44, 0x34525c, 0x6e8c9a, 0xb0c4d4, 0xdce8f2, 0xffffff],
   pine: [0x0b1c26, 0x11303a, 0x1b484c, 0x2b645c, 0x45846e, 0x6fa688, 0xa6cda6],
 };
 const BARK = [0x1c0f1e, 0x38202c, 0x563440, 0x7a4d50, 0xa06f64];
@@ -84,7 +85,7 @@ function trunk(p: Plant, tall: number, wide: number, seed: number): void {
 export function tree(kind: string, look: number): Plant {
   const rng = new Rng(kind.length * 97 + kind.charCodeAt(0) * 13 + look * 1009);
   const ramp = LEAVES[kind]!;
-  if (kind === 'pine') return pine(ramp, rng, look);
+  if (kind === 'pine' || kind === 'snow') return pine(ramp, rng, look);
   const size = [1, 1.2, 0.84][look]!;
   const p = plant(Math.round(80 * size), Math.round(98 * size));
   const tall = Math.round(30 * size);

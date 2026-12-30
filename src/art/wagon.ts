@@ -1,0 +1,184 @@
+import { add, glowing, mat, turnAxes, pitch, type Material, type Shape, type V3 } from './bake';
+import { dim } from './colour';
+import { noise3 } from './noise';
+
+// Things of the road: horse and wagon, and what stands in burnt villages, on a cold beach and in a hall full of kings.
+
+const TAU = Math.PI * 2;
+const wood = (c: number): Material => mat(c, { pattern: (u, v, w) => (noise3(u * 5, v * 14, w * 5, 3) - 0.5) * 0.4 });
+const fur = (c: number): Material => mat(c, { pattern: (u, v, w) => (noise3(u * 18, v * 9, w * 14, 6) - 0.5) * 0.28 });
+
+/** A heavy horse in harness, its chest at `y`. */
+function horse(clip: string, t: number, y: number, colour: number): Shape[] {
+  const s: Shape[] = [];
+  const coat = fur(colour);
+  const dark = fur(dim(colour, 0.7));
+  const mane = mat(0x2a2026, { pattern: (u, v) => (noise3(u * 9, v * 30, 2) - 0.5) * 0.4 });
+  const strap = mat(0x4a2c20);
+  const walk = clip === 'walk';
+  const up = walk ? Math.abs(Math.sin(t * TAU)) * 0.02 : Math.sin(t * TAU) * 0.006;
+  const B = (p: V3): V3 => add(p, [0, y, up]);
+  s.push({ k: 'egg', c: B([0, -0.62, 0.84]), r: [0.24, 0.56, 0.25], m: coat, part: 1 }, { k: 'egg', c: B([0, -0.16, 0.88]), r: [0.24, 0.27, 0.29], m: coat, part: 1 }, { k: 'egg', c: B([0, -1.06, 0.88]), r: [0.25, 0.27, 0.27], m: coat, part: 1 });
+  const nod = walk ? Math.sin(t * TAU * 2) * 0.03 : 0;
+  s.push({ k: 'tube', a: B([0, -0.02, 0.98]), b: B([0, 0.3, 1.36 + nod]), ra: 0.19, rb: 0.115, m: coat, part: 2 });
+  s.push({ k: 'tube', a: B([0, 0.27, 1.38 + nod]), b: B([0, 0.6, 1.14 + nod]), ra: 0.115, rb: 0.075, m: coat, part: 3 }, { k: 'egg', c: B([0, 0.61, 1.13 + nod]), r: [0.075, 0.07, 0.07], m: dark, part: 3 });
+  for (const x of [-1, 1]) s.push({ k: 'tube', a: B([x * 0.06, 0.24, 1.46 + nod]), b: B([x * 0.08, 0.23, 1.58 + nod]), ra: 0.035, rb: 0.01, m: coat, part: 4 }, { k: 'dab', c: B([x * 0.1, 0.4, 1.34 + nod]), r: 0.025, m: mat(0x140c18) });
+  for (let i = 0; i < 5; i++) s.push({ k: 'egg', c: B([0, 0.2 - i * 0.075, 1.45 - i * 0.075 + nod]), r: [0.045, 0.09, 0.09], m: mane, part: 5 });
+  // Collar and traces
+  s.push({ k: 'drum', c: B([0, 0.03, 1.0]), r: 0.25, h: 0.05, axes: turnAxes((p) => pitch(p, 0.7)), m: strap, part: 6 });
+  for (const x of [-1, 1]) s.push({ k: 'tube', a: B([x * 0.27, 0.05, 0.9]), b: B([x * 0.36, -1.7, 0.62]), ra: 0.03, rb: 0.03, m: wood(0x7a5236), part: 7 });
+  const legs: [number, number, number][] = [[0.14, -0.08, 0], [-0.14, -0.08, 0.5], [0.14, -1.06, 0.75], [-0.14, -1.06, 0.25]];
+  legs.forEach(([x, yy, phase], i) => {
+    const q = (t + phase) * TAU;
+    const fwd = walk ? Math.sin(q) * 0.22 : 0;
+    const lift = walk ? Math.max(0, Math.cos(q)) * 0.14 : 0;
+    const back = i > 1;
+    const top = B([x, yy, 0.72]);
+    const knee: V3 = [x * 1.04, y + yy + fwd * 0.55 + (back ? -0.09 : 0.03), 0.4 + lift * 0.6];
+    const heel: V3 = [x * 1.04, y + yy + fwd * 0.95 + (back ? -0.03 : 0), 0.12 + lift];
+    s.push({ k: 'tube', a: top, b: knee, ra: 0.115, rb: 0.062, m: coat, part: 10 + i }, { k: 'tube', a: knee, b: heel, ra: 0.06, rb: 0.055, m: dark, part: 10 + i });
+    s.push({ k: 'egg', c: add(heel, [0, 0.01, -0.04]), r: [0.085, 0.09, 0.07], m: fur(0xd8d0c8), part: 14 + i });
+  });
+  const wag = Math.sin(t * TAU) * 0.05;
+  s.push({ k: 'tube', a: B([0, -1.3, 0.98]), b: B([wag, -1.46, 0.44]), ra: 0.07, rb: 0.04, m: mane, part: 8 });
+  return s;
+}
+
+/** An open wagon with straw in it, wide enough for eight people who sit close. */
+export function wagon(clip: string, t: number): Shape[] {
+  const s = horse(clip, t, 1.72, 0x8a6a50);
+  const plank = wood(0x8a6040);
+  const dark = wood(0x5e4030);
+  const iron = mat(0x4a4562, { shine: 0.5 });
+  s.push({ k: 'box', c: [0, -1.02, 0.6], r: [0.52, 1.02, 0.045], m: dark, part: 40 });
+  s.push({ k: 'box', c: [0, -1.02, 0.67], r: [0.47, 0.96, 0.035], m: mat(0xc8a45c, { pattern: (u, v) => (noise3(u * 40, v * 14, 2) - 0.5) * 0.6 }), part: 41 });
+  for (const x of [-1, 1]) {
+    s.push({ k: 'box', c: [x * 0.55, -1.02, 0.74], r: [0.03, 1.04, 0.13], m: plank, part: 42 + (x > 0 ? 1 : 0) });
+    for (const y of [-1.98, -1.02, -0.06]) s.push({ k: 'box', c: [x * 0.585, y, 0.72], r: [0.02, 0.035, 0.2], m: iron, part: 44 });
+    for (const y of [-1.62, -0.42]) {
+      // Wheels: a rim, a hub and spokes that turn
+      const c: V3 = [x * 0.68, y, 0.36];
+      const n = 10;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU;
+        const b = ((i + 1) / n) * TAU;
+        s.push({ k: 'tube', a: add(c, [0, Math.cos(a) * 0.33, Math.sin(a) * 0.33]), b: add(c, [0, Math.cos(b) * 0.33, Math.sin(b) * 0.33]), ra: 0.045, rb: 0.045, m: dark, part: 46 });
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI - (clip === 'walk' ? t * Math.PI * 0.66 : 0);
+        s.push({ k: 'tube', a: add(c, [0, Math.cos(a) * 0.31, Math.sin(a) * 0.31]), b: add(c, [0, -Math.cos(a) * 0.31, -Math.sin(a) * 0.31]), ra: 0.026, rb: 0.026, m: plank, part: 47 });
+      }
+      s.push({ k: 'egg', c: add(c, [x * 0.02, 0, 0]), r: [0.06, 0.07, 0.07], m: iron, part: 48 });
+    }
+  }
+  for (const y of [-2.06, 0.02]) s.push({ k: 'box', c: [0, y, 0.74], r: [0.55, 0.03, 0.13], m: plank, part: 45 });
+  s.push({ k: 'box', c: [0, 0.12, 0.92], r: [0.44, 0.14, 0.03], m: plank, part: 49 });
+  return s;
+}
+
+/** The table in the hall of Athanor: a ring of pale stone with a map of the world let into it, and candles. */
+export function roundTable(): Shape[] {
+  const s: Shape[] = [];
+  const stone = mat(0xd8d4e0, { pattern: (u, v, w) => (noise3(u * 6, v * 6, w * 6, 4) - 0.5) * 0.22 });
+  s.push({ k: 'drum', c: [0, 0, 0.34], r: 1.5, h: 0.34, m: mat(0x9a96ac, { pattern: (u, v) => (Math.sin(Math.atan2(u, v) * 24) > 0.5 ? -0.22 : 0) }), part: 1 });
+  const land = mat(0x7a9a5a).ramp;
+  const dry = mat(0xc8a860).ramp;
+  const sea = mat(0x3a6aa8).ramp;
+  s.push({
+    k: 'drum', c: [0, 0, 0.76], r: 2.05, h: 0.075, part: 2,
+    m: { ...stone, paint: (u, v, w) => {
+      const far = Math.hypot(u, v);
+      if (w < 0.05) return null;
+      if (Math.abs(far - 1.42) < 0.035 || Math.abs(far - 1.95) < 0.03) return mat(0xd8b050).ramp;
+      if (far > 1.42) return null;
+      const n = noise3(u * 1.7 + 3, v * 1.9 + 5, 2.5, 3);
+      return n > 0.56 ? dry : n > 0.47 ? land : sea;
+    } },
+  });
+  // Candles, cups and letters
+  for (const [a, r] of [[0.5, 1.68], [1.8, 1.7], [2.9, 1.66], [4.2, 1.7], [5.4, 1.68]] as const) {
+    const x = Math.sin(a) * r;
+    const y = Math.cos(a) * r;
+    s.push({ k: 'drum', c: [x, y, 0.93], r: 0.055, h: 0.1, m: mat(0xf4ecd8), part: 5 }, { k: 'egg', c: [x, y, 1.1], r: [0.035, 0.035, 0.065], m: glowing(0xffd070), part: 6 });
+  }
+  for (const [a, r, c] of [[1.1, 1.7, 0xd8b050], [2.3, 1.72, 0xb8c4d8], [3.6, 1.7, 0xd8b050], [4.8, 1.7, 0xb8c4d8], [0.05, 1.7, 0xd8b050]] as const) s.push({ k: 'drum', c: [Math.sin(a) * r, Math.cos(a) * r, 0.9], r: 0.05, h: 0.06, m: mat(c, { shine: 0.8 }), part: 7 });
+  for (const [a, r] of [[0.75, 1.66], [2.6, 1.66], [3.9, 1.68], [5.9, 1.66]] as const) s.push({ k: 'box', c: [Math.sin(a) * r, Math.cos(a) * r, 0.845], r: [0.12, 0.08, 0.008], m: mat(0xf0e6c8, { pattern: (_u, v) => (Math.sin(v * 160) > 0.4 ? -0.3 : 0) }), part: 8 });
+  return s;
+}
+
+/** Two rails of a wooden fence. A broken one lies half on the ground. */
+export function railing(broken = false): Shape[] {
+  const s: Shape[] = [];
+  const m = wood(broken ? 0x5a4438 : 0x8a6a4c);
+  for (const x of [-0.92, 0, 0.92]) s.push({ k: 'tube', a: [x, 0, 0], b: [x + (broken && x > 0 ? 0.25 : 0), 0, broken && x > 0 ? 0.35 : 0.72], ra: 0.06, rb: 0.05, m, part: 1 });
+  s.push({ k: 'tube', a: [-1, 0.04, 0.56], b: [broken ? 0.1 : 1, 0.04, broken ? 0.5 : 0.56], ra: 0.04, rb: 0.04, m, part: 2 }, { k: 'tube', a: [-1, 0.04, 0.28], b: [1, 0.04, broken ? 0.02 : 0.28], ra: 0.04, rb: 0.04, m, part: 3 });
+  return s;
+}
+/** A well with a small roof. */
+export function well(): Shape[] {
+  const stone = mat(0x8a8494, { pattern: (u, v, w) => (Math.sin(Math.atan2(u, v) * 9) * Math.sin(w * 26) > 0.4 ? -0.2 : 0.02) });
+  const s: Shape[] = [{ k: 'drum', c: [0, 0, 0.28], r: 0.62, h: 0.28, m: stone, part: 1 }, { k: 'drum', c: [0, 0, 0.56], r: 0.46, h: 0.02, m: mat(0x141020), part: 2 }];
+  for (const x of [-1, 1]) s.push({ k: 'tube', a: [x * 0.56, 0, 0.4], b: [x * 0.56, 0, 1.4], ra: 0.05, rb: 0.05, m: wood(0x6a4a38), part: 3 }, { k: 'box', c: [0, x * 0.24, 1.52], r: [0.78, 0.34, 0.035], axes: turnAxes((p: V3): V3 => pitch(p, x * 0.62)), m: wood(0x7a3a30), part: 4 });
+  s.push({ k: 'tube', a: [-0.56, 0, 1.2], b: [0.56, 0, 1.2], ra: 0.04, rb: 0.04, m: wood(0x6a4a38), part: 5 }, { k: 'tube', a: [0.1, 0, 1.2], b: [0.1, 0, 0.85], ra: 0.012, rb: 0.012, m: mat(0xc8b48a), part: 6 }, { k: 'drum', c: [0.1, 0, 0.78], r: 0.1, h: 0.09, m: wood(0x8a6040), part: 7 });
+  return s;
+}
+/** A cross by the road, with flowers that somebody still brings. */
+export function shrine(): Shape[] {
+  const stone = mat(0xa8a0a8, { pattern: (u, v, w) => (noise3(u * 9, v * 9, w * 9, 5) - 0.5) * 0.3 });
+  return [
+    { k: 'box', c: [0, 0, 0.14], r: [0.42, 0.3, 0.14], m: stone, part: 1 }, { k: 'box', c: [0, 0, 0.36], r: [0.28, 0.2, 0.1], m: stone, part: 2 },
+    { k: 'box', c: [0, 0, 1.1], r: [0.085, 0.075, 0.68], m: stone, part: 3 }, { k: 'box', c: [0, 0, 1.36], r: [0.34, 0.07, 0.08], m: stone, part: 4 },
+    { k: 'egg', c: [-0.2, 0.3, 0.33], r: [0.07, 0.06, 0.06], m: mat(0xe86a7a), part: 5 }, { k: 'egg', c: [-0.08, 0.32, 0.32], r: [0.06, 0.05, 0.05], m: mat(0xf4d060), part: 6 }, { k: 'egg', c: [0.24, 0.28, 0.36], r: [0.05, 0.05, 0.09], m: glowing(0xffb050), part: 7 },
+  ];
+}
+/** A figure of straw in a field. */
+export function scarecrow(): Shape[] {
+  const straw = mat(0xd8b05a, { pattern: (u, v, w) => (noise3(u * 40, v * 40, w * 10, 5) - 0.5) * 0.6 });
+  const coat = mat(0x6a3a3a, { pattern: (u, v, w) => (noise3(u * 12, v * 12, w * 12, 4) - 0.5) * 0.3 });
+  return [
+    { k: 'tube', a: [0, 0, 0], b: [0, 0, 1.5], ra: 0.035, rb: 0.035, m: wood(0x6a4a38), part: 1 }, { k: 'tube', a: [-0.6, 0, 1.12], b: [0.6, 0, 1.16], ra: 0.03, rb: 0.03, m: wood(0x6a4a38), part: 1 },
+    { k: 'egg', c: [0, 0, 0.95], r: [0.2, 0.13, 0.3], m: coat, part: 2 }, { k: 'tube', a: [0, 0, 1.12], b: [-0.46, 0, 1.1], ra: 0.09, rb: 0.08, m: coat, part: 3 }, { k: 'tube', a: [0, 0, 1.12], b: [0.46, 0, 1.13], ra: 0.09, rb: 0.08, m: coat, part: 3 },
+    { k: 'egg', c: [-0.58, 0, 1.08], r: [0.1, 0.05, 0.06], m: straw, part: 4 }, { k: 'egg', c: [0.58, 0, 1.12], r: [0.1, 0.05, 0.06], m: straw, part: 4 },
+    { k: 'egg', c: [0, 0.02, 1.42], r: [0.14, 0.14, 0.16], m: mat(0xc8a878), part: 5 }, { k: 'dab', c: [-0.05, 0.15, 1.45], r: 0.025, m: mat(0x140c18) }, { k: 'dab', c: [0.06, 0.15, 1.45], r: 0.025, m: mat(0x140c18) },
+    { k: 'drum', c: [0, 0, 1.55], r: 0.26, h: 0.02, m: straw, part: 6 }, { k: 'egg', c: [0, 0, 1.62], r: [0.13, 0.13, 0.1], m: straw, part: 6 },
+  ];
+}
+/** Fishing nets hung up to dry. */
+export function nets(): Shape[] {
+  const s: Shape[] = [];
+  const net = mat(0x8a8a78, { pattern: (u, _v, w) => (Math.abs(((u * 9 + w * 9 + 40) % 1) - 0.5) < 0.14 || Math.abs(((u * 9 - w * 9 + 40) % 1) - 0.5) < 0.14 ? 0.25 : -0.55) });
+  for (const x of [-0.95, 0.95]) s.push({ k: 'tube', a: [x, 0, 0], b: [x, 0, 1.3], ra: 0.045, rb: 0.035, m: wood(0x6a5040), part: 1 });
+  s.push({ k: 'tube', a: [-1.05, 0, 1.26], b: [1.05, 0, 1.26], ra: 0.035, rb: 0.035, m: wood(0x7a5a44), part: 1 }, { k: 'box', c: [0, 0.02, 0.82], r: [0.86, 0.012, 0.42], m: net, part: 2 });
+  for (const x of [-0.6, -0.1, 0.45]) s.push({ k: 'egg', c: [x, 0.06, 0.4], r: [0.07, 0.06, 0.06], m: mat(0xd87a3a), part: 3 });
+  return s;
+}
+/** A rowing boat pulled up on the sand, seen from the front. */
+export function beached(): Shape[] {
+  const plank = wood(0x7a5642);
+  return [
+    { k: 'form', c: [0, 0, 0.32], r: [1.5, 0.56, 0.36], m: plank, part: 1, f: (x, y, z) => {
+      const half = 0.52 * Math.sqrt(Math.max(0, 1 - (x / 1.45) ** 2)) * (0.62 + z * 1.1);
+      const outside = Math.max(Math.abs(y) - half, Math.abs(z) - 0.3 - Math.abs(x) * 0.06);
+      return z > -0.16 ? Math.max(outside, half - 0.09 - Math.abs(y)) : outside;
+    } },
+    { k: 'box', c: [-0.4, 0, 0.46], r: [0.09, 0.42, 0.025], m: wood(0x9a7452), part: 2 }, { k: 'box', c: [0.5, 0, 0.46], r: [0.09, 0.4, 0.025], m: wood(0x9a7452), part: 2 },
+    { k: 'tube', a: [-1.1, 0.5, 0.62], b: [0.9, 0.62, 0.1], ra: 0.03, rb: 0.03, m: wood(0xa8845c), part: 3 },
+  ];
+}
+/** A burnt tree: black, bare, and still a little warm inside. */
+export function charred(look: number): Shape[] {
+  const s: Shape[] = [];
+  const bark = mat(0x2c2026, { pattern: (u, v, w) => (noise3(u * 9, v * 20, w * 9, 5 + look) > 0.68 ? 0.4 : -0.1) });
+  const ember = glowing(0xff7a2a);
+  const lean = (look - 1) * 0.12;
+  const top: V3 = [lean, 0, 1.7 + (look % 2) * 0.35];
+  s.push({ k: 'tube', a: [0, 0, 0], b: top, ra: 0.16, rb: 0.08, m: bark, part: 1 });
+  const twigs: [number, number, number, number][] = look === 0 ? [[0.9, -0.7, 0.1, 0.6], [1.2, 0.6, 0.1, 0.7], [1.6, -0.35, 0, 0.7]] : look === 1 ? [[0.8, 0.75, 0, 0.5], [1.3, -0.6, 0.1, 0.6], [1.7, 0.4, 0, 0.7], [1.9, -0.3, 0, 0.5]] : [[0.7, -0.6, 0.2, 0.3], [1.3, 0.5, 0, 0.6]];
+  for (const [z, x, y, up] of twigs) {
+    const a: V3 = [lean * (z / top[2]), 0, z];
+    const b: V3 = [a[0] + x, y, z + up];
+    s.push({ k: 'tube', a, b, ra: 0.075, rb: 0.03, m: bark, part: 2 }, { k: 'tube', a: b, b: [b[0] + x * 0.35, y, b[2] + 0.3], ra: 0.03, rb: 0.012, m: bark, part: 2 }, { k: 'tube', a: [a[0] + x * 0.6, y * 0.6, z + up * 0.6], b: [a[0] + x * 0.75, y, z + up * 1.3], ra: 0.03, rb: 0.012, m: bark, part: 2 });
+  }
+  s.push({ k: 'dab', c: [0.03, 0.17, 0.5], r: 0.03, m: ember }, { k: 'dab', c: [-0.05, 0.16, 0.85], r: 0.025, m: ember });
+  return s;
+}

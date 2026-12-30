@@ -40,6 +40,8 @@ export interface Intent {
   aim: Point | null;
   attack: boolean;
   block: boolean;
+  /** The button for using things is down. */
+  held?: boolean;
   pressed: ReadonlySet<Action>;
 }
 
@@ -59,10 +61,10 @@ export class Input {
   enabled = false;
 
   /** Written by the controller. Null while there is none, or while it steers a menu. */
-  pad: { move: Point; aim: Point | null; attack: boolean; block: boolean } | null = null;
+  pad: { move: Point; aim: Point | null; attack: boolean; block: boolean; held: boolean } | null = null;
 
   /** Written by the on-screen sticks. */
-  readonly touch = { move: { x: 0, y: 0 }, aim: null as Point | null, attack: false, block: false };
+  readonly touch = { move: { x: 0, y: 0 }, aim: null as Point | null, attack: false, block: false, held: false };
 
   private readonly held = new Set<string>();
   private readonly mouse = { x: 0, y: 0, down: false, right: false, seen: false };
@@ -134,7 +136,7 @@ export class Input {
     this.mouse.down = this.mouse.right = false;
     this.touch.move = { x: 0, y: 0 };
     this.touch.aim = null;
-    this.touch.attack = this.touch.block = false;
+    this.touch.attack = this.touch.block = this.touch.held = false;
     this.pad = null;
     this.pressed.clear();
   }
@@ -156,8 +158,8 @@ export class Input {
     this.pressed = new Set();
     if (this.device === 'gamepad') return this.pad ? { ...this.pad, pressed } : { ...IDLE, pressed };
     if (this.device === 'touch') {
-      const { move, aim, attack, block } = this.touch;
-      return { move, aim, attack, block, pressed };
+      const { move, aim, attack, block, held } = this.touch;
+      return { move, aim, attack, block, held, pressed };
     }
     const move = clampStick(
       Number(this.down('right')) - Number(this.down('left')),
@@ -169,6 +171,6 @@ export class Input {
       const dy = this.mouse.y - this.aimOrigin.y;
       if (Math.hypot(dx, dy) > 3) aim = { x: dx, y: dy };
     }
-    return { move, aim, attack: this.mouse.down, block: this.mouse.right || this.down('block'), pressed };
+    return { move, aim, attack: this.mouse.down, block: this.mouse.right || this.down('block'), held: this.down('interact'), pressed };
   }
 }

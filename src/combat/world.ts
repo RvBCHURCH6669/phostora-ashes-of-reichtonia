@@ -4,7 +4,7 @@ import { TICK } from '../core/loop';
 import { Rng } from '../core/rng';
 import { settings, type Point } from '../core/settings';
 import { clamp, SQUASH, turnTo } from '../core/space';
-import { Actor } from '../entities/actor';
+import { Actor, type Seat } from '../entities/actor';
 import { fair, makeBrain } from '../entities/brains';
 import '../entities/legion';
 import { Companion } from '../entities/allies';
@@ -74,6 +74,8 @@ export type WorldEvent =
   | { type: 'crash'; x: number; y: number }
   | { type: 'weapon'; x: number; y: number }
   /** Something burning comes down from a roof and lands after `time` seconds. What is left of it stays. */
+  /** Somebody throws something small, such as a flask, from one place and height to another. */
+  | { type: 'toss'; x: number; y: number; z: number; tx: number; ty: number; tz: number; time: number }
   | { type: 'fall'; x: number; y: number; time: number; stays: boolean }
   | { type: 'blast'; x: number; y: number; r: number; big: boolean }
   | { type: 'ward'; actor: Actor }
@@ -133,9 +135,34 @@ export interface Use {
   label: string;
   /** Follows this person around. */
   on?: Actor;
+  /** The button has to be held for this many seconds. */
+  hold?: number;
   act: () => void;
 }
+/** A place worth walking to, shown on the small map and above the ground. */
+export interface Mark {
+  x: number;
+  y: number;
+  kind: 'village' | 'done' | 'column';
+}
 const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
+
+/** A step on a deck: along it, across it, and around whoever stands there. */
+function stroll(a: Actor, s: Seat): void {
+  const w = s.walk!;
+  // Nobody runs on a deck
+  s.u += a.wx * TICK * 0.68;
+  s.v -= a.wy * TICK * 0.68;
+  for (const [u, v, r] of w.round ?? []) {
+    const d = Math.hypot(s.u - u, s.v - v);
+    if (d >= r + a.r || d < 1e-4) continue;
+    s.u = u + ((s.u - u) / d) * (r + a.r);
+    s.v = v + ((s.v - v) / d) * (r + a.r);
+  }
+  s.u = clamp(s.u, w.u[0], w.u[1]);
+  const tight = w.bow ? clamp((s.u - w.bow.from) / (w.u[1] - w.bow.from), 0, 1) * 0.8 : 0;
+  s.v = clamp(s.v, w.v[0] + ((w.bow?.v ?? 0) - w.v[0]) * tight, w.v[1] + ((w.bow?.v ?? 0) - w.v[1]) * tight);
+}
 
 /** Everything alive in one place, and the rules between them. Knows nothing about drawing. */
 export class World {
@@ -274,11 +301,40 @@ export class World {
       return;
     }
   }
+  /** When something was used last, so one press never counts twice. */
+  usedAt = -9;
+  /** Places the hero may want to walk to. */
+  marks: Mark[] = [];
+  /** How far a button that has to be held has come, from 0 to 1. */
+  held = 0;
+  private holding: { use: Use; time: number } | null = null;
+  /** Counts how long the button is held down beside something heavy, or somebody who is down. */
+  private press(intent: Intent): void {
+    const use = this.scene ? null : this.use;
+    if (!use?.hold || !intent.held) {
+      this.holding = null;
+      this.held = 0;
+      return;
+    }
+    if (this.holding?.use.label !== use.label || this.holding.use.on !== use.on) this.holding = { use, time: 0 };
+    this.holding.time += TICK;
+    this.held = Math.min(1, this.holding.time / use.hold);
+    if (this.held < 1) return;
+    this.holding = null;
+    this.held = 0;
+    use.act();
+  }
+  /** A friend who lies on the ground in the middle of a fight. */
+  private get fallen(): Actor | null {
+    return this.actors.find((a) => a.keeps && !a.alive && a.dead > 0.6 && Math.hypot(a.x - this.hero.x, a.y - this.hero.y) < 1.9) ?? null;
+  }
   /** The closest thing that can be used right now. */
   get use(): Use | null {
     if (this.scene || !this.hero.alive) return null;
     let best: Use | null = null;
     let near = Infinity;
+    const down = this.fallen;
+    if (down) return { x: down.x, y: down.y, r: 1.9, label: 'use.revive', hold: tuning.revive.seconds, act: () => rise(down, this, tuning.revive.health, true) };
     for (const u of this.uses) {
       const d = Math.hypot((u.on?.x ?? u.x) - this.hero.x, (u.on?.y ?? u.y) - this.hero.y);
       if (d > u.r || d > near || (u.on && !u.on.alive)) continue;
@@ -398,7 +454,7 @@ export class World {
       }
       amount *= this.hero.powers.taken(this, kind);
     }
-    if (target.team === 'hero') amount *= this.level.enemyDamage;
+    if (target.team === 'hero') amount *= this.level.enemyDamage * (this.hero.sheltered(target) ? 1 - tuning.sameLand.less : 1);
     if (!hit.quiet && !hit.pierce && target.brain?.guard) amount *= target.brain.guard(target, angle + Math.PI);
     if (target.stunned > 0) amount *= 1 + (bosses[target.kind]?.stunBonus ?? 0.5);
     let knock = hit.knock;
@@ -492,6 +548,7 @@ export class World {
     if (this.hero.alive) this.hero.control(this, this.scene ? NOBODY : intent, touch);
     for (const a of this.actors) {
       if (!a.riding) continue;
+      if (a.riding.walk && !this.scene) stroll(a, a.riding);
       a.x = a.riding.ship.x + a.riding.u;
       a.y = a.riding.ship.y - a.riding.v;
       a.z = a.riding.high;
@@ -531,6 +588,7 @@ export class World {
     this.scorch();
     this.watch();
     this.gather();
+    this.press(this.hero.alive ? intent : NOBODY);
     this.chat();
     // The dead lie there for a while, then sink away.
     for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i]!.gone || (this.actors[i]!.team === 'demon' && this.actors[i]!.dead > 6)) this.actors.splice(i, 1);
@@ -650,7 +708,8 @@ export class World {
         if (this.map.stopsShots(s.x, s.y)) gone = true;
         for (const a of this.actors) {
           if (gone || !a.alive || a.team === s.team || a.team === 'folk' || a.gap(s.x, s.y) > 0.16) continue;
-          this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });
+          if (s.by === this.hero) this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });
+          else this.strike(a, { amount: s.damage, x: s.x - s.vx, y: s.y - s.vy, knock: s.knock, by: s.by });
           struck = a;
           gone = true;
         }

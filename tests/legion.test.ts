@@ -6,7 +6,7 @@ import { plainCharacter } from '../src/core/character';
 import { gear, GEAR_SLOTS, placesFor } from '../src/core/data';
 import { changeSettings } from '../src/core/settings';
 import { Companion } from '../src/entities/allies';
-import { arm } from '../src/story/cell';
+import { arm } from '../src/story/party';
 import { Hero } from '../src/entities/hero';
 import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';

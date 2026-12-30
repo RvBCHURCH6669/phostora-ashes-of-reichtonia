@@ -9,10 +9,17 @@ import { blank, dot } from './tiles';
  * The two flags of Reichtonia. `empire`: a golden phoenix in a laurel wreath on purple. It flies from the day Joseph
  * frees his people. `crimson`: a golden sun over laurel in a golden ring, from the years under Brandaria.
  */
-export type FlagKind = 'empire' | 'crimson' | 'aeriador';
-const CLOTH: Record<FlagKind, readonly number[]> = { empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046], aeriador: [0x142a5e, 0x1f3f8c, 0x2c56b0, 0x4478d8] };
+export type FlagKind = 'empire' | 'crimson' | 'aeriador' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin';
+const CLOTH: Record<FlagKind, readonly number[]> = {
+  empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046], aeriador: [0x142a5e, 0x1f3f8c, 0x2c56b0, 0x4478d8],
+  brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6a1e14, 0x983018, 0xc84c1e, 0xec7a34], silvacin: [0x0c2c34, 0x144650, 0x1e6670, 0x3a8e96],
+};
 const GOLD = [0x7a4a1c, 0xb8792c, 0xeeb550, 0xffe7a6];
 const SILVER = [0x5a6890, 0x93a2c6, 0xd4def2, 0xffffff];
+/** The dwarves stitch in copper, Silvacin in pale glass thread. */
+const COPPER = [0x6a2c18, 0xa8542c, 0xe08a50, 0xffc894];
+const GLASS = [0x4a7a6a, 0x86b89a, 0xc8ecc8, 0xf4fff0];
+const THREAD: Record<FlagKind, readonly number[]> = { empire: GOLD, crimson: GOLD, aeriador: SILVER, brandaria: GOLD, dwarves: COPPER, sundarians: GOLD, silvacin: GLASS };
 
 /** W is lit, o is gold, x is in shadow. */
 const PHOENIX = [
@@ -65,6 +72,48 @@ function laurel(put: Put, cx: number, cy: number, rx: number, ry: number, leaves
   }
 }
 
+/** The golden eagle of Brandaria, with its wings up and the sun behind its head. */
+function eagle(out: Uint8Array, put: Put, cx: number): Uint8Array {
+  const line = (x0: number, y0: number, x1: number, y1: number, r0: number, r1: number, v: number): void => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3);
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      const r = r0 + (r1 - r0) * k;
+      const X = x0 + (x1 - x0) * k;
+      const Y = y0 + (y1 - y0) * k;
+      for (let y = Math.floor(Y - r); y <= Y + r; y++) for (let x = Math.floor(X - r); x <= X + r; x++) if (Math.hypot(x - X, y - Y) <= r + 0.15) put(x, y, v);
+    }
+  };
+  // Rays, long and short in turn
+  for (let i = 0; i < 13; i++) {
+    const a = Math.PI * (1.08 + (i / 12) * 0.84);
+    const far = i % 2 ? 12.4 : 14.6;
+    line(cx + Math.cos(a) * 8, 15 + Math.sin(a) * 8, cx + Math.cos(a) * far, 15 + Math.sin(a) * far, 0.5, 0.35, 2);
+  }
+  for (const side of [-1, 1]) {
+    // Feathers from the shoulder outward, the longest on top
+    for (let i = 6; i >= 0; i--) {
+      const k = i / 6;
+      const tip = [cx + side * (18.4 - k * 6.6), 2.5 + k * 21] as const;
+      line(cx + side * (3.6 + (1 - k) * 2.6), 13 + k * 5, ...tip, 1.7, 0.7, i % 2 ? 2 : 3);
+    }
+    line(cx + side * 3, 17, cx + side * 9.4, 8.4, 1.8, 1.2, 3);
+    // A leg, and three claws
+    line(cx + side * 3, 23, cx + side * 6.6, 27, 1.2, 0.8, 2);
+    for (const t of [-2.2, 0, 2.2]) line(cx + side * 6.6, 27, cx + side * (7.6 + Math.abs(t) * 0.2) + t, 30 - Math.abs(t) * 0.3, 0.6, 0.4, 3);
+  }
+  // Tail, body, head and beak
+  for (let i = -3; i <= 3; i++) line(cx, 23, cx + i * 1.9, 33.6 - Math.abs(i) * 1.3, 0.9, 0.8, i % 2 ? 3 : 2);
+  line(cx, 15, cx, 23, 3.7, 2.4, 2);
+  line(cx - 1.4, 14.6, cx - 1.6, 21, 1.5, 0.8, 3);
+  line(cx - 0.4, 9, cx, 13, 2.4, 3, 3);
+  line(cx - 2.4, 8.4, cx - 5.4, 9.2, 1.1, 0.4, 3);
+  put(cx - 5.4, 10.4, 2);
+  put(cx - 1.8, 8, 0);
+  put(cx - 1, 8, 0);
+  return out;
+}
+
 /** Where the gold of the sign lies: from 1 (shadow) to 3 (lit), or 0. */
 function sign(kind: FlagKind, w: number, h: number): Uint8Array {
   const out = new Uint8Array(w * h);
@@ -96,6 +145,53 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
     }
     return out;
   }
+  if (kind === 'brandaria') return eagle(out, put, cx);
+  if (kind === 'dwarves') {
+    // A hammer over an anvil, in a ring with eight corners
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = Math.abs(x - cx);
+      const dy = Math.abs(y - cy);
+      const d = Math.max(dx, dy, (dx + dy) * 0.72);
+      if (d <= 15.6 && d > 13.6) put(x, y, x + y < cx + cy - 6 ? 3 : x + y > cx + cy + 8 ? 1 : 2);
+      const u = x - cx;
+      const v = y - cy;
+      const anvil = (v > 2 && v < 5.5 && u > -9.5 && u < 7 + (5.5 - v) * 0.6) || (v >= 5.5 && v < 8 && Math.abs(u) < 3.2) || (v >= 8 && v < 10.6 && Math.abs(u) < 5.6);
+      const hammer = (v > -10.5 && v < -5.4 && u > -5.5 && u < 5.5) || (v >= -5.4 && v < 0.8 && Math.abs(u) < 1.2);
+      if (anvil) put(x, y, v < 3.4 ? 3 : v > 8.8 ? 1 : 2);
+      if (hammer) put(x, y, v < -8.8 ? 3 : u > 3.4 ? 1 : 2);
+    }
+    return out;
+  }
+  if (kind === 'sundarians') {
+    // The sun with a face, and steps of a temple under its rays
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x - cx;
+      const v = y - cy;
+      const far = Math.hypot(u, v);
+      const a = Math.atan2(v, u);
+      const turn = (((a / Math.PI) * 6 + 24) % 1 + 1) % 1;
+      const off = Math.abs(turn - 0.5) * 2;
+      if (far < 7.4) put(x, y, u + v < -3 ? 3 : 2);
+      else if (far > 8.8 && far < 15.6 - off * 7) put(x, y, u < 0 ? 3 : 2);
+      if (far < 7.4 && ((Math.abs(Math.abs(u) - 2.8) < 1 && Math.abs(v + 1.4) < 1) || (Math.abs(v - 2.8) < 0.8 && Math.abs(u) < 2.6))) put(x, y, 0);
+    }
+    return out;
+  }
+  if (kind === 'silvacin') {
+    // One leaf of glass, with its veins, held by two vines
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x - cx;
+      const v = y - cy + 1;
+      const wide = v > -13 && v < 11 ? Math.sin(((v + 13) / 24) * Math.PI) ** 0.8 * 7.6 : 0;
+      if (Math.abs(u) <= wide) {
+        const vein = Math.abs(u) < 0.6 || Math.abs(((v + Math.abs(u) * 0.9 + 40) % 4) - 2) < 0.5;
+        put(x, y, vein ? 1 : u < 0 ? 3 : 2);
+      }
+      if (v >= 11 && v < 15 && Math.abs(u) < 0.8) put(x, y, 2);
+    }
+    laurel(put, cx, cy + 0.6, 12.4, 13, 6, 0.33);
+    return out;
+  }
   const R = h / 2 - 0.6;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -115,7 +211,8 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
   laurel(put, cx, cy + 0.6, 11.6, 12, 4, 0.36);
   return out;
 }
-const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: { w: 37, h: 33, on: sign('empire', 37, 33) }, crimson: { w: 37, h: 37, on: sign('crimson', 37, 37) }, aeriador: { w: 37, h: 33, on: sign('aeriador', 37, 33) } };
+const made = (kind: FlagKind, w = 37, h = 33): { w: number; h: number; on: Uint8Array } => ({ w, h, on: sign(kind, w, h) });
+const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: made('empire'), crimson: made('crimson', 37, 37), aeriador: made('aeriador'), brandaria: made('brandaria', 37, 35), dwarves: made('dwarves'), sundarians: made('sundarians'), silvacin: made('silvacin') };
 
 /** One pixel of the cloth. `light` runs from 0 to 1 with the folds; x and y are inside the cloth. */
 function weave(kind: FlagKind, x: number, y: number, w: number, light: number, middle: number): number {
@@ -124,7 +221,7 @@ function weave(kind: FlagKind, x: number, y: number, w: number, light: number, m
   const i = x - Math.floor((w - s.w) / 2);
   const j = y - Math.round(middle - s.h / 2);
   const gold = i >= 0 && j >= 0 && i < s.w && j < s.h ? s.on[j * s.w + i]! : 0;
-  const metal = kind === 'aeriador' ? SILVER : GOLD;
+  const metal = THREAD[kind];
   if (gold) return mix(metal[gold]!, v > 0.5 ? 0xffffff : 0x3a1240, Math.abs(v - 0.5) * 0.3);
   if (x === 0 || x === w - 1 || y === 0) return metal[v > 0.6 ? 3 : v > 0.3 ? 2 : 1]!;
   return CLOTH[kind][Math.floor(v * 4)]!;
@@ -223,6 +320,19 @@ export function burning(p: Picture, share: number, f: number, seed: number, free
     }
   }
   return out;
+}
+
+/** The same fire, as a mage of Aeriador lights it: blue. */
+export function blueFire(p: Picture): Picture {
+  const g = p.glow;
+  if (!g) return p;
+  for (let i = 0; i < p.px.length; i += 4) {
+    if (!g[i + 3]) continue;
+    const [r, v, b] = [p.px[i]!, p.px[i + 1]!, p.px[i + 2]!];
+    const cold = [Math.min(255, b * 0.9 + Math.max(0, v - 150) * 0.7), Math.min(255, v * 0.8 + 50), Math.min(255, r + 20)];
+    for (let k = 0; k < 3; k++) p.px[i + k] = g[i + k] = cold[k]!;
+  }
+  return p;
 }
 
 /** A piece of burning sky: a lump of slag with a rough edge, never round, never twice the same. */
