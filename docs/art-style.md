@@ -75,3 +75,6 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
 ## Demons
 - Raw flesh, bone and black hide, wet highlights, exposed ribs and too many teeth. Fire only where it means danger.
 - They bleed: pools, sprays and pieces stay on the floor for a while. Low graphics keeps fewer of them.
+
+## The title
+- "Ashes of Reichtonia" is the big gold name. "Phostora" is the small word under the sword. The author asked for this.
