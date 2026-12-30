@@ -416,7 +416,7 @@ export class Game {
   /** What the story may do to the screen. */
   private screen(): Screen {
     const pc = (): string => ({ touch: 'touch', keyboard: 'pc', gamepad: 'pad' })[this.input.device];
-    const signs = (): Record<string, string> => Object.fromEntries((['dodge', 'ability2'] as const).map((a) => [a, glyph(a, this.input, this.pad)]));
+    const signs = (): Record<string, string> => Object.fromEntries((['dodge', 'ability2', 'interact'] as const).map((a) => [a, glyph(a, this.input, this.pad)]));
     return {
       talk: (lines, over) => {
         const { hero } = this.world!;
@@ -458,6 +458,10 @@ export class Game {
       },
       redress: () => this.redress(),
       banners: (state, kind) => this.view?.scenery.banners(state, kind),
+      alarm: (side) => {
+        this.hud.alarm(side);
+        this.music.horn();
+      },
       doors: (id, shut) => this.view?.scenery.doors(id, shut),
       hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
       save: (place, area) => this.reach(place, area),

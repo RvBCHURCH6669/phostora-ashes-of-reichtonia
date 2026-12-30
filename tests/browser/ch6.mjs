@@ -21,9 +21,19 @@ if (area === 'the_crossing') {
   await shot('beach');
   check('Highlanders fight on the beach', await S('(G, w) => w.actors.filter((a) => a.kind.startsWith("highlander") && a.team === "hero").length >= 5'));
   await fast(5);
-  await page.evaluate(() => { window.guide = setInterval(() => { const h = window.game.world?.hero; if (h) window.wish.to = window.game.director.goal.includes('inland') ? (h.y > 20 ? { x: 30, y: 19 } : h.x > 25 ? { x: 24, y: 14.8 } : { x: 5, y: 11.4 }) : { x: 30, y: 24.6 }; }, 100); });
-  for (let i = 0; i < 90 && (await S('(G, w) => w.map.data.id')) === 'cove'; i++) { if (await page.locator('.talk').count()) await talk(0); await g.wait(400); }
+  await page.evaluate(() => { window.guide = setInterval(() => { const h = window.game.world?.hero; if (h) window.wish.to = /inland|last/.test(window.game.director.goal) ? (h.y > 20 ? { x: 30, y: 19 } : h.x > 25 ? { x: 24, y: 14.8 } : { x: 5, y: 11.4 }) : { x: 30, y: 24.6 }; }, 100); });
+  let gathered = false;
+  let left = null;
+  for (let i = 0; i < 90 && (await S('(G, w) => w.map.data.id')) === 'cove'; i++) {
+    if (await page.locator('.talk').count()) await talk(0);
+    if (!gathered && (await S('(G, w, h, d) => /Gather/.test(d.goal) && d.tally[0]?.n >= 6'))) { gathered = true; await fast(1); await shot('gather'); await fast(5); }
+    left = (await S('(G, w, h, d) => d.flags.ashore ? { ashore: d.flags.ashore, inland: d.flags.inland, carried: d.flags.carried ?? 0 } : null')) ?? left;
+    await g.wait(300);
+  }
   await next('march');
+  left = await S('(G, w, h, d) => ({ ashore: d.flags.ashore, inland: d.flags.inland, carried: d.flags.carried ?? 0 })');
+  check('everybody gathers first', gathered);
+  check('every friend reaches the next area on their own feet', left.ashore >= 10 && left.inland === left.ashore && left.carried === 0, JSON.stringify(left));
 } else {
   await talk(0);
   await g.wait(900);
@@ -33,15 +43,25 @@ if (area === 'the_crossing') {
   await page.evaluate(() => { const w = window.game.world; w.hero.put(156, 17.6); });
   await fast(4);
   await page.evaluate(() => { window.wish.to = { x: 155, y: 15.4 }; });
-  await page.waitForFunction(() => window.game.world.use?.label === 'use.door' && !window.game.world.foes().some((a) => a.alert && a.alive && a.gap(155, 15) < 9), null, { timeout: 30000 });
+  await page.waitForFunction(() => window.game.world.marks.some((m) => m.kind === 'rescue'), null, { timeout: 9000 });
+  check('it says what to do', (await S('(G, w, h, d) => d.goal')) === 'Survivors inside: help them');
+  await page.waitForFunction(() => window.game.world.use?.label === 'use.rescue' && !window.game.world.foes().some((a) => a.alert && a.alive && a.gap(155, 15) < 9), null, { timeout: 30000 });
   await fast(1);
   await g.wait(300);
   await shot('door');
-  if (size === 'desktop') { await page.keyboard.down('KeyF'); await g.wait(1800); await page.keyboard.up('KeyF'); }
-  else await page.evaluate(() => { const { input } = window.game; const old = input.sample.bind(input); input.sample = () => ({ ...old(), held: true }); });
+  check('the prompt names the right button', /^(Tap|Press).*to enter and help$/s.test((await page.locator('.prompt').innerText()).trim()) && (await page.locator('.prompt').isVisible()), await page.locator('.prompt').innerText());
+  // From a few steps away: the sign over the door, and the arrow
+  await page.evaluate(() => { window.wish.to = null; window.game.world.hero.put(160.5, 19.5); });
+  await g.wait(900);
+  await shot('sign');
+  await page.evaluate(() => { window.game.world.hero.put(155, 16); });
+  await g.wait(300);
+  if (size === 'desktop') await page.keyboard.press('KeyF');
+  else await g.press(page.locator('.tbtn[data-id=interact]'));
   await talk(0);
   await g.wait(700);
   await shot('joined');
+  check('and it says what that cost', await page.evaluate(() => /\+5 survivors/.test(document.querySelector('.levelup').textContent) && /hunt is \d+% closer/.test(document.querySelector('.levelup').textContent)), await page.locator('.levelup').textContent());
   check('five people join the column', (await S('(G, w, h, d) => d.flags.survivors')) === 5);
   check('and the game is saved', (await S('(G, w, h, d) => !w.marks.some((m) => Math.hypot(m.x - 159, m.y - 17.4) < 1)')));
 }

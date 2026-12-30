@@ -153,6 +153,41 @@ export class Music {
     n.start(now);
   }
 
+  /** A war horn, somewhere close: two rough notes, a fifth apart. */
+  horn(power = 0.5): void {
+    const c = this.ctx;
+    if (!c || this.asleep) return;
+    const out = c.createGain();
+    out.gain.value = Math.min(1, settings.master * settings.effects * power);
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.Q.value = 1.2;
+    out.connect(f).connect(c.destination);
+    const blow = (at: number, long: number, hz: number): void => {
+      const t = c.currentTime + at;
+      f.frequency.setValueAtTime(320, t);
+      f.frequency.linearRampToValueAtTime(1500, t + 0.16);
+      f.frequency.linearRampToValueAtTime(700, t + long);
+      for (const [k, detune, loud] of [[1, -7, 0.32], [1, 6, 0.32], [0.5, 0, 0.3], [2, 3, 0.1]] as const) {
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sawtooth';
+        o.detune.value = detune;
+        o.frequency.setValueAtTime(hz * k * 0.94, t);
+        o.frequency.exponentialRampToValueAtTime(hz * k, t + 0.12);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(loud, t + 0.09);
+        g.gain.setValueAtTime(loud, t + long * 0.7);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + long);
+        o.connect(g).connect(out);
+        o.start(t);
+        o.stop(t + long + 0.05);
+      }
+    };
+    blow(0, 0.42, 146.8);
+    blow(0.4, 1.15, 220);
+  }
+
   /** Behind a menu the music sounds as if it came through a wall. */
   muffle(on: boolean): void {
     if (on === this.muffled) return;

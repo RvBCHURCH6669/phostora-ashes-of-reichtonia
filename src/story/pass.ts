@@ -1,14 +1,15 @@
-import { levels } from '../core/data';
 import { TICK } from '../core/loop';
-import { settings } from '../core/settings';
+import { levels, tuning } from '../core/data';
+import { settings, type Point } from '../core/settings';
 import { story } from '../core/storyData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Soldier } from '../entities/allies';
 import { pour } from './clans';
+import { inSight } from './follow';
 import { muster } from './muster';
 import { party } from './party';
-import { Road } from './road';
+import { Road, type Column } from './road';
 import type { Script, Story } from './story';
 
 const SOUTH = Math.PI / 2;
@@ -28,7 +29,45 @@ interface Step {
   mark?: string;
 }
 const STEPS = P.steps as unknown as Step[];
-const GULLIES = P.gullies as Record<string, number[][]>;
+/** Demons keep this far away from everybody in the column when they appear, and the player is told this long before. */
+const { spawnDistance: AWAY, warning: WARNING } = tuning.convoy;
+
+/**
+ * Where the next demons may appear: never on or near the column or the hero, and never in plain sight. `want` is where
+ * the story would like them to come from. If that is too close, the next best place is taken.
+ */
+export function origin(s: Story, road: Road, column: Column, want: 'rear' | 'side' | 'ahead'): Point & { from: string } {
+  const { world: w } = s;
+  const good = (p: Point): boolean => !w.map.blocks(p.x, p.y) && !column.near(p, AWAY) && Math.hypot(p.x - w.hero.x, p.y - w.hero.y) >= AWAY && !inSight(w, p);
+  const here = road.near(w.hero).s;
+  const behind = (): Point | null => {
+    for (let d = Math.min(column.s - LONG, here) - AWAY; d > 1; d -= 1.5) if (good(road.at(d))) return road.at(d);
+    return null;
+  };
+  const ahead = (): Point | null => {
+    for (let d = Math.max(column.s, here) + AWAY; d < road.length - 14; d += 1.5) if (good(road.at(d))) return road.at(d);
+    return null;
+  };
+  const side = (): Point | null => (P.gullies as number[][]).map(([x, y]) => ({ x: x!, y: y! })).filter(good).sort((a, b) => Math.hypot(a.x - w.hero.x, a.y - w.hero.y) - Math.hypot(b.x - w.hero.x, b.y - w.hero.y))[0] ?? null;
+  const all = { rear: behind, side, ahead };
+  // A hero who has fallen far behind does not keep the demons away from the wagons: then they come from the front
+  const lag = column.s - LONG - here > 20;
+  for (const from of lag ? (['ahead', 'side', 'rear'] as const) : [want, ...(['rear', 'side', 'ahead'] as const).filter((x) => x !== want)]) {
+    const p = all[from]();
+    if (p) return { x: p.x, y: p.y, from };
+  }
+  // Nothing is far enough away: the very beginning of the road
+  return { ...road.at(1), from: 'rear' };
+}
+/** How long the column is, from the first to the last. */
+const LONG = 17;
+/** The horn first, and then they come. */
+function* wave(s: Story, road: Road, column: Column, want: 'rear' | 'side' | 'ahead', spawn: Record<string, number | undefined>, bold: number, foes: Actor[]): Script {
+  s.alarm(origin(s, road, column, want));
+  yield* s.wait(WARNING);
+  const p = origin(s, road, column, want);
+  foes.push(...pour(s, [[p.x, p.y], [p.x + 0.9, p.y - 1], [p.x + 0.9, p.y + 1]], spawn, column.s - LONG - road.near(s.world.hero).s > 20 ? 0 : bold));
+}
 
 /** Puts people on top of the great wall whose front stands at `front`. */
 export function onWall(a: Actor, front: number, x: number, back: number, angle: number, clip = 'idle'): Actor {
@@ -49,8 +88,8 @@ export function* pass(s: Story): Script {
   const road = new Road((P.road as number[][]).map(([x, y]) => ({ x: x!, y: y! })));
   const gate = { x: 28, y: 16 };
   const end = road.near(gate).s;
-  const starts: Record<string, number> = { start: 24, middle: road.near({ x: 90, y: 42.6 }).s, wall: road.near({ x: 33, y: 29 }).s };
-  const from = starts[s.place] ?? 24;
+  const starts: Record<string, number> = { start: road.near({ x: 125.6, y: 44.8 }).s, middle: road.near({ x: 90, y: 42.6 }).s, wall: road.near({ x: 33, y: 29 }).s };
+  const from = starts[s.place] ?? starts.start!;
   flags.survivors = Number(flags.survivors ?? 0);
   const { column, lucian } = muster(s, road, from, P.clans, P.shown);
   const p0 = road.at(from - 17.5, 0.4);
@@ -134,12 +173,7 @@ export function* pass(s: Story): Script {
   })());
 
   // ---- Up the mountain
-  const tail = (): number => column.s - 17;
-  const places = (name: string): number[][] => {
-    if (GULLIES[name]) return GULLIES[name]!;
-    const back = Math.max(2, Math.min(tail() - P.behind, road.near(h).s - P.behind));
-    return [road.at(back), road.at(back + 1.5, 2.2), road.at(back + 1.5, -2.2)].map((p) => [p.x, p.y]);
-  };
+  const tail = (): number => column.s - LONG;
   const speakers: Record<string, Actor> = { decimus: d, ewan, lucian, fergus };
   const foes: Actor[] = [];
   const clear = (): boolean => !foes.some((a) => a.alive);
@@ -149,7 +183,8 @@ export function* pass(s: Story): Script {
     a.brain = null;
     return a;
   });
-  if (from > starts.start!) for (const a of block) a.gone = true;
+  const broken = STEPS.find((x) => x.brute)!.at;
+  if (from > road.near({ x: broken[0]!, y: broken[1]! }).s) for (const a of block) a.gone = true;
 
   if (s.place === 'start') {
     s.mark('start');
@@ -181,11 +216,11 @@ export function* pass(s: Story): Script {
     }
     if (step.halt) column.halted = true;
     if (step.brute) s.meanwhile(breaks(s, block, foes));
-    if (step.spawn) foes.push(...pour(s, places(step.from ?? 'rear'), step.spawn, step.bold ?? 0.45));
-    if (step.lanes) s.meanwhile(stampede(s, road, () => Math.min(tail(), road.near(h).s), step.lanes, foes));
+    if (step.spawn) s.meanwhile(wave(s, road, column, (step.from ?? 'rear') as 'rear', step.spawn, step.bold ?? 0.45, foes));
+    if (step.lanes) s.meanwhile(stampede(s, road, column, () => Math.min(tail(), road.near(h).s), step.lanes, foes));
     if (step.halt) {
       let left = step.halt;
-      yield* s.until(() => (left -= TICK) < 0 || (left < step.halt! - 4 && clear()));
+      yield* s.until(() => (left -= TICK) < 0 || (left < step.halt! - 6 && clear()));
       column.halted = false;
     }
   }
@@ -196,11 +231,11 @@ export function* pass(s: Story): Script {
   screen.news(t('pass.hold'), t('pass.hold.line'));
   fergus.say('INSIDE! All of you! Mind the step!', 2.6);
   s.meanwhile((function* (): Script {
-    for (const wave of P.last) {
-      yield* s.wait(wave.wait);
+    for (const next of P.last) {
+      yield* s.wait(next.wait);
       if (!column.wagons.length && !column.walkers.length) return;
-      foes.push(...pour(s, P.lastFrom, wave.spawn, 0.5));
-      if (wave.lanes) s.meanwhile(stampede(s, road, () => road.near({ x: 34, y: 30 }).s, wave.lanes, foes));
+      s.meanwhile(wave(s, road, column, 'rear', next.spawn, 0.5, foes));
+      if (next.lanes) s.meanwhile(stampede(s, road, column, () => Math.min(tail(), road.near({ x: 34, y: 30 }).s, road.near(h).s), next.lanes, foes));
     }
   })());
   yield* s.until(() => column.s > end + 4 && !column.wagons.length && !column.walkers.some((m) => !(m.a.brain instanceof Soldier)));
@@ -257,23 +292,48 @@ export function* pass(s: Story): Script {
   yield* s.wait(99);
 }
 
-/** Red lanes on the road, and then hounds that come down them at full run. */
-function* stampede(s: Story, road: Road, near: () => number, n: number, foes: Actor[]): Script {
+/** Red lanes on the road, and hounds that come from far down the road and run along them. */
+function* stampede(s: Story, road: Road, column: Column, near: () => number, n: number, foes: Actor[]): Script {
   const { world: w } = s;
   const L = P.lane;
+  s.alarm(origin(s, road, column, 'rear'));
+  yield* s.wait(WARNING * 0.6);
   for (let i = 0; i < n; i++) {
     const p = road.at(Math.max(1, near() - L.back), n > 1 ? (i % 2 ? 1 : -1) * L.side : 0);
     const to = road.at(Math.max(2, near() + L.ahead), n > 1 ? (i % 2 ? 1 : -1) * L.side : 0);
     const angle = Math.atan2(to.y - p.y, to.x - p.x);
     const length = Math.hypot(to.x - p.x, to.y - p.y);
+    // It starts out of sight, and is at the beginning of the lane when the lane has filled
+    const den = origin(s, road, column, 'rear');
+    const a = w.spawn('hellhound', den.x, den.y, { health: L.health });
+    foes.push(a);
+    a.alert = true;
+    const mind = a.brain;
+    a.brain = null;
+    let landed = false;
+    s.meanwhile((function* (): Script {
+      let k = road.near(a).s;
+      const end = road.near(p).s;
+      const v = Math.max(L.speed * 0.7, (end - k) / L.windup);
+      while (a.alive && !landed && k < end - 0.3) {
+        k += v * TICK;
+        const q = road.at(Math.min(end, k), n > 1 ? (i % 2 ? 1 : -1) * L.side : 0);
+        a.angle = Math.atan2(q.y - a.y, q.x - a.x);
+        const far = Math.hypot(q.x - a.x, q.y - a.y);
+        a.wx = Math.cos(a.angle) * Math.min(v * 1.3, far * 10);
+        a.wy = Math.sin(a.angle) * Math.min(v * 1.3, far * 10);
+        a.play('walk', 2);
+        yield;
+      }
+      if (!landed) {
+        a.wx = a.wy = 0;
+        a.angle = angle;
+      }
+    })());
     w.warn({
       shape: 'lane', x: p.x, y: p.y, angle, length, width: L.width, windup: L.windup, damage: L.damage, knock: 7, linger: 0.5,
       land: () => {
-        const a = w.spawn('hellhound', p.x, p.y, { health: L.health });
-        foes.push(a);
-        a.alert = true;
-        const mind = a.brain;
-        a.brain = null;
+        landed = true;
         s.meanwhile((function* (): Script {
           for (let left = length / L.speed; left > 0 && a.alive; left -= TICK) {
             a.angle = angle;
@@ -297,11 +357,18 @@ function* breaks(s: Story, block: Actor[], foes: Actor[]): Script {
   const { world: w } = s;
   const B = P.brute;
   const [mx, my] = [block.reduce((n, a) => n + a.x, 0) / block.length, block.reduce((n, a) => n + a.y, 0) / block.length];
+  s.alarm({ x: mx, y: my });
   for (let i = 0; i < 3; i++) {
     s.shake(3 + i * 2);
+    // Far up the road something wants to get out. The player sees it, unless they are in the middle of a fight.
+    if (i === 1 && w.calm > 1) s.look({ x: mx, y: my + 2 });
     w.emit({ type: 'words', text: ['THUD!', 'THUD!', 'CRACK!'][i]!, x: mx, y: my, tone: 'white' });
     yield* s.wait(1);
   }
+  s.meanwhile((function* (): Script {
+    yield* s.wait(1.1);
+    s.look(null);
+  })());
   for (const a of block) a.gone = true;
   w.emit({ type: 'blast', x: mx, y: my, r: 2.4, big: true });
   s.shake(9);

@@ -143,7 +143,8 @@ export interface Use {
 export interface Mark {
   x: number;
   y: number;
-  kind: 'village' | 'house' | 'done' | 'column';
+  /** `rescue` hangs over a door that can be opened to save somebody. */
+  kind: 'village' | 'rescue' | 'house' | 'done' | 'column';
 }
 const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
 

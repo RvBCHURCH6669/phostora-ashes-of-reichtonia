@@ -15,6 +15,7 @@ import { Story } from '../src/story/story';
 import { Talk, able, holds, type Flags, type Line, type Listener } from '../src/story/talk';
 import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';
+import { tuning } from '../src/core/data';
 import { SKILLS } from './bot';
 import { tell } from './player';
 
@@ -179,6 +180,14 @@ describe('chapters', () => {
     expect(tell('the_crossing', 'fighter', SKILLS.normal!, { level: 3, flags: { ...HOME } }).to).toBe('cove');
     const r = tell('cove', 'fighter', SKILLS.normal!, { level: 3, flags: { ...HOME } });
     expect(r.to).toBe('march');
+    // Everybody who stood on the sand goes inland on their own feet
+    for (const [seed, place] of [[2, 'start'], [3, 'start'], [4, 'won'], [5, 'won']] as const) {
+      const late = tell('cove', 'fighter', SKILLS.good!, { level: 3, seed, place, flags: { ...HOME }, limit: 320 });
+      expect(late.to).toBe('march');
+      expect(Number(late.flags.ashore)).toBeGreaterThanOrEqual(10);
+      expect(late.flags.inland, `seed ${seed}`).toBe(late.flags.ashore);
+      expect(Number(late.flags.carried ?? 0), `seed ${seed}`).toBe(0);
+    }
     expect(r.saves[0]).toBe('start');
   });
   it('marches past five villages, and everybody who is saved comes along', { timeout: 30000 }, () => {
@@ -208,6 +217,25 @@ describe('chapters', () => {
     }
     expect(low.all).toBeGreaterThan(low.none);
     expect(tell('pass', 'cleric', SKILLS.good!, { level: 4, place: 'wall', flags: { ...HOME } }).to).toBe('the_wall');
+  });
+  it('never lets a demon appear on or near the column', { timeout: 60000 }, () => {
+    for (const [seed, place] of [[1, 'start'], [2, 'start'], [3, 'wall']] as const) {
+      const known = new Set<number>();
+      let near = Infinity;
+      let count = 0;
+      const r = tell('pass', 'fighter', SKILLS.normal!, { level: 4, seed, place, limit: 300, flags: { ...HOME, survivors: 12, erlen: 1, kornau: 1 }, each: (w) => {
+        const column = w.actors.filter((a) => a.alive && !a.gone && (a.kind === 'wagon' || (a.team !== 'demon' && !a.riding && a !== w.hero && !a.keeps && a.kind !== 'barricade')));
+        for (const a of w.actors) if (a.team === 'demon' && !known.has(a.id)) {
+          known.add(a.id);
+          count++;
+          for (const b of column) near = Math.min(near, Math.hypot(a.x - b.x, a.y - b.y));
+        }
+      } });
+      expect(count).toBeGreaterThan(20);
+      // They may land a step or two beside the spot that was chosen
+      expect(near, `seed ${seed} from ${place}`).toBeGreaterThan(tuning.convoy.spawnDistance - 2.5);
+      expect(r.flown.filter((x) => x.startsWith('alarm')).length).toBeGreaterThanOrEqual(place === 'start' ? 10 : 3);
+    }
   });
   it('is lost when nobody defends the column', { timeout: 30000 }, () => {
     const r = tell('pass', 'fighter', SKILLS.normal!, { level: 4, limit: 200, flags: { ...HOME }, each: (w) => { if (w.hero.alive && w.hero.x > 60) w.hero.put(130, 42); w.hero.hp = Math.max(w.hero.hp, 1); } });

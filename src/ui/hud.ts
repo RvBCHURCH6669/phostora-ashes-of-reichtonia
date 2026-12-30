@@ -63,6 +63,8 @@ export class Hud {
   /** The edges of the screen while a power runs. */
   private readonly edge = h('div', { class: 'edge' });
   private readonly prompt = h('div', { class: 'prompt' });
+  /** Where the next demons come from. */
+  private readonly alarmEl = h('div', { class: 'alarm', role: 'status' });
   private trail: { x: number; y: number }[] = [];
   private readonly shown = new Map<string, string>();
   private denied: [number, number] = [0, 0];
@@ -135,6 +137,7 @@ export class Hud {
     this.el.append(
       this.vignette,
       this.edge,
+      this.alarmEl,
       h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el, h('div', { class: 'xp' }, this.xp), h('div', { class: 'coins' }, icon('coin'), this.purse))),
       this.boss.el,
       this.gauges,
@@ -231,6 +234,14 @@ export class Hud {
     this.cards.append(el);
     while (this.cards.children.length > 3) this.cards.firstChild!.remove();
     setTimeout(() => el.remove(), 5200);
+  }
+
+  /** Red light at one edge of the screen, with arrows that point inward. */
+  alarm(side: 'left' | 'right' | 'up' | 'down'): void {
+    this.alarmEl.className = `alarm ${side}`;
+    this.alarmEl.replaceChildren(h('b', {}, '▶▶▶'), h('span', {}, t(`alarm.${side}`)));
+    void this.alarmEl.offsetWidth;
+    this.alarmEl.classList.add('on');
   }
 
   say(text: string): void {
@@ -389,9 +400,14 @@ export class Hud {
     }
     if (this.shown.get('prompt') !== rest) {
       this.shown.set('prompt', rest);
+      const rescue = rest === 'use.rescue';
+      this.prompt.classList.toggle('rescue', rescue);
+      this.touch.buttonElement('interact')?.classList.toggle('calls', !!rest);
       this.touch.setIcon('interact', icon(rest === 'rest.prompt' ? 'fire' : rest === 'use.talk' ? 'healing_word' : rest === 'use.revive' ? 'second_wind' : 'interact'));
       this.touch.setShown('interact', !!rest);
-      this.prompt.replaceChildren(...(rest ? [this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)), use?.hold ? t('use.hold', { what: t(rest) }) : t(rest)] : []));
+      const sign = (): Node => (this.input.device === 'touch' ? icon('interact') : this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)));
+      if (rescue) this.prompt.replaceChildren(t(this.input.device === 'touch' ? 'prompt.tap' : 'prompt.press'), sign(), t(rest));
+      else this.prompt.replaceChildren(...(rest ? [this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)), use?.hold ? t('use.hold', { what: t(rest) }) : t(rest)] : []));
     }
     const last = this.trail.at(-1);
     if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > 1.6) {
@@ -435,9 +451,13 @@ export class Hud {
       const y = Math.min(n - 4, Math.max(4, oy + k.y));
       g.fillStyle = '#1a0c14';
       g.fillRect(Math.round(x) - 3, Math.round(y) - 3, 7, 7);
-      g.fillStyle = k.kind === 'village' || k.kind === 'house' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
+      g.fillStyle = k.kind === 'village' || k.kind === 'house' || k.kind === 'rescue' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
       g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
-      if (k.kind === 'village') {
+      if (k.kind === 'rescue' && Math.floor(world.time * 2.4) % 2) {
+        g.strokeStyle = '#ffd24a';
+        g.strokeRect(Math.round(x) - 4.5, Math.round(y) - 4.5, 10, 10);
+      }
+      if (k.kind === 'village' || k.kind === 'rescue') {
         g.fillStyle = '#7a1c14';
         g.fillRect(Math.round(x), Math.round(y) - 1, 1, 2);
         g.fillRect(Math.round(x), Math.round(y) + 2, 1, 1);

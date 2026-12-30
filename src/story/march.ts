@@ -1,6 +1,7 @@
 import { levels } from '../core/data';
 import { TICK } from '../core/loop';
 import type { Point } from '../core/settings';
+import { tuning } from '../core/data';
 import { story } from '../core/storyData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
@@ -14,6 +15,9 @@ import type { Script, Story } from './story';
 
 const SOUTH = Math.PI / 2;
 const M = story.march;
+const P = tuning.pursuit;
+/** From this close the prompt with the right button shows. */
+const REACH = 2.8;
 type Village = (typeof M.villages)[number];
 
 interface Trek {
@@ -21,6 +25,10 @@ interface Trek {
   road: Road;
   /** Adds people from a village to the column. */
   join(v: Village, from: Point): void;
+  /** Somebody at `at` needs help: a sign over the door, an arrow, and what to do. With `fight` they are outside, in the middle of it. */
+  plea(v: Village, at: Point, fight?: boolean): void;
+  /** Saved, or left behind. */
+  hush(v: Village): void;
 }
 
 /** Chapter 6: two days through burnt country, with the hunt behind and people to save on both sides of the road. */
@@ -46,22 +54,47 @@ export function* march(s: Story): Script {
     join: (v, at) => {
       flags[v.id] = 1;
       flags.survivors = Number(flags.survivors) + v.people;
+      const cost = help?.id === v.id ? Math.round((pursuit - help.pursuit) * 100) : 0;
+      trek.hush(v);
       PEOPLE[v.id]!.forEach((who, i) => enrol(who, { x: at.x + (i % 3) * 0.7 - 0.7, y: at.y + 0.6 + Math.floor(i / 3) * 0.6 }));
-      screen.news(t('march.joined', { n: v.people }), t('march.joined.line'));
-      w.marks = w.marks.filter((m) => Math.hypot(m.x - v.x, m.y - v.y) > 1);
+      screen.news(t('march.joined', { n: v.people }), t(cost > 0 ? 'march.joined.cost' : 'march.joined.line', { p: cost }));
       s.meanwhile((function* (): Script {
         yield* s.wait(0.2);
         s.mark(s.place);
       })());
     },
+    plea: (v, at, fight = false) => {
+      help = { id: v.id, at, pursuit, fight };
+      w.marks = w.marks.filter((m) => Math.hypot(m.x - v.x, m.y - v.y) > 1);
+      w.marks.push({ x: at.x, y: at.y, kind: 'rescue' });
+      goal();
+      if (flags.taughtRescue || fight) return;
+      // The first time in words
+      flags.taughtRescue = true;
+      screen.hint('rescue');
+      s.meanwhile((function* (): Script {
+        let left = 9;
+        yield* s.until(() => (left -= TICK) < 0);
+        screen.hint(null);
+      })());
+    },
+    hush: (v) => {
+      w.marks = w.marks.filter((m) => Math.hypot(m.x - v.x, m.y - v.y) > 1 && !(help?.id === v.id && m.kind === 'rescue'));
+      if (help?.id === v.id) {
+        help = null;
+        screen.hint(null);
+      }
+      goal();
+    },
   };
 
   // ---- The hunt
-  let pursuit = s.place === 'start' ? M.pursuit.start : Number(flags.pursuit ?? M.pursuit.start) / 100;
+  let pursuit = s.place === 'start' ? P.start : Number(flags.pursuit ?? P.start * 100) / 100;
+  let help = null as { id: string; at: Point; pursuit: number; fight: boolean } | null;
   let best = road.near(h).s;
   let chasing = false;
   const goal = (): void => {
-    if (!chasing) s.aim('goal.march');
+    if (!chasing) s.aim(help ? (help.fight ? 'goal.survivors.fight' : 'goal.survivors') : 'goal.march');
   };
   s.meanwhile((function* (): Script {
     let idle = 0;
@@ -75,16 +108,17 @@ export function* march(s: Story): Script {
         const on = n.s - best;
         if (!away && on > 0) {
           best = n.s;
-          pursuit -= on * M.pursuit.perMetre;
+          pursuit -= on * P.perMetre;
           idle = Math.max(0, idle - TICK * 3);
         } else idle += TICK;
-        pursuit += (M.pursuit.always + (away || on <= 0 ? M.pursuit.standing : 0)) * TICK;
+        pursuit += (P.always + (away || on <= 0 ? P.standing : 0)) * TICK;
         pursuit = Math.max(0, pursuit);
         if (pursuit >= 1) s.meanwhile(chase());
       }
       // Lost? The arrow points down the road.
       const lost = idle > 9 && !away && !w.scene && w.calm > 3;
-      w.beacon = lost ? road.at(Math.min(road.length - 4, n.s + 20)) : null;
+      const call = help && !w.scene && !chasing && !s.near(help.at.x, help.at.y, REACH + 0.6) ? help.at : null;
+      w.beacon = call ?? (lost ? road.at(Math.min(road.length - 4, n.s + 20)) : null);
       flags.potions = h.potions;
       flags.pursuit = Math.round(pursuit * 100);
       yield;
@@ -97,12 +131,13 @@ export function* march(s: Story): Script {
     s.aim('goal.chase');
     screen.news(t('march.chase'), t('march.chase.line'));
     s.shake(3);
-    const back = Math.max(1, Math.min(column.s - 15, road.near(h).s - 15));
+    const back = Math.max(1, Math.min(column.s - 16, road.near(h).s) - tuning.convoy.spawnDistance);
     const p = road.at(back);
+    s.alarm(p);
     const pack = pour(s, [[p.x, p.y], [p.x + 1.5, p.y - 3], [p.x + 1.5, p.y + 3]], M.chase, 0.35);
     d.say('Behind us! They are HERE!', 2.4);
     yield* s.until(() => !pack.some((a) => a.alive));
-    pursuit = M.pursuit.afterChase;
+    pursuit = P.afterChase;
     column.halted = false;
     chasing = false;
     screen.news(t('march.away'), t('march.away.line'));
@@ -144,7 +179,7 @@ export function* march(s: Story): Script {
     s.aim('goal.river');
     s.shake(4);
     ewan.say('The bridge! They\'re on the BRIDGE!', 2.4);
-    const foes = pour(s, [[105, 31.6], [103.6, 33.4], [104.4, 29]], M.river.foes, 0.4);
+    const foes = pour(s, M.river.from, M.river.foes, 0.4);
     yield* s.until(() => !foes.some((a) => a.alive));
     column.halted = false;
     goal();
@@ -213,6 +248,23 @@ function* village(s: Story, v: Village, trek: Trek, [d, ewan]: [Actor, Actor]): 
     foes.push(a);
   }
   const clear = (): boolean => !foes.some((a) => a.alive);
+  /** The sign hangs over this door from here on. Returns once somebody went in, or true when the column has moved on without them. */
+  const enter = function* (door: Point, ready: () => boolean, each?: () => void): Generator<void, boolean, void> {
+    trek.plea(v, door);
+    let open = false;
+    const use = { x: door.x, y: door.y, r: REACH, label: 'use.rescue', act: () => {
+      if (ready()) open = true;
+      else w.emit({ type: 'note', key: 'note.demonsFirst' });
+    } };
+    w.uses.push(use);
+    while (!open && !passed()) {
+      each?.();
+      yield;
+    }
+    w.uses = w.uses.filter((u) => u !== use);
+    if (!open) trek.hush(v);
+    return open;
+  };
   const beat = (words2: string[], at: Point, every: number): Script => (function* (): Script {
     let next = 1;
     while (!clear()) {
@@ -250,35 +302,25 @@ function* village(s: Story, v: Village, trek: Trek, [d, ewan]: [Actor, Actor]): 
   if (v.id === 'erlen') {
     const door = { x: 155, y: 14.4 };
     s.meanwhile(beat(['Scratch...', 'Scratch, scratch...', 'Go away! GO AWAY!'], door, 2.6));
-    yield* s.until(() => clear() || passed());
-    if (passed()) return;
-    let open = false;
-    w.uses.push({ x: door.x, y: door.y, r: 1.9, label: 'use.door', hold: 1.4, act: () => (open = true) });
-    yield* s.until(() => open || passed());
-    w.uses = w.uses.filter((u) => u.label !== 'use.door');
-    if (open) yield* out(door, 'erlen');
+    if (yield* enter(door, clear)) yield* out(door, 'erlen');
   } else if (v.id === 'kornau') {
     const door = { x: 135, y: 44.5 };
     s.meanwhile(beat(['Herr, erbarme dich...', 'Help! In here!', 'Somebody! Please!'], door, 2.8));
-    let open = false;
-    w.uses.push({ x: door.x, y: door.y, r: 2, label: 'use.barn', hold: 2.2, act: () => (open = true) });
     let next = 2;
-    while (!open && !passed()) {
+    const open = yield* enter(door, clear, () => {
       // The roof will not wait for anybody
       if ((next -= TICK) < 0 && Math.hypot(h.x - door.x, h.y - door.y) < 7 && !w.scene) {
         next = w.rng.range(1.6, 2.8);
         drop(w, door.x + w.rng.range(-3.4, 3.4), door.y + w.rng.range(0.9, 3.4), false, 1.2);
       }
-      yield;
-    }
-    w.uses = w.uses.filter((u) => u.label !== 'use.barn');
+    });
     if (!open) return;
     s.shake(5);
     w.warnings = [];
     w.emit({ type: 'blast', x: door.x, y: door.y, r: 1.6, big: false });
-    yield* s.until(clear);
     yield* out({ x: door.x, y: door.y + 1 }, 'kornau');
   } else if (v.id === 'konrad') {
+    trek.plea(v, { x: 93.2, y: 15.6 }, true);
     const konrad = fighter(w, 'old_legionary', 93.2, 15.6, SOUTH, 2.4);
     konrad.maxHp = konrad.hp = 260;
     const wives = ['farm_woman', 'citizen_b'].map((who2, i) => {
@@ -292,9 +334,8 @@ function* village(s: Story, v: Village, trek: Trek, [d, ewan]: [Actor, Actor]): 
       konrad.hp = Math.max(konrad.hp, 60);
       yield;
     }
-    if (passed()) return;
     yield* s.until(() => Math.hypot(h.x - konrad.x, h.y - konrad.y) < 3 || passed());
-    if (passed()) return;
+    if (passed()) return trek.hush(v);
     w.scene = true;
     konrad.brain = null;
     konrad.play('sit', 0.6);
@@ -307,17 +348,14 @@ function* village(s: Story, v: Village, trek: Trek, [d, ewan]: [Actor, Actor]): 
     w.scene = false;
   } else if (v.id === 'stein') {
     const door = { x: 73.4, y: 45.6 };
-    let asked = false;
-    w.uses.push({ x: door.x, y: door.y, r: 1.9, label: 'use.knock', act: () => (asked = true) });
-    yield* s.until(() => asked || passed());
-    w.uses = w.uses.filter((u) => u.label !== 'use.knock');
-    if (!asked) return;
+    if (!(yield* enter(door, clear))) return;
     yield* s.talk('stein_knock');
     yield* out(door, 'stein');
     yield* s.wait(1.2);
     ewan.say('Hounds! They smelled us!', 2);
-    pour(s, [[62, 48], [84.6, 51]], v.foes, 0.7);
+    pour(s, [[55, 48.6], [93, 50.6]], v.foes, 0.7);
   } else {
+    trek.plea(v, { x: 38.6, y: 16.4 }, true);
     const wall = [[37.2, 15.4, 'farmer_bow'], [40.2, 15.6, 'farmer_bow'], [38.6, 17.4, 'farmer_spear'], [35.8, 16.8, 'farmer_spear']].map(([x, y, who2]) => {
       const a = fighter(w, String(who2), Number(x), Number(y), SOUTH, 3.4);
       a.armour = 0.4;
@@ -328,9 +366,8 @@ function* village(s: Story, v: Village, trek: Trek, [d, ewan]: [Actor, Actor]): 
       for (const a of wall) if (a.alive) a.hp = Math.max(a.hp, a.maxHp * 0.3);
       yield;
     }
-    if (passed()) return;
     yield* s.until(() => near(6) || passed());
-    if (passed()) return;
+    if (passed()) return trek.hush(v);
     for (const a of wall) a.gone = true;
     yield* out({ x: 38.6, y: 14.6 }, 'hoch');
   }

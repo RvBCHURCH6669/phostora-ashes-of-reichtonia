@@ -44,6 +44,8 @@ export interface Screen {
   redress(): void;
   /** The old flags burn, and new ones fall down where they hung. `kind` picks the flags of one people. */
   banners(state: 'burn' | 'new', kind?: string): void;
+  /** A horn, a red edge and a few words: they come from this side of the screen. */
+  alarm(side: 'left' | 'right' | 'up' | 'down'): void;
   /** Opens or shuts the gate of a great wall. */
   doors(id: string, shut: boolean): void;
 }
@@ -234,6 +236,13 @@ export class Story {
   /** Turns the camera to a place for a while. */
   look(at: Point | null): void {
     this.world.lookAt = at;
+  }
+  /** Tells the player from which side of the screen something is coming. */
+  alarm(from: Point): void {
+    const eye = this.world.lookAt ?? this.world.hero;
+    const dx = from.x - eye.x;
+    const dy = (from.y - eye.y) * 1.5;
+    this.screen.alarm(Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down');
   }
   shake(power: number): void {
     this.world.emit({ type: 'shake', power });

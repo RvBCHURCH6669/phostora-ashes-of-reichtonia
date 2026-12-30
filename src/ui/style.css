@@ -281,7 +281,27 @@ textarea {
 .prompt { position: absolute; left: 50%; bottom: calc(100px + var(--safe-b)); translate: -50% 0; display: flex; gap: 8px; align-items: center; padding: 2px 14px 4px; background: rgb(12 7 26 / 82%); text-shadow: 0 1px 0 #08040e; zoom: var(--hud); }
 .prompt:empty { display: none; }
 .prompt b { font-weight: 500; color: #1c1440; background: #ffe2a0; padding: 0 7px 1px; text-shadow: none; }
-@media (pointer: coarse) { .prompt { display: none; } }
+/* On a touch screen the button itself is enough, except where somebody has to be saved */
+@media (pointer: coarse) { .prompt:not(.rescue) { display: none; } }
+.prompt.rescue { bottom: calc(118px + var(--safe-b)); font-size: 1.16em; border: 2px solid #ffd24a; box-shadow: 0 0 0 2px #08040e, 0 0 18px rgb(255 210 74 / 55%); animation: tip2 0.9s infinite alternate; }
+.prompt.rescue svg { width: 26px; height: 26px; }
+@keyframes tip2 { to { box-shadow: 0 0 0 2px #08040e, 0 0 30px rgb(255 210 74 / 85%); } }
+.tbtn.calls { animation: calls 0.8s infinite alternate; }
+@keyframes calls { from { filter: none; } to { filter: brightness(1.45) drop-shadow(0 0 10px rgb(255 210 110 / 90%)); } }
+
+/* Where the next demons come from: one red edge, arrows, and a few words */
+.alarm { position: absolute; display: flex; align-items: center; justify-content: center; gap: 10px; opacity: 0; color: #ffd6cf; font-size: 1.2em; text-shadow: 0 2px 0 #08040e, 0 0 8px #08040e; pointer-events: none; }
+.alarm b { color: #ff4a3a; font-size: 1.15em; letter-spacing: -0.14em; }
+.alarm.left, .alarm.right { top: 0; bottom: 0; width: 34vw; }
+.alarm.up, .alarm.down { left: 0; right: 0; height: 30vh; }
+.alarm.left { left: 0; background: linear-gradient(90deg, rgb(220 20 20 / 72%), transparent 70%); justify-content: flex-start; padding-left: calc(18px + var(--safe-l)); }
+.alarm.right { right: 0; background: linear-gradient(270deg, rgb(220 20 20 / 72%), transparent 70%); flex-direction: row-reverse; justify-content: flex-start; padding-right: calc(18px + var(--safe-r)); }
+.alarm.right b { transform: scaleX(-1); }
+.alarm.up { top: 0; background: linear-gradient(180deg, rgb(220 20 20 / 72%), transparent 80%); padding-top: 8vh; }
+.alarm.down { bottom: 0; background: linear-gradient(0deg, rgb(220 20 20 / 72%), transparent 80%); }
+.alarm.up b { transform: rotate(90deg); } .alarm.down b { transform: rotate(-90deg); }
+.alarm.on { animation: alarm 3s; }
+@keyframes alarm { 0%, 100% { opacity: 0; } 6%, 24%, 42%, 74% { opacity: 1; } 15%, 33% { opacity: 0.45; } }
 
 /* The edges of the screen while a power runs */
 .edge { position: absolute; inset: 0; opacity: 0; transition: opacity 0.25s; }

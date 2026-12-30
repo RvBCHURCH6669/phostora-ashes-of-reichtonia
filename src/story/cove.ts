@@ -5,6 +5,7 @@ import { story } from '../core/storyData';
 import type { Actor } from '../entities/actor';
 import { Bystander, Soldier } from '../entities/allies';
 import { clansman, fighter, manyOf, pour } from './clans';
+import { Guide, inSight } from './follow';
 import { party } from './party';
 import { threats } from './people';
 import type { Script, Story } from './story';
@@ -160,18 +161,62 @@ export function* cove(s: Story): Script {
     screen.black(null);
   }
 
-  // ---- Up the cliff road, with everybody behind
+  // ---- Everybody to the foot of the cliff road. Nobody is left on the sand.
   w.scene = false;
+  const G = C.gather;
+  const guide = new Guide(s);
+  const people = [lucian, ...line, ...refugees].filter((a) => a.alive && !a.gone);
+  const spots = people.map((_, i) => ({ x: G.x + ((i % 5) - 2) * 1.35 + (Math.floor(i / 5) % 2) * 0.6, y: G.y + Math.floor(i / 5) * 1.3 }));
+  s.flags.ashore = people.length;
+  s.flags.inland = 0;
+  let there = 0;
+  people.forEach((a, i) => s.meanwhile((function* (): Script {
+    yield* guide.walk(a, spots[i]!, 3.5 + (i % 3) * 0.2);
+    a.angle = NORTH;
+    there++;
+  })()));
+  s.aim('goal.gather');
+  w.beacon = { x: G.x, y: G.y + 1 };
+  let patience = G.patience;
+  const gathered = (): void => void (s.tally = [{ label: t('tally.gathered'), n: there, tone: 'good' }]);
+  yield* s.until(() => {
+    gathered();
+    return there >= people.length || (patience -= TICK) < 0;
+  });
+  s.tally = [];
+  ewan.say('That\'s everybody. Up the road! And keep the little ones in the middle!', 3);
+
+  // ---- Up the road, in one column
   s.aim('goal.inland');
   w.beacon = { x: 13, y: 12 };
-  const road = [{ x: 30, y: 19.6 }, { x: 24.4, y: 14.8 }, { x: 14, y: 12.2 }, { x: 4, y: 11.2 }];
-  for (const [i, a] of [...line, ...refugees, lucian].entries()) if (a.alive) s.meanwhile((function* (): Script {
-    yield* s.wait(1 + i * 0.4);
-    yield* s.lead(a, road, 2.9 + (i % 3) * 0.2);
+  const out = { x: 3.4, y: 11.4 };
+  let inland = 0;
+  // Those who stand closest to the road go first
+  [...people].sort((a, b) => a.y - b.y).forEach((a, i) => s.meanwhile((function* (): Script {
+    yield* s.wait(0.5 + i * 0.42);
+    // Whoever is stuck after all appears at the end of the column, where nobody is looking
+    const behind = (): Point | null => [{ x: 28.4, y: 17 }, { x: 14, y: 12 }, { x: 30, y: 24 }, { x: 40, y: 24.6 }].find((p) => !inSight(w, p)) ?? null;
+    yield* guide.walk(a, { x: out.x, y: out.y + (i % 3) * 0.7 - 0.7 }, 3.3 + (i % 3) * 0.2, behind, 1);
     a.gone = true;
-  })());
+    s.flags.inland = ++inland;
+  })()));
   yield* s.until(() => h.x < 8 && h.y < 15);
   w.beacon = null;
+  if (inland < people.length) {
+    // The hero was faster. They wait at the top for the last ones.
+    s.aim('goal.last');
+    patience = G.last;
+    yield* s.until(() => {
+      s.tally = [{ label: t('tally.gathered'), n: inland, tone: 'good' }];
+      return inland >= people.length || (patience -= TICK) < 0;
+    });
+    for (const a of people) if (a.alive && !a.gone) {
+      a.gone = true;
+      s.flags.inland = ++inland;
+      s.flags.carried = Number(s.flags.carried ?? 0) + 1;
+    }
+    s.tally = [];
+  }
   s.aim('');
   screen.black('');
   yield* s.wait(1);

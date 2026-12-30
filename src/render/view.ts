@@ -84,6 +84,20 @@ const pleaPicture = (): Texture => rows([
   '.kkkkkkkkkkkkk.', 'kyyyyyyyyyyyyyk', 'kyrrrrrrrrrrryk', 'kyrrrrwrrrrrryk', 'kyrrrwwrwrrrryk', 'kyrrrwwwwwrrryk', 'kyrrrwwwwwwrryk', 'kyrrwwwwwwwrryk', 'kyrrwwwwwwwrryk', 'kyrrrwwwwwrrryk', 'kyrrrrwwwrrrryk', '.kyrrrwwwrrryk.', '..kyrrrrrrryk..', '...kyyrrryyk...', '....kkyyykk....', '......kyk......', '.......k.......',
 ], { k: 0x140c18, y: 0xffc850, r: 0xb02a30, w: 0xfff0dc });
 
+/** Go in here and help: an open door with light in it, somebody inside, and an arrow. */
+const rescuePicture = (): Texture => rows([
+  '....kkkkkkkkkkkk....', '..kkyyyyyyyyyyyykk..', '.kyyggggggggggggyyk.', '.kygggkkkkkkggggggyk', 'kyggkkddddddkkggggyk', 'kygkddwwwwwwddkgggyk', 'kygkdwwwkkwwwdkgggyk', 'kygkdwwkfkkwwdkgkgyk', 'kygkdwwkffkwwdkrrkyk', 'kygkdwwwkkwkkkkrrrkk', 'kygkdwkkbbkrrrrrrrrk', 'kygkdwkbbbkrrrrrrrrk', 'kygkdwwbbbwkkkkrrrkk', 'kygkdwwbkbwwwdkrrkyk', 'kygkdwwbkbwwwdkgkgyk', '.kykdwwkwkwwwdkggyk.', '.kyykkkkkkkkkkkgyyk.', '..kkyyyyyyyyyyyykk..', '....kkkkkkkkkkkk....',
+], { k: 0x140c18, y: 0xffd24a, g: 0x1f6a48, d: 0x8a5a2a, w: 0xffeeb0, f: 0xe8b48c, b: 0x3a5a9a, r: 0xff7a3a });
+const haloPicture = (): Texture => {
+  const n = 41;
+  const px = new Uint8ClampedArray(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const d = Math.abs(Math.hypot(x - 20, y - 20) - 18.5);
+    if (d < 1.2) px.set([255, 210, 74, 255], (y * n + x) * 4);
+  }
+  return single({ w: n, h: n, px });
+};
+
 /** Draws the living world: characters, warnings, fire, numbers and the camera. */
 export class View {
   readonly particles: Particles;
@@ -355,6 +369,7 @@ export class View {
   private drawMarks(world: World): void {
     if (this.film) return;
     for (const m of world.marks) {
+      if (m.kind === 'rescue') this.drawRescue(m);
       if (m.kind !== 'village') continue;
       const p = toPicture(m.x, m.y);
       const y = p.y - 78 - Math.abs(Math.sin(this.time * 2.4)) * 4;
@@ -363,6 +378,24 @@ export class View {
     }
   }
   private plea: Texture | null = null;
+  /** The door to open: light on the ground in front of it, rings that spread, and a sign with an open door over it. */
+  private drawRescue(m: Point): void {
+    const p = toPicture(m.x, m.y);
+    if (!this.stage.sees(p.x, p.y, 90)) return;
+    const beat = 0.5 + 0.5 * Math.sin(this.time * 4);
+    this.scenery.drawLight({ x: m.x, y: m.y + 0.5, z: 0.5, r: 4.4 + beat, colour: 0xffc85a, power: 0.95, flicker: 0 }, this.time, this.lights);
+    this.glow.draw(this.art.dot, p.x, p.y + 6, { sx: 9 + beat * 2, sy: 5 + beat, tint: 0xffc85a, alpha: 0.22 + 0.12 * beat, z: FLOOR_GLOW });
+    const y = Math.round(p.y - 74 - beat * 5);
+    // Rings that run outward from the sign, like a call
+    for (let i = 0; i < 2; i++) {
+      const k = (this.time * 0.8 + i / 2) % 1;
+      this.labels.draw((this.halo ??= haloPicture()), p.x, y, { sx: 0.7 + k * 1.1, sy: 0.7 + k * 1.1, alpha: (1 - k) * 0.8 });
+    }
+    const s = 1.9 + 0.14 * beat;
+    this.labels.draw((this.enter ??= rescuePicture()), Math.round(p.x), y, { sx: s, sy: s });
+  }
+  private enter: Texture | null = null;
+  private halo: Texture | null = null;
 
   private drawFalling(dt: number): void {
     for (let i = this.falling.length - 1; i >= 0; i--) {

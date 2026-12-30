@@ -64,7 +64,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
       over();
     },
-    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: (state, kind) => void out.flown.push(`${state} ${kind ?? 'all'}`), doors: () => undefined,
+    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: (state, kind) => void out.flown.push(`${state} ${kind ?? 'all'}`), doors: () => undefined, alarm: (side) => void out.flown.push(`alarm ${side}`),
     side: (id, over) => {
       // Reads all six offers before taking one, as the story invites them to
       out.sides.push(id);

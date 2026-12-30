@@ -4,6 +4,8 @@ import type { World } from '../combat/world';
 import type { Actor } from '../entities/actor';
 import { Soldier } from '../entities/allies';
 import { Feet } from '../entities/brains';
+import { Grid } from '../world/grid';
+import { inSight, Unstuck } from './follow';
 
 /** A road as one line, measured in metres from where it begins. */
 export class Road {
@@ -43,6 +45,9 @@ interface Walker {
   side: number;
   feet: Feet;
   step: string;
+  /** The way around whatever stands between them and their place, and when it was looked for. */
+  path: Point[];
+  when: number;
 }
 
 /** Everybody who travels together: wagons, those who walk beside them, and those who keep watch. */
@@ -54,15 +59,43 @@ export class Column {
   readonly walkers: Walker[] = [];
   readonly wagons: Walker[] = [];
   private readonly riders: { a: Actor; wagon: Actor; along: number; across: number }[] = [];
+  readonly stuck: Unstuck;
+  private grid: Grid | null = null;
   constructor(private readonly w: World, readonly road: Road, start: number) {
     this.s = start;
+    this.stuck = new Unstuck(w);
+  }
+  /** Looks for a way around the houses, not more than once a second for each of them. */
+  private way(m: Walker, to: Point): Point {
+    const { w } = this;
+    if (w.time - m.when > 1.2) {
+      m.when = w.time;
+      this.grid ??= new Grid(w.map);
+      m.path = this.grid.path(m.a, to);
+    }
+    while (m.path.length > 1 && Math.hypot(m.path[0]!.x - m.a.x, m.path[0]!.y - m.a.y) < 0.7) m.path.shift();
+    return m.path[0] ?? to;
+  }
+  /** A place on the road that the player cannot see, as close to somebody's own place as possible. */
+  private unseen(m: Walker): Point | null {
+    for (let d = 0; d < 46; d += 2) {
+      const s = this.s - m.back - d;
+      if (s < 0) return null;
+      const p = this.road.at(s, m.side);
+      if (!inSight(this.w, p)) return p;
+    }
+    return null;
+  }
+  /** Is anybody of the column closer to this place than `r` metres? */
+  near(p: Point, r: number): boolean {
+    return [...this.wagons, ...this.walkers].some((m) => m.a.alive && !m.a.gone && Math.hypot(m.a.x - p.x, m.a.y - p.y) < r);
   }
 
   /** Puts somebody into the column, straight to their place unless they have to walk there. */
   add(a: Actor, back: number, side: number, here = false, step = 'walk'): Actor {
     if (!(a.brain instanceof Soldier)) a.brain = null;
     a.ghost = !(a.brain instanceof Soldier);
-    const m = { a, back, side, feet: new Feet(), step };
+    const m: Walker = { a, back, side, feet: new Feet(), step, path: [], when: -9 };
     (a.kind === 'wagon' ? this.wagons : this.walkers).push(m);
     if (!here) {
       const p = this.road.at(this.s - back, side);
@@ -70,6 +103,10 @@ export class Column {
       a.angle = p.angle;
     }
     return a;
+  }
+  private lift(m: Walker): void {
+    const p = this.unseen(m);
+    if (p) m.a.put(p.x, p.y);
   }
   seat(a: Actor, wagon: Actor, along: number, across: number, clip = 'sit'): Actor {
     a.brain = null;
@@ -99,11 +136,15 @@ export class Column {
       const { a } = m;
       if (!a.alive || a.led) continue;
       const p = this.road.at(this.s - m.back, m.side);
+      const far = Math.hypot(p.x - a.x, p.y - a.y);
       if (a.brain instanceof Soldier) {
-        a.brain.post = p;
+        // Too far away to fight for a place in the line: this one is on the way back to it
+        a.brain.post = far > a.brain.leash + 2.5 ? this.way(m, p) : p;
+        if (far > a.brain.leash + 2.5) this.stuck.watch(a, () => (m.when = -9), () => this.unseen(m));
+        else this.stuck.forget(a);
+        if (far > 24 && !inSight(this.w, a)) this.lift(m);
         continue;
       }
-      const far = Math.hypot(p.x - a.x, p.y - a.y);
       if (far < (this.moving ? 0.3 : 0.7)) {
         a.wx = a.wy = 0;
         a.angle += Math.atan2(Math.sin(p.angle - a.angle), Math.cos(p.angle - a.angle)) * 0.1;
@@ -111,14 +152,18 @@ export class Column {
         continue;
       }
       const v = Math.min(pace * 1.35, 0.6 + far * 2.2);
-      const angle = Math.atan2(p.y - a.y, p.x - a.x);
+      const to = far > 3 ? this.way(m, p) : p;
+      const angle = Math.atan2(to.y - a.y, to.x - a.x);
       a.wx = Math.cos(angle) * v;
       a.wy = Math.sin(angle) * v;
-      if (far > 2) m.feet.steer(a);
+      if (far > 2) {
+        m.feet.steer(a);
+        this.stuck.watch(a, () => (m.when = -9), () => this.unseen(m));
+      } else this.stuck.forget(a);
       a.angle = Math.atan2(a.wy, a.wx);
       a.play(m.step, v / (m.step === 'limp' ? 1.8 : 3));
       // Whoever was left far behind catches up while nobody is looking
-      if (far > 20 && Math.hypot(a.x - this.w.hero.x, a.y - this.w.hero.y) > 18) a.put(p.x, p.y);
+      if (far > 20 && !inSight(this.w, a)) this.lift(m);
     }
     for (const r of this.riders) {
       const seat = r.a.riding!;

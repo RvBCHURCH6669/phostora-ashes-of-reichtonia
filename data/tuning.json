@@ -19,6 +19,8 @@
   "sameLand": { "less": 0.15, "radius": 4 },
   "sheathe": { "away": 0.6, "draw": 0.3 },
   "combat": { "calmAfter": 5, "noticeRange": 13, "aimAssistDegrees": 14 },
+  "pursuit": { "start": 0.12, "always": 0.0038, "standing": 0.0073, "perMetre": 0.0042, "afterChase": 0.28 },
+  "convoy": { "spawnDistance": 17, "warning": 1.6 },
   "difficulty": {
     "story": { "enemyDamage": 0.7, "attackers": 2, "potions": 1 },
     "normal": { "enemyDamage": 1, "attackers": 3, "potions": 1 },
