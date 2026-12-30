@@ -74,21 +74,22 @@
   "hall": { "enter": 2.4, "up": 3, "hush": 2.6, "burn": 3.1, "fall": 3.4, "lucian": 3.2 },
   "clans": {
     "health": 170,
-    "sword": { "damage": 8, "reach": 1.8, "every": 0.95, "speed": 3.8 },
-    "spear": { "damage": 9, "reach": 2.3, "every": 1.15, "speed": 3.7 },
-    "bow": { "damage": 9, "reach": 1.4, "every": 1.5, "speed": 3.6, "shoots": 9 },
-    "farmer": { "damage": 6, "reach": 2.2, "every": 1.2, "speed": 3.7 },
-    "hunter": { "damage": 7, "reach": 1.4, "every": 1.6, "speed": 3.6, "shoots": 9 },
+    "sword": { "damage": 5, "reach": 1.8, "every": 0.95, "speed": 3.8 },
+    "spear": { "damage": 6, "reach": 2.3, "every": 1.15, "speed": 3.7 },
+    "bow": { "damage": 6, "reach": 1.4, "every": 1.5, "speed": 3.6, "shoots": 9 },
+    "farmer": { "damage": 4, "reach": 2.2, "every": 1.2, "speed": 3.7 },
+    "hunter": { "damage": 5, "reach": 1.4, "every": 1.6, "speed": 3.6, "shoots": 9 },
     "farmerHealth": 95
   },
   "crossing": { "song": 4.2, "front": 16.7, "beacon": 18 },
   "cove": {
     "row": 6.5,
-    "clans": { "low": 7, "medium": 10, "high": 14 },
+    "clans": { "low": 5, "medium": 7, "high": 9 },
+    "bold": 0.6,
     "waves": [
-      { "wait": 0.4, "from": [[4, 25], [3, 27.4], [6, 23.4]], "spawn": { "imp": 5, "hell_thrall": 5, "hellhound": 1 } },
-      { "wait": 1.2, "from": [[19, 12.6], [22, 13.6], [16, 12.4]], "spawn": { "hell_thrall": 6, "imp": 4, "hellhound": 1 }, "say": "More of them! On the cliff road!" },
-      { "wait": 1.2, "from": [[62, 25.6], [60.6, 27.6], [19, 12.6]], "spawn": { "burning_legion": 3, "hellhound": 2, "hell_thrall": 4 }, "say": "From both sides! Close the line!" }
+      { "wait": 0.4, "from": [[4, 25], [3, 27.4], [6, 23.4]], "spawn": { "imp": 6, "hell_thrall": 7, "hellhound": 1 } },
+      { "wait": 1, "from": [[19, 12.6], [22, 13.6], [16, 12.4]], "spawn": { "hell_thrall": 9, "imp": 6, "hellhound": 2 }, "say": "More of them! On the cliff road!" },
+      { "wait": 1, "from": [[62, 25.6], [60.6, 27.6], [19, 12.6]], "spawn": { "burning_legion": 5, "hellhound": 3, "hell_thrall": 8 }, "say": "From both sides! Close the line!" }
     ],
     "left": 2
   },

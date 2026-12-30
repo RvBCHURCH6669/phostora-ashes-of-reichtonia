@@ -85,7 +85,7 @@ const THINGS: FigureDef[] = [
   thing('shelf', 40, 58, 8, F.shelf), thing('rack', 40, 52, 8, F.rack), thing('crate', 24, 30, 9, F.crate), thing('barrel', 20, 30, 7, F.barrel), thing('rubble', 56, 40, 14, F.rubble), thing('barricade', 60, 42, 10, F.barricade),
   thing('column', 26, 82, 10, () => F.column()), thing('stump', 60, 50, 14, () => F.column(true)), thing('fountain', 70, 84, 26, F.fountain), thing('stall', 50, 56, 12, F.stall), thing('bollard', 34, 28, 13, F.bollard), thing('cargo', 60, 44, 10, F.cargo),
   thing('torch', 14, 34, 6, F.torch), thing('chained', 34, 48, 14, F.chained),
-  thing('round_table', 78, 74, 30, R.roundTable), thing('throne', 26, 52, 9, R.throne), thing('railing', 40, 24, 6, () => R.railing()), thing('railing_broken', 40, 24, 6, () => R.railing(true)), thing('well', 34, 46, 12, R.well), thing('shrine', 22, 42, 8, R.shrine), thing('scarecrow', 30, 38, 5, R.scarecrow),
+  thing('round_table', 94, 86, 36, R.roundTable), thing('throne', 26, 52, 9, R.throne), thing('railing', 40, 24, 6, () => R.railing()), thing('railing_broken', 40, 24, 6, () => R.railing(true)), thing('well', 34, 46, 12, R.well), thing('shrine', 22, 42, 8, R.shrine), thing('scarecrow', 30, 38, 5, R.scarecrow),
   thing('nets', 42, 34, 6, R.nets), thing('beached', 60, 34, 12, R.beached), thing('charred_0', 40, 54, 6, () => R.charred(0)), thing('charred_1', 40, 58, 6, () => R.charred(1)), thing('charred_2', 36, 48, 6, () => R.charred(2)),
 ];
 

@@ -280,7 +280,7 @@ const SMALL: Record<FlagKind, readonly string[]> = {
   silvacin: ['##...........', '#.###...##...', '#...###.###..', '#.....##.#...', '#..##..##....', '#.###...##.##', '#..#....#####', '#.......##.#.', '#.......##...', '#..#....####.', '#.###...##.##', '#..##..##....', '#.....##.#...', '#...###.###..', '#.###...##...', '##...........'],
 };
 /** A long narrow banner for a pillar. The sign sits high, a line of gold runs down both edges, and it ends in two points. */
-export function narrow(phase: number, kind: FlagKind = 'empire', w = 19, h = 58): Picture {
+export function narrow(phase: number, kind: FlagKind = 'empire', w = 19, h = 49): Picture {
   const p = blank(w + 6, h + 5);
   const metal = THREAD[kind];
   const sign = SMALL[kind];
@@ -299,8 +299,8 @@ export function narrow(phase: number, kind: FlagKind = 'empire', w = 19, h = 58)
       if (sign[y - 7]?.[x - left] === '#') c = metal[light > 0.5 ? 3 : 2]!;
       const rim = x === 0 || x === w - 1 || y === 0 || y > end - 1.6;
       if (rim) c = metal[light > 0.55 ? 3 : 2]!;
-      else if ((x === 2 || x === w - 3) && y > 27) c = metal[1]!;
-      else if (y > 31 && y < h - 14 && Math.abs(mid - 1.5 * (((y - 30) % 8) / 4 < 1 ? ((y - 30) % 8) / 4 : 2 - ((y - 30) % 8) / 4) - 0.6) < 0.7) c = metal[2]!;
+      else if ((x === 2 || x === w - 3) && y > 25) c = metal[1]!;
+      else if (y > 27 && y < h - 12 && Math.abs(mid - 1.5 * (((y - 28) % 8) / 4 < 1 ? ((y - 28) % 8) / 4 : 2 - ((y - 28) % 8) / 4) - 0.6) < 0.7) c = metal[2]!;
       dot(p, Math.round(3 + x + push), 3 + y, c);
     }
   }

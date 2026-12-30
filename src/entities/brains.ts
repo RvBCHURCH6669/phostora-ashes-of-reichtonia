@@ -80,6 +80,34 @@ export function turn(self: Actor, to: number, rate: number): void {
 }
 export const toward = (self: Actor, t: Point): number => Math.atan2(t.y - self.y, t.x - self.x);
 
+/** Notices when somebody pushes against a crate without getting anywhere, and sends them around it. */
+export class Feet {
+  private x = NaN;
+  private y = NaN;
+  private stuck = 0;
+  private side = 1;
+  private left = 0;
+
+  /** Call this after the way has been chosen. */
+  steer(self: Actor): void {
+    const v = Math.hypot(self.wx, self.wy);
+    if (v > 0.8 && Math.hypot(self.x - this.x, self.y - this.y) < v * TICK * 0.45) this.stuck += TICK;
+    else this.stuck = Math.max(0, this.stuck - TICK);
+    this.x = self.x;
+    this.y = self.y;
+    if (this.stuck > 0.16) {
+      this.stuck = 0;
+      // The other way round, if this one did not help
+      if (this.left > -0.6) this.side = -this.side;
+      this.left = 0.55;
+    }
+    if ((this.left -= TICK) <= 0) return;
+    const a = Math.atan2(self.wy, self.wx) + this.side * 1.35;
+    self.wx = Math.cos(a) * v;
+    self.wy = Math.sin(a) * v;
+  }
+}
+
 type SwarmState = 'roam' | 'close' | 'windup' | 'leap' | 'recover' | 'flinch';
 
 /** Imps and Hell Thralls: surround, take turns, and strike with a short wind-up you can see. */
@@ -90,6 +118,7 @@ class SwarmBrain implements Brain {
   private cooldown: number;
   private slot: number;
   private readonly wait: number;
+  private readonly feet = new Feet();
 
   constructor(
     private readonly d: EnemyData,
@@ -202,6 +231,7 @@ class SwarmBrain implements Brain {
         const goal = turnToHit && gap < 2.4 ? { x: t.x, y: t.y } : { x: t.x + Math.cos(this.slot) * ring, y: t.y + Math.sin(this.slot) * ring };
         const far = gap > 4 ? 1 : turnToHit ? 0.95 : 0.55;
         walk(self, world, goal, d.speed * far, gap > 2.6);
+        if (gap > 2) this.feet.steer(self);
         if (gap <= 2.6) turn(self, toward(self, t), 14);
         const v = Math.hypot(self.wx, self.wy);
         if (v > 0.3) self.play('walk', Math.max(0.5, v / 3));

@@ -375,9 +375,9 @@ export class Scenery {
     const room = council(c, this.map.w, this.map.h);
     this.spread(single(room));
     const kinds = (list: unknown): FlagKind[] => (Array.isArray(list) ? list : []) as FlagKind[];
-    const hang = (at: { x: number; y: number; z: number }[], list: FlagKind[], slim: boolean): void => at.forEach((f, i) => list[i] && this.banner(f.x * TW, f.y * TH - f.z * 16, list[i]!, slim, f.y * TH + (slim ? 2 : 1)));
-    hang(room.flags, kinds(o.flags), false);
-    hang(room.pillars, kinds(o.pennons), true);
+    const hang = (at: { x: number; y: number; z: number }[], list: FlagKind[]): void => at.forEach((f, i) => list[i] && this.banner(f.x * TW, f.y * TH - f.z * 16, list[i]!, true, f.y * TH + 2));
+    hang(room.panels, kinds(o.panels));
+    hang(room.pillars, kinds(o.pennons));
     for (const l of room.lamps) {
       this.fires.push({ x: l.x, y: l.y, z: l.z, size: 'small', seed: this.fires.length * 3 });
       this.lights.push({ x: l.x, y: l.y + 0.6, z: l.z, r: 6.5, colour: 0xffc080, power: 0.8, flicker: 0.8 });

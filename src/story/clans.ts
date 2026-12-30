@@ -28,7 +28,7 @@ export const clansman = (i: number): string => ORDER[i % ORDER.length]!;
 export const manyOf = (list: { low: number; medium: number; high: number }): number => list[settings.quality];
 
 /** Sends in demons from a few places at once. Returns them. */
-export function pour(s: Story, from: readonly (readonly number[])[], spawn: Record<string, number | undefined>, more: Tough = {}, poor = false): Actor[] {
+export function pour(s: Story, from: readonly (readonly number[])[], spawn: Record<string, number | undefined>, bold = 0, more: Tough = {}): Actor[] {
   const { world: w } = s;
   const out: Actor[] = [];
   let i = 0;
@@ -36,7 +36,8 @@ export function pour(s: Story, from: readonly (readonly number[])[], spawn: Reco
     const p = from[i++ % from.length]!;
     const a = w.spawn(kind, p[0]! + w.rng.range(-1.3, 1.3), p[1]! + w.rng.range(-1.1, 1.1), more);
     a.alert = true;
-    a.poor = poor;
+    // Some of them have eyes for nobody but the hero
+    if (w.rng.chance(bold)) a.lured = { to: w.hero, left: 60 };
     out.push(a);
   }
   return out;

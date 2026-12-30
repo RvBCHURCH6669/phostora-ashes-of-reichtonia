@@ -81,6 +81,8 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       if (!w.scene && w.use?.on !== a) hero.put(a.x + (next === 'joseph_hurt' ? 0.5 : next === 'nolan' ? -0.3 : a.x < 20 ? 0.8 : -0.8), a.y + 0.45);
       return null;
     }
+    if (area === 'the_crossing') return story.goal === t('goal.crossing') ? { x: hero.riding!.ship.x + 18.6, y: hero.riding!.ship.y - 1.9 } : null;
+    if (area === 'cove') return story.goal === t('goal.inland') ? (hero.y > 20 ? { x: 30, y: 19 } : hero.x > 25 ? { x: 24, y: 14.8 } : { x: 5, y: 11.4 }) : { x: 30, y: 24.6 };
     if (area === 'tripolis_street') {
       if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
       if (story.goal !== t('goal.docks')) return null;

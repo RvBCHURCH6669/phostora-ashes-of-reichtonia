@@ -32,13 +32,13 @@ function marble(u: number, v: number, seed: number, colour = MARBLE): number {
 export interface Chamber extends Picture {
   /** Lamps on the walls and the piers, in metres, with their height. */
   lamps: { x: number; y: number; z: number }[];
-  /** Where flags hang on the round wall, and the pillars between them: metres, and the height of the top edge. */
-  flags: { x: number; y: number; z: number }[];
+  /** Where narrow banners hang on the round wall, beside the throne and on the pillars: metres, and the height of the top edge. */
+  panels: { x: number; y: number; z: number }[];
   pillars: { x: number; y: number; z: number }[];
 }
 /** The places along the round wall, counted from the throne outward. */
 const PILLARS = [1.75, 4.6, 7.45, 9.5];
-const FLAGS = [3.17, 6.05, 8.5];
+const PANELS = [3.17];
 
 /** Paints the whole chamber as it is seen from the south and above: every step hides what lies behind and below it. */
 export function council(c: Council, w: number, h: number): Chamber {
@@ -204,5 +204,5 @@ export function council(c: Council, w: number, h: number): Chamber {
     const i = (Y * p.w + X) * 4;
     for (let k = 0; k < 3; k++) p.px[i + k] = Math.min(255, p.px[i + k]! * 0.7 + 86);
   }
-  return { ...p, flags: both(FLAGS, top - 1.12), pillars: both(PILLARS, top - 1.1), lamps: bowls };
+  return { ...p, panels: both(PANELS, top - 1), pillars: both(PILLARS, top - 0.92), lamps: bowls };
 }

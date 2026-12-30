@@ -13,7 +13,7 @@ await shot('blue-fire');
 await page.waitForFunction(() => window.game.view.scenery.old.every((f) => f.state === 'falls' || f.state === 'new'), null, { timeout: 9000 });
 await g.wait(1300);
 await shot('phoenix');
-check('the new flags hang', await page.evaluate(() => window.game.view.scenery.old.length === 10 && window.game.view.scenery.old.every((f) => f.s.visible)));
+check('the new flags hang', await page.evaluate(() => window.game.view.scenery.old.length === 6 && window.game.view.scenery.old.every((f) => f.s.visible)));
 await fast(3);
 await talk(0);
 await talk(0);

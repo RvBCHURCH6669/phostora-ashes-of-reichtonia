@@ -3,35 +3,7 @@ import type { Point } from '../core/settings';
 import { TAU } from '../core/space';
 import type { World } from '../combat/world';
 import type { Actor, Brain } from './actor';
-import { toward, turn, walk } from './brains';
-
-/** Notices when somebody pushes against a crate without getting anywhere, and sends them around it. */
-class Feet {
-  private x = NaN;
-  private y = NaN;
-  private stuck = 0;
-  private side = 1;
-  private left = 0;
-
-  /** Call this after the way has been chosen. */
-  steer(self: Actor): void {
-    const v = Math.hypot(self.wx, self.wy);
-    if (v > 0.8 && Math.hypot(self.x - this.x, self.y - this.y) < v * TICK * 0.45) this.stuck += TICK;
-    else this.stuck = Math.max(0, this.stuck - TICK);
-    this.x = self.x;
-    this.y = self.y;
-    if (this.stuck > 0.16) {
-      this.stuck = 0;
-      // The other way round, if this one did not help
-      if (this.left > -0.6) this.side = -this.side;
-      this.left = 0.55;
-    }
-    if ((this.left -= TICK) <= 0) return;
-    const a = Math.atan2(self.wy, self.wx) + this.side * 1.35;
-    self.wx = Math.cos(a) * v;
-    self.wy = Math.sin(a) * v;
-  }
-}
+import { Feet, toward, turn, walk } from './brains';
 
 /** Stands about: looks around, or shakes with fear. */
 export class Bystander implements Brain {

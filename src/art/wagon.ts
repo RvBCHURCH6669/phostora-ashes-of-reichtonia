@@ -2,6 +2,7 @@ import { add, glowing, mat, turnAxes, pitch, type Material, type Shape, type V3 
 import { dim } from './colour';
 import { plaited, stepped } from './knot';
 import { noise3 } from './noise';
+import { LAND, WORLD } from './worldMap';
 
 // Things of the road: horse and wagon, and what stands in burnt villages, on a cold beach and in a hall full of kings.
 
@@ -77,33 +78,44 @@ export function wagon(clip: string, t: number): Shape[] {
   return s;
 }
 
-/** The table in the hall of Athanor: a ring of pale stone with a map of the world let into it, and candles. */
+/** Where the little banners stand on the map, from 0 to 1 across and down: red is lost, blue and green still hold. */
+const PINS: readonly (readonly [number, number, 'lost' | 'blue' | 'green'])[] = [
+  [0.375, 0.485, 'lost'], [0.455, 0.54, 'lost'], [0.35, 0.645, 'lost'], [0.31, 0.755, 'lost'],
+  [0.245, 0.545, 'green'], [0.225, 0.37, 'blue'], [0.58, 0.85, 'blue'], [0.84, 0.79, 'blue'], [0.7, 0.36, 'blue'],
+];
+const PENNONS = { lost: 0xd02432, blue: 0x3a78f0, green: 0x2fae58 };
+/** The table in the Azure Sanctum: a ring of pale stone, and the map of the world let into it. */
 export function roundTable(): Shape[] {
+  const R = 2.4;
+  const M = 2.1;
+  const top = 0.835;
   const s: Shape[] = [];
   const stone = mat(0xd8d4e0, { pattern: (u, v, w) => (noise3(u * 6, v * 6, w * 6, 4) - 0.5) * 0.22 });
-  s.push({ k: 'drum', c: [0, 0, 0.34], r: 1.5, h: 0.34, m: mat(0x9a96ac, { pattern: (u, v) => (Math.sin(Math.atan2(u, v) * 24) > 0.5 ? -0.22 : 0) }), part: 1 });
-  const land = mat(0x7a9a5a).ramp;
-  const dry = mat(0xc8a860).ramp;
-  const sea = mat(0x3a6aa8).ramp;
+  s.push({ k: 'drum', c: [0, 0, 0.34], r: 1.8, h: 0.34, m: mat(0x9a96ac, { pattern: (u, v) => (Math.sin(Math.atan2(u, v) * 28) > 0.5 ? -0.22 : 0) }), part: 1 });
+  const land = Object.fromEntries(Object.entries(LAND).map(([k, c]) => [k, [c, c, c, c, c, c, c]]));
+  const gold = mat(0xd8b050).ramp;
+  const blue = mat(0x3a62b8).ramp;
   s.push({
-    k: 'drum', c: [0, 0, 0.76], r: 2.05, h: 0.075, part: 2,
+    k: 'drum', c: [0, 0, 0.76], r: R, h: 0.075, part: 2,
     m: { ...stone, paint: (u, v, w) => {
       const far = Math.hypot(u, v);
       if (w < 0.05) return null;
-      if (Math.abs(far - 1.42) < 0.035 || Math.abs(far - 1.98) < 0.03) return mat(0xd8b050).ramp;
-      if (far > 1.42) return far > 1.52 && far < 1.88 && plaited(Math.atan2(u, v) * 29, (far - 1.52) * 17, 6.1) > 1 ? mat(0x3a62b8).ramp : null;
-      const n = noise3(u * 1.7 + 3, v * 1.9 + 5, 2.5, 3);
-      return n > 0.56 ? dry : n > 0.47 ? land : sea;
+      if (far < M) return land[WORLD[Math.min(WORLD.length - 1, Math.floor(((v + M) / (2 * M)) * WORLD.length))]![Math.min(71, Math.floor(((u + M) / (2 * M)) * 72))]!]!;
+      if (far < M + 0.05 || far > R - 0.04) return gold;
+      return plaited(Math.atan2(u, v) * 38, (far - M - 0.05) * 21, 4.4) > 1 ? blue : null;
     } },
   });
-  // Candles, cups and letters
-  for (const [a, r] of [[0.5, 1.68], [1.8, 1.7], [2.9, 1.66], [4.2, 1.7], [5.4, 1.68]] as const) {
-    const x = Math.sin(a) * r;
-    const y = Math.cos(a) * r;
-    s.push({ k: 'drum', c: [x, y, 0.93], r: 0.055, h: 0.1, m: mat(0xf4ecd8), part: 5 }, { k: 'egg', c: [x, y, 1.1], r: [0.035, 0.035, 0.065], m: glowing(0xffd070), part: 6 });
+  for (const [x, y, side] of PINS) {
+    const [u, v] = [(x * 2 - 1) * M, (y * 2 - 1) * M];
+    const cloth = mat(PENNONS[side], {}, 3);
+    s.push({ k: 'tube', a: [u, v, top], b: [u, v, top + 0.36], ra: 0.022, rb: 0.022, m: mat(0x2a1c18), part: 20 });
+    s.push({ k: 'box', c: [u + 0.095, v + 0.01, top + 0.28], r: [0.085, 0.02, 0.07], m: cloth, part: 21 });
   }
-  for (const [a, r, c] of [[1.1, 1.7, 0xd8b050], [2.3, 1.72, 0xb8c4d8], [3.6, 1.7, 0xd8b050], [4.8, 1.7, 0xb8c4d8], [0.05, 1.7, 0xd8b050]] as const) s.push({ k: 'drum', c: [Math.sin(a) * r, Math.cos(a) * r, 0.9], r: 0.05, h: 0.06, m: mat(c, { shine: 0.8 }), part: 7 });
-  for (const [a, r] of [[0.75, 1.66], [2.6, 1.66], [3.9, 1.68], [5.9, 1.66]] as const) s.push({ k: 'box', c: [Math.sin(a) * r, Math.cos(a) * r, 0.845], r: [0.12, 0.08, 0.008], m: mat(0xf0e6c8, { pattern: (_u, v) => (Math.sin(v * 160) > 0.4 ? -0.3 : 0) }), part: 8 });
+  // Candles on the rim
+  for (const a of [0.55, 1.75, 2.75, 3.55, 4.55, 5.7]) {
+    const [x, y] = [Math.sin(a) * (R - 0.13), Math.cos(a) * (R - 0.13)];
+    s.push({ k: 'drum', c: [x, y, 0.92], r: 0.05, h: 0.09, m: mat(0xf4ecd8), part: 5 }, { k: 'egg', c: [x, y, 1.07], r: [0.034, 0.034, 0.06], m: glowing(0xffd070), part: 6 });
+  }
   return s;
 }
 

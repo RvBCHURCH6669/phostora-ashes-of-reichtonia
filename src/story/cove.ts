@@ -112,7 +112,7 @@ export function* cove(s: Story): Script {
       yield* s.wait(wave.wait);
       if ('say' in wave && wave.say) ewan.say(wave.say, 2.6);
       if (i) s.shake(2);
-      pour(s, wave.from, wave.spawn);
+      pour(s, wave.from, wave.spawn, C.bold);
       // The line turns toward whatever comes
       const from = wave.from[0]!;
       for (const [k, a] of line.entries()) if (a.alive && a.brain instanceof Soldier) {

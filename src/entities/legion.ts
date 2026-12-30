@@ -8,7 +8,7 @@ import type { Rng } from '../core/rng';
 import type { World } from '../combat/world';
 import { afflict } from '../combat/status';
 import type { Actor, Brain } from './actor';
-import { fair, LEGION, prey, toward, turn, walk } from './brains';
+import { fair, Feet, LEGION, prey, toward, turn, walk } from './brains';
 
 type Script = Generator<void, void, void>;
 
@@ -48,6 +48,7 @@ abstract class Scripted implements Brain {
 /** Line infantry: walks at you behind a shield, strikes over it, and burns whoever stands too close. */
 export class LineBrain extends Scripted {
   private heat = 0;
+  private readonly feet = new Feet();
   striking = false;
 
   /** The shield stops much of what comes from the front. */
@@ -76,6 +77,7 @@ export class LineBrain extends Scripted {
     const gap = t.gap(self.x, self.y) - self.r;
     if (gap > d.reach * 0.75) {
       walk(self, world, t, d.speed * (gap > 5 ? 1 : demons.burning_legion.march));
+      if (gap > 1.6) this.feet.steer(self);
       self.play('walk', d.speed / 3.4);
       yield;
       return;

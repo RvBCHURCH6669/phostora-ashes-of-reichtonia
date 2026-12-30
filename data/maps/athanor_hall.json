@@ -36,9 +36,9 @@
   "........................................"
  ],
  "objects": [
-  {"type": "council", "x": 20, "y": 19, "floor": 5.4, "steps": 5, "deep": 0.95, "high": 0.4, "wall": 4.1, "south": 2.4, "throne": 2.75, "dais": 1.4, "flags": ["crimson", "crimson", "sundarians", "brandaria", "silvacin", "dwarves"], "pennons": ["aeriador", "aeriador", "crimson", "crimson", "crimson", "crimson", "crimson", "crimson"]},
+  {"type": "council", "x": 20, "y": 19, "floor": 5.4, "steps": 5, "deep": 0.95, "high": 0.4, "wall": 4.1, "south": 2.4, "throne": 2.75, "dais": 1.4, "panels": ["crimson", "crimson"], "pennons": ["aeriador", "aeriador", "sundarians", "brandaria", "silvacin", "dwarves", "crimson", "crimson"]},
   {"type": "throne", "x": 20, "y": 9.75},
-  {"type": "round_table", "x": 20, "y": 20.1},
+  {"type": "round_table", "x": 20, "y": 19.75},
   {"type": "column", "x": 13.6, "y": 27.4},
   {"type": "pennon", "x": 13.6, "y": 27.4, "flag": "crimson"},
   {"type": "column", "x": 26.4, "y": 27.4},
