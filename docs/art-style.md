@@ -77,4 +77,10 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
 - They bleed: pools, sprays and pieces stay on the floor for a while. Low graphics keeps fewer of them.
 
 ## The title
-- "Ashes of Reichtonia" is the big gold name. "Phostora" is the small word under the sword. The author asked for this.
+- "Phostora" is the big gold name on top, "Ashes of Reichtonia" the small line under the sword. The author tried it
+  the other way round and chose this.
+- Behind the menu lies Tripolis on fire, and it never stands still. A burning tear runs across the whole top of the sky,
+  with cracks spreading from it like broken glass. Fireballs of three sizes break loose from it and land in the city.
+- Reichtonia is Roman stone with Germanic timber: columns, domes, arches and statues between steep half-timbered
+  houses, needle spires and fir woods. Purple and gold cloth with the phoenix hangs everywhere. Reuse this in the game.
+- Fireballs mostly land left and right of the menu, so the buttons stay easy to read.

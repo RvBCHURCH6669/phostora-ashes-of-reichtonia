@@ -79,6 +79,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .title .menu { width: min(520px, 92vw); gap: 6px; }
 .title .line { display: flex; gap: 6px; }
 .title .line .btn { flex: 1; padding-inline: 0.2em; }
+.title .places > span { background: rgb(8 4 14 / 62%); padding: 1px 14px 2px; }
 .title .places { display: grid; gap: 4px; justify-items: center; color: #f3e6ff; text-shadow: 0 2px 0 #08040e, 0 0 6px #08040e; }
 
 /* Settings */

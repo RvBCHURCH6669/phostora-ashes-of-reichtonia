@@ -19,7 +19,8 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - Block takes away 75% of a hit from the front and costs 14 stamina each time.
 - Only a few small demons may strike at once: 2 on Story, 3 on Normal, 5 on Grim.
 - On a phone the aim leans up to 14 degrees toward the nearest demon.
-- If Gravemaw charges into a wall she is dazed for a moment. That is the best time to hit her.
+- Gravemaw charges up to 19 metres. If she runs into a wall she is dazed for 3 seconds. That is the best time to hit her.
+- Gravemaw has 2200 health. She had 3000 while a mistake stopped every charge after one step.
 - After a defeat you get up at the last checkpoint with at least 75% health.
 - Small demons make decisions 30 times a second instead of 60, so big crowds stay smooth.
 
@@ -37,6 +38,13 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - An empty place on your body is filled at once. If you already wear something there, you choose in the bag.
 - A piece you already own becomes 25 coins.
 - Coins cannot be spent yet.
+
+## The menu picture
+- The city is my picture of Tripolis: marble temples, domes, an arena, a victory arch and an aqueduct from the Roman
+  side; steep timber houses, needle spires, round towers and fir woods from the Germanic side.
+- The sign of Reichtonia is a golden phoenix with raised wings on purple. It is on the flags, banners, columns and shields.
+- Two giant statues of legionaries guard the wall while the legion marches past.
+- The camera shake when a great fireball lands follows the Screen shake setting.
 
 ## Look
 - A full day lasts 6 real minutes outdoors, and the time of day is saved.

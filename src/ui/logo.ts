@@ -3,8 +3,8 @@ import { h } from './dom';
 import { t } from '../core/strings';
 
 const FACE = [0x4e1028, 0x7d2424, 0xa94a24, 0xd07c34, 0xeeae5a, 0xffd994, 0xfff6dc];
-const W = 550;
-const H = 108;
+const W = 420;
+const H = 118;
 const css = (c: number): string => `#${(c & 0xffffff).toString(16).padStart(6, '0')}`;
 
 /** Letters as a yes-or-no grid, taken from the lettering font. */
@@ -13,13 +13,8 @@ function letters(text: string, size: number, spacing: number, base: number): { o
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext('2d', { willReadFrequently: true })!;
-  let widths: number[] = [];
-  // Letters as large as asked for, or smaller when the words would not fit
-  for (; size > 10; size--) {
-    g.font = `900 ${size}px Cinzel, serif`;
-    widths = [...text].map((c) => g.measureText(c).width + spacing);
-    if (widths.reduce((a, b) => a + b, -spacing) < W - 14) break;
-  }
+  g.font = `900 ${size}px Cinzel, serif`;
+  const widths = [...text].map((c) => g.measureText(c).width + spacing);
   let x = (W - widths.reduce((a, b) => a + b, -spacing)) / 2;
   const at: number[] = [];
   [...text].forEach((c, i) => {
@@ -48,7 +43,7 @@ function depth(on: Uint8Array): Float32Array {
   return d;
 }
 
-/** The title, carved in gold: bevelled letters, a lantern in the first O, a burning legion sword and the small word below. */
+/** The title, carved in gold: bevelled letters, a lantern in the first O and a burning legion sword below. */
 function paint(): HTMLCanvasElement {
   const canvas = h('canvas', { 'aria-hidden': 'true' });
   canvas.width = W;
@@ -58,16 +53,15 @@ function paint(): HTMLCanvasElement {
     g.fillStyle = css(c);
     g.fillRect(Math.round(x), Math.round(y), 1, 1);
   };
-  const base = 45;
-  const big = t('title.big').toUpperCase();
-  const { on, at } = letters(big, 56, 1, base);
+  const base = 53;
+  const { on, at } = letters(t('title.top'), 60, 2, base);
   const has = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && on[y * W + x] === 1;
   // Black outline, then a thick crimson side below each letter
   g.fillStyle = '#0a0410';
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (has(x, y)) g.fillRect(x - 2, y - 2, 5, 11);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (has(x, y)) for (let k = 1; k <= 5; k++) if (!has(x, y + k)) dot(x, y + k, k < 3 ? 0x9a1238 : 0x5c0a26);
   const d = depth(on);
-  const edge = 3.4;
+  const edge = 4.2;
   const up = (x: number, y: number): number => Math.min(edge, d[y * W + x] ?? 0);
   for (let y = 1; y < H - 1; y++) {
     for (let x = 1; x < W - 1; x++) {
@@ -76,19 +70,19 @@ function paint(): HTMLCanvasElement {
       const ny = up(x, y - 1) - up(x, y + 1);
       const flat = d[y * W + x]! >= edge;
       // Lit from the upper left. The flat middle fades from bright at the top to deep gold below.
-      let v = flat ? 0.7 - ((y - 14) / 32) * 0.28 : 0.5 + (-nx * 0.5 - ny * 0.62) * -0.36;
+      let v = flat ? 0.68 - ((y - 12) / 42) * 0.26 : 0.5 + (-nx * 0.5 - ny * 0.62) * -0.36;
       v += (((x * 7 + y * 13) % 5) - 2) * 0.012;
       if (d[y * W + x]! < 1.2) v += -nx - ny < 0 ? 0.12 : -0.12;
       dot(x, y, FACE[Math.max(0, Math.min(6, Math.round(v * 6)))]!);
     }
   }
-  if (big.includes('O')) lantern(dot, Math.round(at[big.indexOf('O')]!), base - 15);
-  sword(dot, W / 2, 69);
+  lantern(dot, Math.round(at[2]!), base - 21);
+  sword(dot, W / 2, 76);
   // The second line, small and pale
-  const sub = letters(t('title.small').toUpperCase(), 20, 9, 101).on;
+  const sub = letters(t('title.sub').toUpperCase(), 19, 3, 108).on;
   g.fillStyle = '#0a0410';
   sub.forEach((v, i) => v && g.fillRect((i % W) - 1, ((i / W) | 0) - 1, 3, 4));
-  sub.forEach((v, i) => v && dot(i % W, (i / W) | 0, ((i / W) | 0) < 94 ? 0xf6ecff : 0xc3a6f2));
+  sub.forEach((v, i) => v && dot(i % W, (i / W) | 0, ((i / W) | 0) < 101 ? 0xf6ecff : 0xc3a6f2));
   return canvas;
 }
 
@@ -99,8 +93,8 @@ function lantern(dot: (x: number, y: number, c: number) => void, X: number, Y: n
 }
 
 function sword(dot: (x: number, y: number, c: number) => void, cx: number, Y: number): void {
-  const from = cx - 158;
-  const to = cx + 162;
+  const from = cx - 118;
+  const to = cx + 122;
   // Fire along the blade
   for (let x = from + 52; x < to - 6; x++) {
     for (let y = -17; y < 3; y++) {
@@ -126,8 +120,8 @@ function sword(dot: (x: number, y: number, c: number) => void, cx: number, Y: nu
 
 /** Builds the title picture at a whole number of screen pixels, so it stays crisp. */
 export function logo(): HTMLElement {
-  const el = h('h1', { class: 'logo', 'aria-label': `${t('title.small')}: ${t('title.big')}` });
-  void document.fonts.load('900 60px Cinzel', 'ASHES OF REICHTONIA').then(() => {
+  const el = h('h1', { class: 'logo', 'aria-label': `${t('title.top')}: ${t('title.sub')}` });
+  void document.fonts.load('900 60px Cinzel', 'PHOSTORA').then(() => {
     const picture = paint();
     const fit = (): void => {
       const dpr = window.devicePixelRatio || 1;
