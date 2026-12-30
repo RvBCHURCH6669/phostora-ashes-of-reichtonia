@@ -207,50 +207,47 @@ function oars(): ShipPicture[] {
   });
 }
 
-/** A great square sail and a small one before it. Until the ship leaves they are rolled up. */
+/** Two square sails of deep blue, with the white crescent of Aeriador. Until the ship leaves they are rolled up. */
 function masts(set: boolean): ShipPicture {
   const L = SHIP.length * 16;
   const s = new Sheet(L + 76, 262, 20, 14);
   const foot = 26 + 24;
-  for (const [mx, high, half, drop, up] of [[150, 172, 64, 92, 74], [272, 118, 33, 56, 62]] as const) {
+  for (const [mx, high, half, drop, up] of [[136, 176, 50, 86, 72], [238, 154, 41, 74, 62]] as const) {
     // Ropes
-    for (const dx of [-52, -34, 34, 52]) s.line(mx + dx * (half / 64) ** 0.4, foot - 18, mx, foot + high - 12, 0x5a4a44);
-    for (let y = 0; y < high; y++) for (let k = -3; k <= 2; k++) s.put(mx + k, foot + y, dim(0xc8a478, [0.6, 0.95, 1.15, 1, 0.8, 0.6][k + 3]! * (y % 30 < 2 ? 0.7 : 1)));
-    // The yard, a little bent
-    const top = foot + high - 20;
-    for (let x = -half - 7; x <= half + 7; x++) for (let y = 0; y < 4; y++) s.put(mx + x, top + y - Math.round((x / half) ** 2 * 2), dim(0xb08a5c, y > 2 ? 1.2 : 0.8));
+    for (const dx of [-44, -30, 30, 44]) s.line(mx + dx, foot - 18, mx, foot + high - 14, 0x2a2028);
+    for (let y = 0; y < high; y++) for (let k = -3; k <= 2; k++) s.put(mx + k, foot + y, dim(0x8a5e40, [0.6, 0.95, 1.2, 1, 0.8, 0.6][k + 3]! * (y % 30 < 2 ? 0.7 : 1)));
+    // The yard
+    const top = foot + high - 22;
+    for (let x = -half - 5; x <= half + 5; x++) for (let y = 0; y < 4; y++) s.put(mx + x, top + y, dim(0x7a5038, y > 2 ? 1.25 : 0.8));
     if (!set) {
       for (let x = -half; x <= half; x++) {
-        const fat = 7 + Math.sin(x * 0.42) * 1.6;
-        for (let y = 0; y < fat; y++) s.put(mx + x, top - 1 - y - Math.round((x / half) ** 2 * 2), x % 16 === 0 ? 0x9a7a50 : Math.abs((x % 32) - 8) < 2 ? dim(ROYAL, 1.1) : dim(WHITE, 0.66 + (1 - y / fat) * 0.36));
+        const fat = 6 + Math.sin(x * 0.42) * 1.6;
+        for (let y = 0; y < fat; y++) s.put(mx + x, top - 1 - y, x % 14 === 0 ? 0xd8c8a0 : dim(0x3a68c4, 0.62 + (1 - y / fat) * 0.5));
       }
     } else {
       for (let y = 0; y < drop; y++) {
         const k = y / drop;
-        const w = half - 1 + Math.sin(k * Math.PI) * 5 - k * 1.5;
+        const w = half - 2 + Math.sin(k * Math.PI) * 5 - k * 1.5;
         for (let x = -w; x <= w; x++) {
           const u = x / w;
-          const sag = Math.round((1 - u * u) * -6 * k) - Math.round(u * u * 2 * (1 - k));
-          const light = 0.78 + 0.26 * Math.sin(k * Math.PI * 0.95) * (1 - Math.abs(u + 0.25) * 0.5) + (k > 0.95 ? -0.14 : 0);
-          const seam = Math.abs(((x + 100) % 21) - 10) < 0.6 || y % 23 === 0;
-          // White linen with a blue edge, and in the middle the crescent and the dagger
-          const edge = Math.abs(u) > 1 - 7 / half || k > 1 - 7 / drop;
-          const line = Math.abs(u) > 1 - 11 / half && Math.abs(u) < 1 - 9 / half;
-          const R = half * 0.46;
-          const cy = y - drop * 0.47;
-          const moon = Math.hypot(x, cy) < R && Math.hypot(x - R * 0.44, cy) > R * 0.82;
-          const dx = x - R * 0.36;
-          const blade = (Math.abs(dx) < Math.max(0.6, half / 26) && cy > -R * 0.46 && cy < R * 0.94 - Math.abs(dx) * 2) || (Math.abs(dx) < R * 0.26 && Math.abs(cy + R * 0.42) < half / 34) || (Math.abs(dx) < half / 34 && cy > -R * 0.82 && cy < -R * 0.42);
-          // Two rows at a time, so the bend leaves no gaps
-          for (const under of [1, 0]) s.put(mx + x, top - 1 - y + sag - under, dim(edge || line || moon || blade ? ROYAL : 0xf6f1e6, light * (seam ? 0.92 : 1) * (moon || blade ? 1.06 : 1)));
+          const sag = Math.round((1 - u * u) * -5 * k + (y > drop - 3 ? 0 : 0));
+          const seam = Math.abs(((x + 100) % 17) - 8) < 0.6;
+          const light = 0.72 + 0.36 * Math.sin(k * Math.PI * 0.95) * (1 - Math.abs(u + 0.25) * 0.55) + (k > 0.94 ? -0.18 : 0);
+          // A white crescent, the sign of Aeriador
+          const cx = x;
+          const cy = y - drop * 0.48;
+          const R = half * 0.42;
+          const moon = Math.hypot(cx, cy) < R && Math.hypot(cx - R * 0.42, cy - R * 0.12) > R * 0.82;
+          // Two rows at a time, so the bend of the cloth leaves no gaps
+          for (const under of [1, 0]) s.put(mx + x, top - 1 - y + sag - under, dim(moon ? 0xe8eefc : 0x2f62c8, light * (seam ? 0.86 : 1)));
         }
       }
       // Sheets
-      s.line(mx - half + 2, top - drop, mx - half - 8, up, 0x5a4a44);
-      s.line(mx + half - 2, top - drop, mx + half + 8, up, 0x5a4a44);
+      s.line(mx - half + 2, top - drop, mx - half - 8, up, 0x2a2028);
+      s.line(mx + half - 2, top - drop, mx + half + 8, up, 0x2a2028);
     }
     // A pennant
-    for (let x = 0; x < 20; x++) for (let y = 0; y < 7 - x * 0.3; y++) s.put(mx + 2 + x, foot + high - 3 - y + Math.round(Math.sin(x * 0.5) * 1.4), y < 1 ? 0xe8eefc : ROYAL);
+    for (let x = 0; x < 20; x++) for (let y = 0; y < 7 - x * 0.3; y++) s.put(mx + 2 + x, foot + high - 3 - y + Math.round(Math.sin(x * 0.5) * 1.4), y < 1 ? 0xe8eefc : 0x2f62c8);
   }
   return s.outline();
 }
@@ -276,9 +273,9 @@ export const hurtMasts = (): ShipPicture => {
     const X = x - p.ox;
     const Y = p.oy - y;
     const i = (y * p.w + x) * 4;
-    if (X > 226 && Y > 64 + Math.sin(X * 0.9) * 4) p.px[i + 3] = 0;
-    if (Math.hypot((X - 172) / 16, (Y - 158) / 20) < 0.8 + clouds(X * 0.1, Y * 0.1, 3, 2) * 0.5) p.px[i + 3] = 0;
-    else if (Math.hypot((X - 172) / 16, (Y - 158) / 20) < 1.1 + clouds(X * 0.1, Y * 0.1, 3, 2) * 0.5 && p.px[i + 3]) for (let c = 0; c < 3; c++) p.px[i + c] = p.px[i + c]! * 0.35;
+    if (X > 184 && Y > 96 + Math.sin(X * 0.9) * 4) p.px[i + 3] = 0;
+    if (Math.hypot((X - 150) / 15, (Y - 160) / 19) < 0.8 + clouds(X * 0.1, Y * 0.1, 3, 2) * 0.5) p.px[i + 3] = 0;
+    else if (Math.hypot((X - 150) / 15, (Y - 160) / 19) < 1.1 + clouds(X * 0.1, Y * 0.1, 3, 2) * 0.5 && p.px[i + 3]) for (let c = 0; c < 3; c++) p.px[i + c] = p.px[i + c]! * 0.35;
   }
   return p;
 };

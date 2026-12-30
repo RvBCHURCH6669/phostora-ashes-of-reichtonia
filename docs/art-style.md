@@ -92,6 +92,18 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
   phoenix shield. The newer one counts.)
 - **Lucian**, King of Brandaria: copper-red hair combed up, darker short beard, hard eyes. Dark steel with gold
   ornament, a lion's head on the shoulder, blue cloth beneath and a red-orange cloak. A long straight sword.
+- **Queen Alexandria**, wife of Nolan: a Low Elf (Lowell) diplomat, five feet and one inch tall. Calm, patient, and never
+  raises her voice twice: whole rooms obey her at once. She looks after the refugees herself. Nolan rarely decides anything
+  large without looking for her nod. Her hair (dark copper), eyes (sea green), blue and silver gown and crescent circlet are
+  guesses, until the author sends a picture.
+- **The Azure Sanctum**: the council hall of Athanor, a round chamber with steps like the council house of Athens. Four tiers:
+  Fire in red, Water in deep blue, Earth in ochre and iron, Air in violet and silver. In the north the throne, high above all,
+  with one dais right below it and one on the floor. Side gates of bronze. The councillors, from every race of Aeriador, wear
+  white robes with a sash in the colour of their tier. Magister Krunt Mudspar (goblin, Earth) and Arch-Arcanist Selyne
+  Skyquill (Aarakocra, Air) come from the author's own texts.
+- **Flags**: Sundarians, a black hand on dark yellow. Silvacin, a silver bow with leaves wound around it, on black. Both also hang
+  as narrow banners on pillars, like all the others.
+- **Ships of Aeriador**: the trireme hull with the older sails, plain royal blue with a white crescent.
 - **Soldiers of Aeriador**: pointed ears, long hair, a crested silver helmet with cheek guards, layered steel, a blue
   tabard with crescent, dagger and star, a leaf-bladed spear and a tall pointed shield with a ring of stars.
 - **Legionaries**: banded steel, purple tunic, purple brush on the officers' helmets, tattooed forearms, curved short

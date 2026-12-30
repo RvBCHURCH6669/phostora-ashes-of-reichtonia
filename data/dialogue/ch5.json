@@ -1,6 +1,11 @@
 {
  "hall_open": [
   {
+   "who": "alexandria",
+   "mood": "calm",
+   "text": "The Azure Sanctum is open. This council will listen today. All four tiers of it. If anybody feels a speech coming, sit on it."
+  },
+  {
    "who": "thane",
    "mood": "grim",
    "text": "Two of our gates are walled up. We did it ourselves, from the inside. That's how things stand under the mountain."
@@ -398,6 +403,127 @@
    "who": "ewan",
    "mood": "grim",
    "text": "Then we land where nobody goes. A cove on the Reichtonian coast. From there it's the pass, or nothing."
+  }
+ ],
+ "hall_flags": [
+  {
+   "who": "alexandria",
+   "mood": "warm",
+   "text": "You might have warned me."
+  },
+  {
+   "who": "nolan",
+   "mood": "warm",
+   "text": "And miss the look on your face?"
+  },
+  {
+   "who": "alexandria",
+   "mood": "warm",
+   "text": "We will talk about this. In private."
+  }
+ ],
+ "hall_alexandria": [
+  {
+   "who": "alexandria",
+   "mood": "warm",
+   "text": "Alexandria. Yes, that one. No, please don't bow, it only makes me shorter. I'm five feet and one inch, and people look over me until I say something."
+  },
+  {
+   "who": "alexandria",
+   "mood": "calm",
+   "text": "Everybody who came off those ships has a bed and a name on my list. If you know somebody who isn't on it, tell me now, not tomorrow.",
+   "choices": [
+    {
+     "text": "There's a little girl called Liesl. She counts people.",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "alexandria",
+       "mood": "warm",
+       "text": "Liesl. She's number one on it. She corrected my counting."
+      }
+     ]
+    },
+    {
+     "text": "Who looks after you, Your Majesty?",
+     "set": {
+      "kindness": 1,
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "alexandria",
+       "mood": "warm",
+       "text": "...Nobody has asked me that this week. He does, when he remembers to eat. Thank you."
+      }
+     ]
+    },
+    {
+     "text": "Do they always do what you say?",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "alexandria",
+       "mood": "warm",
+       "text": "Always. It saves a great deal of time."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "hall_alexandria_again": [
+  {
+   "who": "alexandria",
+   "mood": "calm",
+   "text": "Choose the people you can stand beside when it's cold and nobody is watching. That's all the advice I have."
+  }
+ ],
+ "hall_krunt": [
+  {
+   "who": "sen_goblin_m",
+   "mood": "calm",
+   "text": "Fire talks about glory. Earth talks about grain. Four hundred mouths came up that harbour road, three meals a day. Somebody in here ought to do the sums, and it's always me.",
+   "choices": [
+    {
+     "text": "Can you feed them?",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "sen_goblin_m",
+       "mood": "warm",
+       "text": "Of course I can feed them. I only want to be thanked for it."
+      }
+     ]
+    },
+    {
+     "text": "Thank you, Magister.",
+     "set": {
+      "respect": 1,
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "sen_goblin_m",
+       "mood": "warm",
+       "text": "...Well. That's a first. Write that down, somebody."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "hall_selyne": [
+  {
+   "who": "sen_aarakocra_f",
+   "mood": "grim",
+   "text": "I flew over your city on the second night. I have drawn maps of storms all my life. That was not a storm. It had edges. Something is holding it open."
   }
  ]
 }

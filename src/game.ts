@@ -17,6 +17,7 @@ import { Input, type Action } from './core/input';
 import { Loop } from './core/loop';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
 import { onSettings, settings } from './core/settings';
+import { SIDES } from './core/sides';
 import { story } from './core/storyData';
 import { t } from './core/strings';
 import { Hero } from './entities/hero';
@@ -256,7 +257,13 @@ export class Game {
   /** A brand new save at the start of a place. */
   private fresh(who: Character, place: string): SaveData {
     const p = CHAPTERS[place] ? { area: place, wave: 'start' } : (PLACES.find((x) => x.id === place) ?? PLACES[0]!);
-    return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: who.name || t('trial.name'), place: t(`area.${p.area}`), level: 1 }, area: p.area, checkpoint: String(p.wave), seed: Math.floor(Math.random() * 1e9), player: { job: who.job, character: copyCharacter(who) }, flags: {} };
+    // Whoever jumps into the middle of the story gets what they would have by then
+    const ready = CHAPTERS[place]?.ready;
+    const player: Record<string, unknown> = { job: who.job, character: copyCharacter(who) };
+    const side = ready?.side ? SIDES[ready.side] : undefined;
+    const own = side?.gear[(weapon(weaponOf(who)).family as 'sword')];
+    if (side && own && 'ids' in own) Object.assign(player, { bag: [...own.ids], worn: Object.fromEntries(own.ids.map((id) => [gear.get(id)!.slot, id])), gift: side.perk.id });
+    return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: who.name || t('trial.name'), place: t(`area.${p.area}`), level: ready?.level ?? 1 }, area: p.area, checkpoint: String(p.wave), seed: Math.floor(Math.random() * 1e9), player, flags: { ...ready?.flags } };
   }
 
   private go(d: SaveData): void {
@@ -313,7 +320,8 @@ export class Game {
       const scenery = new Scenery(this.stage, map, this.effects, this.figures, 3);
       this.world = new World(map, d.seed, hero);
       this.view = new View(this.stage, scenery, this.effects, this.figures, this.weaponArt, this.lootArt);
-      this.view.sky.day = typeof d.flags.day === 'number' ? d.flags.day : this.view.sky.day;
+      if (chapter?.day !== undefined && d.checkpoint === 'start') this.view.sky.day = chapter.day;
+      else this.view.sky.day = typeof d.flags.day === 'number' ? d.flags.day : this.view.sky.day;
       const { day: _day, ...told } = d.flags;
       this.flags = { ...told };
       this.talk.close();

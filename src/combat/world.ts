@@ -255,7 +255,7 @@ export class World {
     this.actors.push(hero);
     this.flow = new Flow(map);
     this.fires = map.data.objects.filter((o) => o.type === 'campfire');
-    this.enclosed = !map.data.grow;
+    this.enclosed = !map.data.grow && !map.data.outdoors;
     this.peace = this.quietPlace = map.data.peaceful === true;
     hero.sheath = this.peace ? 1 : 0;
     if (hero.who.job === 'ranger') {
@@ -630,14 +630,29 @@ export class World {
     for (let i = 0; i < row.length; i++) row[i]!.order = i;
   }
 
+  /** Up and down steps. Whatever is higher than a knee has to be walked around. */
+  private climb(a: Actor, x: number, y: number): void {
+    const { map } = this;
+    const from = map.rise(x, y);
+    const steep = (px: number, py: number): boolean => Math.abs(map.rise(px, py) - from) > 0.62;
+    if (steep(a.x, a.y)) {
+      if (!steep(a.x, y)) a.y = y;
+      else if (!steep(x, a.y)) a.x = x;
+      else [a.x, a.y] = [x, y];
+    }
+    if (!a.gliding) a.z += (map.rise(a.x, a.y) - a.z) * 0.3;
+  }
+
   private move(): void {
     const live = this.row.filter((a) => a.alive);
     let widest = 0;
     for (const a of live) widest = Math.max(widest, a.r + a.length / 2);
     for (const a of this.actors) {
       const pace = paceOf(a);
+      const [x, y] = [a.x, a.y];
       a.x += (a.wx * pace + a.kx) * TICK;
       a.y += (a.wy * pace + a.ky) * TICK;
+      if (this.map.council && !a.riding) this.climb(a, x, y);
       const drag = Math.exp(-9 * TICK);
       a.kx *= drag;
       a.ky *= drag;

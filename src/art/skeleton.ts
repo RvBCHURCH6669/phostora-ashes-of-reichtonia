@@ -123,6 +123,7 @@ export const EXTRA_CLIPS: Record<string, Clip> = {
   haul: { frames: 6, fps: 11, loop: true },
   hold: { frames: 2, fps: 1.4, loop: true },
   talk: { frames: 6, fps: 5, loop: true },
+  seat: { frames: 2, fps: 0.9, loop: true },
   drink: { frames: 3, fps: 3, loop: false },
   heave: { frames: 3, fps: 7, loop: false },
   grip: { frames: 2, fps: 1.4, loop: true },
@@ -157,6 +158,9 @@ export function personPose(clip: string, t: number, frame: number): Pose {
     }
     case 'talk':
       return { frame, up: 0.012 * s, lean: 0.04, twist: s * 0.1, nod: 0.06 * c, armL: [0.55 + 0.35 * s, 0.35, 1.2], armR: [0.35 + 0.3 * c, 0.3, 1.0 + 0.3 * s], cloak: 0.03 };
+    case 'seat':
+      // On a throne: straight back, both arms on the rests
+      return { frame, up: -0.19 + frame * 0.006, lean: -0.05, nod: 0.06, legL: [1.42, 1.42], legR: [1.42, 1.42], armL: [0.55, 0.34, 0.75], armR: [0.55, 0.34, 0.75], cloak: 0 };
     case 'drink': {
       // The flask goes up, the head goes back
       const k = [0.4, 0.85, 1][frame]!;

@@ -58,6 +58,12 @@ export interface Dress {
   weapon?: string;
   /** Cut and pattern of another people than its own: tartan on somebody who was not born in it. */
   cut?: string;
+  /** A sash in this colour over a white robe, thrown over the left shoulder: a member of the council of Aeriador. */
+  sash?: string;
+  /** A silver circlet with a crescent. */
+  circlet?: boolean;
+  /** A laurel wreath. */
+  wreath?: boolean;
   /** Curved black horns, as tieflings have. */
   horns?: boolean;
   /** A skin that no people of the creator has. */

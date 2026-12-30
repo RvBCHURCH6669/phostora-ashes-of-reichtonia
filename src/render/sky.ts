@@ -87,7 +87,7 @@ export class Sky {
 
   draw(time: number, dt: number, fury: boolean): void {
     const outside = !!this.scenery.map.data.grow;
-    if (outside) this.day = (this.day + dt / (data.dayMinutes * 60)) % 1;
+    if (outside) this.day = (this.day + dt / ((this.scenery.map.data.dayMinutes ?? data.dayMinutes) * 60)) % 1;
     this.rage += ((fury ? 1 : 0) - this.rage) * (1 - Math.exp(-dt * 2.2));
     const now = outside ? skyAt(this.day) : null;
     this.shadow = now ? Math.min(0.9, now.beams * 1.9) : 0;

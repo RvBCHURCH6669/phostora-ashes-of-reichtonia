@@ -4,7 +4,8 @@ import { gearPicture } from '../art/loot';
 import { cast } from '../core/cast';
 import { dressed } from '../core/character';
 import { gear, need, type GearData } from '../core/data';
-import { SIDES, type Family } from '../core/sides';
+import { STATS } from '../core/data';
+import { numbersOf, SIDES, type Family } from '../core/sides';
 import { t } from '../core/strings';
 import type { Hero } from '../entities/hero';
 import { gearLines } from './bag';
@@ -46,6 +47,11 @@ export class Rewards {
     // The gear is shown on the hero's own body, when it can really be worn
     const look = pieces.length ? pictureCanvas(portrait(dressed(hero.who, { chest: pieces[0]!.id, cloak: pieces[1]?.id }), 64, { whole: true })) : pictureCanvas(gearPicture({ id: '', slot: 'chest', picture: teaser!.picture, colour: parseInt(teaser!.colour, 16), rarity: 'legendary' } as unknown as GearData));
     look.className = pieces.length ? 'rlook' : 'rpiece';
+    const n = numbersOf(side.companion, Math.max(3, hero.level));
+    const numbers = h('div', { class: 'rstats' },
+      ...STATS.map((s) => h('div', { title: t(`stat.${s}`) }, h('span', {}, t(`stat.${s}`).slice(0, 3).toUpperCase()), h('b', {}, String(n.scores[s])))),
+      ...([['sheet.health', n.health], ['sheet.damage', n.damage], ['sheet.armour', `${n.armour}%`], ['sheet.reach', `${n.reach} m`]] as const).map(([k, v]) => h('div', { class: 'wide' }, h('span', {}, t(k)), h('b', {}, String(v)))),
+    );
     const note = h('p', { class: 'rnote', role: 'status' });
     const stand = button(t('reward.stand'), () => {
       if (side.playable) return this.finish(true);
@@ -57,7 +63,7 @@ export class Rewards {
     this.el = h('div', { class: 'screen shade reward' }, h('div', { class: 'panel rpanel' },
       h('div', { class: 'rhead' }, banner(side.flag), h('div', {}, h('h2', {}, side.name), h('p', {}, side.motto)), banner(side.flag)),
       h('div', { class: 'rcards scroll' },
-        card(t('reward.companion'), face, friend.name, h('small', {}, side.companion.title), h('p', {}, side.companion.line)),
+        card(t('reward.companion'), face, friend.name, h('small', {}, side.companion.title), numbers),
         card(t('reward.gear'), look, teaser?.name ?? side.gear.title, ...(teaser ? [h('p', {}, teaser.line)] : pieces.map((g) => h('p', { class: 'rgood' }, h('b', {}, `${g.name}: `), gearLines(g).join(', '))))),
         card(t('reward.gift'), h('div', { class: 'rgift' }, icon(`gift_${side.perk.id}`)), side.perk.name, h('p', {}, side.perk.text)),
       ),

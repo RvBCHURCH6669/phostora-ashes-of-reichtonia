@@ -1,0 +1,501 @@
+{
+ "cross_decimus": [
+  {
+   "who": "decimus",
+   "mood": "grim",
+   "text": "A week ago I'd have spat on that green coat. Today I'm wondering if it's warm.",
+   "choices": [
+    {
+     "text": "It is. Do you want one?",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "decimus",
+       "mood": "warm",
+       "text": "I'd sooner freeze. ...Ask me again when it snows."
+      }
+     ]
+    },
+    {
+     "text": "They're not the men who locked you up.",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "decimus",
+       "mood": "sad",
+       "text": "No. I know. It's easier to be angry at a coat."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "cross_decimus_again": [
+  {
+   "who": "decimus",
+   "mood": "sad",
+   "text": "We're going home, and we'll land there like thieves. In our own country."
+  }
+ ],
+ "cross_lucian": [
+  {
+   "who": "",
+   "text": "Lucian stands at the rail and looks at the water ahead. Not at the water behind."
+  },
+  {
+   "who": "lucian",
+   "mood": "sad",
+   "text": "...",
+   "choices": [
+    {
+     "text": "(Hold out your waterskin to him.)",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "He drinks. He gives it back, and lays one hand on your shoulder for a moment."
+      }
+     ]
+    },
+    {
+     "text": "We'll get your people home.",
+     "set": {
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "He looks at you as if he wants to believe it. That is something."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "cross_lucian_again": [
+  {
+   "who": "lucian",
+   "mood": "sad",
+   "text": "..."
+  }
+ ],
+ "cross_piper": [
+  {
+   "who": "piper",
+   "mood": "warm",
+   "text": "It has no words, that song. It had some once. We forgot them, and it got better.",
+   "choices": [
+    {
+     "text": "What is it about?",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "piper",
+       "mood": "warm",
+       "text": "A river that always finds its way home. Or a cow. My grandfather was never sure."
+      }
+     ]
+    },
+    {
+     "text": "(Hum along.)",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "piper",
+       "mood": "warm",
+       "text": "That's it. You see? You don't have to be from there."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "cross_woman": [
+  {
+   "who": "highlander_calm_f",
+   "mood": "sad",
+   "text": "My brother is on the wall in the pass. If it still stands, then he's cold, and he's complaining. I hope he's complaining."
+  },
+  {
+   "who": "highlander_calm_f",
+   "if": "body=f",
+   "mood": "warm",
+   "text": "You fight. Good. Where I come from nobody asks whether a woman can. They ask whether she's busy."
+  }
+ ],
+ "cross_ewan": [
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "There you are! Can't you sleep either? Nobody can, on a boat. It's not natural. A floor should make up its mind."
+  },
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "Listen. We won't sail into our own harbour. The scouts saw it: black sails, and fires on the mole. They're waiting for him to come home the usual way."
+  },
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "So we land on the Reichtonian side, at night, where there's only sand and fish. After that there's just one road home. The pass."
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "Before we go: I say what I see, I hit what I see, and I'll carry you if you fall. What about you?",
+   "choices": [
+    {
+     "text": "I'll carry you, too.",
+     "set": {
+      "kindness": 1,
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "ewan",
+       "mood": "warm",
+       "text": "You? Me? HA! I'd pay to see that. ...Thank you. I mean it."
+      }
+     ]
+    },
+    {
+     "text": "I'm not sure that I'm good enough for this.",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "ewan",
+       "mood": "warm",
+       "text": "Nobody is. We just don't tell the demons."
+      }
+     ]
+    },
+    {
+     "text": "Just stay out of my way.",
+     "set": {
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "ewan",
+       "mood": "warm",
+       "text": "Ha! I like that one. Decimus, did you hear? I like this one!"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "cove_land": [
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "Keep your voices down. Boats up on the sand, wagons first. Little ones hold on to somebody."
+  },
+  {
+   "who": "decimus",
+   "mood": "sad",
+   "text": "Reichtonian sand. I'd kiss it if I could be sure that I'd get up again."
+  },
+  {
+   "who": "highlander_f",
+   "mood": "afraid",
+   "text": "Ewan! Lights on the cliff road! They're moving!"
+  },
+  {
+   "who": "ewan",
+   "mood": "angry",
+   "text": "So much for quiet. SHIELDS! Get behind us, all of you!"
+  }
+ ],
+ "cove_won": [
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "That was only a patrol. They'll be missed by sunrise, and then the rest of them come looking."
+  },
+  {
+   "who": "",
+   "text": "Lucian kneels beside a dead Highlander. He closes the man's eyes, and stays there a little longer than he has time for."
+  },
+  {
+   "who": "ewan",
+   "mood": "tears",
+   "text": "That was Calum. He taught me to swim. Badly."
+  },
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "Up, everybody. We go inland while it's dark. {name}, take the front with me."
+  }
+ ],
+ "march_first": [
+  {
+   "who": "decimus",
+   "mood": "tears",
+   "text": "This was the best wheat in Reichtonia. My uncle had a field here somewhere. That one, maybe. Or that black one there."
+  },
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "They're behind us, and they don't sleep. I can feel it in my neck. The longer we stand still, the closer they get."
+  },
+  {
+   "who": "ewan",
+   "mood": "calm",
+   "text": "But there are still people in these villages. Look for the hand on the shield. Every one we take along is one more at the pass."
+  },
+  {
+   "who": "ewan",
+   "mood": "grim",
+   "text": "Help them, or keep moving. It's your call each time, and nobody here will say a word about it."
+  }
+ ],
+ "erlen": [
+  {
+   "who": "citizen_b",
+   "mood": "tears",
+   "text": "They only scratched at the door. All night. They never even tried to break it. They just wanted us to hear."
+  },
+  {
+   "who": "citizen_b",
+   "if": "body=f",
+   "mood": "warm",
+   "text": "You shouldn't be out here, child. ...But thank God that you are. Thank God."
+  },
+  {
+   "who": "farmer_spear",
+   "mood": "angry",
+   "text": "Those are Brandari. In green. In my own yard."
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "Aye. And this one's holding your youngest, who has just been sick on my boots. Do you want to argue, or do you want to walk?"
+  },
+  {
+   "who": "farmer_spear",
+   "mood": "sad",
+   "text": "...We'll walk."
+  }
+ ],
+ "kornau": [
+  {
+   "who": "farmer_bow",
+   "mood": "tears",
+   "text": "The roof was coming down. We heard it. My father told us to sing, so that we wouldn't hear it."
+  },
+  {
+   "who": "farm_woman",
+   "mood": "grim",
+   "text": "I have bread, bandages and two good hands. Tell me where you need them."
+  },
+  {
+   "who": "farmer_bow",
+   "mood": "grim",
+   "text": "And I can hit a crow at sixty steps. I suppose those things are bigger than crows."
+  }
+ ],
+ "konrad": [
+  {
+   "who": "old_legionary",
+   "mood": "warm",
+   "text": "Halt. Who... Oh. People. I've been saying \"halt\" to a fence post since yesterday."
+  },
+  {
+   "who": "old_legionary",
+   "mood": "grim",
+   "text": "Konrad, Third Legion. What's left of it. These people found me here, and then the demons found us. I can stand, if somebody else does the first part.",
+   "choices": [
+    {
+     "text": "(Give him one of your potions.)",
+     "set": {
+      "kindness": 2,
+      "konrad": 1
+     },
+     "then": [
+      {
+       "who": "old_legionary",
+       "mood": "warm",
+       "text": "That's the good stuff. I'll owe you for that. I always pay, ask anybody. Well. Ask me."
+      }
+     ]
+    },
+    {
+     "text": "Rest on the wagon. You've done enough.",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "old_legionary",
+       "mood": "sad",
+       "text": "A soldier on a hay wagon. Don't tell the Third."
+      }
+     ]
+    },
+    {
+     "text": "Can you still hold a shield?",
+     "set": {
+      "respect": 1,
+      "konrad": 1
+     },
+     "then": [
+      {
+       "who": "old_legionary",
+       "mood": "grim",
+       "text": "I can hold it. Whether I hold it up is another matter. Let's find out."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "stein_knock": [
+  {
+   "who": "",
+   "text": "A cellar door, bolted from below. Somebody behind it is holding their breath, and somebody else is failing to."
+  },
+  {
+   "who": "farm_elder",
+   "mood": "angry",
+   "text": "Go away. I can see your coats through the crack. Green coats. We've had green coats here before.",
+   "choices": [
+    {
+     "text": "Then talk to him. He's one of yours. (Point to Decimus.)",
+     "set": {
+      "stein": 1
+     },
+     "then": [
+      {
+       "who": "decimus",
+       "mood": "sad",
+       "text": "Decimus Varro, Fourth Legion, born in Tripolis. I hate those coats more than you do, old man. I'm walking with them anyway."
+      },
+      {
+       "who": "farm_elder",
+       "mood": "afraid",
+       "text": "...Tripolis. Is it true, what they say?"
+      },
+      {
+       "who": "decimus",
+       "mood": "tears",
+       "text": "It's true. Open the door."
+      }
+     ]
+    },
+    {
+     "need": "cha 13",
+     "text": "Joseph lives. The crimson flag is burnt. We choose ourselves now.",
+     "set": {
+      "stein": 1,
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "farm_elder",
+       "mood": "afraid",
+       "text": "Say that again."
+      },
+      {
+       "who": "",
+       "text": "You say it again. Behind the door somebody begins to cry, and somebody else begins to laugh. Then the bolt moves."
+      }
+     ]
+    },
+    {
+     "text": "Then stay. But the demons won't knock.",
+     "set": {
+      "stein": 1,
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "",
+       "text": "Nothing. Then whispers. Then a child's voice, very clear: \"Grandpa, I want to go with them.\""
+      },
+      {
+       "who": "farm_elder",
+       "mood": "sad",
+       "text": "...Move back from the door. All of you."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "stein": [
+  {
+   "who": "farm_elder",
+   "mood": "tears",
+   "text": "Seven of us. I was mayor here for thirty years. I have a key to every house, and there isn't one left to lock."
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "Bring the keys, mayor. Somebody will need them again."
+  }
+ ],
+ "hoch": [
+  {
+   "who": "farmer_bow",
+   "mood": "warm",
+   "text": "We held them for two days. We've got four arrows left. Well, three. That last one was for luck."
+  },
+  {
+   "who": "farm_elder",
+   "mood": "tears",
+   "text": "They told us that no one was coming. I said, somebody always comes. I didn't believe it. But I said it."
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "Four arrows, two days. Lucian, look at these people! And we thought that we ruled them! HA!"
+  },
+  {
+   "who": "lucian",
+   "mood": "warm",
+   "text": "..."
+  }
+ ],
+ "march_end": [
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "The foot of the pass. Smell that? Snow. That's what home smells like."
+  },
+  {
+   "who": "ewan",
+   "if": "survivors>=10",
+   "mood": "warm",
+   "text": "Look behind you, {name}. No, do look. {count} people from the villages. They'd be ash by now."
+  },
+  {
+   "who": "ewan",
+   "if": "!survivors>=10",
+   "mood": "sad",
+   "text": "We're faster with so few. That's what I keep telling myself."
+  },
+  {
+   "who": "decimus",
+   "mood": "grim",
+   "text": "And behind them, dust. The whole road is dust. They've stopped looking for us. They've found us."
+  },
+  {
+   "who": "ewan",
+   "mood": "angry",
+   "text": "Then listen, all of you! Wagons in the middle! Nobody stops! Up there is a wall that has never fallen, and a fat old man who won't let it!"
+  }
+ ]
+}

@@ -487,7 +487,7 @@ function* farewell(s: Story, o: Leaving): Script {
   // They have set him down against the mast, and wrapped up what they could
   o.joseph.man.gone = true;
   const joseph = s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90);
-  board(joseph, ship, 10.4, 1.7);
+  board(joseph, ship, 9.5, 1.7);
   joseph.angle = SOUTH;
   joseph.play('sit', 1);
   for (const a of sailors) a.angle = 0;

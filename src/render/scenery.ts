@@ -2,7 +2,8 @@ import { Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { single } from '../art/atlas';
 import type { EffectArt } from '../art/effects';
 import type { Figure } from '../art/figures';
-import { blueFire, burning, FLAME_ROOM, hanging, type FlagKind } from '../art/flags';
+import { blueFire, burning, FLAME_ROOM, hanging, narrow, type FlagKind } from '../art/flags';
+import { council } from '../art/council';
 import { citadel, rampart, type RampartPlan } from '../art/rampart';
 import { building, type BuildingPlan } from '../art/buildings';
 import { farCity } from '../art/city';
@@ -368,6 +369,20 @@ export class Scenery {
     }
     for (let i = 3; i < plan.w; i += 6) this.lights.push({ x: o.x + i, y: o.y, z: plan.h * 0.8, r: 6, colour: 0xb8c0dc, power: 0.4, flicker: 0 });
   }
+  /** The round room of the council of Aeriador, with its flags, pillars and lamps. */
+  private chamber(o: MapObject): void {
+    const c = this.map.council!;
+    const room = council(c, this.map.w, this.map.h);
+    this.spread(single(room));
+    const kinds = (list: unknown): FlagKind[] => (Array.isArray(list) ? list : []) as FlagKind[];
+    const hang = (at: { x: number; y: number; z: number }[], list: FlagKind[], slim: boolean): void => at.forEach((f, i) => list[i] && this.banner(f.x * TW, f.y * TH - f.z * 16, list[i]!, slim, f.y * TH + (slim ? 2 : 1)));
+    hang(room.flags, kinds(o.flags), false);
+    hang(room.pillars, kinds(o.pennons), true);
+    for (const l of room.lamps) {
+      this.fires.push({ x: l.x, y: l.y, z: l.z, size: 'small', seed: this.fires.length * 3 });
+      this.lights.push({ x: l.x, y: l.y + 0.6, z: l.z, r: 6.5, colour: 0xffc080, power: 0.8, flicker: 0.8 });
+    }
+  }
   /** Midstad on its hill, behind everything else. */
   private city(o: MapObject): void {
     const wide = Math.min(this.map.w * TW, 780);
@@ -521,7 +536,7 @@ export class Scenery {
   private objects(props: Record<string, Figure>): void {
     const H = this.theme.wallHeight;
     for (const o of this.map.data.objects) {
-      const p = toPicture(o.x, o.y);
+      const p = toPicture(o.x, o.y, this.map.rise(o.x, o.y));
       const put = (id: string): void => {
         const f = props[id]!;
         const frame = f.at('idle', 0, 0);
@@ -544,6 +559,10 @@ export class Scenery {
         shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, stall: 2, rubble: 2.2 }[id] ?? 1.5);
         this.stage.shadows.addChild(shade);
       };
+      if (o.type === 'council') {
+        this.chamber(o);
+        continue;
+      }
       if (o.type === 'rampart') {
         this.great(o);
         continue;
@@ -560,6 +579,11 @@ export class Scenery {
         const kind = String(o.flag ?? 'aeriador') as FlagKind;
         if (!this.waving.has(kind)) this.waving.set(kind, pack(Array.from({ length: 6 }, (_, f) => flying(f / 6, kind))));
         this.poles.push({ x: p.x, y: p.y, kind, seed: o.x * 1.7 });
+        continue;
+      }
+      if (o.type === 'blaze') {
+        // Something here still burns
+        this.burn(o.x, o.y, Number(o.z ?? 0), String(o.size ?? 'medium') as 'medium');
         continue;
       }
       if (o.type === 'smoke') {
@@ -668,6 +692,7 @@ export class Scenery {
         g.tint = 0xff3a66;
         this.stage.lights.addChild(g);
       } else if (o.type === 'pillar') this.pillar(p.x, p.y);
+      else if (o.type === 'pennon') this.banner(p.x, p.y - 74, String(o.flag ?? 'empire') as FlagKind, true, p.y + 5);
       else if (o.type === 'banner') this.banner(p.x, p.y - H + 7, String(o.flag ?? 'empire') as FlagKind);
       else if (o.type === 'chains') this.chains(p.x, p.y - H + 6);
       else if (o.type === 'bones') this.bones(p.x, p.y, o.x);
@@ -689,36 +714,41 @@ export class Scenery {
     this.stage.sorted.addChild(g);
   }
 
-  /** A flag on the wall. */
-  private banner(x: number, y: number, kind: FlagKind): void {
-    if (!this.flags.has(kind)) this.flags.set(kind, single(hanging(0.1, kind)));
-    const s = new Sprite(this.flags.get(kind)!);
+  private cloth(kind: FlagKind, slim: boolean): Texture {
+    const flags = slim ? this.slims : this.flags;
+    if (!flags.has(kind)) flags.set(kind, single(slim ? narrow(0.1, kind) : hanging(0.1, kind)));
+    return flags.get(kind)!;
+  }
+  private readonly slims = new Map<FlagKind, Texture>();
+  /** A flag on the wall, or a narrow one on a pillar. `z` is what it hangs in front of. */
+  private banner(x: number, y: number, kind: FlagKind, slim = false, z = y + 60): void {
+    const s = new Sprite(this.cloth(kind, slim));
     s.anchor.set(0.5, 0);
     s.position.set(Math.round(x), Math.round(y));
-    s.zIndex = y + 60;
+    s.zIndex = z;
     this.stage.sorted.addChild(s);
-    if (kind === 'crimson') this.old.push({ s, x: Math.round(x), y: Math.round(y), glow: null, state: 'hangs', time: 0, wait: this.old.length * 0.13 + hash2(this.old.length, 3) * 0.25 });
+    if (kind === 'crimson') this.old.push({ s, x: Math.round(x), y: Math.round(y), slim, glow: null, state: 'hangs', time: 0, wait: hash2(this.old.length, 3) * 0.75 });
   }
 
   // ---- The hour when Reichtonia changes its flag ----
 
-  private readonly old: { s: Sprite; x: number; y: number; glow: Sprite | null; state: 'hangs' | 'burns' | 'gone' | 'falls' | 'new'; time: number; wait: number }[] = [];
-  private blaze: { body: Texture; glow: Texture }[] | null = null;
+  private readonly old: { s: Sprite; x: number; y: number; slim: boolean; glow: Sprite | null; state: 'hangs' | 'burns' | 'gone' | 'falls' | 'new'; time: number; wait: number }[] = [];
+  private readonly blaze = new Map<boolean, { body: Texture; glow: Texture }[]>();
   private static readonly STEPS = 14;
   /** Nolan's fire, painted once: from the first spark to the last thread. */
-  private blazeArt(): { body: Texture; glow: Texture }[] {
-    if (!this.blaze) {
-      const cloth = hanging(0.1, 'crimson');
+  private blazeArt(slim: boolean): { body: Texture; glow: Texture }[] {
+    let art = this.blaze.get(slim);
+    if (!art) {
+      const cloth = slim ? narrow(0.1, 'crimson') : hanging(0.1, 'crimson');
       const list = Array.from({ length: Scenery.STEPS }, (_, i) => blueFire(burning(cloth, 0.05 + (i / (Scenery.STEPS - 1)) * 0.98, i, 3, 'down', 4)));
       const t = pack([...list, ...list.map((p) => ({ w: p.w, h: p.h, px: p.glow! }))]);
-      this.blaze = list.map((_, i) => ({ body: t[i]!, glow: t[list.length + i]! }));
+      this.blaze.set(slim, (art = list.map((_, i) => ({ body: t[i]!, glow: t[list.length + i]! }))));
     }
-    return this.blaze;
+    return art;
   }
   banners(state: 'burn' | 'new'): void {
-    if (state === 'burn') this.blazeArt();
-    if (!this.flags.has('empire')) this.flags.set('empire', single(hanging(0.1, 'empire')));
     for (const f of this.old) {
+      if (state === 'burn') this.blazeArt(f.slim);
       f.state = state === 'burn' ? 'burns' : 'falls';
       f.time = 0;
     }
@@ -731,7 +761,7 @@ export class Scenery {
       if (t < 0) continue;
       if (f.state === 'burns') {
         const k = t / 2.1;
-        const set = this.blazeArt();
+        const set = this.blazeArt(f.slim);
         if (k >= 1) {
           f.state = 'gone';
           f.s.visible = false;
@@ -760,7 +790,7 @@ export class Scenery {
       f.glow?.destroy();
       f.glow = null;
       f.s.visible = true;
-      f.s.texture = this.flags.get('empire')!;
+      f.s.texture = this.cloth('empire', f.slim);
       f.s.position.y = f.y;
       f.s.scale.y = Math.max(0.05, drop);
       if (t > 2.4) {

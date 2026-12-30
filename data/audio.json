@@ -75,6 +75,17 @@
     },
     "empire": {
       "calm": "menu"
+    },
+    "the_crossing": {
+      "calm": "calm2"
+    },
+    "cove": {
+      "calm": "calm",
+      "fight": "fight"
+    },
+    "march": {
+      "calm": "calm",
+      "fight": "fight"
     }
   }
 }

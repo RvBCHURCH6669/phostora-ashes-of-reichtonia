@@ -72,7 +72,7 @@ describe('the cast', () => {
       for (const id of c.speakers) expect(inCast(id), id).toBe(true);
       const map = new GameMap(mapData(c.area));
       // On the ship everybody stands on the deck, not on the map
-      if (c.area !== 'the_ship') expect(map.collide({ ...map.data.start }, 0.34), c.area).toBe(false);
+      if (c.area !== 'the_ship' && c.area !== 'the_crossing') expect(map.collide({ ...map.data.start }, 0.34), c.area).toBe(false);
     }
   });
 });
@@ -139,6 +139,10 @@ describe('chapters', () => {
       const all = r.said.join('\n');
       expect(all).toContain("I can't give you Tripolis back. But I can at least give your men a place to sleep.");
       expect(all).toContain('We will never live under another banner again.');
+      // The Queen opens the session, and every race of Aeriador sits in the ring
+      expect(r.said[0]).toMatch(/^alexandria: The Azure Sanctum is open/);
+      for (const people of ['lowell', 'half_elf', 'dwarf', 'dragonborn', 'aarakocra', 'minotaur', 'goblin']) expect(r.world.actors.some((a) => a.kind.startsWith('sen_') && cast(a.kind).people === people), people).toBe(true);
+      expect(r.world.actors.filter((a) => a.kind === 'sen_centaur')).toHaveLength(1);
       expect(all).toContain('somebody put a cloak over me');
       expect(r.said.filter((x) => x.startsWith('lucian:')).every((x) => x === 'lucian: ...')).toBe(true);
       expect(new Set(r.sides).size).toBe(6);

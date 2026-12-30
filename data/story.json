@@ -71,7 +71,44 @@
   "ship": { "quiet": 3.2, "looks": 1.5, "after": 2.6, "front": 16.7, "beacon": 25 },
   "outro": { "seconds": 10.5, "near": 1.9, "wide": 4200, "tall": 2700, "beyond": 0.34, "demons": { "low": 260, "medium": 460, "high": 760 }, "wings": { "low": 26, "medium": 44, "high": 70 } },
   "slam": { "black": 0.55, "rush": 0.95, "hold": 3.6, "fade": 1.8 },
-  "hall": { "enter": 2.4, "hush": 2.6, "burn": 3.1, "fall": 3.4, "lucian": 3.2 },
+  "hall": { "enter": 2.4, "up": 3, "hush": 2.6, "burn": 3.1, "fall": 3.4, "lucian": 3.2 },
+  "clans": {
+    "health": 170,
+    "sword": { "damage": 8, "reach": 1.8, "every": 0.95, "speed": 3.8 },
+    "spear": { "damage": 9, "reach": 2.3, "every": 1.15, "speed": 3.7 },
+    "bow": { "damage": 9, "reach": 1.4, "every": 1.5, "speed": 3.6, "shoots": 9 },
+    "farmer": { "damage": 6, "reach": 2.2, "every": 1.2, "speed": 3.7 },
+    "hunter": { "damage": 7, "reach": 1.4, "every": 1.6, "speed": 3.6, "shoots": 9 },
+    "farmerHealth": 95
+  },
+  "crossing": { "song": 4.2, "front": 16.7, "beacon": 18 },
+  "cove": {
+    "row": 6.5,
+    "clans": { "low": 7, "medium": 10, "high": 14 },
+    "waves": [
+      { "wait": 0.4, "from": [[4, 25], [3, 27.4], [6, 23.4]], "spawn": { "imp": 5, "hell_thrall": 5, "hellhound": 1 } },
+      { "wait": 1.2, "from": [[19, 12.6], [22, 13.6], [16, 12.4]], "spawn": { "hell_thrall": 6, "imp": 4, "hellhound": 1 }, "say": "More of them! On the cliff road!" },
+      { "wait": 1.2, "from": [[62, 25.6], [60.6, 27.6], [19, 12.6]], "spawn": { "burning_legion": 3, "hellhound": 2, "hell_thrall": 4 }, "say": "From both sides! Close the line!" }
+    ],
+    "left": 2
+  },
+  "march": {
+    "pace": 3.4,
+    "behind": 5,
+    "clans": { "low": 5, "medium": 7, "high": 10 },
+    "shown": { "low": 7, "medium": 12, "high": 18 },
+    "pursuit": { "start": 0.12, "always": 0.0032, "standing": 0.0062, "perMetre": 0.0042, "afterChase": 0.28 },
+    "chase": { "imp": 4, "hell_thrall": 4, "hellhound": 2, "burning_legion": 1 },
+    "villages": [
+      { "id": "erlen", "x": 159, "y": 17.4, "people": 5, "foes": { "imp": 5, "hell_thrall": 3 } },
+      { "id": "kornau", "x": 135, "y": 46.6, "people": 6, "foes": { "imp": 4, "hell_thrall": 2 } },
+      { "id": "konrad", "x": 93, "y": 16.6, "people": 4, "foes": { "burning_legion": 2, "hell_thrall": 3 } },
+      { "id": "stein", "x": 74.4, "y": 47.4, "people": 7, "foes": { "hellhound": 2 } },
+      { "id": "hoch", "x": 38, "y": 16.8, "people": 8, "foes": { "burning_legion": 2, "hell_thrall": 5, "infernal_hexer": 1, "hellhound": 1 } }
+    ],
+    "river": { "x": 119, "foes": { "winged_fiend": 2, "burning_legion": 2, "imp": 4 } },
+    "pack": { "x": 58, "y": 38, "r": 9, "count": 3 }
+  },
   "arrival": { "sea": 3.4, "pan": 13, "sail": 3.1 },
   "menu": { "soldiers": { "low": 9, "medium": 13, "high": 18 }, "demons": { "low": 4, "medium": 8, "high": 13 }, "demonLife": [7, 12], "burnt": 0.75 }
 }

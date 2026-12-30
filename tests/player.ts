@@ -78,7 +78,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       // Straight to the next leader: finding a way through a crowd is not what this is about
       const next = ['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy'][out.sides.length] ?? 'lucian';
       const a = w.actors.find((x) => x.kind === next)!;
-      if (!w.scene && Math.hypot(a.x - hero.x, a.y - hero.y) > 1.4) hero.put(a.x + (a.x < 19 ? 0.9 : -0.9), a.y + 0.5);
+      if (!w.scene && w.use?.on !== a) hero.put(a.x + (next === 'joseph_hurt' ? 0.5 : next === 'nolan' ? -0.3 : a.x < 20 ? 0.8 : -0.8), a.y + 0.45);
       return null;
     }
     if (area === 'tripolis_street') {

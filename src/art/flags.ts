@@ -12,14 +12,14 @@ import { blank, dot } from './tiles';
 export type FlagKind = 'empire' | 'crimson' | 'aeriador' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin';
 const CLOTH: Record<FlagKind, readonly number[]> = {
   empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046], aeriador: [0x142a5e, 0x1f3f8c, 0x2c56b0, 0x4478d8],
-  brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6a1e14, 0x983018, 0xc84c1e, 0xec7a34], silvacin: [0x0c2c34, 0x144650, 0x1e6670, 0x3a8e96],
+  brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6e4a0c, 0x94680f, 0xba8716, 0xd8a62c], silvacin: [0x08080c, 0x121218, 0x1e1e28, 0x30303e],
 };
 const GOLD = [0x7a4a1c, 0xb8792c, 0xeeb550, 0xffe7a6];
 const SILVER = [0x5a6890, 0x93a2c6, 0xd4def2, 0xffffff];
-/** The dwarves stitch in copper, Silvacin in pale glass thread. */
+/** The dwarves stitch in copper. The hand of the Sundarians is black on their yellow. */
 const COPPER = [0x6a2c18, 0xa8542c, 0xe08a50, 0xffc894];
-const GLASS = [0x4a7a6a, 0x86b89a, 0xc8ecc8, 0xf4fff0];
-const THREAD: Record<FlagKind, readonly number[]> = { empire: GOLD, crimson: GOLD, aeriador: SILVER, brandaria: GOLD, dwarves: COPPER, sundarians: GOLD, silvacin: GLASS };
+const BLACK = [0x0c080a, 0x14100f, 0x1c1614, 0x2a221c];
+const THREAD: Record<FlagKind, readonly number[]> = { empire: GOLD, crimson: GOLD, aeriador: SILVER, brandaria: GOLD, dwarves: COPPER, sundarians: BLACK, silvacin: SILVER };
 
 /** W is lit, o is gold, x is in shadow. */
 const PHOENIX = [
@@ -163,33 +163,47 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
     return out;
   }
   if (kind === 'sundarians') {
-    // The sun with a face, and steps of a temple under its rays
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const u = x - cx;
-      const v = y - cy;
-      const far = Math.hypot(u, v);
-      const a = Math.atan2(v, u);
-      const turn = (((a / Math.PI) * 6 + 24) % 1 + 1) % 1;
-      const off = Math.abs(turn - 0.5) * 2;
-      if (far < 7.4) put(x, y, u + v < -3 ? 3 : 2);
-      else if (far > 8.8 && far < 15.6 - off * 7) put(x, y, u < 0 ? 3 : 2);
-      if (far < 7.4 && ((Math.abs(Math.abs(u) - 2.8) < 1 && Math.abs(v + 1.4) < 1) || (Math.abs(v - 2.8) < 0.8 && Math.abs(u) < 2.6))) put(x, y, 0);
-    }
+    // An open hand, painted in black: five fingers, a broad palm, and paint that ran
+    const blob = (x0: number, y0: number, x1: number, y1: number, r0: number, r1: number): void => {
+      const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3);
+      for (let i = 0; i <= n; i++) {
+        const k = i / n;
+        const [X, Y, r] = [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, r0 + (r1 - r0) * k + Math.sin(k * 9 + x0) * 0.16];
+        for (let y = Math.floor(Y - r); y <= Y + r; y++) for (let x = Math.floor(X - r); x <= X + r; x++) if (Math.hypot(x - X, y - Y) <= r + 0.1) put(x, y, x - X + (y - Y) < -r * 0.7 ? 3 : 2);
+      }
+    };
+    for (const [x0, y0, x1, y1, r] of [[-4.6, 1, -8, -10.6, 1.75], [-1.7, 0, -2.6, -14, 1.85], [1.5, 0, 2.6, -13.6, 1.85], [4.5, 1, 7.6, -10, 1.7]] as const) blob(cx + x0, cy + y0, cx + x1, cy + y1, r + 0.4, r - 0.35);
+    blob(cx + 5, cy + 7, cx + 12.4, cy - 0.6, 2.5, 1.5);
+    blob(cx - 1.6, cy + 4.4, cx + 1.6, cy + 4.8, 5.9, 5.9);
+    blob(cx, cy + 9, cx, cy + 14.6, 4.6, 3.7);
+    for (const [x, y, long] of [[-3, 14, 2.6], [1.4, 15, 1.6], [3, 13.6, 2.4]] as const) blob(cx + x, cy + y, cx + x, cy + y + long, 0.8, 0.45);
     return out;
   }
   if (kind === 'silvacin') {
-    // One leaf of glass, with its veins, held by two vines
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const u = x - cx;
-      const v = y - cy + 1;
-      const wide = v > -13 && v < 11 ? Math.sin(((v + 13) / 24) * Math.PI) ** 0.8 * 7.6 : 0;
-      if (Math.abs(u) <= wide) {
-        const vein = Math.abs(u) < 0.6 || Math.abs(((v + Math.abs(u) * 0.9 + 40) % 4) - 2) < 0.5;
-        put(x, y, vein ? 1 : u < 0 ? 3 : 2);
-      }
-      if (v >= 11 && v < 15 && Math.abs(u) < 0.8) put(x, y, 2);
+    // A great bow with its string, and a vine that winds around it and drops a few leaves
+    const bow = (k: number): readonly [number, number] => [cx - 8.5 + Math.cos(k * 1.25) * 15.5, cy + Math.sin(k * 1.25) * 16.2];
+    const [top, low] = [bow(-1), bow(1)];
+    // The vine first, so the wood lies on top of it
+    for (let i = -96; i <= 96; i++) {
+      const [x, y] = bow(i / 100);
+      const off = Math.sin(i * 0.105) * 4;
+      put(x + off, y, 1);
+      put(x + off + 0.6, y, 1);
     }
-    laurel(put, cx, cy + 0.6, 12.4, 13, 6, 0.33);
+    for (const [k, e] of [[-0.74, 1], [-0.45, -1], [-0.15, 1], [0.15, -1], [0.45, 1], [0.74, -1]] as const) {
+      const [x, y] = bow(k);
+      const turn = k * 1.25 + (e > 0 ? 0 : Math.PI) - e * 0.5;
+      const [c, n] = [Math.cos(turn), Math.sin(turn)];
+      for (let u = 0; u <= 7.6; u += 0.4) for (let t = -2.3; t <= 2.3; t += 0.4) if (Math.abs(t) <= 2.2 * Math.sin((u / 7.6) * Math.PI) ** 0.8) put(x + c * (3 + u) - n * t, y + n * (3 + u) + c * t, Math.abs(t) < 0.3 ? 1 : t * (n > 0 ? 1 : -1) < 0 ? 3 : 2);
+    }
+    for (let i = 0; i <= 90; i++) put(top[0] + ((low[0] - top[0]) * i) / 90, top[1] + ((low[1] - top[1]) * i) / 90, 2);
+    for (let i = -100; i <= 100; i++) {
+      const [x, y] = bow(i / 100);
+      const wide = 1.7 * (1 - (Math.abs(i) / 100) ** 3 * 0.7);
+      for (let d = -wide; d <= wide; d += 0.5) put(x + d, y, 3);
+    }
+    // The grip is bound with cord
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) put(cx + 7 + x, cy + y, y % 2 ? 1 : 3);
     return out;
   }
   const R = h / 2 - 0.6;
@@ -245,6 +259,44 @@ export function hanging(phase: number, kind: FlagKind = 'empire', w = 41, h = 44
     const push = Math.sin(h * 0.17 - phase * Math.PI * 2) * 1.8;
     const long = 3 + ((x * 7) % 3 ? 1 : 0);
     for (let k = 0; k < long; k++) dot(p, Math.round(4 + x + push * (1 + k * 0.05)), 3 + h + k, GOLD[k === 0 ? 3 : x % 2 ? 2 : 1]!);
+  }
+  return p;
+}
+
+/** The signs again, drawn small enough for a narrow banner. */
+const SMALL: Record<FlagKind, readonly string[]> = {
+  empire: ['#...............#', '##.....##......##', '###....###....###', '#####..##...#####', '.#####.###.#####.', '..#############..', '....#########....', '......#####......', '.....#.###.#.....', '....#.#.#.#.#....', '......#...#......', '.....#.....#.....'],
+  crimson: ['.......#.......', '..#....#....#..', '...#.......#...', '.....#####.....', '....#######....', '.#..#######..#.', '#...#######...#', '....#######....', '..#..#####..#..', '...#.......#...', '#......#......#', '##..#..#..#..##', '.##...###...##.', '..###.....###..', '....#######....'],
+  aeriador: ['....####...#.', '..######..###', '.####......#.', '.###.....#####', '####.......#.', '###........#.', '###........#.', '###........#.', '####.......#.', '.###.......#.', '.####......#.', '..######...#.', '....####.....'],
+  brandaria: ['......#.#.#......', '#...#.#.#.#.#...#', '##...#.....#...##', '###....###....###', '####..####...####', '.####.#####.####.', '#####..####.#####', '.#####.####.####.', '..#############..', '...###########...', '....#########....', '......#####......', '....#.#####.#....', '...##..###..##...', '.....#.###.#.....', '......#.#.#......'],
+  dwarves: ['...#######...', '...#######...', '...#######...', '......#......', '......#......', '......#......', '......#......', '.............', '###########..', '.############', '...######....', '....####.....', '....####.....', '..########...'],
+  sundarians: ['.....#..#....', '..#..#..#....', '..#..#..#..#.', '..##.##.##.#.', '..##.##.##.##', '..##.##.##.##', '..##########.', '#.##########.', '##.#########.', '.###########.', '..#########..', '...#######...', '....#####....', '....#####....', '....#..##....', '....#...#....'],
+  silvacin: ['##...........', '#.###...##...', '#...###.###..', '#.....##.#...', '#..##..##....', '#.###...##.##', '#..#....#####', '#.......##.#.', '#.......##...', '#..#....####.', '#.###...##.##', '#..##..##....', '#.....##.#...', '#...###.###..', '#.###...##...', '##...........'],
+};
+/** A long narrow banner for a pillar. The sign sits high, a line of gold runs down both edges, and it ends in two points. */
+export function narrow(phase: number, kind: FlagKind = 'empire', w = 19, h = 58): Picture {
+  const p = blank(w + 6, h + 5);
+  const metal = THREAD[kind];
+  const sign = SMALL[kind];
+  const left = Math.floor((w - sign[0]!.length) / 2);
+  for (let x = 0; x < w + 4; x++) for (let k = 0; k < 2; k++) dot(p, x + 1, 1 + k, x < 2 || x > w + 1 ? GOLD[3 - k]! : k ? 0x4a2430 : 0x8a5a44);
+  for (let y = 0; y < h; y++) {
+    const a = y * 0.14 - phase * Math.PI * 2;
+    const push = Math.sin(a) * (y / h) * 1.1;
+    for (let x = 0; x < w; x++) {
+      const mid = Math.abs(x - (w - 1) / 2);
+      // Two points at the bottom
+      const end = h - 9 + mid * 1.05;
+      if (y > end) continue;
+      const light = Math.max(0, Math.min(0.999, 0.45 + 0.2 * Math.cos(a + x * 0.3) + 0.14 * Math.sin(x * 0.9 + 0.5)));
+      let c = CLOTH[kind][Math.floor(light * 4)]!;
+      if (sign[y - 7]?.[x - left] === '#') c = metal[light > 0.5 ? 3 : 2]!;
+      const rim = x === 0 || x === w - 1 || y === 0 || y > end - 1.6;
+      if (rim) c = metal[light > 0.55 ? 3 : 2]!;
+      else if ((x === 2 || x === w - 3) && y > 27) c = metal[1]!;
+      else if (y > 31 && y < h - 14 && Math.abs(mid - 1.5 * (((y - 30) % 8) / 4 < 1 ? ((y - 30) % 8) / 4 : 2 - ((y - 30) % 8) / 4) - 0.6) < 0.7) c = metal[2]!;
+      dot(p, Math.round(3 + x + push), 3 + y, c);
+    }
   }
   return p;
 }

@@ -90,6 +90,13 @@ export const THEMES: Record<string, Theme> = {
     wallHeight: 0,
     open: true,
   },
+  /** Open water under a low grey sky. */
+  grey_sea: {
+    slabs: [0x5a5a78, 0x62627e, 0x52526e], joint: 0x26263a, brick: 0x44445c, wall: 0x50506c, ledge: 0x70708c, top: 0x181824,
+    ambient: [0.66, 0.7, 0.88],
+    wallHeight: 0,
+    open: true,
+  },
   athanor: {
     slabs: [0xe6e2e8, 0xf0ecf0, 0xdad8e2],
     joint: 0xaeb0c4,
@@ -119,6 +126,13 @@ export const THEMES: Record<string, Theme> = {
     rim: 0xd0cce0,
     runner: [0x142a5e, 0x24489c, 0x2c56b0],
   },
+  /** The council chamber of Athanor: the picture of the room is painted in council.ts. */
+  council: {
+    slabs: [0xd8d2e0, 0xe6e0ea, 0xc8c4d4], joint: 0x9a96b0, brick: 0xb8b4c8, wall: 0xc4c0d4, ledge: 0xf0ecf6, top: 0x343c66,
+    ambient: [0.9, 0.87, 0.94],
+    wallHeight: 0,
+    open: true,
+  },
   /** A cold beach before dawn. */
   cove: {
     slabs: [0x8a8494, 0x948e9c, 0x7c7688], joint: 0x3a3448, brick: 0x5a5668, wall: 0x5c586e, ledge: 0x8a869c, top: 0x2a2a38,
@@ -132,6 +146,13 @@ export const THEMES: Record<string, Theme> = {
     ambient: [0.74, 0.76, 0.92],
     wallHeight: 58,
     open: true, wild: true, cliff: true, snow: true,
+  },
+  /** The farmland of Reichtonia, after the Legion went through it. */
+  burnt: {
+    slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,
+    ambient: [0.78, 0.68, 0.7],
+    wallHeight: 0,
+    ash: true,
   },
   wilds: {
     slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,

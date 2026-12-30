@@ -51,7 +51,7 @@ export function* arrival(s: Story): Script {
     ride(h, ship, 14.2, 3.2, NORTH);
     ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 12.8, 3.4, NORTH);
     ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 18.4, 2, NORTH);
-    ride(s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90), ship, 10.4, 1.7, Math.PI / 2, 'sit');
+    ride(s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90), ship, 9.5, 1.7, Math.PI / 2, 'sit');
     ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 11.6, 2.2, NORTH);
     ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 16.6, 1.2, NORTH);
     const look = ride(w.join('sailor', '', 'folk', 0, 0, 40), ship, 20.2, 2, NORTH);

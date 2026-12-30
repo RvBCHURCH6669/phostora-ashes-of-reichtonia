@@ -191,6 +191,9 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   s.push(...head(c, { on: (p) => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k])), axes: j.faceAxes, k: b.k, at: chest, sway: ctx.sway, fine }));
   if (dress.bandage) bandage(ctx);
   if (dress.horns) horns(ctx);
+  if (dress.sash) sash(ctx);
+  if (dress.wreath) wreath(ctx);
+  if (dress.circlet) circlet(ctx);
   const held = dress.weapon ?? weapon.picture;
   if (weapon.shield && !dress.plain && !dress.weapon && dress.armed !== false) shield(ctx);
   if (view.armed && (!dress.plain || dress.weapon) && dress.armed !== false) {
@@ -539,6 +542,48 @@ function bandage(x: Ctx): void {
   const wrap = mat(0xeee6d6, { stain: mat(0x9c2430).ramp, pattern: (u, _v, w) => (u > 0.17 && u < 0.27 ? 50.1 : Math.sin(w * 120) * 0.1) });
   s.push({ k: 'tube', a: at([0.17 * t, 0.07 * t, 0.17]), b: at([-0.15 * t, 0.13 * t, -0.16]), ra: 0.062, rb: 0.062, m: wrap, part: 87 });
   s.push({ k: 'tube', a: at([0.17 * t, 0.05 * t, 0.18]), b: at([-0.1 * t, -0.16 * t, -0.14]), ra: 0.062, rb: 0.062, m: wrap, part: 87 });
+}
+/** Cloth over the left shoulder, across the chest, around the hip, and the end of it over the arm. */
+function sash(x: Ctx): void {
+  const { s, at, on, g, j } = x;
+  const t = Math.sqrt(g);
+  const colour = parseInt(x.d.sash!, 16);
+  const m = mat(colour, { stain: mat(0xf0c860).ramp, pattern: (u, v) => (Math.abs(Math.abs(v) - 1.5) < 0.32 ? STAIN + 0.05 : Math.sin(v * 7 + u * 5) * 0.16) });
+  const run = (a: V3, b: V3, ra: number, rb: number, part: number): void => void s.push({ k: 'tube', a, b, ra, rb, m, part });
+  run(at([0.17 * t, 0.05 * t, 0.17]), at([-0.1 * t, 0.17 * t, -0.13]), 0.078, 0.082, 82);
+  run(at([-0.1 * t, 0.17 * t, -0.13]), on([-0.17 * t, 0.06 * t, 0.02]), 0.082, 0.07, 82);
+  run(at([0.17 * t, 0.0, 0.18]), at([-0.08 * t, -0.17 * t, -0.12]), 0.078, 0.085, 83);
+  run(at([-0.08 * t, -0.17 * t, -0.12]), on([-0.17 * t, -0.02, 0.03]), 0.085, 0.07, 83);
+  run(on([-0.14 * t, 0.13 * t, 0.03]), on([0.14 * t, 0.16 * t, 0.1]), 0.062, 0.066, 84);
+  // The free end hangs from the left arm
+  const arm = j.elbow[0];
+  run(at([0.19 * t, 0.02, 0.15]), [arm[0] + 0.03, arm[1] + 0.03, arm[2]], 0.075, 0.072, 85);
+  run([arm[0] + 0.03, arm[1] + 0.03, arm[2]], [arm[0] + 0.05, arm[1] + 0.02, Math.max(0.24, arm[2] - 0.42)], 0.07, 0.085, 85);
+}
+/** The circlet of a queen: a thin band, and a crescent over the brow. */
+function circlet(x: Ctx): void {
+  const { j, b, s } = x;
+  const silver = mat(0xe4ecfa, { shine: 0.9 });
+  const on = (p: V3): V3 => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k]));
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const c = ((i + 1) / 20) * Math.PI * 2;
+    s.push({ k: 'tube', a: on([Math.sin(a) * 0.208, Math.cos(a) * 0.218, 0.12]), b: on([Math.sin(c) * 0.208, Math.cos(c) * 0.218, 0.12]), ra: 0.016 * b.k, rb: 0.016 * b.k, m: silver, part: 90 });
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = -0.9 + (i / 8) * 4.94;
+    const r = Math.sin((i / 8) * Math.PI);
+    s.push({ k: 'egg', c: on([Math.cos(a) * 0.05, 0.225, 0.185 + Math.sin(a) * 0.05]), r: [(0.008 + r * 0.014) * b.k, 0.014 * b.k, (0.008 + r * 0.014) * b.k], m: silver, part: 90 });
+  }
+}
+/** Laurel, a little gold in it. */
+function wreath(x: Ctx): void {
+  const { j, b, s } = x;
+  const leafy = [mat(0x7a9a3c), mat(0xd8b448, { shine: 0.5 })];
+  for (let i = 0; i < 14; i++) {
+    const a = 0.35 + (i / 13) * (Math.PI * 2 - 0.7);
+    s.push({ k: 'egg', c: add(j.head, j.face([Math.sin(a) * 0.205 * b.k, Math.cos(a) * 0.215 * b.k, 0.115 * b.k])), r: [0.034 * b.k, 0.034 * b.k, 0.045 * b.k], m: leafy[i % 3 ? 0 : 1]!, part: 89 + (i & 1) });
+  }
 }
 /** Two black horns that curl back over the hair. */
 function horns(x: Ctx): void {

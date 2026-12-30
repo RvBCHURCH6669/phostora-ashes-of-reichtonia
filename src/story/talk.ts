@@ -46,7 +46,7 @@ export function able(need: string | undefined, l: Listener): boolean {
   const m = /^(\w+) (\d+)$/.exec(need ?? '');
   return !m || Number(l.scores[m[1] as Stat] ?? 0) >= Number(m[2]);
 }
-export const fill = (text: string, l: Listener): string => text.replace('{name}', l.who.name.split(' ')[0] || 'friend');
+export const fill = (text: string, l: Listener): string => text.replace('{name}', l.who.name.split(' ')[0] || 'friend').replace('{count}', String(l.flags.survivors ?? 0));
 
 /** Walks through a talk: skips what does not fit this hero, and adds up what the choices do. */
 export class Talk {

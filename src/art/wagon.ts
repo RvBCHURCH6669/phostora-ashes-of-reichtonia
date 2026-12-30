@@ -182,3 +182,24 @@ export function charred(look: number): Shape[] {
   s.push({ k: 'dab', c: [0.03, 0.17, 0.5], r: 0.03, m: ember }, { k: 'dab', c: [-0.05, 0.16, 0.85], r: 0.025, m: ember });
   return s;
 }
+
+/** The throne of Aeriador: white stone and silver, blue cushions, and the crescent above the back. */
+export function throne(): Shape[] {
+  const stone = mat(0xf0ecf4, { shine: 0.35, pattern: (u, v, w) => (noise3(u * 7, v * 7, w * 7, 4) - 0.5) * 0.14 });
+  const silver = mat(0xd0daf0, { shine: 0.9 });
+  const gold = mat(0xe8b84a, { shine: 0.8 });
+  const blue = mat(0x2c56b0, { pattern: (u, v) => Math.sin(u * 40) * Math.sin(v * 40) * 0.12 });
+  const s: Shape[] = [
+    { k: 'box', c: [0, 0, 0.17], r: [0.5, 0.36, 0.17], m: stone, part: 1 }, { k: 'box', c: [0, 0.03, 0.39], r: [0.36, 0.32, 0.055], m: blue, part: 2 },
+    { k: 'box', c: [0, -0.34, 0.95], r: [0.42, 0.06, 0.78], m: stone, part: 3 }, { k: 'box', c: [0, -0.27, 0.92], r: [0.3, 0.02, 0.5], m: blue, part: 4 },
+  ];
+  for (const x of [-1, 1]) {
+    s.push({ k: 'box', c: [x * 0.44, 0.02, 0.52], r: [0.075, 0.34, 0.2], m: stone, part: 5 }, { k: 'box', c: [x * 0.44, 0.02, 0.74], r: [0.095, 0.37, 0.035], m: gold, part: 6 }, { k: 'egg', c: [x * 0.44, 0.38, 0.72], r: [0.09, 0.07, 0.09], m: gold, part: 7 });
+    s.push({ k: 'tube', a: [x * 0.4, -0.34, 1.6], b: [x * 0.4, -0.34, 1.92], ra: 0.05, rb: 0.025, m: silver, part: 8 }, { k: 'egg', c: [x * 0.4, -0.34, 1.97], r: [0.05, 0.05, 0.07], m: gold, part: 8 });
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = 0.75 + (i / 13) * 4.8;
+    s.push({ k: 'egg', c: [Math.cos(a) * 0.2, -0.33, 1.98 + Math.sin(a) * 0.2], r: [0.028 + Math.sin((i / 13) * Math.PI) * 0.034, 0.035, 0.028 + Math.sin((i / 13) * Math.PI) * 0.034], m: silver, part: 9 });
+  }
+  return s;
+}

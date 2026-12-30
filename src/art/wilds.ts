@@ -1,7 +1,8 @@
 import { hash2, Rng } from '../core/rng';
 import type { GameMap } from '../world/map';
-import { mood, pondEdge, roadEdge } from '../world/grow';
-import type { Picture } from './bake';
+import { fieldEdge, mood, pondEdge, roadEdge } from '../world/grow';
+import { charred } from './wagon';
+import { bake, type Picture } from './bake';
 import { dim, mix } from './colour';
 import { clouds } from './noise';
 import { blank, dot, TH, TW } from './tiles';
@@ -17,14 +18,22 @@ const LEAVES: Record<string, readonly number[]> = {
   crimson: [0x360a1c, 0x651022, 0x981a28, 0xc72d30, 0xe6523c, 0xf78a58, 0xffc28e],
   amber: [0x40150f, 0x782a14, 0xb04a1a, 0xda7224, 0xf09a3a, 0xffc463, 0xffe8a4],
   green: [0x10241e, 0x1b3d2a, 0x2d5a34, 0x497b3e, 0x709f4c, 0x9fc264, 0xd2e48e],
+  ash: [0x1a1418, 0x2c2226, 0x443438, 0x5c484a, 0x786060, 0x94807a, 0xb4a298],
   snow: [0x14222e, 0x1e3a44, 0x34525c, 0x6e8c9a, 0xb0c4d4, 0xdce8f2, 0xffffff],
   pine: [0x0b1c26, 0x11303a, 0x1b484c, 0x2b645c, 0x45846e, 0x6fa688, 0xa6cda6],
+};
+/** What grows here after the fire. */
+const BURNT: Record<string, readonly number[]> = {
+  green: [0x24291e, 0x3c4230, 0x565a3c, 0x74744c, 0xb8aa80],
+  gold: [0x33261c, 0x57422c, 0x7c6038, 0xa88650, 0xe0c890],
+  rose: [0x231c1e, 0x3a2e2e, 0x524240, 0x6e5a52, 0xa08c7c],
 };
 const BARK = [0x1c0f1e, 0x38202c, 0x563440, 0x7a4d50, 0xa06f64];
 const GRASS: Record<string, readonly number[]> = {
   green: [0x1a3626, 0x2f5c34, 0x4f8646, 0x84ae56, 0xe2d8a0],
   gold: [0x3a321e, 0x6a582c, 0x9c823a, 0xceb05a, 0xf4e6b0],
   rose: [0x163840, 0x265c58, 0x448474, 0x7cb094, 0xe0dcc0],
+  ash: [0x231c1e, 0x3a2e2e, 0x54423e, 0x786258, 0xa8968a],
 };
 
 /** How big a shadow camp things and stones throw. */
@@ -84,6 +93,10 @@ function trunk(p: Plant, tall: number, wide: number, seed: number): void {
 
 export function tree(kind: string, look: number): Plant {
   const rng = new Rng(kind.length * 97 + kind.charCodeAt(0) * 13 + look * 1009);
+  if (kind === 'charred') {
+    const o = { w: 46, h: 58, ox: 23, oy: 51 };
+    return { ...bake(charred(look), { ...o, ppm: 19 }), glow: null, ox: o.ox, oy: o.oy };
+  }
   const ramp = LEAVES[kind]!;
   if (kind === 'pine' || kind === 'snow') return pine(ramp, rng, look);
   const size = [1, 1.2, 0.84][look]!;
@@ -247,6 +260,8 @@ export function paintMeadow(map: GameMap): Picture {
   const pondG = grid((x, y) => pondEdge(plan, x, y) + (clouds(x * 0.8, y * 0.8, seed + 3, 2) - 0.5) * 0.12);
   const moodG = grid((x, y) => mood(x, y, seed));
   const toneG = grid((x, y) => clouds(x * 0.35, y * 0.4, seed + 8, 3));
+  const G = plan.burnt ? BURNT : GRASS;
+  const cropG = plan.fields ? grid((x, y) => fieldEdge(plan, x, y) + (clouds(x * 0.7, y * 0.7, seed + 4, 2) - 0.5) * 1.1) : null;
   const goldG = grid((x, y) => clouds(x * 0.13 + 3, y * 0.15, seed + 12, 2));
   // Long shadows, cast to the lower right by a low sun
   const shadeG = new Float32Array(gw * gh);
@@ -266,6 +281,11 @@ export function paintMeadow(map: GameMap): Picture {
   };
   for (const o of map.data.objects) {
     if (o.type === 'tree') {
+      if (o.kind === 'charred') {
+        cast(o.x + 0.2, o.y + 0.1, 0.9, 0.4, 0.5);
+        cast(o.x + 1.6, o.y + 0.6, 1.7, 0.2, 0.34);
+        continue;
+      }
       const size = o.kind === 'pine' ? 0.8 : 1;
       cast(o.x + 0.2, o.y + 0.1, 1.5, 0.9, 0.6);
       cast(o.x + 1.3, o.y + 0.5, 1.5, 0.3, 0.5);
@@ -286,7 +306,18 @@ export function paintMeadow(map: GameMap): Picture {
       tone[i] = t;
       const grain = hash2(x, y, 21);
       let c: number;
-      if (w < 1) {
+      if (w < 1.05 && r < 0.45 && plan.rivers) {
+        // A bridge of planks, with a rail on both sides
+        const board = Math.floor(x / 6);
+        const edge = r > 0.22;
+        c = edge ? (grain > 0.4 ? 0x3a2620 : 0x5a3c2c) : dim(mix(0x8a6448, 0x6a4a38, hash2(board, 3, seed)), x % 6 === 0 ? 0.5 : 0.84 + hash2(x, y >> 2, seed) * 0.26);
+      } else if (w < 1 && plan.rivers) {
+        // Running water, grey with ash
+        const run = Math.sin(y * 0.22 + clouds(x * 0.08, y * 0.03, 4, 2) * 9);
+        c = mix(0x2c3850, 0x5a7090, 0.4 + run * 0.35);
+        if (hash2(x, y >> 2, 6) > 0.95) c = 0xb8c8d8;
+        c = mix(0x141a28, c, Math.min(1, (1 - w) * 9));
+      } else if (w < 1) {
         // Still water that holds the evening sky
         const k = (y / p.h) * 9 + clouds(x * 0.05, y * 0.3, 4, 2) * 1.6;
         c = mix(0x3a3f8a, 0xa58ade, 0.5 + 0.5 * Math.sin(k * 2.1));
@@ -300,8 +331,14 @@ export function paintMeadow(map: GameMap): Picture {
         if (grain > 0.965) c = mix(c, 0xd8b8b0, 0.6);
         else if (grain < 0.05) c = dim(c, 0.78);
         if (r > -0.12) c = dim(c, 0.72);
+      } else if (cropG && at(cropG, x, y) > 0) {
+        // Furrows. Half of the field is black.
+        const row = (y + Math.round(Math.sin(x * 0.02) * 2)) % 7;
+        const black = at(goldG, x, y) > 0.5;
+        c = dim(mix(black ? 0x2e2426 : 0x5c4434, black ? 0x443436 : 0x86664a, t), row < 2 ? 0.62 : row > 5 ? 1.18 : 1);
+        if (grain > 0.97) c = black ? 0x8a3a20 : 0xc8a868;
       } else {
-        const g = GRASS[kindAt(x, y, hash2(x >> 1, y >> 1, 5))]!;
+        const g = G[kindAt(x, y, hash2(x >> 1, y >> 1, 5))]!;
         c = mix(g[1]!, g[2]!, t);
         if (grain > 0.8) c = g[2]!;
         else if (grain < 0.2) c = g[0]!;
@@ -320,7 +357,8 @@ export function paintMeadow(map: GameMap): Picture {
       const x = rng.int(0, p.w - 1);
       const i = y * p.w + x;
       if (road[i]! < rng.range(-0.12, 0.3)) continue;
-      const g = GRASS[kindAt(x, y, rng.next())]!;
+      if (cropG && at(cropG, x, y) > 0) continue;
+      const g = G[kindAt(x, y, rng.next())]!;
       const tall = 2 + Math.floor((tone[i]! + rng.next()) * 3.4);
       const s = at(shadeG, x, y);
       for (let k = 0; k < tall; k++) {
@@ -332,7 +370,7 @@ export function paintMeadow(map: GameMap): Picture {
   }
   // Flowers in drifts, and petals fallen under the rose trees
   const COLOURS = [0xf8f2ff, 0xc9a2ff, 0xff9ccc, 0xffd27a, 0xff6a6a];
-  for (let k = 0; k < p.w * p.h * 0.013; k++) {
+  for (let k = 0; k < (plan.burnt ? 0 : p.w * p.h * 0.013); k++) {
     const x = rng.int(0, p.w - 1);
     const y = rng.int(4, p.h - 2);
     const i = y * p.w + x;
@@ -346,7 +384,7 @@ export function paintMeadow(map: GameMap): Picture {
     if (k % 3 === 0) dot(p, x + 1, y, dim(c, s * 0.86));
   }
   for (const o of map.data.objects) {
-    if (o.type !== 'tree' || o.kind === 'pine' || o.kind === 'green') continue;
+    if (o.type !== 'tree' || o.kind === 'pine' || o.kind === 'green' || o.kind === 'charred') continue;
     const ramp = LEAVES[String(o.kind)]!;
     for (let k = 0; k < 34; k++) {
       const a = rng.range(0, 6.28);

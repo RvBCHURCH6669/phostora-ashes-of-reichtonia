@@ -4,7 +4,7 @@
     "brandaria": {
       "name": "Brandaria", "flag": "brandaria", "playable": true,
       "motto": "\"Highland or Lowland, we all stand on the same land.\"",
-      "companion": { "who": "ewan", "title": "Highland bodyguard", "line": "Big, loud and loyal, with a claymore as tall as you are. When he laughs, half the room laughs along. When he goes quiet, stay close to him." },
+      "companion": { "who": "ewan", "title": "Highland bodyguard" },
       "gear": {
         "title": "Highland war gear",
         "sword": { "ids": ["highland_warmail", "highland_warcloak"] },
@@ -17,7 +17,7 @@
     "aeriador": {
       "name": "Aeriador", "flag": "aeriador", "playable": false,
       "motto": "\"We held a light for you. We still do.\"",
-      "companion": { "who": "aveline", "title": "Azure Guard shield-bearer", "line": "Says exactly what she thinks, and tells you when you are being a fool. Once you have her trust, she steps in front of a demon for you." },
+      "companion": { "who": "aveline", "title": "Azure Guard shield-bearer", "scores": { "str": 16, "dex": 12, "con": 16, "int": 10, "wis": 13, "cha": 12 }, "health": 250, "damage": 17, "armour": 34, "reach": 1.7 },
       "gear": {
         "title": "Gear of the Azure Guard",
         "sword": { "name": "Crescent Scale Mail", "picture": "plate", "colour": "4a5a8c", "line": "Dark iron scales over royal blue, with a silver crescent clasp." },
@@ -29,7 +29,7 @@
     "reichtonia": {
       "name": "Reichtonia", "flag": "empire", "playable": false,
       "motto": "\"We choose ourselves.\"",
-      "companion": { "who": "lucan", "title": "Standard-bearer", "line": "He carried the old banner out of Tripolis, and now he carries the phoenix. It has never touched the ground. Kind to everybody he meets." },
+      "companion": { "who": "lucan", "title": "Standard-bearer", "scores": { "str": 14, "dex": 13, "con": 14, "int": 11, "wis": 13, "cha": 16 }, "health": 220, "damage": 15, "armour": 30, "reach": 1.7 },
       "gear": {
         "title": "Gear of the new Empire",
         "sword": { "name": "Phoenix Legion Plate", "picture": "plate", "colour": "8a86a8", "line": "Banded steel, a purple cloak and a small golden phoenix on the chest." },
@@ -41,7 +41,7 @@
     "dwarves": {
       "name": "The Dwarves", "flag": "dwarves", "playable": false,
       "motto": "\"Stone remembers who stood on it.\"",
-      "companion": { "who": "brunna", "title": "Mountaineer sharpshooter", "line": "A very large gun and an even larger laugh. She loves a feast, hates a quiet room, and never lets anything reach you from the side." },
+      "companion": { "who": "brunna", "title": "Mountaineer sharpshooter", "scores": { "str": 12, "dex": 17, "con": 15, "int": 13, "wis": 12, "cha": 13 }, "health": 190, "damage": 26, "armour": 18, "reach": 11 },
       "gear": {
         "title": "Rune-etched gear",
         "sword": { "name": "Rune-Etched Plate", "picture": "plate", "colour": "5a5468", "line": "Dark metal. The runes glow faintly when a fight begins." },
@@ -53,7 +53,7 @@
     "sundarians": {
       "name": "The Sundarians", "flag": "sundarians", "playable": false,
       "motto": "\"The sun does not ask who deserves it.\"",
-      "companion": { "who": "ayo", "title": "Sun Warrior", "line": "Nearly as tall as a minotaur, and twice as kind. He laughs through every fight and thinks that helmets are for people with something to hide." },
+      "companion": { "who": "ayo", "title": "Sun Warrior", "scores": { "str": 19, "dex": 11, "con": 18, "int": 9, "wis": 12, "cha": 15 }, "health": 300, "damage": 24, "armour": 16, "reach": 2.4 },
       "gear": {
         "title": "Sun Warrior gear",
         "sword": { "name": "Bronze of Del'Dacia", "picture": "plate", "colour": "d8a04a", "line": "Bronze chest and arm guards, a jaguar cloak, a golden sun. No helmet." },
@@ -65,7 +65,7 @@
     "silvacin": {
       "name": "Silvacin", "flag": "silvacin", "playable": false,
       "motto": "\"You did not see us. That was a kindness.\"",
-      "companion": { "who": "mirela", "title": "Witch of the Glass Cities", "line": "Golden eyes, black horns and a slow smile. Her vines trip your enemies, hold them down, and close your wounds. She will call you \"darling\"." },
+      "companion": { "who": "mirela", "title": "Witch of the Glass Cities", "scores": { "str": 8, "dex": 13, "con": 12, "int": 16, "wis": 14, "cha": 18 }, "health": 150, "damage": 20, "armour": 8, "reach": 9 },
       "gear": {
         "title": "Living-vine gear",
         "sword": { "name": "Bark-Plated Armour", "picture": "plate", "colour": "5a6a44", "line": "Bark as hard as iron, held by living vines and a glass-leaf clasp." },

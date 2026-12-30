@@ -21,7 +21,6 @@ const KINDS: readonly Element[] = ['fire', 'cold', 'poison', 'acid', 'lightning'
 
 interface CompanionSheet {
   title: string;
-  about: string;
   scores: Scores;
   gear: Partial<Record<GearSlot, [string, string, string, string]>>;
   abilities: [string, string][];
@@ -167,7 +166,7 @@ export class Sheet {
     };
     const f = brain?.fighter;
     const stats = h('section', { class: 'sstats scroll' },
-      h('div', { class: 'shead' }, h('b', {}, a.name), h('span', {}, S?.title ?? (who ? (classes.get(who.job)?.name ?? '') : '')), h('small', {}, S?.about ?? '')),
+      h('div', { class: 'shead' }, h('b', {}, a.name), h('span', {}, S?.title ?? (who ? (classes.get(who.job)?.name ?? '') : ''))),
       total ? h('h3', {}, t('sheet.scores')) : null,
       total ? this.scores(total, null, null) : null,
       h('h3', {}, t('sheet.combat')),

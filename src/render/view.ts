@@ -874,7 +874,7 @@ export class View {
     const fade = a.hidden ? 0.45 + 0.08 * Math.sin(this.time * 6) : a.team === 'demon' && a.dead > 4.5 ? Math.max(0, 1 - (a.dead - 4.5) / 1.4) : 1;
     const z = toPicture(x, y).y + (a.alive ? 0 : -6);
     const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: flip, sy: 1, alpha: fade };
-    const ground = Math.round(toPicture(x, y).y);
+    const ground = Math.round(toPicture(x, y, world.map.council && !a.riding ? world.map.rise(x, y) : 0).y);
     const wide = a.length > 0 && side === SIDE ? a.r + a.length * 0.42 : a.r * 1.15;
     // In a great battle small lights and shadows are only drawn close to the hero
     const close = !this.many || !!hero || a.keeps || a.r > 0.7 || Math.hypot(a.x - this.hero!.x, a.y - this.hero!.y) < (this.lean ? 2.5 : 5.5);

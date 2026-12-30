@@ -13,8 +13,9 @@ await shot('blue-fire');
 await page.waitForFunction(() => window.game.view.scenery.old.every((f) => f.state === 'falls' || f.state === 'new'), null, { timeout: 9000 });
 await g.wait(1300);
 await shot('phoenix');
-check('the new flags hang', await page.evaluate(() => window.game.view.scenery.old.length === 5 && window.game.view.scenery.old.every((f) => f.s.visible)));
+check('the new flags hang', await page.evaluate(() => window.game.view.scenery.old.length === 10 && window.game.view.scenery.old.every((f) => f.s.visible)));
 await fast(3);
+await talk(0);
 await talk(0);
 await talk(0);
 await page.waitForFunction(() => window.game.director.goal && !window.game.world.scene, null, { timeout: 12000 });
@@ -23,7 +24,7 @@ await g.wait(500);
 await shot('free');
 /** Walks up to a leader and reads the offer. */
 const visit = async (kind) => {
-  await page.evaluate((kind) => { const w = window.game.world; const a = w.actors.find((x) => x.kind === kind); w.hero.put(a.x < 19 ? a.x + 1 : a.x - 1, a.y + 0.7); }, kind);
+  await page.evaluate((kind) => { const w = window.game.world; const a = w.actors.find((x) => x.kind === kind); w.hero.put(a.x < 20 || kind === "nolan" ? a.x + 0.3 : a.x - (kind === "joseph_hurt" ? 0 : 0.9), a.y + (kind === "nolan" || kind === "joseph_hurt" ? 0.62 : 0.8)); }, kind);
   await g.wait(250);
   if (size === 'desktop') await page.keyboard.press('KeyF');
   else await g.press(page.locator('.tbtn[data-id=interact]'));
@@ -37,6 +38,7 @@ for (const [kind, name] of [['nolan', 'Aeriador'], ['joseph_hurt', 'Reichtonia']
   await visit(kind);
   const f = await fits();
   check(`${name}: the offer fits the screen`, f.in && f.scrolls < 3, JSON.stringify(f));
+  check(`${name}: the companion has numbers, not a story`, (await page.locator('.rstats > div').count()) === 10 && (await page.locator('.rcard').first().locator('p').count()) === 0);
   check(`${name}: three rewards`, (await page.locator('.rcard').count()) === 3 && (await page.locator('.rhead h2').innerText()) === name);
   await shot(`offer-${kind}`);
   const stand = page.getByRole('button', { name: 'Stand with them' });

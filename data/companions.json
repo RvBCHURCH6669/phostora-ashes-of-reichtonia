@@ -1,7 +1,6 @@
 {
  "decimus_armed": {
   "title": "Veteran of the legion",
-  "about": "Twenty-two years in the line. He was born three streets from the jail of Tripolis.",
   "scores": {
    "str": 15,
    "dex": 10,
@@ -76,7 +75,6 @@
  },
  "ewan": {
   "title": "Highland bodyguard",
-  "about": "Bodyguard to Lucian, as his father was to the old king. They sing about him in two valleys. He says the songs are too short.",
   "scores": {
    "str": 18,
    "dex": 11,

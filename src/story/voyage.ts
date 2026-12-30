@@ -19,21 +19,21 @@ export function ride(a: Actor, ship: Point, u: number, v: number, angle: number,
   return a;
 }
 /** Up and down with the waves, and slowly onward. */
-export function* swell(s: Story, ship: Point, speed: Point = { x: 0, y: 0 }): Script {
+export function* swell(s: Story, ship: Point, speed: Point = { x: 0, y: 0 }, id = 'ship'): Script {
   const home = { ...ship };
   let far = { x: 0, y: 0 };
   while (true) {
     far = { x: far.x + speed.x * TICK, y: far.y + speed.y * TICK };
     ship.x = home.x + far.x;
-    ship.y = home.y + far.y + Math.sin(s.world.time * 1.1) * 0.09;
-    s.screen.move('ship', ship.x - home.x, ship.y - home.y);
+    ship.y = home.y + far.y + Math.sin(s.world.time * 1.1 + home.x) * 0.09;
+    s.screen.move(id, ship.x - home.x, ship.y - home.y);
     yield;
   }
 }
 
 /** Where the hero may walk on a trireme, around the masts and the hatch. */
 export function deckWalk(others: readonly Actor[] = []): NonNullable<Seat['walk']> {
-  return { u: [1.7, 19.4], v: [0.75, 3.2], round: [[9.4, 1.95, 0.2], [17, 1.9, 0.18], [12.7, 2.05, 0.42], [13.4, 2.05, 0.42], ...others.filter((a) => a.riding).map((a) => [a.riding!.u, a.riding!.v, 0.1] as const)], bow: { from: 14.8, v: 1.85 } };
+  return { u: [1.7, 19.4], v: [0.75, 3.2], round: [[8.5, 1.95, 0.2], [14.9, 1.95, 0.2], [12.7, 2.05, 0.42], [13.4, 2.05, 0.42], ...others.filter((a) => a.riding).map((a) => [a.riding!.u, a.riding!.v, 0.1] as const)], bow: { from: 14.8, v: 1.85 } };
 }
 
 /** Chapter 4, at night: a walk along the deck, one question, one answer. Then Tripolis for the last time, and the title. */
@@ -49,7 +49,7 @@ export function* voyage(s: Story): Script {
   ride(h, ship, 4.6, 3, 0);
   const d = ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 6.4, 3.1, NORTH);
   // Joseph has let himself sink down and does not get up again
-  const joseph = ride(s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90), ship, 10.4, 1.7, Math.PI / 2, 'sit');
+  const joseph = ride(s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90), ship, 9.5, 1.7, Math.PI / 2, 'sit');
   const guide = ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 11.6, 2.9, Math.PI);
   ride(s.call('bearer', 'bearer_legion', 'folk', 0, 0, 90), ship, 2.6, 2.2, NORTH);
   const nolan = ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 18.7, 1.8, 0);

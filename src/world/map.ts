@@ -1,4 +1,5 @@
 import type { Point } from '../core/settings';
+import { lay, outer, PIER, type Council } from './council';
 import type { GrowPlan } from './grow';
 
 /** One thing standing in the map. Extra fields depend on the kind of object. */
@@ -18,6 +19,10 @@ export interface MapData {
   rows: string[];
   start: Point;
   objects: MapObject[];
+  /** Under the open sky, even though it is not grown from a plan. */
+  outdoors?: boolean;
+  /** How many real minutes a day lasts here, when it is not the usual number. */
+  dayMinutes?: number;
   /** Countryside is grown from a plan instead of being drawn letter by letter. */
   grow?: GrowPlan;
 }
@@ -32,7 +37,7 @@ const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building']);
 
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
-  round_table: 2.15, railing: [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]], railing_broken: [[-0.8, 0, 0.22], [-0.2, 0, 0.22]], well: 0.66, shrine: 0.42, scarecrow: 0.2, nets: [[-0.9, 0, 0.12], [-0.3, 0, 0.16], [0.3, 0, 0.16], [0.9, 0, 0.12]], charred_0: 0.24, charred_1: 0.24, charred_2: 0.24, boulder: 1.1,
+  round_table: 2.15, throne: 0.4, railing: [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]], railing_broken: [[-0.8, 0, 0.22], [-0.2, 0, 0.22]], well: 0.66, shrine: 0.42, scarecrow: 0.2, nets: [[-0.9, 0, 0.12], [-0.3, 0, 0.16], [0.3, 0, 0.16], [0.9, 0, 0.12]], charred_0: 0.24, charred_1: 0.24, charred_2: 0.24, boulder: 1.1,
   bunk: [[-0.6, 0, 0.4], [0, 0, 0.4], [0.6, 0, 0.4]], cot: [[-0.5, 0, 0.34], [0, 0, 0.34], [0.5, 0, 0.34]], bucket: 0.2, cards: [[-0.95, 0, 0.55], [-0.3, 0, 0.55], [0.35, 0, 0.55], [0.95, 0, 0.55]], stool: 0.18,
   desk: [[-0.65, 0, 0.45], [0, 0, 0.45], [0.65, 0, 0.45]], shelf: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], rack: [[-0.5, 0, 0.25], [0, 0, 0.25], [0.5, 0, 0.25]], crate: 0.45, barrel: 0.34,
   rubble: [[-0.6, 0.1, 0.5], [0.1, 0, 0.6], [0.7, 0.1, 0.5]], barricade: [[-1.1, 0.1, 0.4], [-0.4, 0.1, 0.4], [0.4, 0.1, 0.4], [1.1, 0.1, 0.4]], column: 0.42, stump: [[0, 0, 0.42], [0.9, 0.3, 0.35]], fountain: 1.8,
@@ -50,6 +55,36 @@ export class GameMap {
   private readonly near: (Obstacle[] | undefined)[] = [];
   private readonly cells: Cell[];
 
+  /** A round chamber with steps, if there is one here. */
+  readonly council: Council | null;
+  /** How high the ground is here. Everywhere but on steps it is flat. */
+  rise(x: number, y: number): number {
+    return this.council ? lay(this.council, x, y).h : 0;
+  }
+  /** Keeps a body inside the round wall and away from the walls with the gates. */
+  private ringed(c: Council, p: Point, r: number): boolean {
+    const [x, y] = [p.x, p.y];
+    const R = outer(c) - r;
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    if (dy <= c.south) {
+      const far = Math.hypot(dx, dy);
+      if (Math.abs(dx) > R - PIER.wide + 1.2 && dy > c.south - PIER.deep - r) {
+        // Beside the end walls: back into the ring, or out in front of them
+        if (dy > c.south - PIER.deep / 2) p.y = c.y + c.south + r;
+        else p.y = c.y + c.south - PIER.deep - r;
+      } else if (far > R) {
+        p.x = c.x + (dx / far) * R;
+        p.y = c.y + (dy / far) * R;
+      }
+    } else {
+      p.x = Math.max(c.x - R - 0.6, Math.min(c.x + R + 0.6, p.x));
+      p.y = Math.min(this.h - 0.8 - r, p.y);
+      if (Math.abs(dx) > R - PIER.wide + 1.2) p.y = Math.max(p.y, c.y + c.south + r);
+    }
+    return p.x !== x || p.y !== y;
+  }
+
   constructor(readonly data: MapData) {
     this.h = data.rows.length;
     this.w = Math.max(...data.rows.map((r) => r.length));
@@ -62,6 +97,8 @@ export class GameMap {
         this.cells.push(cell);
       }
     }
+    const room = data.objects.find((o) => o.type === 'council');
+    this.council = room ? (room as unknown as Council) : null;
     for (const o of data.objects) {
       const r = SOLID_OBJECTS[o.type];
       if (typeof r === 'number') this.obstacles.push({ x: o.x, y: o.y, r });
@@ -124,7 +161,7 @@ export class GameMap {
 
   /** Pushes a round body out of walls and obstacles. Returns true if it touched something. `over`: only walls count. */
   collide(p: Point, r: number, over = false): boolean {
-    let hit = false;
+    let hit = this.council ? this.ringed(this.council, p, r) : false;
     for (let pass = 0; pass < 2; pass++) {
       for (let cy = Math.floor(p.y - r); cy <= Math.floor(p.y + r); cy++) {
         for (let cx = Math.floor(p.x - r); cx <= Math.floor(p.x + r); cx++) {
