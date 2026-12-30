@@ -5,7 +5,9 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 
 | File | What is in it |
 |---|---|
-| `audio.json` | Which music plays where. `files` are looked for in the `music` folder and the first one that is there is played. `volume` goes from 0 to 1, `fade` is in seconds. |
+| `abilities.json` | Every number behind the 18 class abilities, the bloodlines, the gifts of each people and the status effects. |
+| `spells.csv` | The spells. `book` is 1 if wizards can learn it. `power` is the damage as a share of what the hero hits for. |
+| `audio.json` | Which music plays where: `calm` while it is quiet, `fight` when demons come. `then` names the next piece. `files` are looked for in the `music` folder and the first one that is there is played. `volume` goes from 0 to 1, `fade` is in seconds. |
 | `strings.json` | Every word in the menus and buttons. |
 | `maps/` | One file per place. Each letter in `rows` is one square metre: `.` stone floor, `b` brick floor, `#` wall, `~` lava, space is nothing. `objects` lists what stands there (x is across, y is down, in metres). |
 | `tuning.json` | The main rules: running speed, dodge, block, potions, difficulty. |

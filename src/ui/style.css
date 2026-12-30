@@ -267,6 +267,43 @@ textarea {
 .slot-box.potion em { display: none; }
 .slot-box .count { position: absolute; left: 0; right: 0; bottom: -7px; text-align: center; font-size: 19px; z-index: 1; text-shadow: 0 2px 0 #08040e, 0 0 3px #08040e; }
 
+/* Abilities: seconds left, charges, and a glow while they run */
+.slot-box s, .tbtn s { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; text-decoration: none; font-size: 21px; color: #fff4d6; text-shadow: 0 2px 0 #08040e, 0 0 4px #08040e, 0 0 4px #08040e; }
+.tbtn .count:empty, .slot-box .count:empty { display: none; }
+.tbtn .count, .slot-box .count { z-index: 3; }
+.slot-box.live, .tbtn.live { border-image-source: var(--frame-gold); animation: live 0.8s infinite alternate; }
+@keyframes live { from { filter: drop-shadow(0 0 3px rgb(255 190 80 / 60%)); } to { filter: drop-shadow(0 0 10px rgb(255 190 80 / 95%)); } }
+.slot-box.no, .tbtn.no { animation: no 0.3s; }
+@keyframes no { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+.prompt { position: absolute; left: 50%; bottom: calc(100px + var(--safe-b)); translate: -50% 0; display: flex; gap: 8px; align-items: center; padding: 2px 14px 4px; background: rgb(12 7 26 / 82%); text-shadow: 0 1px 0 #08040e; zoom: var(--hud); }
+.prompt:empty { display: none; }
+.prompt b { font-weight: 500; color: #1c1440; background: #ffe2a0; padding: 0 7px 1px; text-shadow: none; }
+@media (pointer: coarse) { .prompt { display: none; } }
+
+/* The edges of the screen while a power runs */
+.edge { position: absolute; inset: 0; opacity: 0; transition: opacity 0.25s; }
+.edge.rage { opacity: 1; box-shadow: inset 0 0 90px 26px rgb(220 10 30 / 62%); animation: edge 0.7s infinite alternate; }
+.edge.surge { opacity: 1; box-shadow: inset 0 0 70px 18px rgb(255 190 80 / 62%); animation: edge 0.16s infinite alternate; }
+.edge.reckless { opacity: 1; box-shadow: inset 0 0 90px 24px rgb(255 100 20 / 55%); animation: edge 0.25s infinite alternate; }
+.edge.vanish { opacity: 1; box-shadow: inset 0 0 120px 46px rgb(38 18 74 / 88%); }
+.edge.fear { opacity: 1; box-shadow: inset 0 0 130px 60px rgb(10 2 24 / 95%); animation: edge 0.12s infinite alternate; }
+.edge.innate { opacity: 1; box-shadow: inset 0 0 80px 14px color-mix(in srgb, var(--c) 60%, transparent); animation: edge 0.9s infinite alternate; }
+.edge.sight { opacity: 1; box-shadow: inset 0 0 80px 12px rgb(110 230 80 / 38%); }
+@keyframes edge { to { opacity: 0.55; } }
+
+/* The little menu that pulls up from an ability button */
+.picker { position: fixed; z-index: 25; width: max-content; max-width: min(430px, calc(100vw - 16px)); padding: 6px 8px 7px; background: #150c28; border: 3px solid #e8b45a; box-shadow: 0 0 0 2px #08040e, 0 6px 24px rgb(0 0 0 / 60%); pointer-events: auto; }
+.picker .ptitle { display: block; text-align: center; font-weight: 500; color: var(--gold); line-height: 1.1; padding-bottom: 4px; }
+.picker .plist { display: grid; gap: 5px; }
+.picker.two .plist { grid-template-columns: 1fr 1fr; }
+.pchoice { display: flex; align-items: center; gap: 9px; min-height: 46px; min-width: 176px; padding: 2px 10px 3px 7px; background: #0d0716; border: 2px solid #5a4d90; cursor: pointer; text-align: left; line-height: 1.05; }
+.pchoice svg { width: 32px; height: 32px; flex: none; }
+.pchoice span { flex: 1; }
+.pchoice i { font-style: normal; color: var(--dim); }
+.pchoice.on { border-color: #ffd978; background: #3a1c5c; outline: none; }
+.picker p { margin: 5px 2px 0; color: #cbbbe8; font-size: 0.9em; line-height: 1.15; min-height: 2.3em; width: 0; min-width: 100%; }
+.picker u { position: absolute; left: var(--arrow); bottom: -11px; width: 16px; height: 16px; translate: -50% 0; rotate: 45deg; background: #150c28; border: solid #e8b45a; border-width: 0 3px 3px 0; }
+
 /* On a phone the right side belongs to the thumb */
 @media (pointer: coarse) {
   .cardstack { position: fixed; left: calc(10px + var(--safe-l)); top: 132px; margin: 0; align-items: flex-start; }

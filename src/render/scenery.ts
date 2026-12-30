@@ -2,7 +2,7 @@ import { Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { single } from '../art/atlas';
 import type { EffectArt } from '../art/effects';
 import type { Figure } from '../art/figures';
-import { hanging } from '../art/flags';
+import { hanging, type FlagKind } from '../art/flags';
 import { paintFloor, paintLava, paintRune, paintWalls, THEMES, TH, TW, type Theme } from '../art/tiles';
 import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
@@ -35,7 +35,7 @@ export class Scenery {
   private readonly fires: { x: number; y: number; z: number; size: 'small' | 'medium' | 'large'; seed: number }[] = [];
   private readonly standing: { s: Sprite; x: number; y: number; w: number; h: number; tall: boolean }[] = [];
   private mist: TilingSprite | null = null;
-  private flagPicture: Texture | null = null;
+  private readonly flags = new Map<FlagKind, Texture>();
   private readonly lava: { base: TilingSprite; glow: TilingSprite }[] = [];
 
   constructor(
@@ -224,7 +224,7 @@ export class Scenery {
         g.tint = 0xff3a66;
         this.stage.lights.addChild(g);
       } else if (o.type === 'pillar') this.pillar(p.x, p.y);
-      else if (o.type === 'banner') this.banner(p.x, p.y - H + 7);
+      else if (o.type === 'banner') this.banner(p.x, p.y - H + 7, o.flag === 'crimson' ? 'crimson' : 'empire');
       else if (o.type === 'chains') this.chains(p.x, p.y - H + 6);
       else if (o.type === 'bones') this.bones(p.x, p.y, o.x);
     }
@@ -244,10 +244,10 @@ export class Scenery {
     this.stage.sorted.addChild(g);
   }
 
-  /** The flag of the Empire: a golden phoenix in a laurel wreath on purple. */
-  private banner(x: number, y: number): void {
-    this.flagPicture ??= single(hanging(0.1));
-    const s = new Sprite(this.flagPicture);
+  /** A flag of Reichtonia: the Empire's, or the crimson one from before Athanor. */
+  private banner(x: number, y: number, kind: FlagKind): void {
+    if (!this.flags.has(kind)) this.flags.set(kind, single(hanging(0.1, kind)));
+    const s = new Sprite(this.flags.get(kind)!);
     s.anchor.set(0.5, 0);
     s.position.set(Math.round(x), Math.round(y));
     s.zIndex = y + 60;

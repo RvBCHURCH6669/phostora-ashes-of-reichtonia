@@ -2,6 +2,8 @@ import type { Action, Intent } from '../src/core/input';
 import { SQUASH } from '../src/core/space';
 import { inside, type Warning } from '../src/combat/hazards';
 import { World, type WorldEvent } from '../src/combat/world';
+import { plainCharacter } from '../src/core/character';
+import { abilities } from '../src/core/data';
 import { Hero } from '../src/entities/hero';
 import { Director } from '../src/story/director';
 import { GameMap } from '../src/world/map';
@@ -15,9 +17,13 @@ export interface Skill {
 }
 export const SKILLS: Record<string, Skill> = { new: { react: 0.6, care: 0.45 }, normal: { react: 0.36, care: 0.8 }, good: { react: 0.22, care: 1 } };
 
-export function arena(job: string, wave = 0, seed = 1): { world: World; director: Director } {
+export function arena(job: string, wave = 0, seed = 1, people = 'reichtonian'): { world: World; director: Director } {
   const map = new GameMap(mapData('proving_ground'));
-  const hero = Hero.make(job, 'Bot').put(map.data.start.x, map.data.start.y);
+  const who = plainCharacter(job, people);
+  who.job = job;
+  // A sorcerer has to have something in the blood
+  if (job === 'sorcerer') who.path = Object.keys(abilities.bloodlines)[seed % 5]!;
+  const hero = new Hero(who).put(map.data.start.x, map.data.start.y);
   return { world: new World(map, seed, hero), director: new Director('proving_ground', wave) };
 }
 
@@ -75,6 +81,21 @@ export function think(w: World, skill: Skill): Intent {
       }
     }
   }
+  if (f && careful(Math.floor(w.time * 1.3))) {
+    const P = h.powers;
+    const share = h.hp / h.maxHp;
+    const near = foes.filter((a) => a.gap(h.x, h.y) < 5).length;
+    const fight = !!w.boss() || near >= 3;
+    const wants: Record<string, boolean> = {
+      second_wind: share < 0.3, action_surge: fight && near > 0, rage: fight && near > 0 && share > 0.45, reckless_attack: near > 0 && share > 0.6, lay_on_hands: share < 0.6, holy_smite: P.charges > 0 && near > 0 && !P.on('holy_smite'),
+      cutthroat: near > 0, vanish: share < 0.3, animal_companion: true, wildsight: false, arcane_recovery: h.mana < h.maxMana * 0.25, innate_sorcery: fight, channel_divinity: near >= 2 || (!!w.boss() && near > 0), healing_word: share < 0.7,
+      inspiring_song: false, vicious_mockery: true, metamagic: false, spellbook: false,
+    };
+    if (wants[P.ids[0]] && P.cool[0] <= 0) pressed.add('ability1');
+    if (wants[P.ids[1]] && P.cool[1] <= 0) pressed.add('ability2');
+    if (P.ids[0] === 'metamagic' && !P.bent && P.cool[0] <= 0 && h.mana > 30) P.choose(w, 0, near > 2 ? 'bigger' : 'faster');
+    if (P.ids[0] === 'spellbook' && share < 0.7 && P.wardIn <= 0 && h.mana > 30) P.choose(w, 0, 'ward');
+  }
   if (dodge) pressed.add('dodge');
   if (h.hp < h.maxHp * 0.45 * (0.6 + skill.care * 0.4)) pressed.add('potion');
   const n = Math.hypot(mx, my) || 1;
@@ -98,8 +119,8 @@ export interface Result {
 }
 
 /** Plays until the end, a defeat, or the time limit. */
-export function play(job: string, skill: Skill, seed = 1, wave = 0, limit = 400, each?: (w: World, events: WorldEvent[]) => void): Result {
-  const { world: w, director: d } = arena(job, wave, seed);
+export function play(job: string, skill: Skill, seed = 1, wave = 0, limit = 400, each?: (w: World, events: WorldEvent[]) => void, people = 'reichtonian'): Result {
+  const { world: w, director: d } = arena(job, wave, seed, people);
   const waves: number[] = [];
   let taken = 0;
   let from = 0;

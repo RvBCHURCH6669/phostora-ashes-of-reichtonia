@@ -2,18 +2,15 @@
 // Every sound is calculated here, so the music belongs to the game. Needs ffmpeg.
 //   node tools/music.mjs chant   (the menu)
 //   node tools/music.mjs march   (the places: heavier drums, the choir further away)
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chance, hall, save, SR } from './sound.mjs';
 
-const SR = 44100;
 const MIX = {
   chant: { choir: 1, near: 0.62, drums: 0.62, from: 5, bell: 0.5, drone: 0.7, rain: 0.8, seed: 7 },
   march: { choir: 0.72, near: 0.34, drums: 1, from: 0, bell: 0.35, drone: 1, rain: 0.55, seed: 21 },
 };
 const name = process.argv[2] ?? 'chant';
 const mix = MIX[name];
-let seed = mix.seed;
-const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+const rnd = chance(mix.seed);
 const spread = (n) => (rnd() * 2 - 1) * n;
 
 // ---- The song. Notes are half steps above the low D; lengths are beats; the letter is the vowel.
@@ -219,29 +216,6 @@ for (const side of [0, 1]) {
   }
 }
 
-// ---- A stone hall: eight echoes that feed each other
-function hall(input) {
-  const long = [1557, 1789, 2053, 2311, 2617, 2903, 3251, 3571].map((n) => Math.round(n * 1.55));
-  const lines = long.map((n) => new Float32Array(n));
-  const at = long.map(() => 0);
-  const low = long.map(() => 0);
-  const out = [new Float32Array(N), new Float32Array(N)];
-  const pre = Math.floor(0.045 * SR);
-  for (let i = 0; i < N; i++) {
-    const y = lines.map((l, j) => l[at[j]]);
-    const sum = y.reduce((a, v) => a + v, 0) / 4;
-    const x = i >= pre ? input[i - pre] : 0;
-    for (let j = 0; j < 8; j++) {
-      const back = y[j] - sum;
-      low[j] += (back - low[j]) * 0.52;
-      lines[j][at[j]] = x + low[j] * 0.945;
-      at[j] = (at[j] + 1) % long[j];
-    }
-    out[0][i] = y[0] - y[2] + y[4] - y[6];
-    out[1][i] = y[1] - y[3] + y[5] - y[7];
-  }
-  return out;
-}
 // Open the voices up: more of everything above the chest tone
 for (const side of buses.choir) {
   let a = 0;
@@ -262,21 +236,10 @@ const parts = { choir: rms(buses.choir[0]) , dry: rms(buses.dry[0]), hall: rms(w
 const CHOIR = 10 ** ((-21 - parts.choir) / 20);
 const DRY = 10 ** ((-29.5 - parts.dry) / 20);
 const WET = 10 ** ((-24 - parts.hall) / 20);
-const out = new Int16Array(N * 2);
 const both = [0, 1].map((s) => {
   const o = new Float32Array(N);
   for (let i = 0; i < N; i++) o[i] = buses.choir[s][i] * CHOIR * mix.near * 1.4 * mix.choir + buses.dry[s][i] * DRY + wet[s][i] * WET;
   return o;
 });
-let peak = 0;
-for (const o of both) for (const v of o) peak = Math.max(peak, Math.abs(v));
-for (let i = 0; i < N; i++) for (const s of [0, 1]) out[i * 2 + s] = Math.round(Math.tanh((both[s][i] / peak) * 1.5) * 0.9 * 32767);
+const peak = save(name, both, process.argv.includes('keep'));
 console.log(`${name}: ${LENGTH.toFixed(1)} s, choir ${parts.choir.toFixed(1)}, dry ${parts.dry.toFixed(1)}, hall ${parts.hall.toFixed(1)} dB before mixing, peak ${peak.toFixed(2)}`);
-
-const head = Buffer.alloc(44);
-head.write('RIFF', 0); head.writeUInt32LE(36 + out.byteLength, 4); head.write('WAVEfmt ', 8); head.writeUInt32LE(16, 16); head.writeUInt16LE(1, 20); head.writeUInt16LE(2, 22);
-head.writeUInt32LE(SR, 24); head.writeUInt32LE(SR * 4, 28); head.writeUInt16LE(4, 32); head.writeUInt16LE(16, 34); head.write('data', 36); head.writeUInt32LE(out.byteLength, 40);
-mkdirSync('music', { recursive: true });
-writeFileSync(`music/${name}.wav`, Buffer.concat([head, Buffer.from(out.buffer)]));
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `music/${name}.wav`, '-af', 'loudnorm=I=-18:TP=-2:LRA=11', '-ar', '44100', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', `music/${name}.m4a`]);
-if (!process.argv.includes('keep')) rmSync(`music/${name}.wav`);

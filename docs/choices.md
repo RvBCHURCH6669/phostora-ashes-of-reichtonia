@@ -68,21 +68,46 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - Dragonborn crests have the colour of their scales, so they have no hair colour.
 - Each people has at least 20 names for men, 20 for women and 20 last names. I made up all of them.
 - Favourites keep three whole heroes in this browser. They are not part of a save.
-- New Game goes to the Proving Ground until the story exists. The two abilities of each class are described, but they
-  only work from Milestone 5.
+- New Game goes to the Proving Ground until the story exists.
 - Heroes swing any melee weapon as fast and as far as `items.csv` says; found steel takes the shape your class uses.
 
+## Abilities
+- Both abilities work from the start for now. Your story gives the second one in Tripolis; that comes with chapter 2.
+- Choosing a spell or a Metamagic stops the world for that moment, so nobody hits you while you read. On PC you can
+  hold the key, turn the wheel and let go, or press a number.
+- **Barbarian:** potions count as magic, so no drinking while raging. **Paladin:** five hits make one holy charge, three at
+  most. **Rogue:** Cutthroat does triple damage, goes through armour and leaves them bleeding.
+- **Ranger:** pressing the button sends the wolf leaping (it stuns) or the hawk diving (it claws at the eyes). A fallen
+  wolf gets up when the fight is over, or at once when you call it. With a hawk you see every demon on the map;
+  without one only those that fight you or come close.
+- **Wizard:** starts with Fire Burst, Magic Bolt, Frost Ray and Ward. Three more are on scrolls that demons drop: Chain
+  Lightning, Grasping Roots and Plague Cloud. Gravemaw always has one.
+- **Sorcerer:** Metamagic bends the next 4, 9 or 5 spells (bigger, faster, twinned). Each bloodline has its own bolt.
+- **Cleric:** every third swing of the mace also throws a bolt of holy light. **Bard:** demons in range of the song slow down
+  to listen, so it is worth playing alone. There are 35 insults.
+- Imps can poison, hounds and Gravemaw can make you bleed. Her furious howl frightens you for about a second. Wise
+  heroes and Half-Elves shake it off sooner.
+- **Rest** at a campfire: it heals everything, refills what needs rest, and becomes your checkpoint. There is one in the
+  Proving Ground and one on the Old Road.
+- The world is flat, so some gifts work a little differently: the Aarakocra's roll is a glide that crosses lava and
+  water, and right after it their shots do 25% more. Dwarves hit harder in the Proving Ground, not on the Old Road.
+- The goblin's bigger bag comes when bags have a limit.
+
 ## Signs and armour (from your pictures)
+- Reichtonia under Brandaria: a golden sun over laurel in a ring, on crimson. It is painted and waits for the chapters in
+  Tripolis and for the moment Nolan burns it.
 - Reichtonia: golden phoenix on purple, banded steel, bare forearms where the tattoo colour shows.
 - Aeriador: blue tabard over steel with the crescent, dagger and star, and a pointed shield with a ring of stars.
 - Brandaria: golden eagle with sun rays on green, instead of the knot.
 - The sword on the main menu is Joseph's: rubies, a flared golden guard and gold laid into the blade.
 
 ## Music
-- Your track is really two pieces of six minutes. The first plays on the menu and in the creator, the second in every
-  place you can visit.
-- Your track stays on your own computer (`music/private/`), because GitHub is public and I do not know who made it.
-  Everybody else hears a chant I wrote in the same mood: men's voices, drone, bell, war drums, rain and thunder.
+- Your chant is really two pieces of six minutes. The first plays on the menu and in the creator, the second in fights.
+- Your two calm songs play in turn while no demon is near. After a fight they go on from where they stopped. They are
+  recorded from a screen, so I took out noise and made them louder. The real files would sound better.
+- All your tracks stay on your own computer (`music/private/`), because GitHub is public and the music belongs to
+  the people who made it (Strings of Eternity, for one). Everybody else hears what I wrote in the same mood: a chant with
+  war drums, and a calm piece for harp and whistle.
 - Music starts with the first tap, because browsers do not allow it earlier. It fades over 3 seconds between places,
   sounds muffled behind the pause menu, and stops when you leave the app or turn it down to nothing.
 

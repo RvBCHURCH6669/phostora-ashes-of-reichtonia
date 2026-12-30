@@ -1,3 +1,4 @@
+import type { Element, SpellData } from '../core/data';
 import type { Actor, Team } from '../entities/actor';
 import { clamp, turnTo } from '../core/space';
 import type { World } from './world';
@@ -20,6 +21,7 @@ export interface Warning {
   damage: number;
   knock: number;
   team: Team;
+  element: Element;
   /** Extra effect when it lands. */
   land?: (world: World) => void;
   /** Keep showing for a while after it lands (a charge that is still running, a breath of fire). */
@@ -45,12 +47,14 @@ export function inside(w: Warning, x: number, y: number, r: number): boolean {
 export type Hazard =
   | { kind: 'ring'; x: number; y: number; r: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
   | { kind: 'wall'; x: number; y: number; angle: number; length: number; went: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
+  /** A wizard's cloud. It only harms demons. */
+  | { kind: 'cloud'; x: number; y: number; r: number; left: number; damage: number; next: number; seed: number; spell: SpellData }
   | { kind: 'patch'; x: number; y: number; r: number; left: number; damage: number; next: number; seed: number }
   | { kind: 'beam'; x: number; y: number; angle: number; length: number; width: number; left: number; damage: number; every: number; next: number; seed: number };
 
 export type NewWarning = Partial<Warning> & Pick<Warning, 'shape' | 'x' | 'y' | 'windup' | 'damage'>;
 export function warning(w: NewWarning): Warning {
-  return { angle: 0, r: 1, length: 1, width: 1, spread: 1, time: 0, knock: 0, team: 'demon', linger: 0, owner: null, ...w };
+  return { angle: 0, r: 1, length: 1, width: 1, spread: 1, time: 0, knock: 0, team: 'demon', element: 'blow', linger: 0, owner: null, ...w };
 }
 
 export function tickHazards(world: World, dt: number): void {
@@ -60,7 +64,7 @@ export function tickHazards(world: World, dt: number): void {
     if (before < w.windup && w.time >= w.windup) {
       if (w.damage > 0) {
         for (const a of world.actors) {
-          if (a.alive && a.team !== w.team && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner });
+          if (a.alive && a.team !== w.team && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner, kind: w.element });
         }
       }
       w.land?.(world);
@@ -69,13 +73,20 @@ export function tickHazards(world: World, dt: number): void {
   world.warnings = world.warnings.filter((w) => w.time < w.windup + w.linger && (w.time >= w.windup || !w.owner || w.owner.alive));
 
   for (const h of world.hazards) {
+    if (h.kind === 'cloud') {
+      h.left -= dt;
+      if ((h.next -= dt) > 0) continue;
+      h.next = 0.7;
+      for (const a of world.foes()) if (a.gap(h.x, h.y) < h.r) world.hero.splash(world, a, h.damage, 0, h.x, h.y, { spell: h.spell, element: h.spell.element });
+      continue;
+    }
     if (h.kind === 'patch') {
       h.left -= dt;
       h.next -= dt;
       if (h.next > 0) continue;
       for (const a of world.actors) {
         if (a.team === 'hero' && a.alive && Math.hypot(a.x - h.x, a.y - h.y) < h.r + a.r * 0.4) {
-          world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 0, by: null, quiet: true });
+          world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 0, by: null, quiet: true, kind: 'fire' });
           h.next = 0.5;
         }
       }
@@ -87,7 +98,7 @@ export function tickHazards(world: World, dt: number): void {
       if (h.next > 0) continue;
       h.next = h.every;
       const lane = warning({ shape: 'lane', x: h.x, y: h.y, angle: h.angle, length: h.length, width: h.width, windup: 0, damage: 0 });
-      for (const a of world.actors) if (a.team === 'hero' && a.alive && inside(lane, a.x, a.y, a.r)) world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 1.2, by: null });
+      for (const a of world.actors) if (a.team === 'hero' && a.alive && inside(lane, a.x, a.y, a.r)) world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 1.2, by: null, kind: 'fire' });
       continue;
     }
     const step = h.speed * dt;
@@ -115,8 +126,8 @@ export function tickHazards(world: World, dt: number): void {
         continue;
       }
       h.hit.add(a.id);
-      world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 3, by: null });
+      world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 3, by: null, kind: 'fire' });
     }
   }
-  world.hazards = world.hazards.filter((h) => (h.kind === 'patch' || h.kind === 'beam' ? h.left > 0 : h.kind === 'ring' ? h.r < h.reach : h.went < h.reach));
+  world.hazards = world.hazards.filter((h) => (h.kind === 'patch' || h.kind === 'beam' || h.kind === 'cloud' ? h.left > 0 : h.kind === 'ring' ? h.r < h.reach : h.went < h.reach));
 }

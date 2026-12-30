@@ -156,6 +156,8 @@ export interface HeroView {
   fine?: boolean;
   /** Draw the weapon in the hand. In play the game draws it, so it can swing. */
   armed?: boolean;
+  /** A bard with the lute in the hands instead of on the back. */
+  playing?: boolean;
 }
 
 export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
@@ -171,7 +173,7 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   trunk(ctx);
   arms(ctx);
   back(ctx);
-  extras(ctx);
+  extras(ctx, view.playing);
   s.push({ k: 'tube', a: ctx.at([0, 0, 0.12]), b: lerp3(j.neck, j.head, 0.75), ra: 0.075 * Math.sqrt(b.girth), rb: 0.068 * Math.sqrt(b.girth), m: ctx.skin, part: 49 });
   // Chest places for beards and braids: a little further out over armour
   const chest = (p: V3): V3 => add(j.chest, j.body([p[0] * Math.sqrt(b.girth), p[1] * (0.86 + 0.14 * b.girth) + Math.sign(p[1]) * 0.03 * b.girth, p[2]]));
@@ -491,7 +493,7 @@ function back(x: Ctx): void {
 }
 
 /** The small things that tell you what someone does. */
-function extras(x: Ctx): void {
+function extras(x: Ctx, playing = false): void {
   const { c, j, w, s, g, at, on, fine } = x;
   const t = Math.sqrt(g);
   const leather = mat(w.leather, { pattern: weave });
@@ -546,10 +548,11 @@ function extras(x: Ctx): void {
     case 'bard': {
       // A lute on the back
       const lute = mat(0xc07a3c, { shine: 0.4 });
-      const body = at([0.07, -0.24 * t, -0.13]);
-      s.push({ k: 'egg', c: body, r: [0.13, 0.065, 0.16], axes: along(sub(at([-0.17, -0.2 * t, 0.34]), body)), m: lute, part: 71 });
-      s.push({ k: 'tube', a: body, b: at([-0.17, -0.21 * t, 0.34]), ra: 0.026, rb: 0.022, m: wood, part: 72 });
-      s.push({ k: 'box', c: at([-0.185, -0.21 * t, 0.38]), r: [0.035, 0.018, 0.045], axes: j.bodyAxes, m: gold, part: 73 });
+      const body = playing ? at([-0.1, 0.25 * t, -0.16]) : at([0.07, -0.24 * t, -0.13]);
+      const neck = playing ? at([0.3, 0.27 * t, 0.1]) : at([-0.17, -0.2 * t, 0.34]);
+      s.push({ k: 'egg', c: body, r: [0.13, 0.065, 0.16], axes: along(sub(neck, body)), m: lute, part: 71 });
+      s.push({ k: 'tube', a: body, b: neck, ra: 0.026, rb: 0.022, m: wood, part: 72 });
+      s.push({ k: 'box', c: lerp3(body, neck, 1.08), r: [0.035, 0.018, 0.045], axes: j.bodyAxes, m: gold, part: 73 });
       // Ruffles at the neck
       for (let i = -2; i <= 2; i++) s.push({ k: 'egg', c: at([i * 0.035, 0.13 * t, 0.12 - Math.abs(i) * -0.012]), r: [0.028, 0.022, 0.04], axes: j.bodyAxes, m: mat(w.light), part: 74 + (i & 1) });
       return;
@@ -561,7 +564,6 @@ function extras(x: Ctx): void {
     default:
       pouch([0.14 * t, 0.12 * t, 0.02], 0.045);
   }
-  void at;
 }
 
 /** Shields, in the shape and with the sign of each people. */

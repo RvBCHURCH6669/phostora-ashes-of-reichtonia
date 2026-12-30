@@ -8,8 +8,8 @@ import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
 import { copyCharacter, plainCharacter, readCharacter, weaponOf, type Character } from './core/character';
-import { barks, bosses, enemies, gear, weapons, type GearSlot } from './core/data';
-import { coin, gearPicture, vial } from './art/loot';
+import { barks, bosses, enemies, gear, spells, weapons, type GearSlot } from './core/data';
+import { coin, gearPicture, scrollPicture, vial } from './art/loot';
 import { showError } from './core/errors';
 import { Input, type Action } from './core/input';
 import { Loop } from './core/loop';
@@ -29,6 +29,7 @@ import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
 import { Menus } from './ui/menus';
+import { Picker } from './ui/picker';
 import { TouchControls } from './ui/touch';
 import { GameMap } from './world/map';
 import { mapData } from './world/maps';
@@ -62,6 +63,7 @@ export class Game {
   private readonly loop: Loop;
   private readonly hud: Hud;
   private readonly corner: HTMLElement;
+  private readonly picker = new Picker(document.getElementById('ui')!);
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
   private titleScene: TitleScene | null = null;
@@ -133,6 +135,7 @@ export class Game {
 
   private setMode(mode: Mode): void {
     this.mode = mode;
+    this.picker.close();
     this.music.muffle(mode === 'paused' || mode === 'fallen');
     this.input.release();
     this.input.enabled = mode === 'playing';
@@ -223,6 +226,8 @@ export class Game {
       hero.bag = (Array.isArray(p.bag) ? p.bag.map(String) : []).filter((id) => gear.has(id));
       for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[slot as GearSlot] = id;
       hero.setLevel(d.title.level);
+      hero.powers.load(p.powers);
+      if (typeof p.mana === 'number' && hero.maxMana) hero.mana = Math.min(hero.maxMana, Math.max(0, p.mana));
       if (typeof p.hp === 'number') hero.hp = Math.min(hero.maxHp, Math.max(1, p.hp));
       if (typeof p.potions === 'number') hero.potions = p.potions;
       hero.put(typeof p.x === 'number' ? p.x : map.data.start.x, typeof p.y === 'number' ? p.y : map.data.start.y);
@@ -242,8 +247,7 @@ export class Game {
       };
       this.checkpoint = d;
       this.fallenIn = 0;
-      // The ability buttons appear once there are abilities (Milestone 5).
-      for (const id of ['ability1', 'ability2', 'interact', 'command']) this.touch.setShown(id, false);
+      for (const id of ['interact', 'command']) this.touch.setShown(id, false);
       this.hud.portrait(who);
       this.view.gripUp = Math.round((13 * measure(who, false).grip) / 0.95);
       this.hud.drawMapBase(map);
@@ -264,7 +268,7 @@ export class Game {
       area: this.world!.map.data.id,
       checkpoint: String(wave),
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
+      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
       flags: { day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
     };
   }
@@ -332,11 +336,21 @@ export class Game {
     const w = this.world;
     if (!w || (this.mode !== 'playing' && this.mode !== 'fallen')) return;
     w.god = debug.god;
+    if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = 0;
+    // The world holds its breath while a spell is chosen
+    if (this.picker.open) {
+      this.input.sample();
+      return;
+    }
     w.tick(this.input.sample(), this.input.device === 'touch');
     if (this.mode === 'playing') this.director?.tick(w);
+    this.music.fight(w.inCombat);
     for (const e of w.events) {
       this.view?.react(e);
       if (e.type === 'note') this.hud.say(t(e.key));
+      if (e.type === 'menu') this.choose(e.slot);
+      if (e.type === 'rest') this.rested();
+      if (e.type === 'take' && e.spell && !e.coins) this.hud.card(null, spells.get(e.spell)!.name, t('take.scroll'), '#b494ff', `spell_${e.spell}`);
       if (e.type === 'level') this.hud.moment('level', t('level.title', { n: e.level }), t('level.gain', { n: e.health }));
       if (e.type === 'take' && e.kind === 'potion') this.hud.card(null, t('take.potion'), `x${w.hero.potions}`, '#ff8fa0');
       if (e.type === 'take' && e.gear && !e.coins) {
@@ -352,10 +366,26 @@ export class Game {
     }
   }
 
+  /** Opens the little menu above an ability button. */
+  private choose(slot: 0 | 1): void {
+    const w = this.world!;
+    const P = w.hero.powers;
+    this.picker.show(this.hud.anchor(slot), t(`menu.${P.ids[slot]}`), P.choices(slot), this.input.device !== 'touch', (id) => {
+      if (id && this.world === w) P.choose(w, slot, id);
+    });
+  }
+
+  /** Resting by a fire also makes it the place to get up again. */
+  private rested(): void {
+    this.reach(this.director?.finished ? 0 : (this.director?.wave ?? 0));
+    this.hud.say(t('note.rested'));
+  }
+
   private draw(alpha: number, dt: number): void {
     if (this.world && this.view) {
       const still = this.mode === 'paused';
-      this.view.draw(this.world, still ? 1 : alpha, still ? 0 : dt);
+      const held = this.picker.open;
+      this.view.draw(this.world, still || held ? 1 : alpha, still ? 0 : held ? dt * 0.15 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);
       this.hud.update(this.world, this.director?.goal ?? '', dt);
@@ -391,7 +421,7 @@ function makeWeapons(): Record<string, WeaponArt> {
 function makeLoot(): LootArt {
   const items = [...gear.values()];
   const spin = [0, 0.5, 1.05, 1.45, 2.09, 2.64];
-  const t = pack([...spin.map(coin), vial(false), vial(true), ...items.map(gearPicture)]);
+  const t = pack([...spin.map(coin), vial(false), vial(true), scrollPicture(), ...items.map(gearPicture)]);
   const n = spin.length;
-  return { coin: t.slice(0, n), vial: t[n]!, potion: t[n + 1]!, gear: Object.fromEntries(items.map((g, i) => [g.id, t[n + 2 + i]!])) };
+  return { coin: t.slice(0, n), vial: t[n]!, potion: t[n + 1]!, scroll: t[n + 2]!, gear: Object.fromEntries(items.map((g, i) => [g.id, t[n + 3 + i]!])) };
 }

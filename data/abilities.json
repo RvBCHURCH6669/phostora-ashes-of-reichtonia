@@ -1,0 +1,63 @@
+{
+  "sneak": { "rogue": 0.5 },
+  "second_wind": { "cooldown": 180, "heal": 1, "time": 2 },
+  "action_surge": { "cooldown": 60, "lasts": 6, "haste": 1.8, "pace": 1.1 },
+  "rage": { "cooldown": 60, "lasts": 20, "damage": 1.4, "taken": 0.7, "pace": 1.06 },
+  "reckless_attack": { "cooldown": 20, "lasts": 5, "damage": 1.55, "taken": 1.35, "haste": 1.25, "arcDegrees": 340 },
+  "lay_on_hands": { "cooldown": 2, "pool": 1, "heal": 0.35, "reach": 2.6 },
+  "holy_smite": { "cooldown": 0.5, "hitsPerCharge": 5, "charges": 3, "ready": 10, "damage": 26, "perStat": 5, "radius": 2.4, "demons": 1.5 },
+  "cutthroat": { "cooldown": 30, "ready": 8, "critDamage": 3, "bleed": 6, "bleedTime": 4 },
+  "vanish": { "cooldown": 60, "lasts": 5, "surprise": 0.9 },
+  "animal_companion": {
+    "cooldown": 12,
+    "wolf": { "health": 90, "perLevel": 18, "damage": 9, "damagePerLevel": 2, "speed": 6.4, "radius": 0.36, "every": 0.95, "leap": 7, "leapDamage": 2.6, "stun": 1.4 },
+    "hawk": { "damage": 8, "damagePerLevel": 2, "speed": 8.5, "every": 5, "diveDamage": 2.4, "weaken": 0.5, "hits": 3 }
+  },
+  "wildsight": { "cooldown": 60, "lasts": 20, "crit": 0.1 },
+  "spellbook": { "start": ["fire", "bolt", "frost", "ward"] },
+  "arcane_recovery": { "mana": 0.6 },
+  "metamagic": {
+    "cooldown": 12,
+    "mana": 8,
+    "options": [
+      { "id": "bigger", "name": "Bigger", "text": "The next 4 spells burst wider and hit harder.", "casts": 4, "blast": 1.7, "damage": 1.25 },
+      { "id": "faster", "name": "Faster", "text": "The next 9 spells come twice as fast.", "casts": 9, "haste": 2.1, "speed": 1.5 },
+      { "id": "twinned", "name": "Twinned", "text": "The next 5 spells hit two targets.", "casts": 5 }
+    ]
+  },
+  "innate_sorcery": { "cooldown": 90, "lasts": 20, "damage": 1.3, "recharge": 1.5, "haste": 1.2 },
+  "channel_divinity": { "cooldown": 45, "mana": 16, "radius": 6, "damage": 26, "perStat": 6, "fear": 3.5 },
+  "healing_word": { "cooldown": 7, "mana": 10, "heal": 22, "perStat": 6, "reach": 14 },
+  "holy_bolt": { "mana": 5, "power": 0.9, "speed": 15, "reach": 9, "blast": 0.9 },
+  "inspiring_song": { "cooldown": 6, "lasts": 8, "radius": 8, "recharge": 2, "slow": 0.7 },
+  "vicious_mockery": { "cooldown": 15, "mana": 8, "damage": 14, "perStat": 5, "reach": 12, "weaken": 0.6, "hits": 4, "time": 12, "stun": 0.4 },
+  "bloodlines": {
+    "draconic": { "spell": "ember", "taken": 0.92 },
+    "wild": { "spell": "wild", "surge": 0.14 },
+    "storm": { "spell": "storm", "pace": 1.06 },
+    "divine": { "spell": "dawn", "healing": 1.15, "perHit": 1.5 },
+    "shadow": { "spell": "gloom", "stealth": 0.7, "drain": 0.1 }
+  },
+  "peoples": {
+    "reichtonian": { "blockCost": 0.45, "nearFriend": 0.88 },
+    "brandari": { "hitSpeed": 0.04, "hitStacks": 5, "hitTime": 3, "bleedingDamage": 1.2, "bleedingBelow": 0.6 },
+    "sundarian": { "saveChance": 0.1, "saveHeal": 0.25, "saveEvery": 30 },
+    "silvacin": { "recharge": 1.18, "stealth": 0.65 },
+    "lowell": { "manaRegen": 1.7, "healing": 1.3 },
+    "half_elf": { "fear": 0.5, "fearReach": 5 },
+    "dwarf": { "poison": 0.5, "enclosed": 1.12, "stealth": 1.25 },
+    "dragonborn": { "resist": 0.55, "resistMagic": 0.75, "boost": 1.18, "emberChance": 0.2 },
+    "aarakocra": { "glide": 1.75, "glideTime": 0.62, "highGround": 1.25, "highTime": 1.6 },
+    "minotaur": { "charge": 20, "perStat": 5, "chargeAfter": 0.65, "chargeEvery": 2.2, "chargeKnock": 15, "chargeStun": 0.6 },
+    "goblin": { "evade": 0.1, "stealth": 0.6 }
+  },
+  "statuses": {
+    "burning": { "every": 1, "element": "fire" },
+    "poisoned": { "every": 1, "element": "poison" },
+    "bleeding": { "every": 1, "element": "blow" },
+    "chilled": { "pace": 0.6 },
+    "slowed": { "pace": 0.7 },
+    "rooted": { "pace": 0 },
+    "bossPace": 0.85
+  }
+}

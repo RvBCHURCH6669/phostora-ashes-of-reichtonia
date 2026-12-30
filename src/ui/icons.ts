@@ -1,7 +1,7 @@
 /** Small pixel icons, drawn as rows of letters. Each letter is a colour. */
 const COLOURS: Record<string, string> = {
   k: '#08040e', w: '#efe6ff', g: '#a99bcb', d: '#5b4d86', r: '#e0304e', p: '#ff8fa0', y: '#f4c667', o: '#e8742c',
-  b: '#6fc3ff', n: '#7a4a2a', c: '#4fe0c8', m: '#8a5a24',
+  b: '#6fc3ff', n: '#7a4a2a', c: '#4fe0c8', m: '#8a5a24', e: '#7fe86a', f: '#2f8a3e', v: '#b07aff', u: '#5a2ea0', l: '#c8f0ff', s: '#e8b48c', t: '#7a0e22',
 };
 
 const ART: Record<string, string[]> = {
@@ -24,6 +24,41 @@ Object.assign(ART, {
   male: ['......bbbbbb', '........bbbb', '.......bbbbb', '......bbb.bb', '..bbbbbb..bb', '.bbbbbb.....', 'bb....bb....', 'bb....bb....', 'bb....bb....', 'bb....bb....', '.bb..bb.....', '..bbbb......'],
   female: ['...pppp...', '..pp..pp..', '.pp....pp.', '.pp....pp.', '.pp....pp.', '..pp..pp..', '...pppp...', '....pp....', '..pppppp..', '..pppppp..', '....pp....', '....pp....'],
   dice: ['.kkkkkkkkkk.', 'kwwwwwwwwwgk', 'kwrrwwwrrwgk', 'kwrrwwwrrwgk', 'kwwwwwwwwwgk', 'kwwwwrrwwwgk', 'kwwwwrrwwwgk', 'kwwwwwwwwwgk', 'kwrrwwwrrwgk', 'kwrrwwwrrwgk', 'kgggggggggdk', '.kkkkkkkkkk.'],
+});
+
+Object.assign(ART, {
+  fire: ['.....r......', '....rr..r...', '....ror.rr..', '...roor.or..', '..rooorroor.', '..royoooyor.', '..royyoyyor.', '..royywyyor.', '...rrooorr..', '.mm..nn..mm.', '..nnnnnnnn..', '.mm..nn..mm.'],
+});
+/** The class abilities, the spells, and the ways to bend them. */
+Object.assign(ART, {
+  second_wind: ['............', '..rr...rr...', '.rpprrrrrr..', '.rprrrrrrr..', '.rrrrrrrrr..', '..rrrrrrr...', '...rrrrr..l.', '....rrr..ll.', '.lll.r..ll..', 'l...l..ll...', '...lllll....', '............'],
+  action_surge: ['..........ww', '.........wwg', '..o.....wwg.', '.oo....wwg..', '......wwg.oo', '.o...wwg..o.', '.oo.wwg.....', 'y..wwg..oo..', '.yywg..o....', '..yy........', '.m.yy.......', 'm...y.......'],
+  rage: ['...tttttt...', '..trrrrrrt..', '.trrrrrrrrt.', 'trkrrrrrrkrt', 'trkkrrrrkkrt', 'trrwkrrkwrrt', 'trrrrrrrrrrt', 'trrkkkkkkrrt', 'trrkwkwkkrrt', '.trkkwkwkrt.', '..trrrrrrt..', '...tttttt...'],
+  reckless_attack: ['.yy......yy.', 'yoow....wooy', 'yowwg..gwwoy', '.wwggnngww..', '..gg.nn.g...', '.....nn.....', '....nnnn....', 'o..nn..nn..o', 'oonn.oo.nnoo', '.nno.yy.onn.', 'nnooyyyyoonn', 'n..oyywyyo.n'],
+  lay_on_hands: ['.....y......', '..y.....y...', '....www.....', 'y..wssww..y.', '...wssswww..', '.w.wsssssw..', 'wswwsssssw..', 'wsswssssw...', '.wsssssssw..', '..wsssssw...', '...wsssw..y.', '.y..www.....'],
+  holy_smite: ['.....yy.....', '.y...yy...y.', '..y.wwww.y..', '...ywggwy...', 'yy.wwggww.yy', '...ywggwy...', '..y.wggw.y..', '.y..wggw..y.', '...yyyyyy...', '.....nn.....', '.....nn.....', '.....yy.....'],
+  cutthroat: ['.........ww.', '........wwg.', '.......wwg..', '......wwg...', '.....wwg....', '.y..wwg.....', '.yywwg......', '..yyg...r...', '.nnyy...r...', 'nn..y..rrr..', 'n......rpr..', '........r...'],
+  vanish: ['....uuuu....', '...uvvvvu...', '..uvkkkkvu..', '..uvkwkwku..', '..uvkkkkvu..', '...uvkkvu...', '..uvvuuvvu..', '.uvvuvvuvvu.', '.uvuvvvvuvu.', '..u.uvvu.u..', '.u...uu...u.', '...u....u...'],
+  wolf: ['.g........g.', 'gdg......gdg', 'gddggggggddg', 'gdgggggggggg', '.gggggggggg.', '.gykgggggky.', '.ggkggggkgg.', '..gggwwggg..', '...gwwwwg...', '...gwkkwg...', '....wrrw....', '.....ww.....'],
+  hawk: ['............', 'n..........n', 'nn........nn', '.nnn....nnn.', '.nmnn..nnmn.', '..nmnnnnmn..', '...nnwwnn...', '....nkkn....', '.....yy.....', '....nnnn....', '....n..n....', '............'],
+  wildsight: ['............', '....ffff....', '..ffeeeeff..', '.feewwwweef.', 'feewwyywweef', 'fewwykkywwef', 'fewwykkywwef', 'feewwyywweef', '.feewwwweef.', '..ffeeeeff..', '....ffff....', '............'],
+  spell_fire: ['.....r......', '....rr..r...', '....ror.rr..', '...roor.or..', '..rooorroor.', '..royoooyor.', '.rooyyoyyor.', '.royywyyyor.', '.royywwyyor.', '.rroywwyorr.', '..rrooooor..', '....rrrr....'],
+  spell_bolt: ['.........vv.', '.......vvwv.', '......vwwwv.', '.....vwwwv..', '....vvwwvv..', '.u.vvwwvv...', '..uvvwvv.u..', '.u.uvvv.u...', 'u.u.vu......', '.u.u..u.....', 'u.u.........', '.u..........'],
+  spell_frost: ['.....l......', '.l...b...l..', '..b.lbl.b...', '...bbbbb....', '.l.bb.bb.l..', 'lbbb...bbbl.', '.l.bb.bb.l..', '...bbbbb....', '..b.lbl.b...', '.l...b...l..', '.....l......', '............'],
+  spell_ward: ['....llll....', '..llbbbbll..', '.lb......bl.', '.lb..yy..bl.', 'lb..yyyy..bl', 'lb...yy...bl', 'lb...yy...bl', 'lb..yyyy..bl', '.lb......bl.', '.lb......bl.', '..llbbbbll..', '....llll....'],
+  spell_lightning: ['.......bwb..', '......bwb...', '.....bwb....', '....bwwb....', '...bwwwwwb..', '....bbwwb...', '......wb....', '.....bwb....', '....bwb.....', '....wb......', '...bw.......', '...b........'],
+  spell_roots: ['.....nn.....', '..e..nn..e..', '..ee.nn.ee..', '...nnnnnn...', '.nnn.nn.nnn.', 'nn..nnnn..nn', 'n..nn..nn..n', '..nn.nn.nn..', '.nn..nn..nn.', 'nn..n..n..nn', 'n..n....n..n', '..n......n..'],
+  spell_venom: ['....eeee....', '..eeffffee..', '.effwwwwffe.', 'effwwwwwwffe', 'efwkkwwkkwfe', 'efwkkwwkkwfe', 'effwwkkwwffe', '.effwwwwffe.', '..ewkwkwwe..', '.e.eeeeee.e.', '...e..e...e.', '.e......e...'],
+  arcane_recovery: ['....bbbb....', '..bbllllbb..', '.bll....llb.', '.bl......lb.', 'bl...ll...lb', 'bl..lwwl..lb', 'bl..lwwl...b', 'bl...ll.....', '.bl......b..', '.bll....bbb.', '..bbllllbbbb', '....bbbb.b..'],
+  metamagic: ['.....vv.....', '.....vv.....', '....vwwv....', '....vwwv....', 'vvvvwwwwvvvv', '.vvwwyywwvv.', '..vvwyywvv..', '...vwwwwv...', '..vvwvvwvv..', '..vwvvvvwv..', '.vvv....vvv.', '.v........v.'],
+  bend_bigger: ['.y...yy...y.', '..y..yy..y..', '....oooo....', '...oorroo...', '..oorrrroo..', 'yyorrwwrroyy', 'yyorrwwrroyy', '..oorrrroo..', '...oorroo...', '....oooo....', '..y..yy..y..', '.y...yy...y.'],
+  bend_faster: ['............', 'y....y...w..', 'yy...yy..ww.', '.yy...yy..ww', '..yy...yy..w', '...yy...yy.w', '..yy...yy..w', '.yy...yy..ww', 'yy...yy..ww.', 'y....y...w..', '............', '............'],
+  bend_twinned: ['..bbb.......', '.bllwb......', 'bllwwb......', 'blwwwb..o...', '.bwwb..o....', '..bb..o.o...', '...o.o..bb..', '....o..bwwb.', '...o..blwwwb', '......bllwwb', '......bllwb.', '.......bbb..'],
+  innate_sorcery: ['.....vv.....', '....vwwv....', '...vwyywv...', '..vwyooywv..', '..vyorroyv..', '.vwyorroywv.', '.vwyoorroyv.', '.vwwyoooywv.', '..vwwyyywv..', '...vvwwvv...', '....uvvu....', '.....uu.....'],
+  channel_divinity: ['.....yy.....', '.y...yy...y.', '..yy....yy..', '..y.wwww.y..', '...wwyyww...', 'yy.wyyyyw.yy', 'yy.wyyyyw.yy', '...wwyyww...', '..y.wwww.y..', '..yy....yy..', '.y...yy...y.', '.....yy.....'],
+  healing_word: ['..wwwwwwww..', '.wwwwwwwwww.', 'wwwwweewwwww', 'wwwwweewwwww', 'wwweeeeeewww', 'wwweeeeeewww', 'wwwwweewwwww', 'wwwwweewwwww', '.wwwwwwwwww.', '..wwwwwwww..', '...wwg......', '..ww........'],
+  inspiring_song: ['......yyyyyy', '......yyyyyy', '......yo..yo', '......yo..yo', '......yo..yo', '......yo..yo', '...yyyyo..yo', '..yyyyyoyyyo', '..yyyyoyyyyo', '...yyo.yyyyo', '........yyo.', '............'],
+  vicious_mockery: ['.wwwwwwwwww.', 'wwwwwwwwwwww', 'wwkkwwwwkkww', 'wwwkkwwkkwww', 'wwwwwwwwwwww', 'wwkkkkkkkkww', 'wwkwkwkwkkww', 'wwwkrrrrkwww', 'wwwwrppwwwww', '.wwwrppwwww.', '...ww.......', '..ww........'],
 });
 
 export function icon(name: string): SVGSVGElement {

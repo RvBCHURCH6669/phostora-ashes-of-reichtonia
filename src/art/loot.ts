@@ -24,6 +24,18 @@ export function vial(big: boolean): Picture {
   return bake(s, { w: 14, h: 16, ox: 7, oy: 13, ppm: 20, camera: 0.2 });
 }
 
+/** A rolled spell with a violet seal. */
+export function scrollPicture(): Picture {
+  const paper = mat(0xf0e2bc, { pattern: (u) => (Math.sin(u * 40) > 0.75 ? -0.14 : 0) });
+  const s: Shape[] = [
+    { k: 'tube', a: [-0.24, 0, 0.12], b: [0.24, 0, 0.2], ra: 0.085, rb: 0.085, m: paper, part: 1 },
+    { k: 'egg', c: [-0.25, 0, 0.118], r: [0.03, 0.105, 0.105], m: mat(0xb88a48, { shine: 0.5 }), part: 2 },
+    { k: 'egg', c: [0.25, 0, 0.202], r: [0.03, 0.105, 0.105], m: mat(0xb88a48, { shine: 0.5 }), part: 2 },
+    { k: 'dab', c: [0, 0.09, 0.16], r: 0.07, m: glowing(0xa070ff) },
+  ];
+  return bake(s, { w: 16, h: 14, ox: 8, oy: 10, ppm: 22, camera: 0.25 });
+}
+
 function shapes(g: GearData): Shape[] {
   const c = g.colour;
   const main = mat(c, { shine: 0.7 });

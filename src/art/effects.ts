@@ -1,4 +1,5 @@
 import { Texture } from 'pixi.js';
+import { STATUSES, type Status } from '../core/data';
 import { hash2 } from '../core/rng';
 import { pack, single } from './atlas';
 import { flameColour } from './fire';
@@ -28,8 +29,35 @@ export interface EffectArt {
   craterBig: Texture;
   bloodBig: Texture;
   arrow: Texture;
+  /** Little signs over the head of whoever burns, bleeds, fears and so on. */
+  signs: Record<Status, Texture>;
+  note: Texture;
+  root: Texture;
+  bubble: Texture;
+  /** Points at someone outside the picture. */
+  pointer: Texture;
 }
 export const FLAME_SIZE = { small: [12, 16], medium: [20, 30], large: [30, 44] } as const;
+
+const INK: Record<string, number> = { k: 0x12081c, w: 0xffffff, r: 0xf0314f, t: 0x9a1230, o: 0xff9a3a, y: 0xffe08a, b: 0x7fd0ff, l: 0xd8f4ff, e: 0x9fe86a, f: 0x3a9a3a, v: 0xb07aff, n: 0xb88452, m: 0x7c5434, g: 0xb8aed0 };
+function rows(list: readonly string[]): Picture {
+  const p = blank(list[0]!.length, list.length);
+  list.forEach((row, y) => [...row].forEach((c, x) => INK[c] !== undefined && dot(p, x, y, INK[c]!)));
+  return p;
+}
+const SIGNS: Record<Status, readonly string[]> = {
+  burning: ['...kk....', '..krk....', '..krrkk..', '.krrokrk.', '.krooork.', 'krooyoork', 'kroyyyork', '.krywyrk.', '..kkkkk..'],
+  poisoned: ['..kkkkk..', '.keeeeek.', 'keewewfek', 'kewkwkwfk', 'keewwwefk', '.kewkwfk.', '..kfffk..', '...kkk...', '.........'],
+  bleeding: ['....k....', '...krk...', '...krk...', '..krrrk..', '.krwrrrk.', '.krwrrtk.', '.krrrttk.', '..kttkk..', '...kk....'],
+  chilled: ['....k....', '.k.kbk.k.', 'kbkbbbkbk', '.kbblbbk.', 'kbblwlbbk', '.kbblbbk.', 'kbkbbbkbk', '.k.kbk.k.', '....k....'],
+  slowed: ['kkkkkkkkk', 'kggggggdk', '.kgggggk.', '..kgggk..', '...kgk...', '..kgggk..', '.kgggggk.', 'kggggggdk', 'kkkkkkkkk'],
+  rooted: ['...kk.kk.', '..kfkkek.', '.k.knkfk.', 'kekknnk..', '.kknnkkk.', '.knnnnnnk', 'knkknnkkn', 'nk.knk..n', '...kk....'],
+  feared: ['.kkkkkkk.', 'kvvvvvvvk', 'kvkkvkkvk', 'kvkwvwkvk', 'kvvvvvvvk', 'kvvkkkvvk', 'kvkkkkkvk', '.kvkkkvk.', '..kkkkk..'],
+  weakened: ['.......kk', '.....kkwk', '....kwwk.', '...kwkk..', '..kkk.kk.', '.kk.kkwwk', 'kyykwwkk.', '.kyykkk..', 'kn.kk....'],
+};
+const NOTE = ['..kkkkk.', '..kwwwwk', '..kwkkwk', '..kwk.kw', '.kkwkkkw', 'kwwwkwww', 'kwwwkwww', '.kkk.kk.'];
+const ROOT = ['....e.......e..', '...efe.....efe.', '...enn....nne..', '....nn...nn....', '.e...nn.nn...e.', 'efe..nnnnm..efe', '.nnn..nnm..nnn.', '...nnnnnmnnnm..', '.....nnnnmm....', '...nnnmnnmnnn..', '.nnmm.nnm..mnn.', 'nm...nnmm....mn', '....mm..mm.....'];
+const POINTER = ['kkk.....', 'kwwkk...', '.kwwwkk.', '..kwwwwk', '..kwwwwk', '.kwwwkk.', 'kwwkk...', 'kkk.....'];
 
 function flames(w: number, h: number): Picture[] {
   return Array.from({ length: 8 }, (_, f) => {
@@ -184,7 +212,15 @@ export function makeEffects(): EffectArt {
   for (const [x, y] of [[13, 1], [13, 3], [14, 1], [14, 3], [15, 2], [16, 2], [14, 2]] as const) dot(arrow, x, y, 0xffffff);
   dot(arrow, 1, 1, 0xff6a6a);
   dot(arrow, 1, 3, 0xff6a6a);
+  // A shell of light: bright at the rim, almost nothing in the middle
+  const bubble = blank(36, 40);
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 36; x++) {
+    const d = Math.hypot((x - 17.5) / 17.5, (y - 19.5) / 19.5);
+    const shine = Math.hypot((x - 11) / 6, (y - 11) / 5) < 1 && d < 0.8;
+    if (d < 1) dot(bubble, x, y, 0xffffff, d > 0.93 ? 235 : d > 0.84 ? 120 : shine ? 90 : 34);
+  }
   const groups: Record<string, Picture[]> = {
+    signs: STATUSES.map((s) => rows(SIGNS[s].map((r) => r.replace(/d/g, 'g')))), note: [rows(NOTE)], root: [rows(ROOT)], bubble: [bubble], pointer: [rows(POINTER)],
     small: flames(...FLAME_SIZE.small), medium: flames(...FLAME_SIZE.medium), large: flames(...FLAME_SIZE.large),
     shadow: [shadow], dot: [one], spark: [spark], smoke, ring: [ring], slash, scorch, blood, crack: [crack], fireball: [0, 1, 2, 3].map(fireball), crater: [1, 2, 3].map((i) => crater(i)), craterBig: [crater(4, 150)], bloodBig: [splash(130, 97, 34)], bolt: [bolt], arrow: [arrow],
   };
@@ -197,5 +233,6 @@ export function makeEffects(): EffectArt {
     light: single(light, 'linear'),
     shadow: get.shadow![0]!, dot: get.dot![0]!, spark: get.spark![0]!, smoke: get.smoke!, ring: get.ring![0]!, slash: get.slash!, scorch: get.scorch!, blood: get.blood!,
     crack: get.crack![0]!, bolt: get.bolt![0]!, fireball: get.fireball!, crater: get.crater!, craterBig: get.craterBig![0]!, bloodBig: get.bloodBig![0]!, arrow: get.arrow![0]!,
+    signs: Object.fromEntries(STATUSES.map((s, i) => [s, get.signs![i]!])) as Record<Status, Texture>, note: get.note![0]!, root: get.root![0]!, bubble: get.bubble![0]!, pointer: get.pointer![0]!,
   };
 }

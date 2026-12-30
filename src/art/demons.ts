@@ -199,27 +199,14 @@ export const HOUND_CLIPS: Record<string, Clip> = {
   death: { frames: 5, fps: 7, loop: false },
 };
 
-/**
- * Hellhounds, from the pack beasts to Gravemaw, the mother of the pack: skinned alive and still running. Bare
- * muscle, a skull for a face, ribs with fire behind them. The mother carries her kills on her back.
- */
-export function hound(clip: string, t: number, frame: number, big: boolean): Shape[] {
+/** How anything on four legs moves. Paws are forward and up, for front-left, front-right, back-left, back-right. */
+export function beastPose(clip: string, t: number, frame: number): { bodyUp: number; bodyTip: number; headUp: number; headOut: number; jaw: number; paws: [number, number][] } {
   const TAU = Math.PI * 2;
-  const s: Shape[] = [];
-  const skin = muscle(big ? 0x961a2a : 0xa01c2c, 21, big ? 7 : 5, big ? 0.07 : 0, big);
-  const dark = muscle(big ? 0x561020 : 0x641626, 27, big ? 7 : 5, 0, big);
-  const pale = bone(11, big ? 0.24 : 0.12, big ? 5 : 3);
-  const corpse = deadSkin(0xb4a494, 17, 0.32, 5);
-  const eye = glowing(big ? 0xfff07a : 0xffd24a);
-  const spike = mat(0x2c1a24, { shine: 0.45 });
-  const breath = Math.sin(t * TAU) * 0.018;
-  const fat = big ? 1.32 : 1;
-  let bodyUp = breath;
+  let bodyUp = Math.sin(t * TAU) * 0.018;
   let bodyTip = 0;
   let headUp = 0;
   let headOut = 0;
   let jaw = 0.12;
-  // Paw offsets: forward and up, for front-left, front-right, back-left, back-right.
   let paws: [number, number][] = [[0, 0], [0, 0], [0, 0], [0, 0]];
   const step = (phase: number, size: number, lift: number): [number, number] => {
     const a = (t + phase) * TAU;
@@ -262,6 +249,24 @@ export function hound(clip: string, t: number, frame: number, big: boolean): Sha
     bodyTip = -0.08;
     jaw = 0.5;
   }
+  return { bodyUp, bodyTip, headUp, headOut, jaw, paws };
+}
+
+/**
+ * Hellhounds, from the pack beasts to Gravemaw, the mother of the pack: skinned alive and still running. Bare
+ * muscle, a skull for a face, ribs with fire behind them. The mother carries her kills on her back.
+ */
+export function hound(clip: string, t: number, frame: number, big: boolean): Shape[] {
+  const TAU = Math.PI * 2;
+  const s: Shape[] = [];
+  const skin = muscle(big ? 0x961a2a : 0xa01c2c, 21, big ? 7 : 5, big ? 0.07 : 0, big);
+  const dark = muscle(big ? 0x561020 : 0x641626, 27, big ? 7 : 5, 0, big);
+  const pale = bone(11, big ? 0.24 : 0.12, big ? 5 : 3);
+  const corpse = deadSkin(0xb4a494, 17, 0.32, 5);
+  const eye = glowing(big ? 0xfff07a : 0xffd24a);
+  const spike = mat(0x2c1a24, { shine: 0.45 });
+  const fat = big ? 1.32 : 1;
+  const { bodyUp, bodyTip, headUp, headOut, jaw, paws } = beastPose(clip, t, frame);
   const mid: V3 = [0, 0, 0.7];
   const B = (p: V3): V3 => add(add(pitch(add(p, [0, 0, -0.7]), bodyTip), mid), [0, 0, bodyUp]);
   const axes = turnAxes((p) => pitch(p, bodyTip));

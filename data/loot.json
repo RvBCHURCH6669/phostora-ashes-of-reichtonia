@@ -31,7 +31,8 @@
       ],
       "vial": 0.14,
       "potion": 0.01,
-      "gear": 0.02
+      "gear": 0.02,
+      "scroll": 0.03
     },
     "hell_thrall": {
       "coins": [
@@ -40,7 +41,8 @@
       ],
       "vial": 0.16,
       "potion": 0.015,
-      "gear": 0.03
+      "gear": 0.03,
+      "scroll": 0.04
     },
     "hellhound": {
       "coins": [
@@ -49,7 +51,8 @@
       ],
       "vial": 0.35,
       "potion": 0.04,
-      "gear": 0.1
+      "gear": 0.1,
+      "scroll": 0.12
     },
     "gravemaw": {
       "coins": [
@@ -61,7 +64,8 @@
       "gear": 3,
       "always": [
         "maw_fang"
-      ]
+      ],
+      "scroll": 1
     }
   },
   "gearOdds": {

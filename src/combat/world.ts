@@ -1,15 +1,17 @@
-import { barks, bosses, enemies, need, tuning, type GearData } from '../core/data';
+import { barks, bosses, enemies, need, tuning, type Element, type GearData, type SpellData } from '../core/data';
 import type { Intent } from '../core/input';
 import { TICK } from '../core/loop';
 import { Rng } from '../core/rng';
 import { settings, type Point } from '../core/settings';
-import { clamp, SQUASH } from '../core/space';
+import { clamp, SQUASH, turnTo } from '../core/space';
 import { Actor } from '../entities/actor';
 import { makeBrain } from '../entities/brains';
 import { Hero } from '../entities/hero';
+import { makePet, rise } from '../entities/pets';
 import type { GameMap } from '../world/map';
 import { Flow } from '../world/flow';
 import { afterArmour } from './stats';
+import { afflict, paceOf, tickStatus } from './status';
 import { spill, tickDrops, type Drop } from './loot';
 import { tickHazards, warning, type Hazard, type NewWarning, type Warning } from './hazards';
 
@@ -23,6 +25,9 @@ export interface Hit {
   crit?: boolean;
   /** Small repeated damage, such as standing in fire. */
   quiet?: boolean;
+  kind?: Element;
+  /** Goes straight through armour. */
+  pierce?: boolean;
 }
 
 export interface Shot {
@@ -30,6 +35,8 @@ export interface Shot {
   /** Fire bursts where it lands and burns everyone this close. */
   blast: number;
   big: boolean;
+  element: Element;
+  spell: SpellData | null;
   x: number;
   y: number;
   px: number;
@@ -47,13 +54,25 @@ export interface Shot {
 export type WorldEvent =
   | { type: 'hit'; target: Actor; amount: number; crit: boolean; quiet: boolean; x: number; y: number; angle: number }
   | { type: 'swing'; actor: Actor; angle: number; dir: number; reach: number; heavy: boolean }
-  | { type: 'shoot'; x: number; y: number; angle: number; kind: Shot['kind'] }
+  | { type: 'shoot'; x: number; y: number; angle: number; kind: Shot['kind']; element?: Element }
+  /** A class ability was used. */
+  | { type: 'power'; id: string; actor: Actor }
+  /** An ability wants its little menu. */
+  | { type: 'menu'; slot: 0 | 1 }
+  /** Magic that bursts, in the colours of its element. */
+  | { type: 'spell'; x: number; y: number; r: number; element: Element; big: boolean }
+  /** Lightning, a ray of frost, or healing light between two places. */
+  | { type: 'arc'; x: number; y: number; tx: number; ty: number; element: Element; straight: boolean; wide?: number }
+  | { type: 'roots'; x: number; y: number; r: number }
+  | { type: 'soak'; actor: Actor; left: number }
+  | { type: 'miss'; actor: Actor }
+  | { type: 'rest' }
   | { type: 'blast'; x: number; y: number; r: number; big: boolean }
   | { type: 'ward'; actor: Actor }
   | { type: 'fallen'; actor: Actor }
   | { type: 'level'; level: number; health: number }
-  | { type: 'take'; kind: Drop['kind']; gear: GearData | null; worn: boolean; better: boolean; coins: number }
-  | { type: 'shotEnd'; x: number; y: number; angle: number; kind: Shot['kind'] }
+  | { type: 'take'; kind: Drop['kind']; gear: GearData | null; worn: boolean; better: boolean; coins: number; spell?: string }
+  | { type: 'shotEnd'; x: number; y: number; angle: number; kind: Shot['kind']; element: Element }
   | { type: 'death'; actor: Actor }
   | { type: 'roll'; actor: Actor }
   | { type: 'block'; actor: Actor }
@@ -105,6 +124,12 @@ export class World {
   private stop = 0;
   private nextId = 1;
   god = false;
+  /** The ranger's animal. */
+  readonly pet: Actor | null = null;
+  /** Campfires, where you can rest. */
+  readonly fires: Point[];
+  /** A building, cave or ruin. Dwarves like it here. */
+  readonly enclosed: boolean;
 
   constructor(
     readonly map: GameMap,
@@ -116,6 +141,14 @@ export class World {
     hero.id = this.nextId++;
     this.actors.push(hero);
     this.flow = new Flow(map);
+    this.fires = map.data.objects.filter((o) => o.type === 'campfire');
+    this.enclosed = !map.data.grow;
+    if (hero.who.job === 'ranger') {
+      this.pet = makePet(hero.who.path || 'wolf', hero.level);
+      this.pet.id = this.nextId++;
+      this.pet.put(hero.x + 1, hero.y + 0.6);
+      this.actors.push(this.pet);
+    }
     this.folk = map.data.objects.filter((o) => o.type === 'trader').map((o) => ({ kind: o.type, x: o.x, y: o.y, angle: Math.PI / 2, bark: null, quiet: 5, said: 0 }));
   }
 
@@ -134,6 +167,47 @@ export class World {
   boss(): Actor | null {
     return this.actors.find((a) => a.boss && a.alive) ?? null;
   }
+  /** True beside a campfire, once the fight is over. */
+  get canRest(): boolean {
+    return this.calm > 1.5 && this.hero.alive && this.fires.some((f) => Math.hypot(f.x - this.hero.x, f.y - this.hero.y) < 2.4);
+  }
+  /** The demon closest to an aim: nearest to the line first, then nearest in distance. */
+  aimed(from: Point, angle: number, reach: number, degrees: number): Actor | null {
+    let best: Actor | null = null;
+    let score = Infinity;
+    for (const a of this.actors) {
+      if (a.team !== 'demon' || !a.alive) continue;
+      const d = a.gap(from.x, from.y);
+      const off = Math.abs(turnTo(angle, Math.atan2(a.y - from.y, a.x - from.x)));
+      if (d > reach || (off > (degrees * Math.PI) / 180 && d > 0.4)) continue;
+      const s = off * 6 + d * 0.5;
+      if (s < score && this.map.clearPath(from, a)) {
+        score = s;
+        best = a;
+      }
+    }
+    return best;
+  }
+  nearestFoe(from: Point, reach: number, not = new Set<number>()): Actor | null {
+    let best: Actor | null = null;
+    let near = reach;
+    for (const a of this.actors) {
+      if (a.team !== 'demon' || !a.alive || not.has(a.id)) continue;
+      const d = a.gap(from.x, from.y);
+      if (d < near && this.map.clearPath(from, a)) {
+        near = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+  heal(who: Actor, amount: number): void {
+    const n = Math.min(who.maxHp - who.hp, amount);
+    if (!who.alive || n <= 0) return;
+    who.hp += n;
+    this.emit({ type: 'heal', actor: who, amount: Math.round(n) });
+  }
+
   emit(e: WorldEvent): void {
     this.events.push(e);
   }
@@ -174,12 +248,26 @@ export class World {
     if (!target.alive) return 0;
     const isHero = target === this.hero;
     if (target.untouchable) return 0;
+    const kind = hit.kind ?? 'blow';
     if (target.ward) {
       if (!hit.quiet) this.emit({ type: 'ward', actor: target });
       return 0;
     }
     const angle = Math.atan2(target.y - hit.y, target.x - hit.x);
     let amount = hit.amount * this.rng.range(0.9, 1.1);
+    // Whoever was mocked, or clawed in the eyes, hits softly for a while
+    const weak = hit.quiet ? undefined : hit.by?.on.get('weakened');
+    if (weak) {
+      amount *= 1 - weak.power;
+      if (--weak.count <= 0) hit.by!.on.delete('weakened');
+    }
+    if (isHero) {
+      if (!hit.quiet && this.hero.powers.slips(this)) {
+        this.emit({ type: 'miss', actor: target });
+        return 0;
+      }
+      amount *= this.hero.powers.taken(this, kind);
+    }
     if (target.team === 'hero') amount *= this.level.enemyDamage;
     if (target.stunned > 0) amount *= 1 + (bosses[target.kind]?.stunBonus ?? 0.5);
     let knock = hit.knock;
@@ -188,8 +276,14 @@ export class World {
       knock *= 0.35;
       this.emit({ type: 'block', actor: target });
     }
-    amount = Math.max(1, Math.round(afterArmour(amount, target.armour)));
+    amount = Math.max(1, Math.round(hit.pierce ? amount : afterArmour(amount, target.armour)));
     if (isHero && this.god) amount = 0;
+    if (target.shell > 0 && amount > 0) {
+      const soaked = Math.min(target.shell, amount);
+      target.shell -= soaked;
+      amount -= soaked;
+      this.emit({ type: 'soak', actor: target, left: target.shell });
+    }
     target.hp -= amount;
     target.flash = hit.quiet ? 0.08 : 0.14;
     const push = knock / target.weight;
@@ -201,8 +295,10 @@ export class World {
       if (hit.crit || (isHero && amount > 15)) this.stop = 3;
     }
     target.alert = true;
-    target.brain?.hurt?.(target, this, amount);
-    if (target.hp <= 0) this.kill(target);
+    if (amount > 0) target.brain?.hurt?.(target, this, amount);
+    const gives = hit.quiet ? null : hit.by?.data?.gives;
+    if (gives && kind === 'blow' && amount > 0 && this.rng.chance(gives.chance)) afflict(this, target, gives.status, gives.seconds, gives.power * (target.team === 'hero' ? this.level.enemyDamage : 1), hit.by);
+    if (target.hp <= 0 && !(isHero && this.hero.powers.cheats(this))) this.kill(target);
     return amount;
   }
 
@@ -214,6 +310,8 @@ export class World {
     a.bark = null;
     a.play('death', 1, true);
     a.ward = null;
+    a.on.clear();
+    a.stunned = 0;
     if (a.team === 'demon' && a.data && this.hero.alive) this.hero.learn(this, a.data.xp);
     if (!a.boss) {
       this.emit({ type: 'death', actor: a });
@@ -249,7 +347,10 @@ export class World {
       a.flash = Math.max(0, a.flash - TICK);
       a.stunned = Math.max(0, a.stunned - TICK);
       if (a.bark && (a.bark.left -= TICK) <= 0) a.bark = null;
+      a.inspired = Math.max(0, a.inspired - TICK);
+      if ((a.shellLeft -= TICK) <= 0) a.shell = 0;
       if (!a.alive) a.dead += TICK;
+      else if (a.on.size) tickStatus(this, a);
     }
     if (this.hero.alive) this.hero.control(this, intent, touch);
     this.flow.aim(this.hero, this.time);
@@ -257,6 +358,16 @@ export class World {
     for (const a of this.row) if (a.brain?.striking) this.striking++;
     for (const a of this.row) {
       if (!a.brain || !a.alive) continue;
+      if (a.stunned > 0 && !a.boss) {
+        a.wx = a.wy = 0;
+        a.play('hurt');
+        continue;
+      }
+      const fear = a.on.get('feared');
+      if (fear) {
+        this.flee(a, fear.from ?? this.hero, (a.data?.speed ?? 4) * 1.05);
+        continue;
+      }
       // Small demons decide 30 times a second and keep walking in between. Nobody can tell, and crowds cost half as much.
       if (a.brain.everyOther && (this.ticks + a.id) % 2) continue;
       a.wx = a.wy = 0;
@@ -270,7 +381,7 @@ export class World {
     this.watch();
     this.chat();
     // The dead lie there for a while, then sink away.
-    for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i] !== this.hero && this.actors[i]!.dead > 6) this.actors.splice(i, 1);
+    for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i]!.team === 'demon' && this.actors[i]!.dead > 6) this.actors.splice(i, 1);
   }
 
   /** Bursts run over the body of a dead boss, faster and faster, until it comes apart. */
@@ -314,8 +425,9 @@ export class World {
     let widest = 0;
     for (const a of live) widest = Math.max(widest, a.r + a.length / 2);
     for (const a of this.actors) {
-      a.x += (a.wx + a.kx) * TICK;
-      a.y += (a.wy + a.ky) * TICK;
+      const pace = paceOf(a);
+      a.x += (a.wx * pace + a.kx) * TICK;
+      a.y += (a.wy * pace + a.ky) * TICK;
       const drag = Math.exp(-9 * TICK);
       a.kx *= drag;
       a.ky *= drag;
@@ -359,7 +471,7 @@ export class World {
         long.y -= dy * push * (small.weight / total);
       }
     }
-    for (const a of live) this.map.collide(a, a.r);
+    for (const a of live) if (!a.aloft) this.map.collide(a, a.r, a.gliding);
   }
 
   private fly(): void {
@@ -377,14 +489,14 @@ export class World {
         if (this.map.stopsShots(s.x, s.y)) gone = true;
         for (const a of this.actors) {
           if (gone || !a.alive || a.team === s.team || a.gap(s.x, s.y) > 0.16) continue;
-          this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy);
+          this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });
           struck = a;
           gone = true;
         }
       }
       if (gone) {
         if (s.blast > 0) this.blast(s, struck);
-        else this.emit({ type: 'shotEnd', x: s.x, y: s.y, angle: Math.atan2(s.vy, s.vx), kind: s.kind });
+        else this.emit({ type: 'shotEnd', x: s.x, y: s.y, angle: Math.atan2(s.vy, s.vx), kind: s.kind, element: s.element });
         this.shots.splice(i, 1);
       }
     }
@@ -392,11 +504,12 @@ export class World {
 
   /** Fire spreads where it lands. Everyone near the one who was hit burns for half as much. */
   private blast(s: Shot, struck: Actor | null): void {
-    this.emit({ type: 'blast', x: s.x, y: s.y, r: s.blast, big: s.big });
+    if (s.element === 'fire') this.emit({ type: 'blast', x: s.x, y: s.y, r: s.blast, big: s.big });
+    else this.emit({ type: 'spell', x: s.x, y: s.y, r: s.blast, element: s.element, big: s.big });
     if (s.big) this.emit({ type: 'shake', power: 2.2 });
     for (const a of this.actors) {
       if (a === struck || !a.alive || a.team === s.team || a.gap(s.x, s.y) > s.blast) continue;
-      this.strike(a, { amount: s.damage * 0.5, x: s.x, y: s.y, knock: s.knock * (s.big ? 1.6 : 0.7), by: s.by });
+      this.hero.splash(this, a, s.damage * 0.5, s.knock * (s.big ? 1.6 : 0.7), s.x, s.y, { element: s.element, spell: s.spell, ranged: true, echo: true });
     }
   }
 
@@ -404,6 +517,8 @@ export class World {
   private watch(): void {
     const near = this.actors.some((a) => a.team === 'demon' && a.alive && (a.boss || (a.alert && Math.hypot(a.x - this.hero.x, a.y - this.hero.y) < 16)));
     this.calm = near ? 0 : this.calm + TICK;
+    // Animals get up again once it is quiet
+    if (this.pet && !this.pet.alive && this.calm > 3) rise(this.pet, this, 0.6);
   }
 
   private chat(): void {
@@ -419,11 +534,21 @@ export class World {
     }
   }
 
-  /** Demons notice the hero by sight or when a friend shouts. */
-  notice(a: Actor): boolean {
+  /** Runs away from someone, blind to everything else. */
+  flee(a: Actor, from: Point, speed: number): void {
+    const angle = Math.atan2(a.y - from.y, a.x - from.x) + Math.sin(this.time * 7 + a.id) * 0.5;
+    a.wx = Math.cos(angle) * speed;
+    a.wy = Math.sin(angle) * speed;
+    a.angle = angle;
+    a.ghost = false;
+    a.play(a.length > 0 ? 'run' : 'walk', 1.5);
+  }
+
+  /** Demons notice someone by sight or when a friend shouts. */
+  notice(a: Actor, h: Actor): boolean {
     if (a.alert) return true;
-    const h = this.hero;
-    if (h.alive && Math.hypot(h.x - a.x, h.y - a.y) < tuning.combat.noticeRange && this.map.clearPath(a, h)) {
+    const range = tuning.combat.noticeRange * (h === this.hero ? this.hero.powers.stealth : 1);
+    if (h.alive && Math.hypot(h.x - a.x, h.y - a.y) < range && this.map.clearPath(a, h)) {
       a.alert = true;
       const lines = barks[a.kind];
       if (lines && this.rng.chance(0.35)) a.say(this.rng.pick(lines));

@@ -4,9 +4,18 @@ import { onSettings } from '../core/settings';
 interface Track {
   files: string[];
   volume: number;
+  /** Seconds to fade in and out, if not the usual. */
+  fade?: number;
+  /** What follows when it is over. Without this it starts again. */
+  then?: string;
+}
+/** What a place sounds like while it is quiet, and in a fight. */
+interface Scene {
+  calm: string;
+  fight?: string;
 }
 const TRACKS = audio.tracks as Record<string, Track>;
-const SCENES = audio.scenes as Record<string, string | null>;
+const SCENES = audio.scenes as Record<string, Scene>;
 /** The music files that are really there. Whatever is not on GitHub is simply missing from this list. */
 const FILES = import.meta.glob<string>('../../music/**/*.m4a', { query: '?url', import: 'default', eager: true });
 
@@ -29,6 +38,10 @@ export class Music {
   private veil!: BiquadFilterNode;
   private readonly decks: Deck[] = [];
   private track: string | null = null;
+  private place: Scene | null = null;
+  private fighting = false;
+  /** Where each file was when it had to make room, so it goes on from there later. */
+  private readonly places = new Map<string, number>();
   private level = 0;
   private muffled = false;
   /** Files this browser could not play. */
@@ -53,10 +66,26 @@ export class Music {
 
   /** Which place the player is in. Unknown places are silent. */
   scene(id: string): void {
-    const track = SCENES[id] ?? null;
-    if (track === this.track) return;
+    this.place = SCENES[id] ?? null;
+    this.fighting = false;
+    this.change();
+  }
+
+  /** The heavy music comes with the demons and leaves with them. */
+  fight(on: boolean): void {
+    if (on === this.fighting) return;
+    this.fighting = on;
+    this.change();
+  }
+
+  private change(): void {
+    const p = this.place;
+    const track = p ? ((this.fighting && p.fight) || p.calm) : null;
+    // A calm piece may already have moved on to the one after it
+    const same = track === this.track || (this.track !== null && track !== null && TRACKS[track]?.then === this.track);
+    if (same) return;
     this.track = track;
-    for (const d of this.decks) this.leave(d);
+    for (const d of this.decks) this.leave(d, track ? TRACKS[track]!.fade : undefined);
     if (track) this.play(track);
   }
 
@@ -121,10 +150,13 @@ export class Music {
     const file = filesOf(track).find((f) => !this.broken.has(f));
     if (!file) return;
     const el = new Audio(file);
+    const before = this.places.get(file);
+    if (before) el.currentTime = before;
+    this.places.delete(file);
     const gain = this.ctx.createGain();
     const now = this.ctx.currentTime;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(TRACKS[track]!.volume, now + audio.fade);
+    gain.gain.linearRampToValueAtTime(TRACKS[track]!.volume, now + (TRACKS[track]!.fade ?? audio.fade));
     this.ctx.createMediaElementSource(el).connect(gain).connect(this.veil);
     const deck: Deck = { track, file, el, gain, leaving: false };
     this.decks.push(deck);
@@ -138,15 +170,18 @@ export class Music {
     if (!this.asleep) void el.play().catch(() => {});
   }
 
-  private leave(d: Deck): void {
+  private leave(d: Deck, fade: number = audio.fade): void {
     if (d.leaving || !this.ctx) return;
     d.leaving = true;
+    const left = d.el.duration - d.el.currentTime;
+    if (left > 12) this.places.set(d.file, d.el.currentTime);
+    else this.places.delete(d.file);
     const now = this.ctx.currentTime;
     const g = d.gain.gain;
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(0, now + audio.fade);
-    setTimeout(() => this.drop(d), audio.fade * 1000 + 200);
+    g.linearRampToValueAtTime(0, now + fade);
+    setTimeout(() => this.drop(d), fade * 1000 + 200);
   }
 
   private drop(d: Deck): void {
@@ -165,7 +200,9 @@ export class Music {
     const long = d.el.duration;
     if (Number.isFinite(long) && long > 0 && d.el.currentTime >= long - audio.fade - 0.3) {
       this.leave(d);
-      this.play(d.track);
+      const next = TRACKS[d.track]!.then ?? d.track;
+      if (this.track === d.track) this.track = next;
+      this.play(next);
     }
   }
 }

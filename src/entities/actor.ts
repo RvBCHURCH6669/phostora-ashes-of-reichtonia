@@ -1,4 +1,5 @@
-import type { EnemyData } from '../core/data';
+import type { Affliction } from '../combat/status';
+import type { EnemyData, Status } from '../core/data';
 import { toSegment } from '../core/space';
 import type { World } from '../combat/world';
 
@@ -13,6 +14,10 @@ export interface Brain {
   readonly everyOther?: boolean;
   /** Called when the creature is hit, so it can flinch or notice you. */
   hurt?(self: Actor, world: World, amount: number): void;
+  /** For animals: go for this one. Returns null, or the note that says why not. */
+  order?(self: Actor, world: World, target: Actor | null): string | null;
+  /** Drops whatever it was about to do, because it was stunned, held or frightened. */
+  interrupt?(self: Actor, world: World): void;
 }
 
 /** Anyone who can move, fight and die. Distances are in metres, times in seconds. */
@@ -42,6 +47,19 @@ export class Actor {
   flush = 0;
   /** Seconds left of standing dazed. Everything hurts more. */
   stunned = 0;
+  /** Everything that burns, poisons, slows or frightens it right now. */
+  readonly on = new Map<Status, Affliction>();
+  /** A shell of light that takes blows first. */
+  shell = 0;
+  shellLeft = 0;
+  /** Nobody can see it. */
+  hidden = false;
+  /** Flies too high to be touched, or to touch anything. */
+  aloft = false;
+  /** Crosses lava and water for a moment. */
+  gliding = false;
+  /** Seconds of hearing a bard's song. Everything it can do comes back twice as fast. */
+  inspired = 0;
   /** While helpers live, nothing can hurt it. */
   ward: { goal: string; left: number } | null = null;
   /** Seconds since it died, or -1 while alive. */

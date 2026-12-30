@@ -1,3 +1,4 @@
+import abilitiesJson from '../../data/abilities.json';
 import barksJson from '../../data/barks.json';
 import bossesJson from '../../data/bosses.json';
 import choicesJson from '../../data/class_choices.json';
@@ -11,12 +12,39 @@ import looksJson from '../../data/looks.json';
 import lootJson from '../../data/loot.json';
 import namesJson from '../../data/names.json';
 import racesCsv from '../../data/races.csv?raw';
+import spellsCsv from '../../data/spells.csv?raw';
 import tuningJson from '../../data/tuning.json';
 import { num, parseCsv, type Row } from './csv';
 
 export type Stat = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 export const STATS: readonly Stat[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 export type Scores = Record<Stat, number>;
+
+/** What a blow is made of. Some people resist some of these. */
+export type Element = 'blow' | 'fire' | 'cold' | 'poison' | 'acid' | 'lightning' | 'magic' | 'holy' | 'shadow' | 'wild';
+export const STATUSES = ['burning', 'poisoned', 'bleeding', 'chilled', 'slowed', 'rooted', 'feared', 'weakened'] as const;
+export type Status = (typeof STATUSES)[number];
+export interface SpellData {
+  id: string;
+  name: string;
+  /** Wizards can write it in their book. The others belong to a bloodline. */
+  book: boolean;
+  kind: 'shot' | 'ray' | 'ward' | 'chain' | 'roots' | 'cloud';
+  element: Element;
+  /** Damage as a share of what the hero hits for. */
+  power: number;
+  cooldown: number;
+  mana: number;
+  speed: number;
+  reach: number;
+  blast: number;
+  width: number;
+  knock: number;
+  status: Status | null;
+  statusTime: number;
+  statusPower: number;
+  text: string;
+}
 
 export interface ClassData {
   id: string;
@@ -30,7 +58,7 @@ export interface ClassData {
   /** The recommended way to spend the points. */
   scores: Scores;
   line: string;
-  abilities: { name: string; text: string }[];
+  abilities: { id: string; name: string; text: string }[];
 }
 /** A question a class asks in the character creator, such as the sorcerer's bloodline. */
 export interface ClassChoice {
@@ -113,6 +141,8 @@ export interface LootRow {
   vial: number;
   potion: number;
   gear: number;
+  /** Chance of a spell scroll, for wizards. */
+  scroll?: number;
   always?: string[];
 }
 export interface EnemyData {
@@ -133,6 +163,8 @@ export interface EnemyData {
   cooldown: number;
   xp: number;
   courage: string;
+  /** What its blows can leave behind. */
+  gives: { status: Status; chance: number; seconds: number; power: number } | null;
 }
 export interface BossAttack {
   warning: number;
@@ -170,6 +202,11 @@ export interface Encounter {
 }
 
 const RAD = Math.PI / 180;
+/** Reads "poisoned:0.2:4:2": which status, how likely, how many seconds, how strong. */
+function giving(text: string): EnemyData['gives'] {
+  const [status, chance, seconds, power] = text.split(':');
+  return status ? { status: status as Status, chance: Number(chance), seconds: Number(seconds), power: Number(power) } : null;
+}
 
 function table<T extends { id: string }>(file: string, text: string, read: (r: Row, n: (column: string) => number) => T): Map<string, T> {
   const out = new Map<string, T>();
@@ -187,7 +224,7 @@ export const classes = table<ClassData>('classes.csv', classesCsv, (r, n) => ({
   weapon: r.start_weapon!,
   weight: r.armour_type as ClassData['weight'],
   line: r.line!,
-  abilities: [{ name: r.ability1!, text: r.ability1_text! }, { name: r.ability2!, text: r.ability2_text! }],
+  abilities: [{ id: r.ability1_id!, name: r.ability1!, text: r.ability1_text! }, { id: r.ability2_id!, name: r.ability2!, text: r.ability2_text! }],
   scores: { str: n('str'), dex: n('dex'), con: n('con'), int: n('int'), wis: n('wis'), cha: n('cha') },
 }));
 
@@ -233,6 +270,26 @@ export const weapons = table<WeaponData>('items.csv', itemsCsv, (r, n) => ({
   picture: r.picture!,
 }));
 
+export const spells = table<SpellData>('spells.csv', spellsCsv, (r, n) => ({
+  id: r.id!,
+  name: r.name!,
+  book: r.book === '1',
+  kind: r.kind as SpellData['kind'],
+  element: r.element as Element,
+  power: n('power'),
+  cooldown: n('cooldown'),
+  mana: n('mana'),
+  speed: n('speed'),
+  reach: n('reach'),
+  blast: n('blast'),
+  width: n('width'),
+  knock: n('knock'),
+  status: (r.status || null) as Status | null,
+  statusTime: n('status_time'),
+  statusPower: n('status_power'),
+  text: r.text!,
+}));
+
 export const gear = table<GearData>('gear.csv', gearCsv, (r, n) => ({
   id: r.id!,
   name: r.name!,
@@ -272,12 +329,14 @@ export const enemies = table<EnemyData>('enemies.csv', enemiesCsv, (r, n) => ({
   cooldown: n('cooldown'),
   xp: n('xp'),
   courage: r.courage!,
+  gives: giving(r.gives ?? ''),
 }));
 
 export const bosses = bossesJson as unknown as Record<string, BossData>;
 export const encounters = encountersJson as unknown as Record<string, Encounter>;
 export const barks = barksJson as Record<string, string[]>;
 export const tuning = tuningJson;
+export const abilities = abilitiesJson;
 
 export function need<T>(map: Map<string, T>, id: string, file: string): T {
   const v = map.get(id);

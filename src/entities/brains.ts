@@ -5,6 +5,7 @@ import type { Point } from '../core/settings';
 import { t as text } from '../core/strings';
 import { clamp, TAU, turnTo } from '../core/space';
 import type { Warning } from '../combat/hazards';
+import { afflict } from '../combat/status';
 import type { World } from '../combat/world';
 import type { Actor, Brain } from './actor';
 
@@ -20,7 +21,7 @@ function prey(self: Actor, world: World): Actor | null {
   let best: Actor | null = null;
   let score = Infinity;
   for (const a of world.actors) {
-    if (a.team !== 'hero' || !a.alive) continue;
+    if (a.team !== 'hero' || !a.alive || a.hidden || a.aloft) continue;
     const d = Math.hypot(a.x - self.x, a.y - self.y) - (a === world.hero ? 1.5 : 0);
     if (d < score) {
       score = d;
@@ -31,7 +32,7 @@ function prey(self: Actor, world: World): Actor | null {
 }
 
 /** Walks toward a place, going round walls when it cannot be seen. */
-function walk(self: Actor, world: World, to: Point, speed: number, face = true): void {
+export function walk(self: Actor, world: World, to: Point, speed: number, face = true): void {
   let a = Math.atan2(to.y - self.y, to.x - self.x);
   const d = Math.hypot(to.x - self.x, to.y - self.y);
   if (d < 0.12) return;
@@ -60,11 +61,11 @@ function walk(self: Actor, world: World, to: Point, speed: number, face = true):
   if (face) turn(self, Math.atan2(sy, sx), 9);
 }
 
-function turn(self: Actor, to: number, rate: number): void {
+export function turn(self: Actor, to: number, rate: number): void {
   const d = turnTo(self.angle, to);
   self.angle += clamp(d, -rate * TICK, rate * TICK);
 }
-const toward = (self: Actor, t: Point): number => Math.atan2(t.y - self.y, t.x - self.x);
+export const toward = (self: Actor, t: Point): number => Math.atan2(t.y - self.y, t.x - self.x);
 
 type SwarmState = 'roam' | 'close' | 'windup' | 'recover' | 'flinch';
 
@@ -97,11 +98,17 @@ class SwarmBrain implements Brain {
     self.play('hurt', 1, true);
   }
 
+  interrupt(): void {
+    this.state = 'close';
+    this.timer = 0;
+    this.cooldown = Math.max(this.cooldown, 0.4);
+  }
+
   think(self: Actor, world: World): void {
     this.cooldown -= TICK * 2;
     this.timer -= TICK * 2;
     const t = prey(self, world);
-    if (!t || !world.notice(self)) {
+    if (!t || !world.notice(self, t)) {
       self.play('idle');
       return;
     }
@@ -178,12 +185,21 @@ class HoundBrain implements Brain {
     this.side = rng.chance(0.5) ? 1 : -1;
   }
 
+  interrupt(self: Actor, world: World): void {
+    if (this.state === 'crouch') world.warnings = world.warnings.filter((w) => w !== this.lane);
+    this.lane = null;
+    self.ghost = false;
+    self.flush = 0;
+    this.state = 'recover';
+    this.timer = 0.3;
+  }
+
   think(self: Actor, world: World): void {
     const d = this.d;
     this.timer -= TICK;
     this.cooldown -= TICK;
     const t = prey(self, world);
-    if (!t || !world.notice(self)) {
+    if (!t || !world.notice(self, t)) {
       self.play('idle');
       return;
     }
@@ -299,6 +315,8 @@ class BossBrain implements Brain {
         if (p.fury) {
           self.say(this.line('fury', world), 2.6);
           world.emit({ type: 'words', text: text('fight.fury'), x: self.x, y: self.y, tone: 'gold' });
+          // Her howl goes through bone. The wise and the lantern-lit shake it off sooner.
+          for (const f of world.friends()) if (Math.hypot(f.x - self.x, f.y - self.y) < 9) afflict(world, f, 'feared', 1.3, 0, self);
         }
         self.play('cast', 1, true);
         world.emit({ type: 'roar', actor: self });
@@ -306,6 +324,10 @@ class BossBrain implements Brain {
       }
       // Stalk toward the hero between attacks.
       yield* this.wait(p.pause, () => {
+        if (t.hidden) {
+          self.play('idle');
+          return;
+        }
         const gap = t.gap(self.x, self.y) - self.r;
         turn(self, toward(self, t), 2.6);
         if (gap > 2.2) {
@@ -313,6 +335,7 @@ class BossBrain implements Brain {
           self.play('walk', p.speed);
         } else self.play('idle');
       });
+      if (t.hidden || !t.alive) continue;
       let name = p.attacks[this.next++ % p.attacks.length]!;
       const gap = t.gap(self.x, self.y) - self.r;
       // A bite needs someone to bite.
@@ -441,7 +464,7 @@ class BossBrain implements Brain {
           if (world.map.blocks(x, y)) continue;
           const seed = world.rng.int(0, 9999);
           world.warn({
-            shape: 'circle', x, y, r: n('radius'), windup, damage: n('damage'), knock: 3, owner: self,
+            shape: 'circle', x, y, r: n('radius'), windup, damage: n('damage'), knock: 3, owner: self, element: 'fire',
             land: (w) => {
               w.emit({ type: 'burst', x, y, r: n('radius') });
               w.hazards.push({ kind: 'patch', x, y, r: n('radius') * 0.8, left: n('burnFor'), damage: n('burnDamage'), next: 0.4, seed });
@@ -470,7 +493,7 @@ class BossBrain implements Brain {
           for (const b of world.actors) {
             if (b.team !== 'hero' || !b.alive) continue;
             const off = Math.abs(turnTo(self.angle, toward(self, b)));
-            if (Math.hypot(b.x - self.x, b.y - self.y) < n('length') + 1.6 && off < (n('spreadDegrees') / 2) * RAD) world.strike(b, { amount: n('damage'), x: self.x, y: self.y, knock: 1.5, by: self });
+            if (Math.hypot(b.x - self.x, b.y - self.y) < n('length') + 1.6 && off < (n('spreadDegrees') / 2) * RAD) world.strike(b, { amount: n('damage'), x: self.x, y: self.y, knock: 1.5, by: self, kind: 'fire' });
           }
         });
         yield* this.wait(0.3);

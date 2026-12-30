@@ -7,6 +7,7 @@ import { t } from '../core/strings';
 import { keysFor, type Input } from '../core/input';
 
 import type { World } from '../combat/world';
+import { bloodColours } from '../entities/powers';
 import type { GameMap } from '../world/map';
 import { h } from './dom';
 import { icon } from './icons';
@@ -36,6 +37,12 @@ interface Bar {
 export class Hud {
   readonly el = h('div', { class: 'hud' });
   readonly vignette = h('div', { class: 'vignette' });
+  /** The edges of the screen while a power runs. */
+  private readonly edge = h('div', { class: 'edge' });
+  private readonly prompt = h('div', { class: 'prompt' });
+  private trail: { x: number; y: number }[] = [];
+  private readonly shown = new Map<string, string>();
+  private denied: [number, number] = [0, 0];
   private readonly bars: Record<'health' | 'stamina' | 'mana', Bar>;
   private readonly boss: Bar;
   private readonly bossName = h('div', { class: 'boss-name' });
@@ -77,22 +84,25 @@ export class Hud {
     this.bars = { health: bar('health'), stamina: bar('stamina'), mana: bar('mana') };
     this.boss = bar('boss');
     this.boss.el.prepend(this.bossName, this.lag);
-    for (const [id, action] of [['attack', null], ['dodge', 'dodge'], ['potion', 'potion']] as const) {
+    for (const [id, action] of [['attack', null], ['ability1', 'ability1'], ['ability2', 'ability2'], ['dodge', 'dodge'], ['potion', 'potion']] as const) {
       const key = h('b', {});
-      const el = h('div', { class: `slot-box ${id}` }, icon(id), key, h('em', {}), id === 'potion' ? this.potionCount : null);
+      const el = h('div', { class: `slot-box ${id}` }, icon(id), key, h('em', {}), id === 'potion' ? this.potionCount : null, action?.startsWith('ability') ? h('span', { class: 'count' }) : null, action?.startsWith('ability') ? h('s', {}) : null);
       key.textContent = action ? keysFor(action)[0]!.replace(/^Key|^Digit/, '') : '';
       this.slots.set(id, el);
       this.hotbar.append(el);
     }
     this.touch.buttonElement('potion')?.append(this.touchCount);
+    for (const id of ['ability1', 'ability2']) this.touch.buttonElement(id)?.append(h('span', { class: 'count' }), h('s', {}));
     this.el.append(
       this.vignette,
+      this.edge,
       h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el, h('div', { class: 'xp' }, this.xp), h('div', { class: 'coins' }, icon('coin'), this.purse))),
       this.boss.el,
       h('div', { class: 'side' }, h('div', { class: 'mapbox' }, h('div', {}, this.map)), this.goal, this.cards),
       this.bannerEl,
       this.levelEl,
       this.note,
+      this.prompt,
       this.hotbar,
     );
     this.boss.el.style.display = 'none';
@@ -104,6 +114,8 @@ export class Hud {
   }
 
   portrait(who: Character): void {
+    this.trail = [];
+    this.shown.clear();
     this.face.replaceChildren(pictureCanvas(portrait(who, 44)));
   }
 
@@ -148,8 +160,8 @@ export class Hud {
   }
 
   /** A card that slides in for something worth reading: gear, or a potion. */
-  card(g: GearData | null, name: string, line: string, colour: string): void {
-    const el = h('div', { class: 'gotcard' }, g ? pictureCanvas(gearPicture(g)) : icon('potion'), h('div', {}, h('b', {}, name), h('small', {}, line)));
+  card(g: GearData | null, name: string, line: string, colour: string, picture = 'potion'): void {
+    const el = h('div', { class: 'gotcard' }, g ? pictureCanvas(gearPicture(g)) : icon(picture), h('div', {}, h('b', {}, name), h('small', {}, line)));
     el.style.setProperty('--rare', colour);
     this.cards.append(el);
     while (this.cards.children.length > 3) this.cards.firstChild!.remove();
@@ -203,6 +215,7 @@ export class Hud {
       const name = bosses[boss.kind]?.title ?? boss.name;
       if (this.bossName.textContent !== name) this.bossName.textContent = name;
     }
+    this.powers(world);
     this.cool('dodge', hero.dodgeCooldown / 0.9);
     this.cool('potion', hero.potionCooldown / 8);
     if (this.weapon !== hero.weapon.id) {
@@ -219,6 +232,60 @@ export class Hud {
     if ((this.mapNext -= dt) <= 0) {
       this.mapNext = 0.12;
       this.drawMap(world);
+    }
+  }
+
+  /** Where the little menu of an ability should point. */
+  anchor(slot: 0 | 1): DOMRect {
+    const id = `ability${slot + 1}`;
+    return ((this.input.device === 'touch' ? this.touch.buttonElement(id) : this.slots.get(id)) ?? this.hotbar).getBoundingClientRect();
+  }
+
+  /** The two ability buttons, the edges of the screen, and the words beside a campfire. */
+  private powers(world: World): void {
+    const { hero } = world;
+    const P = hero.powers;
+    for (const slot of [0, 1] as const) {
+      const id = `ability${slot + 1}`;
+      const v = P.view(slot);
+      this.cool(id, v.cool);
+      const text = v.left > 0.05 && !v.live ? String(Math.ceil(v.left / P.recharge)) : '';
+      const key = `${v.icon}|${v.live}|${v.count}|${text}`;
+      const shake = this.denied[slot] !== P.denied[slot];
+      if (this.shown.get(id) === key && !shake) continue;
+      const fresh = !this.shown.get(id)?.startsWith(`${v.icon}|`);
+      this.shown.set(id, key);
+      this.denied[slot] = P.denied[slot];
+      for (const el of [this.slots.get(id), this.touch.buttonElement(id)]) {
+        if (!el) continue;
+        if (fresh) el.querySelector('svg')?.replaceWith(icon(v.icon));
+        el.classList.toggle('live', v.live);
+        el.querySelector('.count')!.textContent = v.count;
+        el.querySelector('s')!.textContent = text;
+        if (shake) {
+          el.classList.remove('no');
+          void el.offsetWidth;
+          el.classList.add('no');
+        }
+      }
+    }
+    const mood = hero.on.has('feared') ? 'fear' : P.on('rage') ? 'rage' : P.on('reckless_attack') ? 'reckless' : P.on('action_surge') ? 'surge' : hero.hidden ? 'vanish' : P.on('innate_sorcery') ? 'innate' : P.on('wildsight') ? 'sight' : '';
+    if (this.shown.get('edge') !== mood) {
+      this.shown.set('edge', mood);
+      this.edge.className = `edge ${mood}`;
+      if (mood === 'innate') this.edge.style.setProperty('--c', `#${(bloodColours(hero.who.path)[0] ?? 0xb07aff).toString(16).padStart(6, '0')}`);
+    }
+    const rest = world.canRest ? 'rest' : '';
+    if (this.shown.get('prompt') !== rest) {
+      this.shown.set('prompt', rest);
+      this.touch.setIcon('interact', icon('fire'));
+      this.touch.setShown('interact', !!rest);
+      this.prompt.replaceChildren(...(rest ? [h('b', {}, keysFor('interact')[0]!.replace(/^Key/, '')), t('rest.prompt')] : []));
+    }
+    const last = this.trail.at(-1);
+    if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > 1.6) {
+      this.trail.push({ x: hero.x, y: hero.y });
+      if (this.trail.length > 240) this.trail.splice(1, 1);
     }
   }
 
@@ -239,8 +306,23 @@ export class Hud {
     const ox = Math.round(n / 2 - world.hero.x);
     const oy = Math.round(n / 2 - world.hero.y);
     g.drawImage(this.mapBase, ox, oy);
+    const { hero } = world;
+    const mark = (x: number, y: number, s: number, c: string): void => {
+      g.fillStyle = c;
+      g.fillRect(Math.round(ox + x - s / 2), Math.round(oy + y - s / 2), s, s);
+    };
+    if (hero.who.people === 'minotaur') {
+      // Never lost: the way you came, and where it began
+      for (const p of this.trail) mark(p.x, p.y, 1, 'rgb(255 226 160 / 75%)');
+      const s = this.trail[0]!;
+      const inside = (v: number, o: number): number => Math.min(n - 3 - o, Math.max(3 - o, v));
+      mark(inside(s.x, ox), inside(s.y, oy), 3, '#f4c667');
+    }
+    const all = world.pet?.aloft || hero.powers.on('wildsight');
     for (const a of world.actors) {
       if (!a.alive) continue;
+      // Demons show once they fight or come close. A hawk sees them all.
+      if (a.team === 'demon' && !all && !a.alert && !a.boss && Math.hypot(a.x - hero.x, a.y - hero.y) > 9) continue;
       const s = a.boss ? 4 : 2;
       g.fillStyle = a === world.hero ? '#4fe0c8' : a.team === 'hero' ? '#8fd0ff' : '#ff3355';
       g.fillRect(Math.round(ox + a.x - s / 2), Math.round(oy + a.y - s / 2), s, s);

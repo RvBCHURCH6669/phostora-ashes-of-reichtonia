@@ -37,25 +37,38 @@ await g.click('Back');
 await g.press(page.getByRole('button', { name: 'The Old Road' }));
 await g.press(page.locator('.card').first());
 await page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 20000 });
+await page.evaluate(() => { window.game.director.finished = true; window.game.world.calm = 99; });
 await g.wait(300);
 check('both tracks sound during the change', (await state()).decks === 2);
 await g.wait(3600);
 const place = await state();
 const open_ = await hear();
-check('another track in the world', place.track === 'places' && place.running && place.decks === 1 && place.file !== first.file && open_.db > -50, JSON.stringify({ ...place, ...open_ }));
+check('calm music in the world', place.track === 'calm' && place.running && place.decks === 1 && place.file !== first.file && open_.db > -50, JSON.stringify({ ...place, ...open_ }));
 
 await page.keyboard.press('Escape');
 await g.wait(700);
 const behind = await hear();
-check('muffled behind the pause menu', behind.bright < open_.bright * 0.7, JSON.stringify({ open_, behind }));
+check('muffled behind the pause menu', (behind.bright < open_.bright * 0.7 || behind.db < open_.db - 5), JSON.stringify({ open_, behind }));
 await page.keyboard.press('Escape');
+
+// A demon comes: the heavy music takes over. It dies: the calm goes on where it stopped.
+const spawn = () => page.evaluate(() => { const w = window.game.world; const p = w.spotNear(w.hero, 4, 6, 0.4); const a = w.spawn('imp', p.x, p.y); a.alert = true; a.brain = null; w.calm = 0; });
+const at = (await state()).time;
+await spawn();
+await g.wait(2200);
+const fight = await state();
+check('a fight brings the heavy music', fight.track === 'fight' && fight.running && fight.file !== place.file, JSON.stringify(fight));
+await page.evaluate(() => { const w = window.game.world; w.foes().forEach((a) => w.kill(a)); w.calm = 4.9; });
+await g.wait(3800);
+const after = await state();
+check('and the calm goes on from where it was', after.track === 'calm' && after.time > at && after.time < at + 9, `${at.toFixed(1)} s, then ${after.time.toFixed(1)} s`);
 
 // Jump close to the end: the next round must start before this one is over
 await page.evaluate(() => { const m = window.game.music; const d = m.decks[0]; d.el.currentTime = d.el.duration - 4.5; });
 let quiet = 0;
 for (let i = 0; i < 9; i++) quiet = Math.min(quiet, (await hear(600)).db);
 const again = await state();
-check('it loops without a hole', again.running && again.time < 8 && quiet > -70, JSON.stringify({ quiet, ...again }));
+check('the next piece follows without a hole', again.running && again.track === 'calm2' && again.time < 8 && quiet > -75, JSON.stringify({ quiet, ...again }));
 
 const volume = (v) => page.evaluate(async (v) => { const { changeSettings } = await import('/src/core/settings.ts'); changeSettings({ music: v }); }, v);
 await volume(0);

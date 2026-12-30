@@ -81,13 +81,13 @@ export class GameMap {
     return NO_SHOTS.has(this.cell(x, y));
   }
 
-  /** Pushes a round body out of walls and obstacles. Returns true if it touched something. */
-  collide(p: Point, r: number): boolean {
+  /** Pushes a round body out of walls and obstacles. Returns true if it touched something. `over`: only walls count. */
+  collide(p: Point, r: number, over = false): boolean {
     let hit = false;
     for (let pass = 0; pass < 2; pass++) {
       for (let cy = Math.floor(p.y - r); cy <= Math.floor(p.y + r); cy++) {
         for (let cx = Math.floor(p.x - r); cx <= Math.floor(p.x + r); cx++) {
-          if (!this.blocks(cx, cy)) continue;
+          if (over ? !this.stopsShots(cx, cy) : !this.blocks(cx, cy)) continue;
           const nx = Math.min(Math.max(p.x, cx), cx + 1);
           const ny = Math.min(Math.max(p.y, cy), cy + 1);
           let dx = p.x - nx;
@@ -114,6 +114,7 @@ export class GameMap {
           p.y = ny + dy * r;
         }
       }
+      if (over) continue;
       for (const o of this.near[Math.floor(p.y) * this.w + Math.floor(p.x)] ?? []) {
         const dx = p.x - o.x;
         const dy = p.y - o.y;

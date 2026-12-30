@@ -1,12 +1,14 @@
-import { gear, loot, need, type GearData, type Rarity } from '../core/data';
+import { gear, loot, need, spells, type GearData, type Rarity } from '../core/data';
 import { TICK } from '../core/loop';
 import type { Actor } from '../entities/actor';
 import type { World } from './world';
 
 /** Something lying on the ground, waiting to be picked up. */
 export interface Drop {
-  kind: 'coin' | 'vial' | 'potion' | 'gear';
+  kind: 'coin' | 'vial' | 'potion' | 'gear' | 'scroll';
   gear: GearData | null;
+  /** The spell written on a scroll. */
+  spell?: string;
   x: number;
   y: number;
   z: number;
@@ -25,10 +27,10 @@ const PULL_AFTER = 0.55;
 /** Coins and vials nobody wants fade after this many seconds. Gear and potions stay. */
 export const FADES = 45;
 
-function toss(world: World, kind: Drop['kind'], x: number, y: number, wide: number, item: GearData | null = null, angle?: number): void {
+function toss(world: World, kind: Drop['kind'], x: number, y: number, wide: number, item: GearData | null = null, angle?: number, spell?: string): void {
   const a = angle ?? world.rng.range(0, Math.PI * 2);
   const v = angle === undefined ? world.rng.range(0.4, 1) * wide : wide;
-  world.drops.push({ kind, gear: item, x, y, z: 0.7, px: x, py: y, pz: 0.7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: world.rng.range(3.5, 6), age: 0 });
+  world.drops.push({ kind, gear: item, x, y, z: 0.7, px: x, py: y, pz: 0.7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: world.rng.range(3.5, 6), age: 0, spell });
 }
 
 /** Picks gear this hero can use and does not have yet. */
@@ -46,6 +48,14 @@ function pickGear(world: World): GearData | null {
   return list.length ? world.rng.pick(list) : null;
 }
 
+/** Demons carry off what they cannot read. Only wizards find scrolls, and only spells they do not know yet. */
+function scroll(world: World, from: Actor, chance: number): void {
+  if (world.hero.who.job !== 'wizard' || !world.rng.chance(chance)) return;
+  const lying = new Set(world.drops.map((d) => d.spell));
+  const fresh = [...spells.values()].filter((s) => s.book && !world.hero.powers.book.includes(s.id) && !lying.has(s.id));
+  if (fresh.length) toss(world, 'scroll', from.x, from.y, 1.8, null, undefined, world.rng.pick(fresh).id);
+}
+
 /** Throws out what a dead demon carried. */
 export function spill(world: World, from: Actor): void {
   const row = loot.drops[from.kind];
@@ -56,6 +66,7 @@ export function spill(world: World, from: Actor): void {
   for (let i = rng.int(row.coins[0], row.coins[1]); i > 0; i--) toss(world, 'coin', from.x, from.y, wide);
   for (let i = count(row.vial); i > 0; i--) toss(world, 'vial', from.x, from.y, wide);
   for (let i = count(row.potion); i > 0; i--) toss(world, 'potion', from.x, from.y, wide * 0.7);
+  scroll(world, from, row.scroll ?? 0);
   const items = (row.always ?? []).filter((id) => !world.hero.bag.includes(id)).map((id) => need(gear, id, 'gear.csv'));
   // Pieces are thrown in different directions, so their names can be read
   const total = items.length + count(row.gear);
@@ -93,15 +104,15 @@ export function tickDrops(world: World): void {
     if (d.age < PULL_AFTER || !h.alive) continue;
     const far = Math.hypot(h.x - d.x, h.y - d.y);
     const wants = d.kind !== 'vial' || h.hp < h.maxHp;
-    if (wants && d.kind !== 'gear' && far < PULL && far > 0.01) {
+    if (wants && d.kind !== 'gear' && d.kind !== 'scroll' && far < PULL && far > 0.01) {
       const v = Math.min(far, (3 + (PULL - far) * 5) * TICK);
       d.x += ((h.x - d.x) / far) * v;
       d.y += ((h.y - d.y) / far) * v;
     }
-    if (wants && far < (d.kind === 'gear' ? 0.8 : 0.45)) {
+    if (wants && far < (d.kind === 'gear' || d.kind === 'scroll' ? 0.8 : 0.45)) {
       d.age = 1e6;
       h.take(world, d);
     }
   }
-  world.drops = world.drops.filter((d) => d.age < FADES || (d.age < 1e6 && (d.kind === 'gear' || d.kind === 'potion')));
+  world.drops = world.drops.filter((d) => d.age < FADES || (d.age < 1e6 && d.kind !== 'coin' && d.kind !== 'vial'));
 }

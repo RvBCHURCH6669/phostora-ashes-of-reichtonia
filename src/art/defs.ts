@@ -1,5 +1,6 @@
 import { weaponOf, type Character } from '../core/character';
 import { weapons } from '../core/data';
+import { hawk, wolf } from './beasts';
 import { bake, type Picture, type Shape } from './bake';
 import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
 import { brazier, hellThrall, HOUND_CLIPS, hound, imp, knightStatue } from './demons';
@@ -37,11 +38,18 @@ export function heroDef(c: Character): FigureDef {
   const tall = measure(c, false).top;
   const half = Math.max(26, Math.ceil(tall * 16.4 + 2));
   const shield = weapons.get(weaponOf(c))!.shield;
-  const clips = shield ? { ...PERSON_CLIPS, guard: { frames: 1, fps: 1, loop: true }, guardwalk: PERSON_CLIPS.walk! } : PERSON_CLIPS;
+  const own = { ...PERSON_CLIPS, power: { frames: 3, fps: 9, loop: false }, ...(c.job === 'bard' ? { song: { frames: 4, fps: 6, loop: true } } : {}) };
+  const clips = shield ? { ...own, guard: { frames: 1, fps: 1, loop: true }, guardwalk: PERSON_CLIPS.walk! } : own;
   return {
     id: 'hero', w: half * 2, h: half * 2, ox: half, oy: Math.round(half * 1.66), ppm: 17.5, clips,
     shapes: (clip, t, f) => {
       const guard = clip.startsWith('guard');
+      if (clip === 'power') {
+        // Chest out, arms thrown up and wide
+        const k = Math.sin(((f + 1) / 3) * Math.PI * 0.5);
+        return hero(c, { frame: f, up: 0.03 * k, lean: -0.22 * k, nod: -0.25 * k, armL: [1.0 * k + 0.2, 0.5 + 0.7 * k, 0.5], armR: [1.0 * k + 0.2, 0.5 + 0.7 * k, 0.5], legL: [0.18, 0.05], legR: [-0.16, 0.05], cloak: 0.16 * k });
+      }
+      if (clip === 'song') return hero(c, { frame: f, up: Math.sin(t * 6.283) * 0.02, lean: 0.06, twist: Math.sin(t * 6.283) * 0.12, nod: 0.12 + Math.sin(t * 12.57) * 0.06, armL: [0.95, 0.25, 0.9], armR: [0.45 + Math.sin(t * 12.57) * 0.16, 0.1, 1.5], legR: [-0.1, 0.05] }, { playing: true });
       const q = personPose(guard ? (clip === 'guard' ? 'idle' : 'walk') : clip, t, f);
       return hero(c, guard ? { ...q, armL: [1.15, -0.3, 0.75], twist: (q.twist ?? 0) * 0.3 - 0.2 } : q);
     },
@@ -56,6 +64,8 @@ export const FIGURES: Record<string, FigureDef> = {
   hell_thrall_3: { id: 'hell_thrall_3', w: 68, h: 66, ox: 34, oy: 54, ppm: 22, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 2) },
   hellhound: { id: 'hellhound', w: 90, h: 80, ox: 45, oy: 58, ppm: 20, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, false) },
   gravemaw: { id: 'gravemaw', w: 210, h: 200, ox: 105, oy: 150, ppm: 52, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, true) },
+  wolf: { id: 'wolf', w: 78, h: 70, ox: 39, oy: 50, ppm: 19, clips: HOUND_CLIPS, shapes: (c, t, f) => wolf(c, t, f) },
+  hawk: { id: 'hawk', w: 40, h: 40, ox: 20, oy: 20, ppm: 21, clips: { idle: { frames: 6, fps: 9, loop: true }, dive: { frames: 1, fps: 1, loop: true } }, shapes: (c, t) => hawk(c, t) },
   statue: { id: 'statue', w: 52, h: 76, ox: 26, oy: 64, ppm: 16, clips: STILL, sides: [DOWN], shapes: () => knightStatue() },
   tent: { id: 'tent', w: 60, h: 48, ox: 30, oy: 32, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => tent() },
   cart: { id: 'cart', w: 52, h: 56, ox: 26, oy: 44, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => cart() },

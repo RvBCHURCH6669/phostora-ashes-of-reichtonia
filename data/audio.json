@@ -2,11 +2,13 @@
   "fade": 3,
   "tracks": {
     "menu": { "files": ["private/menu.m4a", "chant.m4a"], "volume": 0.9 },
-    "places": { "files": ["private/places.m4a", "march.m4a"], "volume": 0.65 }
+    "fight": { "files": ["private/places.m4a", "march.m4a"], "volume": 0.65, "fade": 1.2 },
+    "calm": { "files": ["private/calm-1.m4a", "calm.m4a"], "volume": 0.6, "then": "calm2" },
+    "calm2": { "files": ["private/calm-2.m4a", "calm.m4a"], "volume": 0.6, "then": "calm" }
   },
   "scenes": {
-    "title": "menu",
-    "proving_ground": "places",
-    "old_road": "places"
+    "title": { "calm": "menu" },
+    "proving_ground": { "calm": "calm", "fight": "fight" },
+    "old_road": { "calm": "calm", "fight": "fight" }
   }
 }

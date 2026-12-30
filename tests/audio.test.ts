@@ -4,12 +4,12 @@ import { mapData } from '../src/world/maps';
 
 /** Only what lies directly in the music folder is on GitHub. */
 const shared = Object.keys(import.meta.glob('../music/*.m4a'));
-const tracks = audio.tracks as Record<string, { files: string[]; volume: number }>;
+const tracks = audio.tracks as Record<string, { files: string[]; volume: number; then?: string }>;
 
 describe('music list', () => {
   it('gives every place a track that exists', () => {
-    for (const [scene, track] of Object.entries(audio.scenes)) {
-      expect([scene, track in tracks]).toEqual([scene, true]);
+    for (const [scene, music] of Object.entries(audio.scenes)) {
+      for (const track of Object.values(music)) expect([scene, track in tracks]).toEqual([scene, true]);
       if (scene !== 'title') expect(mapData(scene).id).toBe(scene);
     }
   });
@@ -18,6 +18,7 @@ describe('music list', () => {
       const last = t.files.at(-1)!;
       expect([last, last.startsWith('private/'), shared.includes(`../music/${last}`)]).toEqual([last, false, true]);
       expect(t.volume).toBeLessThanOrEqual(1);
+      if (t.then) expect(t.then in tracks).toBe(true);
     }
   });
 });
