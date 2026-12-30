@@ -66,11 +66,56 @@
         "maw_fang"
       ],
       "scroll": 1
+    },
+    "burning_legion": {
+      "coins": [
+        3,
+        8
+      ],
+      "vial": 0.3,
+      "potion": 0.04,
+      "gear": 0.08,
+      "scroll": 0.08
+    },
+    "winged_fiend": {
+      "coins": [
+        2,
+        6
+      ],
+      "vial": 0.3,
+      "potion": 0.03,
+      "gear": 0.06,
+      "scroll": 0.1
+    },
+    "infernal_hexer": {
+      "coins": [
+        4,
+        9
+      ],
+      "vial": 0.3,
+      "potion": 0.04,
+      "gear": 0.08,
+      "scroll": 0.22
+    },
+    "pit_brute": {
+      "coins": [
+        18,
+        30
+      ],
+      "vial": 4,
+      "potion": 0.6,
+      "gear": 1,
+      "scroll": 0.4
     }
   },
   "gearOdds": {
     "uncommon": 0.68,
     "rare": 0.27,
     "epic": 0.05
+  },
+  "crowd": {
+    "coin": 0.4,
+    "vial": 0.2,
+    "gear": 0.012
   }
 }

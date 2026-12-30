@@ -43,6 +43,10 @@ export interface Theme {
   rim?: number;
   /** Colours of the leaves that drift through the air, if there are any. */
   leaves?: readonly number[];
+  /** Outdoors: the camera stops at the edge of the map. */
+  open?: boolean;
+  /** Pale streets of marble, and a bright sea. */
+  pale?: boolean;
   /** The city burns: ash drifts down and embers fly. */
   ash?: boolean;
 }
@@ -69,7 +73,26 @@ export const THEMES: Record<string, Theme> = {
     block: [17, 9],
     rim: 0x5f86a4,
   },
+  /** Open water at night, with only the ship's lanterns and a city on fire behind it. */
+  night_sea: {
+    slabs: [0x5a5a78, 0x62627e, 0x52526e],
+    joint: 0x26263a,
+    brick: 0x44445c, wall: 0x50506c, ledge: 0x70708c, top: 0x181824,
+    ambient: [0.44, 0.46, 0.74],
+    wallHeight: 0,
+    open: true,
+  },
+  athanor: {
+    slabs: [0xe6e2e8, 0xf0ecf0, 0xdad8e2],
+    joint: 0xaeb0c4,
+    brick: 0xd0ccd8, wall: 0xe0dce6, ledge: 0xf4f0f6, top: 0x9aa0b8,
+    ambient: [0.97, 0.95, 0.98],
+    wallHeight: 0,
+    open: true,
+    pale: true,
+  },
   street: {
+    open: true,
     slabs: [0xa2949a, 0xb0a098, 0x92868e],
     joint: 0x3c2f3a,
     brick: 0x8a6a68, wall: 0x9a7a78, ledge: 0xc0aca8, top: 0x2a1c24,
@@ -216,9 +239,13 @@ export function paintFloor(map: GameMap, theme: Theme, seed: number): Picture {
   for (let cy = 0; cy < map.h; cy++) {
     for (let cx = 0; cx < map.w; cx++) {
       const c = map.cell(cx, cy);
-      if (c === 'floor' || c === 'bars' || c === 'gate' || c === 'paving' || (c === 'fence' && !theme.ash)) continue;
+      if (c === 'floor' || c === 'bars' || c === 'gate' || c === 'paving' || (c === 'fence' && !theme.open)) continue;
       if (c === 'cobble' || c === 'fence' || c === 'building' || c === 'grass' || c === 'planks') {
-        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) dot(p, cx * TW + x, cy * TH + y, GROUND[c](cx * TW + x, cy * TH + y, seed));
+        for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+          const v = GROUND[c](cx * TW + x, cy * TH + y, seed);
+          // In Athanor even the small stones are pale
+          dot(p, cx * TW + x, cy * TH + y, theme.pale ? (c === 'grass' ? mix(v, 0x8cc86a, 0.42) : c === 'planks' ? mix(v, 0xe0c49a, 0.4) : mix(v, 0xf4f0f6, 0.66)) : v);
+        }
         // A kerb where the pavement meets the road
         for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
           if (map.cell(cx + dx, cy + dy) !== 'paving') continue;

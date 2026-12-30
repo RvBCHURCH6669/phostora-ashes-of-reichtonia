@@ -1,6 +1,7 @@
 import { glowOf, pack } from './art/atlas';
 import type { Bytes } from './art/atlas';
 import { makeEffects, type EffectArt } from './art/effects';
+import { LATE } from './art/defs';
 import { FIGURES, makeFigure, type Figure } from './art/figures';
 import { measure, portrait } from './art/hero';
 import { Music } from './audio/music';
@@ -11,12 +12,15 @@ import { copyCharacter, plainCharacter, readCharacter, weaponOf, type Character 
 import { barks, bosses, enemies, gear, spells, weapons, type GearSlot } from './core/data';
 import { coin, gearPicture, scrollPicture, vial } from './art/loot';
 import { showError } from './core/errors';
+import { Pad } from './core/gamepad';
 import { Input, type Action } from './core/input';
 import { Loop } from './core/loop';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
 import { onSettings, settings } from './core/settings';
+import { story } from './core/storyData';
 import { t } from './core/strings';
 import { Hero } from './entities/hero';
+import { Outro } from './render/outro';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
@@ -27,13 +31,16 @@ import { Story, type Screen } from './story/story';
 import type { Flags } from './story/talk';
 import { debug, DebugMenu } from './ui/debug';
 import { bagPage, gearKind, rarityColour } from './ui/bag';
+import { controlsPage, glyph } from './ui/controls';
 import { Creator } from './ui/creator';
 import { Curtain } from './ui/curtain';
 import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
 import { Menus } from './ui/menus';
+import { PadMenu } from './ui/padmenus';
 import { Picker } from './ui/picker';
+import { Sheet } from './ui/sheet';
 import { TalkBox } from './ui/talkbox';
 import { TouchControls } from './ui/touch';
 import { GameMap } from './world/map';
@@ -64,6 +71,8 @@ export class Game {
   /** Sends in the waves of a practice place, or tells the story. */
   director: Director | Story | null = null;
 
+  readonly pad: Pad;
+  private readonly padMenu: PadMenu;
   private readonly touch: TouchControls;
   private readonly menus: Menus;
   private readonly debugMenu: DebugMenu;
@@ -73,11 +82,15 @@ export class Game {
   private readonly picker = new Picker(document.getElementById('ui')!);
   private readonly curtain = new Curtain(document.getElementById('ui')!, () => {
     if (this.director instanceof Story) this.director.skipped = true;
+    this.stopOutro?.();
   });
   readonly talk = new TalkBox(document.getElementById('ui')!);
   private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
+  /** The camera over Tripolis. While it runs, nothing else is drawn. */
+  private outro: Outro | null = null;
+  private stopOutro: (() => void) | null = null;
   private titleScene: TitleScene | null = null;
   private effects!: EffectArt;
   private weaponArt: Record<string, WeaponArt> = {};
@@ -90,8 +103,26 @@ export class Game {
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.touch = new TouchControls(this.input);
-    this.hud = new Hud(this.input, this.touch);
-    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openBag() }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')));
+    this.padMenu = new PadMenu({
+      root: this.root,
+      talk: this.talk,
+      picker: this.picker,
+      playing: () => this.mode === 'playing' && !this.root.querySelector('.debug'),
+      back: () => {
+        if (this.mode === 'title' || this.mode === 'paused') this.menus.back() || (this.mode === 'paused' && this.resume());
+      },
+      start: () => this.onPress('pause'),
+      select: () => this.onPress('sheet'),
+      skip: () => (document.body.classList.contains('filming') ? () => this.skipFilm() : null),
+    });
+    this.pad = new Pad(this.input, this.padMenu);
+    this.talk.onReady = () => this.input.device === 'gamepad' && this.padMenu.settle();
+    this.input.onDevice(() => {
+      document.body.classList.toggle('usingpad', this.input.device === 'gamepad');
+      if (this.input.device === 'gamepad') this.padMenu.settle();
+    });
+    this.hud = new Hud(this.input, this.touch, this.pad);
+    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('sheet.title'), onclick: () => this.openSheet() }, icon('person')), h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openBag() }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')));
     this.root.append(this.hud.el, this.touch.el, this.corner, this.fps, h('div', { class: 'rotate' }, t('rotate')));
     this.menus = new Menus({
       root: this.root,
@@ -102,12 +133,16 @@ export class Game {
       save: (slot) => this.save(slot),
       resume: () => this.resume(),
       bag: () => bagPage(this.world!.hero),
+      sheet: () => new Sheet(this.world!).el,
+      controls: (bind) => controlsPage(this.input, this.pad, bind),
       quit: () => this.toTitle(),
       toggleDebug: () => this.debugMenu.toggle(),
       editTouch: (done) => this.touch.edit(done),
     });
     this.debugMenu = new DebugMenu(this.root, {
-      spawn: (id, n) => {
+      spawn: async (id, n) => {
+        // Some demons are only drawn once somebody asks for them
+        for (const f of enemies.get(id)?.figures ?? []) this.figures[f] ??= await makeFigure(f);
         for (let i = 0; i < n && this.world; i++) {
           const p = this.world.spotNear(this.world.hero, 4, 10, 0.5);
           this.world.spawn(id, p.x, p.y);
@@ -157,12 +192,15 @@ export class Game {
   }
 
   private toTitle(): void {
+    this.outro = this.stopOutro = null;
     this.world = this.view = null;
     this.director = null;
     this.talk.close();
     this.curtain.clear();
     this.stage.clear();
-    this.titleScene = new TitleScene(this.stage, this.effects);
+    this.titleScene = new TitleScene(this.stage, this.effects, this.figures);
+    // The people on the wall and what falls on them are drawn while the menu is already there
+    for (const id of ['menu_a', 'menu_b', 'menu_c', 'imp', 'hell_thrall']) if (!this.figures[id]) void makeFigure(id).then((f) => (this.figures[id] ??= f));
     this.setMode('title');
     this.music.scene('title');
     this.menus.title();
@@ -173,6 +211,17 @@ export class Game {
     this.setMode('paused');
     this.menus.closeAll();
     this.menus.bag();
+  }
+
+  private openSheet(): void {
+    if (this.mode !== 'playing') return;
+    this.setMode('paused');
+    this.menus.closeAll();
+    this.menus.sheet();
+  }
+  private skipFilm(): void {
+    if (this.director instanceof Story) this.director.skipped = true;
+    this.stopOutro?.();
   }
 
   /** Opens the character creator. Going back to the title and returning keeps the hero as it was. */
@@ -220,11 +269,11 @@ export class Game {
     try {
       const who = readCharacter(d.player.character, String(d.player.job ?? 'fighter'));
       who.name ||= d.title.name;
-      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id]).map((f) => [f.id, () => makeFigure(f.id)]);
+      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id] && !LATE.includes(f.id)).map((f) => [f.id, () => makeFigure(f.id)]);
       jobs.push(['hero', () => makeFigure(who)]);
       const chapter = CHAPTERS[d.area];
       for (const id of chapter?.cast ?? []) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
-      this.talk.prepare(chapter?.speakers ?? []);
+      this.talk.prepare(chapter?.speakers ?? [], LINES);
       let ready = 0;
       await Promise.all(
         jobs.map(async ([id, make]) => {
@@ -242,7 +291,7 @@ export class Game {
       hero.coins = Number(p.coins) || 0;
       // Gear that no longer exists in the data folder is left behind quietly
       hero.bag = (Array.isArray(p.bag) ? p.bag.map(String) : []).filter((id) => gear.has(id));
-      for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[slot as GearSlot] = id;
+      for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[(slot === 'armour' ? 'chest' : slot) as GearSlot] = id;
       hero.setLevel(d.title.level);
       hero.unarmed = p.unarmed === true;
       hero.powers.load(p.powers);
@@ -273,7 +322,7 @@ export class Game {
       }
       this.checkpoint = d;
       this.fallenIn = 0;
-      for (const id of ['interact', 'command']) this.touch.setShown(id, false);
+      for (const id of ['interact']) this.touch.setShown(id, false);
       this.hud.portrait(who);
       this.view.gripUp = Math.round((13 * measure(who, false).grip) / 0.95);
       this.hud.drawMapBase(map);
@@ -288,7 +337,8 @@ export class Game {
 
   /** What the story may do to the screen. */
   private screen(): Screen {
-    const pc = (): string => (this.input.device === 'touch' ? 'touch' : 'pc');
+    const pc = (): string => ({ touch: 'touch', keyboard: 'pc', gamepad: 'pad' })[this.input.device];
+    const signs = (): Record<string, string> => Object.fromEntries((['dodge', 'ability2'] as const).map((a) => [a, glyph(a, this.input, this.pad)]));
     return {
       talk: (lines, over) => {
         const { hero } = this.world!;
@@ -308,7 +358,10 @@ export class Game {
         this.touch.setActive(!on && this.mode === 'playing');
       },
       sails: (id, set) => this.view?.scenery.sails(id, set),
-      hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`) : null),
+      caption: (key) => this.curtain.caption(key ? t(key) : null),
+      outro: (over) => this.pullBack(over),
+      wreck: (id) => this.view?.scenery.wreck(id),
+      hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
       save: (place) => this.reach(place),
       go: (area, place) => {
         // Until the next chapter is written, the story pauses here
@@ -332,8 +385,46 @@ export class Game {
       gate: (squares) => this.view?.scenery.openGate(squares),
       torn: (k) => this.view && (this.view.scenery.torn = k),
       music: (id) => this.music.scene(id),
+      card: (pic, title, line) => this.hud.card(null, t(title), t(line), '#ffd978', pic),
       news: (title, line) => this.hud.moment('news', title, line),
       move: (id, dx, dy) => this.view?.scenery.move(id, dx, dy),
+    };
+  }
+
+  /** Tripolis from above, then black, then the title with the last swell of the menu music. */
+  private pullBack(over: () => void): void {
+    const O = story.outro;
+    const S = story.slam;
+    let left = false;
+    const end = (): void => {
+      if (left) return;
+      left = true;
+      this.stopOutro = null;
+      this.outro = null;
+      over();
+    };
+    this.music.ending('menu', O.seconds + S.black + S.rush);
+    this.stage.clear();
+    this.view = null;
+    this.outro = new Outro(this.stage, this.effects, this.figures);
+    this.curtain.black(null);
+    const waits: number[] = [];
+    let slam: (() => void) | null = null;
+    waits.push(window.setTimeout(() => this.curtain.shut(), O.seconds * 1000));
+    waits.push(window.setTimeout(() => {
+      this.outro = null;
+      this.stage.clear();
+      slam = this.curtain.slam(() => {
+        this.music.boom();
+        this.input.rumble?.(1, 600);
+      }, end);
+    }, (O.seconds + S.black) * 1000));
+    this.stopOutro = () => {
+      for (const w of waits) clearTimeout(w);
+      this.curtain.shut();
+      this.music.scene('silence');
+      if (slam) slam();
+      else end();
     };
   }
 
@@ -389,6 +480,18 @@ export class Game {
       if (this.mode === 'playing') this.openBag();
       else if (this.mode === 'paused' && this.root.querySelector('.bagpanel')) this.menus.back() || this.resume();
     }
+    if (a === 'sheet') {
+      if (this.mode === 'playing' && !this.talk.open && !document.body.classList.contains('filming')) this.openSheet();
+      else if (this.mode === 'paused' && this.root.querySelector('.sheetpanel')) this.menus.back() || this.resume();
+    }
+    if (this.mode === 'playing' && this.world && !this.talk.open) {
+      if (a === 'mapZoom') this.hud.zoomMap();
+      if (a === 'commandCycle' && this.world.crew().length) {
+        this.world.nextCommand();
+        this.hud.say(t(`command.${this.world.command}`));
+      }
+      if (a === 'commandUse' && this.world.crew().length) this.hud.say(t(this.world.giveCommand() ? `command.${this.world.command}` : 'command.none'));
+    }
     if (a !== 'pause' || this.talk.open) return;
     if (this.mode === 'playing') this.pause();
     else if (!this.menus.back() && this.mode === 'paused') this.resume();
@@ -430,8 +533,18 @@ export class Game {
     w.tick(this.input.sample(), this.input.device === 'touch');
     if (this.mode === 'playing') this.director?.tick(w);
     this.music.fight(w.inCombat);
+    // A phone that cannot keep up gets a smaller battle, not a slower one
+    const fps = this.loop.fps;
+    if (fps < 33 && w.actors.length > 45) w.load = Math.max(0.45, w.load - 0.12 / 60);
+    else if (fps > 48) w.load = Math.min(1, w.load + 0.03 / 60);
     for (const e of w.events) {
       this.view?.react(e);
+      if (e.type === 'hit' && !e.quiet && this.mode === 'playing') {
+        // Big blows are felt in the hands
+        if (e.target === w.hero && e.amount > w.hero.maxHp * 0.06) this.pad.rumble(Math.min(1, 0.35 + e.amount / w.hero.maxHp * 2.4), 200);
+        else if (e.mine && e.crit) this.pad.rumble(0.4, 90);
+      }
+      if (e.type === 'stomp' && e.r > 2) this.pad.rumble(0.7, 240);
       if (e.type === 'note') this.hud.say(t(e.key));
       if (e.type === 'menu') this.choose(e.slot);
       if (e.type === 'rest') this.rested();
@@ -455,7 +568,7 @@ export class Game {
   private choose(slot: 0 | 1): void {
     const w = this.world!;
     const P = w.hero.powers;
-    this.picker.show(this.hud.anchor(slot), t(`menu.${P.ids[slot]}`), P.choices(slot), this.input.device !== 'touch', (id) => {
+    this.picker.show(this.hud.anchor(slot), t(`menu.${P.ids[slot]}`), P.choices(slot), this.input.device === 'gamepad' ? (P.choices(slot).length <= 3 ? ['←', '↑', '→'] : false) : this.input.device !== 'touch', (id) => {
       if (id && this.world === w) P.choose(w, slot, id);
     });
   }
@@ -467,6 +580,12 @@ export class Game {
   }
 
   private draw(alpha: number, dt: number): void {
+    this.pad.poll(dt);
+    if (this.outro) {
+      this.outro.draw(this.mode === 'paused' ? 0 : dt);
+      this.stage.render();
+      return;
+    }
     if (this.world && this.view) {
       const still = this.mode === 'paused';
       const held = this.picker.open;
@@ -474,7 +593,7 @@ export class Game {
       this.view.draw(this.world, still || held || talk ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);
-      this.hud.update(this.world, this.director?.goal ?? '', dt);
+      this.hud.update(this.world, this.director?.goal ?? '', dt, this.director instanceof Story ? this.director.tally : []);
     } else this.titleScene?.draw(dt);
     this.fps.textContent = debug.fps ? `${Math.round(this.loop.fps)} fps  ${settings.quality}  x${this.stage.scale}  ${this.world?.actors.length ?? 0} alive` : '';
     this.stage.render();

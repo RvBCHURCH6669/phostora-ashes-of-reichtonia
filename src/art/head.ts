@@ -75,11 +75,31 @@ const shade = (skin: number, k: number): number => mix(dim(skin, k), 0xb03a3c, (
 export const skinRamp = (skin: number): number[] => [mix(shade(skin, 0.36), 0x3a1230, 0.3), shade(skin, 0.56), shade(skin, 0.74), shade(skin, 0.89), skin, mix(skin, 0xfff0d8, 0.2), mix(skin, 0xfff4e2, 0.42)];
 const lip = (skin: number, f: boolean): number[] => ramp(mix(skin, f ? 0xb02848 : 0x7a2430, f ? 0.46 : 0.34), 7);
 
+/** How a feeling moves the face. Brows: how much the outer end rises against the inner one, and how high they sit. */
+const FEEL: Record<string, { tilt: number; high: number; eye: number; look: number; curve: number; open: number }> = {
+  calm: { tilt: 0, high: 0, eye: 1, look: 0, curve: 0, open: 0 },
+  sad: { tilt: -0.62, high: 0.006, eye: 0.84, look: 0.005, curve: -1.5, open: 0 },
+  tears: { tilt: -0.74, high: 0.008, eye: 0.8, look: 0.006, curve: -1.8, open: 0 },
+  angry: { tilt: 0.52, high: -0.011, eye: 0.9, look: 0, curve: -0.9, open: 0.026 },
+  afraid: { tilt: -0.5, high: 0.018, eye: 1.28, look: -0.001, curve: -0.8, open: 0.016 },
+  warm: { tilt: -0.12, high: 0.006, eye: 0.82, look: 0, curve: 1.5, open: 0 },
+  grim: { tilt: 0.24, high: -0.008, eye: 0.78, look: 0, curve: -0.7, open: 0 },
+};
+const calm = FEEL.calm!;
+
 /** Answers, for a place on the face, which colours belong there. */
 function painter(c: Character, face: Face, small: boolean): (x: number, y: number, z: number) => readonly number[] | null {
   const f = c.body === 'f';
   const skin = c.skin;
-  const [rx, rz, slant, gap] = face.eye;
+  const feel = FEEL[c.mood ?? 'calm'] ?? calm;
+  const [rx, tall, slant, gap] = face.eye;
+  const rz = tall * feel.eye;
+  const wet = c.mood === 'tears' || c.mood === 'sad';
+  const water = flat(0xbfe4ff);
+  const drop = flat(0xf2fbff);
+  const red = skinRamp(mix(skin, 0xd84048, 0.3));
+  const dark = flat(0x2a0a14);
+  const tooth = flat(0xf0e6da);
   const goblin = c.people === 'goblin';
   const white = flat(goblin ? 0xf4e27a : 0xf6eef4);
   const iris = flat(c.eyes);
@@ -112,9 +132,11 @@ function painter(c: Character, face: Face, small: boolean): (x: number, y: numbe
         const side = x < 0 ? -1 : 1;
         const r = Math.max(rz * 0.98, 0.0165);
         const cx = x - side * gap;
-        const cz = z - EYE - rz * 0.12;
+        const cz = z - EYE - rz * 0.12 + feel.look;
         const d = Math.hypot(cx, cz);
         if (ez > lid - 0.0065) return lash;
+        // The lower lid fills up
+        if (wet && ez < -lid * 0.72 + 0.0075) return water;
         if (Math.hypot(cx + r * 0.4, cz - r * 0.3) < r * 0.3) return shine;
         if (d < r * 0.45) return black;
         if (d < r * 0.84) return iris;
@@ -126,12 +148,29 @@ function painter(c: Character, face: Face, small: boolean): (x: number, y: numbe
       // The crease above the eye and the shadow below it
       if (Math.abs(u) < 1.05 && ez > lid + 0.008 && ez < lid + 0.0135 && !f) return fold;
       if (!f && Math.abs(u) < 0.8 && ez < -lid * 0.72 && ez > -lid * 0.72 - 0.0055) return fold;
-      const bz = z - EYE - face.brow[2] - ex * (face.brow[1] * 0.55);
+      if (c.mood === 'tears') {
+        // One tear, on the side that faces us. It leaves a wet line behind.
+        const run = c.tear ?? 0.6;
+        const tx = gap - 0.004 + Math.sin(z * 60) * 0.0025;
+        const from = EYE - tall * 0.62;
+        const to = from - 0.02 - run * 0.105;
+        if (Math.abs(x - tx) < 0.0085 && z < to + 0.016 && z > to - 0.004) return Math.abs(x - tx + 0.003) < 0.004 && z > to + 0.004 ? drop : water;
+        if (Math.abs(x - tx) < 0.0042 && z < from && z > to) return water;
+      }
+      if (wet && Math.abs(u) < 1.1 && ez < -lid * 0.72 && ez > -lid * 0.72 - 0.011) return red;
+      const bz = z - EYE - face.brow[2] - feel.high - ex * (face.brow[1] * 0.55 + feel.tilt);
       const taper = 1 - Math.max(0, ex / (rx * 1.6)) * 0.75;
       if (ex > -rx * 1.15 && ex < rx * 1.45 && Math.abs(bz) < face.brow[0] * taper) return brow;
       if (scarred(c.scars, x / 0.2, z / 0.24)) return scar;
-      const [mw, mf, curve] = face.mouth;
-      const mz = z - MOUTH - curve * ax * ax * 4;
+      const [mw, mf, bend] = face.mouth;
+      const curve = bend + feel.curve;
+      const mz = z - MOUTH - curve * ax * ax * 4 + (feel.curve < 0 ? feel.curve * 0.004 : 0);
+      if (feel.open && ax < mw * 0.72) {
+        // A mouth that shouts
+        const o = Math.sqrt(1 - (ax / (mw * 0.72)) ** 2) * feel.open;
+        if (mz < 0.004 && mz > -o * 1.5) return mz > -0.005 ? tooth : dark;
+        if (mz <= -o * 1.5 && mz > -o * 1.5 - 0.009) return lips;
+      }
       if (ax < mw) {
         const edge = Math.sqrt(1 - (ax / mw) ** 2);
         if (Math.abs(mz) < 0.0042) return mouthLine;

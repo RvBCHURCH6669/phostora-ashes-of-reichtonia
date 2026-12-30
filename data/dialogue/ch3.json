@@ -1,26 +1,25 @@
 {
   "docks": [
-    { "who": "decimus", "text": "Shut your mouth and stand straight, {name}. Those are the kings." },
-    { "who": "nolan", "text": "Joseph. The ship is this way. One foot, and then the other." },
-    { "who": "joseph", "text": "..." },
-    { "who": "decimus", "text": "That's Joseph Reinhkar. I once heard him laugh across a whole parade ground. Look at him now." },
-    { "who": "decimus", "text": "And the one in blue is Nolan of Aeriador. He says Reichtonians should rule Reichtonia, and they give him a crown. I say it, and they give me sixty days." },
-    { "who": "nolan", "text": "Guards. That's enough. Everyone on the ship. That is an order." },
-    { "who": "azure", "text": "No, sire." },
-    { "who": "nolan", "text": "..." },
-    { "who": "azure", "text": "The boats aren't full. If we leave the gate, they never will be. You can have us whipped for it later, sire." },
-    { "who": "centurion", "text": "Legion! The blue ones won't board. Are we going to stand here and watch them have all the glory?" },
-    { "who": "legionary", "text": "No, Centurion." },
-    { "who": "centurion", "text": "Then get in line beside them. Shoulder to shoulder. It's their gate and our city." },
+    { "who": "nolan", "mood": "sad", "text": "Joseph. The ship is this way. One foot, and then the other." },
+    { "who": "joseph", "mood": "sad", "text": "..." },
+    { "who": "decimus", "mood": "sad", "text": "That's our Emperor. Joseph Reinhkar. I stood behind him the day the wall came down and the line broke." },
+    { "who": "decimus", "mood": "tears", "text": "He held the breach alone. One man with half a shield, until the rest of us remembered what we were. That is the man they are leading by the arm." },
+    { "who": "nolan", "mood": "grim", "text": "Guards. That's enough. Everyone on the ship. That is an order." },
+    { "who": "azure", "mood": "grim", "text": "No, sire." },
+    { "who": "nolan", "mood": "sad", "text": "..." },
+    { "who": "azure", "mood": "grim", "text": "The boats aren't full. If we leave the gate, they never will be. You can have us whipped for it later, sire." },
+    { "who": "centurion", "mood": "angry", "text": "LEGIONS! Look at them! It isn't their city. It isn't their gate. And they stand!" },
+    { "who": "centurion", "mood": "angry", "text": "If Aeriador can stand here and fight, and Reichtonia does not, what does that say about us in the end?" },
+    { "who": "legionary", "mood": "grim", "text": "Not us, Centurion. Not today." },
+    { "who": "centurion", "mood": "angry", "text": "Then stand beside them! Shoulder to shoulder! Let nobody ever say that we watched!" },
     {
       "who": "nolan", "text": "You there, with the old soldier. There's room for two more.",
       "choices": [
-        { "text": "Not until the boats are full.", "set": { "respect": 1, "kindness": 1 }, "then": [{ "who": "nolan", "text": "...No. I didn't think so. I'll hold the ship as long as the sea lets me." }] },
-        { "text": "Tell him that. I only came for the view.", "set": { "humour": 1 }, "then": [{ "who": "nolan", "text": "Then look quickly, and come when I call." }] },
-        { "text": "I'm afraid. But I'll stay a while.", "set": { "honesty": 1 }, "then": [{ "who": "nolan", "text": "So am I. Stay a short while." }] }
+        { "text": "Not until the boats are full.", "set": { "respect": 1, "kindness": 1 }, "then": [{ "who": "nolan", "mood": "sad", "text": "...No. I didn't think so. I'll hold the ship for as long as the sea lets me." }] },
+        { "text": "Later. I like the view.", "set": { "humour": 1 }, "then": [{ "who": "nolan", "mood": "warm", "text": "Then look quickly, and come when I call." }] },
+        { "text": "I'm afraid. But I'll stay a while.", "set": { "honesty": 1 }, "then": [{ "who": "nolan", "mood": "sad", "text": "So am I. Stay a short while." }] }
       ]
     },
-    { "who": "centurion", "if": "body=f", "text": "You shouldn't be out here. ...I know, I know. Take the middle. That's where the good ones stand." },
-    { "who": "decimus", "text": "One minute. I can do anything for one minute. After that I have to sit down." }
+    { "who": "centurion", "mood": "warm", "if": "body=f", "text": "You shouldn't be out here. ...I know, I know. Take the middle. That's where the good ones stand." }
   ]
 }

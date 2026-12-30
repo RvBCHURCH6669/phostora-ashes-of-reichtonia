@@ -108,13 +108,39 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - **The second power** and level 2 come at the temple square, never earlier, however many demons you kill before.
 - **Reichtonians and women who fight:** a mother, a legionary and the centurion say "You shouldn't be out here", all of
   them worried, none of them rude. After she has stood in the line they thank her. Aeriadorians do not say it.
-- **The last gate** holds for 60 seconds. Demons come through the arch and over the wall, and burning stones fall. The
-  soldiers cannot die before the ship leaves.
-- **The farewell** has no words. Six fall one by one, then the centurion and one of the Azure Guard stand back
-  to back until the end. The last picture is the burning city. Every film has a small Skip button.
-- **Checkpoints:** in the open cell, at the start of the street, at the temple square (twice), at the docks, and at sea.
-- After chapter 3 the game says that the next chapter is being written and goes back to the title.
+- **Checkpoints:** in the open cell, at the start of the street, at the temple square (twice), at the docks, on the ship,
+  on the pier of Athanor and in front of the meeting hall. An old save from after the docks goes on aboard the ship.
+- In front of the hall the game says that the next chapter is being written and goes back to the title. The walk and talk
+  on deck and the meeting itself come next.
 - Kindness, respect, honesty and humour are counted quietly. The game never says which answers matter.
+
+## Playtest fixes, round 1
+- **The jail:** the guard is there about a second after the imp lands. He waits at the door before the crash. Keys, the
+  letter, coins and potions are picked up by walking over them. Things glint so that you see them.
+- **Imps** pounce from about three metres and find the gaps in armour: only 40% of your armour counts against them. The four in
+  the guardroom have 45% more health, are 15% faster and hit 30% harder. On Normal a fighter loses about a quarter of their health
+  there, a caster less.
+- **Decimus** keeps quiet between the big moments. Joseph's deed is one I made up: he held the breach alone until the last
+  cart was through.
+- **The losing battle** lasts about 70 seconds. The gate falls after 46, then the fire moves on step by step and an arrow shows
+  the way to the ship. A test player on Normal saves 45 to 75 people. Nobody can save them all, and it changes nothing in the
+  story yet. Most demons there leave only a few coins, or you would drown in loot.
+- **New demons:** the Burning Legion hurts whoever stands close and blocks from the front. Winged Fiends show a shadow before
+  they dive, then stay on the ground for a moment. Hexers throw fire and frighten you, and wise heroes shake it off sooner.
+  The Pit Brute shows each blow on the ground first.
+- **Friends step aside** for you, so you cannot be walled in behind a line of soldiers.
+- **A phone that cannot keep up** gets a smaller battle instead of a slower one. The game notices by itself.
+- **The pull-back** lasts 10.5 seconds, and the title lands on the last great swell of your menu music. The boom is made by the
+  game itself. Switching off screen shake stops the shaking, not the boom.
+- **Athanor** was attacked three nights before you arrive. One tower is scorched, some roofs and walls are cracked. The
+  captain, the mason and the gardener are mine.
+- **The character menu** (C) has 11 places for gear. Your old armour moved to Chest. I made up 27 new pieces. A bow or a
+  two-handed weapon does not stop you from wearing something in the off-hand: quivers, books and orbs go there.
+- **Commands:** attack that one, hold here, follow me. Z picks the next one, X gives it. M now zooms the map.
+- **Controllers:** your list had no button for blocking, so B blocks while you play and goes back in menus. In a talk with up
+  to three answers, left, up and right on the D-pad pick one. On a Switch pad the buttons keep their place, not their letter.
+- **The menu:** every soldier on the wall has one of six kinds of fear. Fireballs become an imp or a Hell Thrall when they
+  land. On Low there are 9 soldiers and at most 4 demons, on High 18 and 13.
 
 ## Signs and armour (from your pictures)
 - Reichtonia under Brandaria: a golden sun over laurel in a ring, on crimson. It hangs in the

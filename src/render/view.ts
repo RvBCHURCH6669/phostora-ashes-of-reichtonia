@@ -1,4 +1,5 @@
 import { Graphics, type Texture } from 'pixi.js';
+import { single } from '../art/atlas';
 import { FLAME_SIZE, type EffectArt } from '../art/effects';
 import { DOWN, SIDE, UP, type Figure, type Side } from '../art/figures';
 import { speech, words, type Tone } from '../art/font';
@@ -9,6 +10,7 @@ import { t } from '../core/strings';
 import type { Warning } from '../combat/hazards';
 import type { World, WorldEvent } from '../combat/world';
 import type { Actor } from '../entities/actor';
+import type { Companion } from '../entities/allies';
 import type { Hero } from '../entities/hero';
 import type { Drop } from '../combat/loot';
 import { FADES } from '../combat/loot';
@@ -58,6 +60,16 @@ const AIR_GLOW = 1e5;
 const BLOOD = { tint: 0xc8142c, tint2: 0x4e0614, fall: 11, life: 0.55, size: 1 };
 const EMBERS = { tint: 0xffd98a, tint2: 0xd8321a, glow: true, fall: -1.2, drag: 1.4, vz: 1.8, life: 1 };
 const DUST = { tint: 0xb9a9cc, tint2: 0x5a4c70, drag: 4, vz: 0.7, life: 0.55, alpha: 0.55, grow: -0.6, size: 1.6 };
+
+/** A golden arrow that points to the right. */
+function arrowPicture(): Texture {
+  const rows = ['.......kk........', '.......kyk.......', '.......kyyk......', 'kkkkkkkkywyk.....', 'kyyyyyyyywwyk....', 'kywwwwwwwwwwyk...', 'kywwwwwwwwwwwyk..', 'kyoooooooooooyk..', 'kyyyyyyyyooyk....', 'kkkkkkkkyoyk.....', '.......kyyk......', '.......kyk.......', '.......kk........'];
+  const ink: Record<string, number> = { k: 0x1c0c14, y: 0xe8a020, w: 0xffe88a, o: 0xffc440 };
+  const w = rows[0]!.length;
+  const px = new Uint8ClampedArray(w * rows.length * 4);
+  rows.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && px.set([ink[c]! >> 16, (ink[c]! >> 8) & 255, ink[c]! & 255, 255], (y * w + x) * 4)));
+  return single({ w, h: rows.length, px });
+}
 
 /** Draws the living world: characters, warnings, fire, numbers and the camera. */
 export class View {
@@ -146,8 +158,11 @@ export class View {
         const isHero = e.target.team === 'hero';
         const tone: Tone = isHero ? 'red' : e.crit ? 'crit' : e.amount >= 20 ? 'gold' : 'white';
         const high = e.target.boss ? 2.6 : e.target.r * 2 + 1.1;
-        if (e.amount > 0) this.say(`${e.amount}${e.crit ? '!' : ''}`, tone, e.x + (Math.random() - 0.5) * 0.7, e.y, high + Math.random() * 0.4, e.crit ? 2 : isHero || e.amount >= 20 ? 1.5 : 1);
+        // In a battle of many only the hero's own blows are worth reading, not every tick of a fire
+        if (e.amount > 0 && (!this.many || (e.mine && (isHero || !e.quiet)))) this.say(`${e.amount}${e.crit ? '!' : ''}`, tone, e.x + (Math.random() - 0.5) * 0.7, e.y, high + Math.random() * 0.4, e.crit ? 2 : isHero || e.amount >= 20 ? 1.5 : 1);
         if (e.quiet) return;
+        // Far from the hero nobody can tell one drop of blood from another
+        if (this.many && !e.mine && (this.lean || Math.random() < 0.7)) return;
         const demon = !isHero;
         P.burst(demon ? 11 : 8, e.x, e.y, 0.8, 4.6, { ...BLOOD, vz: 2.6, size: demon && e.amount >= 20 ? 1.6 : 1 }, e.angle, 1.5);
         if (demon) P.burst(3, e.x, e.y, 0.8, 3.4, { tint: 0xffb45a, tint2: 0x8a1a1a, glow: true, fall: 9, vz: 2.4, life: 0.35 }, e.angle, 1.7);
@@ -156,7 +171,7 @@ export class View {
         return;
       }
       case 'swing':
-        if (e.actor.team === 'hero') this.slashes.push({ actor: e.actor, angle: e.angle, dir: e.dir, reach: e.reach * (e.heavy ? 1.18 : 1), age: 0, heavy: e.heavy });
+        if (e.actor.team === 'hero' && (!this.many || e.actor === this.hero || e.actor.keeps)) this.slashes.push({ actor: e.actor, angle: e.angle, dir: e.dir, reach: e.reach * (e.heavy ? 1.18 : 1), age: 0, heavy: e.heavy });
         return;
       case 'shoot':
         this.flashes.push({ x: e.x, y: e.y, z: 0.7, r: e.kind === 'arrow' ? 1.4 : 3, colour: e.kind === 'bolt' ? ELEMENTS[e.element ?? 'magic'][1] : e.kind === 'fire' ? 0xff9a3a : 0xfff0d0, power: 0.7, flicker: 0, left: 0.1, life: 0.1 });
@@ -244,6 +259,58 @@ export class View {
     }
   }
 
+  /** So many people that small lights and other people's numbers are left out. */
+  private many = false;
+  /** The device is struggling: leave out whatever nobody will miss. */
+  private lean = false;
+  /** Hellfire from one side of the place to the other. */
+  private drawFront(world: World): void {
+    const f = world.front;
+    if (!f) return;
+    const from = Math.floor((this.cam.x - this.stage.viewW / 2) / PPM) - 1;
+    const to = from + Math.ceil(this.stage.viewW / PPM) + 2;
+    const large = this.art.flames.large;
+    for (let i = Math.max(1, from); i < Math.min(world.map.w - 1, to); i++) {
+      for (const [dx, dy, s] of this.lean ? ([[0.4, 0, 1.05]] as const) : ([[0.2, 0, 0.8], [0.7, -0.45, 0.62]] as const)) {
+        const y = f.y + dy + Math.sin(i * 1.7 + this.time * 1.4) * 0.16;
+        const p = toPicture(i + dx, y);
+        const t = large[Math.floor(this.time * 12 + i * 5 + dy * 7) % large.length]!;
+        const o = { ay: 1, sx: s * (i % 2 ? -1 : 1), sy: s * (0.9 + 0.2 * Math.sin(this.time * 5 + i)), z: p.y + 2 };
+        this.sorted.draw(t, Math.round(p.x), Math.round(p.y), o);
+        this.glow.draw(t, Math.round(p.x), Math.round(p.y), { ...o, alpha: 0.7 });
+      }
+      if (i % 4 === 0) this.scenery.drawLight({ x: i, y: f.y + 0.8, z: 0.5, r: 6, colour: 0xff5a2a, power: 0.8, flicker: 0.8 }, this.time, this.lights);
+    }
+  }
+  /** Points to where the hero has to go: over the place, or from the edge of the screen toward it. */
+  private drawBeacon(world: World): void {
+    const b = world.beacon;
+    if (!b || this.film) return;
+    const p = toPicture(b.x, b.y);
+    const { cam, viewW, viewH } = this.stage;
+    const dx = p.x - cam.x;
+    const dy = p.y - cam.y;
+    const w = viewW / 2 - 34;
+    const h = viewH / 2 - 34;
+    const out = Math.max(Math.abs(dx) / w, Math.abs(dy) / h);
+    const hop = Math.abs(Math.sin(this.time * 4)) * 6;
+    const at = out > 1 ? { x: cam.x + dx / out, y: cam.y + dy / out, turn: Math.atan2(dy, dx) } : { x: p.x, y: p.y - 30 - hop, turn: Math.PI / 2 };
+    this.labels.draw((this.arrow ??= arrowPicture()), Math.round(at.x), Math.round(at.y), { turn: at.turn, sx: 1.25, sy: 1.25 });
+  }
+  private arrow: Texture | null = null;
+  /** Whom the companions were sent after, and where they were told to stand. */
+  private drawOrders(world: World): void {
+    if (this.film) return;
+    for (const a of world.crew()) {
+      const o = (a.brain as unknown as Companion).told;
+      if (!o) continue;
+      const at = o.kind === 'attack' ? o.target : o.at;
+      const p = toPicture(at.x, at.y);
+      if (o.kind === 'attack') this.labels.draw((this.arrow ??= arrowPicture()), Math.round(p.x), Math.round(p.y - (o.target.r > 0.7 ? 88 : 46) - Math.abs(Math.sin(this.time * 5)) * 4), { turn: Math.PI / 2, sx: 0.8, sy: 0.8, tint: 0xff9a80 });
+      else this.floor.draw(this.art.dot, p.x, p.y, { sx: 5, sy: 3.6, tint: 0x8fd0ff, alpha: 0.35 + 0.15 * Math.sin(this.time * 4) });
+    }
+  }
+
   /** During a film nobody wants to see numbers and bars. */
   film = false;
   /** Burning beams on their way down, and what is left of them. */
@@ -316,6 +383,17 @@ export class View {
       this.scenery.drawLight({ x: h.x, y: h.y, z: 0.4, r: 6.5, colour: 0xff6a44, power: 0.95 * beat, flicker: 0.2 }, this.time, this.lights);
       if (Math.random() < 0.25) this.particles.add({ ...EMBERS, x: h.x + (Math.random() - 0.5) * 1.6, y: h.y + (Math.random() - 0.5), z: 3 + Math.random() * 2, vz: -0.9, fall: 0, life: 2.4 });
     }
+    // A glint on everything that waits to be picked up
+    for (const it of world.items) {
+      const p = toPicture(it.x, it.y, 0.5);
+      const beat = 0.5 + 0.5 * Math.sin(this.time * 4 + it.x);
+      this.glow.draw(this.art.spark, p.x, p.y, { sx: 0.9 + beat * 0.8, sy: 0.9 + beat * 0.8, turn: this.time * 0.8, tint: 0xffe08a, alpha: 0.5 + beat * 0.5, z: p.y + 20 });
+      for (let i = 0; i < 4; i++) {
+        const k = (this.time * 0.6 + i / 4) % 1;
+        this.glow.draw(this.art.dot, p.x + Math.sin(i * 2.3 + this.time) * 6, p.y + 6 - k * 20, { sx: 0.6, tint: 0xffd070, alpha: 0.8 * (1 - k), z: p.y + 20 });
+      }
+      this.scenery.drawLight({ x: it.x, y: it.y, z: 0.4, r: 2.4, colour: 0xffd070, power: 0.7, flicker: 0.1 }, this.time, this.lights);
+    }
     const l = this.lying;
     if (!l) return;
     const h = world.hero;
@@ -365,13 +443,15 @@ export class View {
       return;
     }
     this.stains.push({ x, y, picture, size, age: 0, life, alpha });
-    if (this.stains.length > (settings.quality === 'low' ? 70 : 150)) this.stains.shift();
+    if (this.stains.length > (this.lean ? 30 : settings.quality === 'low' || this.many ? 60 : 150)) this.stains.shift();
   }
 
   /** `alpha` is how far we are between two game updates. */
   draw(world: World, alpha: number, dt: number): void {
     this.time += dt;
     this.hero = world.hero;
+    this.many = world.actors.length > 45;
+    this.lean = this.many && (world.load < 0.85 || settings.quality === 'low');
     this.particles.update(dt);
     this.sky.draw(this.time, dt, world.fury);
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.begin();
@@ -389,6 +469,9 @@ export class View {
     this.drawShots(world, alpha);
     this.drawStage(world);
     this.drawFalling(dt);
+    this.drawFront(world);
+    this.drawBeacon(world);
+    this.drawOrders(world);
     this.magic.draw(world, dt);
     if (world.hero.powers.on('reckless_attack')) this.magic.edges();
     this.drawPillars(dt);
@@ -421,7 +504,7 @@ export class View {
     const hh = world.map.h * PPM * SQUASH;
     const top = -this.scenery.theme.wallHeight;
     // Outdoors the picture ends at the last tree. Indoors a little darkness shows past the wall.
-    const past = world.map.data.grow || this.scenery.theme.ash ? 0 : 24;
+    const past = world.map.data.grow || this.scenery.theme.open ? 0 : 24;
     p.x = w > halfW * 2 ? clamp(p.x, halfW - past, w - halfW + past) : w / 2;
     p.y = hh - top > halfH * 2 ? clamp(p.y, top + halfH - Math.min(past, 8), hh - halfH - Math.min(past, 4)) : (hh + top) / 2;
     const k = this.cam.ready ? 1 - Math.exp(-dt * (at ? 2.4 : 7)) : 1;
@@ -743,7 +826,9 @@ export class View {
     const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: flip, sy: 1, alpha: fade };
     const ground = Math.round(toPicture(x, y).y);
     const wide = a.length > 0 && side === SIDE ? a.r + a.length * 0.42 : a.r * 1.15;
-    this.shadows.draw(this.art.shadow, X, ground, { sx: (wide * 2 * PPM) / 32, sy: (a.r * 2.2 * PPM * SQUASH) / 24, alpha: fade });
+    // In a great battle small lights and shadows are only drawn close to the hero
+    const close = !this.many || !!hero || a.keeps || a.r > 0.7 || Math.hypot(a.x - this.hero!.x, a.y - this.hero!.y) < (this.lean ? 2.5 : 5.5);
+    if (close) this.shadows.draw(this.art.shadow, X, ground, { sx: (wide * 2 * PPM) / 32, sy: (a.r * 2.2 * PPM * SQUASH) / 24, alpha: fade });
     // Outdoors the sun throws a long one as well
     // In a big crowd nobody misses the small lights and long shadows, and the phone breathes easier
     const crowd = settings.quality !== 'high' && world.actors.length > 32 && a.team === 'demon' && !a.boss;
@@ -757,7 +842,7 @@ export class View {
     // A dark shape hides the glow of whatever stands behind this body.
     // Only big ones need it: on small ones nobody sees the difference, and a crowd of them is slow.
     if (a.r > 0.7) this.shades.draw(frame.body, X, Y, { ...o, tint: 0, z });
-    if (frame.glow) this.glow.draw(frame.glow, X, Y, { ...o, alpha: fade * (a.alive ? 0.85 : 0.4), z: z + 0.1 });
+    if (frame.glow && close) this.glow.draw(frame.glow, X, Y, { ...o, alpha: fade * (a.alive ? 0.85 : 0.4), z: z + 0.1 });
     if (a.flash > 0 && !(this.film && a.team !== 'demon')) {
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xffb6c4, alpha: 1, z: z + 0.1 });
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff90a0, alpha: 0.9, z: z + 0.1 });
@@ -779,7 +864,7 @@ export class View {
     }
     if (a.data && a.alive && !crowd && (a.boss || settings.quality !== 'low')) this.scenery.drawLight({ x, y, z: 0.6, r: a.boss ? 7 : 2, colour: 0xff7040, power: a.boss ? 0.62 : 0.3, flicker: 0.5 }, this.time, this.lights);
     // Friends carry a little light, so they are never lost among the demons
-    if (!hero && a.team !== 'demon' && a.alive) this.scenery.drawLight({ x, y, z: 0.6, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
+    if (!hero && a.team !== 'demon' && a.alive && (a.keeps || !this.many)) this.scenery.drawLight({ x, y, z: 0.6, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
     if (hero && a.alive) {
       // When something huge stands in front of you, your outline still shows through.
       const hidden = this.big.some((b) => b.z > z && Math.abs(b.x - X) < b.w && Y - 12 > b.y - b.h && Y - 12 < b.y);
@@ -794,7 +879,7 @@ export class View {
     const tall = a.data?.length || a.length > 0 ? (a.boss ? 88 : 24) : (this.gripUp / 13) * (hero ? 32 : 0) || a.r * 62 + 6;
     if (a.alive && (hero || a.on.size || a.shell || a.inspired)) this.magic.around(world, a, X, Y, tall, z);
     // A small health bar appears once someone is hurt
-    if (!hero && a.alive && !a.boss && !a.aloft && !this.film && a.team !== 'folk' && a.hp < a.maxHp) {
+    if (!hero && a.alive && !a.boss && !a.aloft && !this.film && a.team !== 'folk' && a.hp < a.maxHp && (!this.many || a.keeps || (a.team === 'demon' && Math.hypot(a.x - this.hero!.x, a.y - this.hero!.y) < 5))) {
       const w = 16;
       const top = Y - Math.round(a.length > 0 ? 24 : a.r * 62 + 12);
       this.labels.draw(this.art.dot, X, top, { sx: (w + 2) / 2, sy: 2, tint: 0x12081c });
@@ -926,10 +1011,12 @@ export class View {
 
   /** Embers drift up from the lava and fires all the time. */
   private ambientEmbers(): void {
+    const trail = Math.random() < 0.3 ? this.scenery.someTrail() : null;
+    if (trail) this.particles.add({ x: trail.x + (Math.random() - 0.5) * 0.5, y: trail.y, z: trail.z, picture: this.art.smoke[Math.floor(Math.random() * this.art.smoke.length)]!, tint: 0x9a94a4, tint2: 0xc8c8d8, vx: 0.45, vz: 1.2, life: 4, size: 0.6, grow: 0.8, alpha: 0.45 });
     if (this.scenery.theme.ash) {
       const k = 1 / (PPM * SQUASH);
       const spot = (): { x: number; y: number } => ({ x: (this.cam.x + (Math.random() - 0.5) * this.stage.viewW * 1.1) / PPM, y: (this.cam.y + (Math.random() - 0.5) * this.stage.viewH) * k });
-      if (settings.quality !== 'low') for (let i = 0; i < 3; i++) {
+      if (settings.quality !== 'low' && !this.lean) for (let i = 0; i < 3; i++) {
         const f = this.scenery.someFire();
         if (f) this.particles.add({ x: f.x + (Math.random() - 0.5), y: f.y, z: f.z + 1.6, picture: this.art.smoke[Math.floor(Math.random() * this.art.smoke.length)]!, tint: 0x54464e, tint2: 0x2a2228, vx: 0.5 + Math.random() * 0.5, vz: 1.3 + Math.random(), life: 3.4, size: 1.1, grow: 1.1, alpha: 0.4 });
       }

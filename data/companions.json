@@ -1,0 +1,60 @@
+{
+ "decimus_armed": {
+  "title": "Veteran of the legion",
+  "about": "Twenty-two years in the line. He was born three streets from the jail of Tripolis.",
+  "scores": {
+   "str": 15,
+   "dex": 10,
+   "con": 16,
+   "int": 10,
+   "wis": 13,
+   "cha": 12
+  },
+  "gear": {
+   "weapon": [
+    "Legion Gladius",
+    "sword",
+    "aab6d4",
+    "Issued to somebody else. He keeps it sharp."
+   ],
+   "offhand": [
+    "Legion Shield",
+    "shield",
+    "a83040",
+    "The paint is chipped where it counts."
+   ],
+   "chest": [
+    "Old Legion Mail",
+    "plate",
+    "8a90a0",
+    "It still fits. He is proud of that."
+   ],
+   "legs": [
+    "Worn Greaves",
+    "greaves",
+    "7a7f92",
+    "One is newer than the other."
+   ],
+   "boots": [
+    "Marching Boots",
+    "boots",
+    "5a3c2a",
+    "Resoled eleven times."
+   ]
+  },
+  "abilities": [
+   [
+    "Rally Shout",
+    "When two or more demons are close, he shouts, and for a few seconds they go for him instead of you."
+   ],
+   [
+    "Shield Wall",
+    "Raises his shield between blows, so less gets through."
+   ]
+  ],
+  "passive": [
+   "Nobody Left Behind",
+   "Falls in a fight, and gets up again when it is over."
+  ]
+ }
+}

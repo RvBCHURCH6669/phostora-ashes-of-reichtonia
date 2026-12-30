@@ -9,6 +9,7 @@ for (const [area, place, flags, extra] of [
   ['tripolis_street', 'plaza', { kindness: 3, saved: true }, { powers: { learned: 1 } }],
   ['tripolis_street', 'plaza', { stirred: true, stood: true }, { powers: { learned: 2 } }],
   ['tripolis_docks', 'start', { stirred: true, stood: true }, { powers: { learned: 2 } }],
+  ['athanor', 'pier', { stirred: true, stood: true, rescued: 61, lost: 20 }, { powers: { learned: 2 } }],
 ]) {
   await page.evaluate(async ([area, place, flags, extra]) => {
     const { plainCharacter } = await import('/src/core/character.ts');

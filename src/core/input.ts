@@ -4,7 +4,7 @@ import { settings, touchDevice, type Point } from './settings';
 export const ACTIONS = [
   'up', 'down', 'left', 'right',
   'ability1', 'ability2', 'dodge', 'block', 'potion', 'interact',
-  'commandCycle', 'commandUse', 'inventory', 'pause', 'debug',
+  'commandCycle', 'commandUse', 'inventory', 'sheet', 'mapZoom', 'pause', 'debug',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -19,9 +19,11 @@ const DEFAULT_KEYS: Record<Action, string[]> = {
   block: ['ShiftLeft'],
   potion: ['KeyR', 'KeyH'],
   interact: ['KeyF'],
-  commandCycle: ['KeyC'],
-  commandUse: ['KeyV'],
+  commandCycle: ['KeyZ'],
+  commandUse: ['KeyX'],
   inventory: ['Tab', 'KeyI'],
+  sheet: ['KeyC'],
+  mapZoom: ['KeyM'],
   pause: ['Escape'],
   debug: ['Backquote', 'F1'],
 };
@@ -55,6 +57,9 @@ export class Input {
   aimOrigin: Point = { x: 0, y: 0 };
   /** While a menu is open the hero must not move. */
   enabled = false;
+
+  /** Written by the controller. Null while there is none, or while it steers a menu. */
+  pad: { move: Point; aim: Point | null; attack: boolean; block: boolean } | null = null;
 
   /** Written by the on-screen sticks. */
   readonly touch = { move: { x: 0, y: 0 }, aim: null as Point | null, attack: false, block: false };
@@ -130,8 +135,12 @@ export class Input {
     this.touch.move = { x: 0, y: 0 };
     this.touch.aim = null;
     this.touch.attack = this.touch.block = false;
+    this.pad = null;
     this.pressed.clear();
   }
+
+  /** Shakes the controller, if there is one and the player likes it. Set by the gamepad code. */
+  rumble: ((power: number, milliseconds: number) => void) | null = null;
 
   private down(action: Action): boolean {
     return keysFor(action).some((k) => this.held.has(k));
@@ -145,6 +154,7 @@ export class Input {
     }
     const pressed = this.pressed;
     this.pressed = new Set();
+    if (this.device === 'gamepad') return this.pad ? { ...this.pad, pressed } : { ...IDLE, pressed };
     if (this.device === 'touch') {
       const { move, aim, attack, block } = this.touch;
       return { move, aim, attack, block, pressed };

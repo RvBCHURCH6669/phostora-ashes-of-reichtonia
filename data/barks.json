@@ -13,6 +13,18 @@
     "It burns...",
     "Lie down..."
   ],
+  "burning_legion": [
+    "Step. Step. Burn.",
+    "Close the line."
+  ],
+  "infernal_hexer": [
+    "You are already ash.",
+    "I know your name."
+  ],
+  "pit_brute": [
+    "OPEN.",
+    "SMALL. LOUD."
+  ],
   "death_hints": [
     "Dodge when the red circle fills.",
     "You cannot be hurt in the middle of a roll. Roll through the fire, not away from it.",

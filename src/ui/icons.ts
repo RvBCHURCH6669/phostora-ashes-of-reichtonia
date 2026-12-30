@@ -26,6 +26,17 @@ Object.assign(ART, {
   dice: ['.kkkkkkkkkk.', 'kwwwwwwwwwgk', 'kwrrwwwrrwgk', 'kwrrwwwrrwgk', 'kwwwwwwwwwgk', 'kwwwwrrwwwgk', 'kwwwwrrwwwgk', 'kwwwwwwwwwgk', 'kwrrwwwrrwgk', 'kwrrwwwrrwgk', 'kgggggggggdk', '.kkkkkkkkkk.'],
 });
 
+/** What companions can be told, the next command, and the character sheet. */
+Object.assign(ART, {
+  command_attack: ['.....rr.....', '.....rr.....', '...rrrrrr...', '..rr....rr..', '..r..rr..r..', 'rrr.rwwr.rrr', 'rrr.rwwr.rrr', '..r..rr..r..', '..rr....rr..', '...rrrrrr...', '.....rr.....', '.....rr.....'],
+  command_hold: ['.kkkkkkkkkk.', '.kbbbbbbbbk.', '.kbwwwwwwbk.', '.kbwbbbbwbk.', '.kbwbwwbwbk.', '.kbwbwwbwbk.', '.kbwbbbbwbk.', '.kbbwwwwbbk.', '..kbbwwbbk..', '...kbbbbk...', '....kbbk....', '.....kk.....'],
+  command_follow: ['............', '.ww.........', '.ww...yy....', 'wwww..yyy...', '.ww...yyyy..', '.wwyyyyyyyy.', 'w..wyyyyyyy.', 'w..w..yyyy..', '.ww...yyy...', '.ww...yy....', 'w..w........', 'w..w........'],
+  command_next: ['....yyyy....', '..yyyyyyyy..', '.yyy....yyy.', '.yy......yy.', 'yy........yy', 'yy....yyyyyy', '.......yyyy.', '........yy..', '.yy.....yy..', '.yyy..yyyy..', '..yyyyyyy...', '....yyy.....'],
+  person: ['....wwww....', '...wwwwww...', '...wwwwww...', '...wwwwww...', '....wwww....', '..bbbwwbbb..', '.bbbbbbbbbb.', '.bbbbyybbbb.', '.bb.byyb.bb.', '.bb.bbbb.bb.', '....b..b....', '...bb..bb...'],
+});
+Object.assign(ART, {
+  keys: ['..yyy.......', '.yy.yy......', '.y...y..yyy.', '.yy.yy.yy.yy', '..yyy..y...y', '...y...yy.yy', '...y....yyy.', '...yy....y..', '...y.....y..', '...yy....yy.', '.........y..', '.........yy.'],
+});
 Object.assign(ART, {
   fire: ['.....r......', '....rr..r...', '....ror.rr..', '...roor.or..', '..rooorroor.', '..royoooyor.', '..royyoyyor.', '..royywyyor.', '...rrooorr..', '.mm..nn..mm.', '..nnnnnnnn..', '.mm..nn..mm.'],
 });

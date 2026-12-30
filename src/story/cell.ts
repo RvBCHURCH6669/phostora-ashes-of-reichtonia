@@ -1,10 +1,12 @@
+import { story } from '../core/storyData';
 import { Bystander, Companion } from '../entities/allies';
 import type { Actor } from '../entities/actor';
 import type { Script, Story } from './story';
 
 const FEAR = ['No, no, no...', 'What is that?!', 'Get it away!', 'Mother of light!'];
 export const DECIMUS = { damage: 8, reach: 1.7, every: 0.95, speed: 4.6 };
-const SHOUTS = ['HERE! Over here, you ugly lot!', 'I have stepped in better things than you!', 'Come on! I was a soldier before you were a stain!'];
+const SHOUTS = ['Here! Over here!', 'For Reichtonia!', 'This is MY city!'];
+const J = story.jail;
 
 /** Decimus with sword and shield, from now on beside the hero. */
 export function arm(d: Actor, level: number): void {
@@ -82,6 +84,8 @@ export function* cell(s: Story): Script {
     s.shake(5);
     yield* s.wait(0.9, () => w.rng.chance(0.4) && w.emit({ type: 'dust', x: h.x + w.rng.range(-8, 8), y: h.y + w.rng.range(-3, 5) }));
     yield* s.talk('thunder');
+    guard.say('To the cells! Open the cells!', 2);
+    s.meanwhile(s.lead(guard, [{ x: 17.4, y: 12.5 }], J.guardSpeed * 0.7));
     for (let k = 0; k < 1; k += 1 / 90) {
       screen.torn(k);
       if (w.rng.chance(0.2)) s.shake(3 + k * 5);
@@ -99,32 +103,29 @@ export function* cell(s: Story): Script {
     const at = { x: 20, y: 7.4 };
     s.shake(9);
     w.emit({ type: 'crash', x: at.x, y: at.y });
-    const imp = w.spawn('imp', at.x, at.y);
+    const imp = w.spawn('imp', at.x, at.y, J.firstImp);
     const mind = imp.brain;
     imp.brain = null;
     imp.untouchable = true;
-    imp.maxHp = imp.hp = 46;
     imp.angle = Math.PI / 2;
     (d.brain as Bystander).afraid = true;
-    yield* s.wait(1);
-    imp.say('Meat in a box!', 1.8);
-    d.say('MOVE! Get away from it, MOVE!', 2.4);
+    imp.say('Meat in a box!', 1.6);
     s.aim('goal.away');
+    yield* s.wait(J.guardDelay);
+    d.say('MOVE! Get away from it, MOVE!', 2.4);
     for (const a of crowd) a.say(w.rng.pick(FEAR), 1.6);
-    yield* s.wait(1);
 
-    // The guard comes running
-    guard.say('Back! Get back from the bars!', 2);
+    // The guard is there at once
     s.meanwhile(chase(s, imp));
-    yield* s.lead(guard, [{ x: 17, y: 12.4 }, { x: 17, y: 11.4 }], 5);
+    yield* s.lead(guard, [{ x: 17, y: 11.4 }], J.guardSpeed);
     screen.gate(w.map.openGate(16, 10));
     w.emit({ type: 'stomp', x: 17, y: 10.4, r: 0.8 });
-    yield* s.lead(guard, [{ x: 17, y: 9.2 }, { x: imp.x - 0.9, y: imp.y + 0.3 }], 5);
+    yield* s.lead(guard, [{ x: 17, y: 9.2 }, { x: imp.x - 0.9, y: imp.y + 0.3 }], J.guardSpeed);
     s.flags.fight = true;
     guard.angle = Math.atan2(imp.y - guard.y, imp.x - guard.x);
     guard.play('attack', 1, true);
     w.emit({ type: 'swing', actor: guard, angle: guard.angle, dir: 1, reach: 1.4, heavy: false });
-    yield* s.wait(0.5);
+    yield* s.wait(J.guardFight);
     // The imp is faster
     imp.angle = Math.atan2(guard.y - imp.y, guard.x - imp.x);
     imp.play('attack', 1, true);
@@ -148,7 +149,7 @@ export function* cell(s: Story): Script {
     d.say(h.weapon.id === 'sword' ? 'His sword! Take his sword!' : 'He had it from the locker! Take it!', 3);
     s.aim('goal.weapon');
     s.meanwhile(harry(s, imp, d));
-    yield* s.until(() => s.near(drop.x, drop.y, 1));
+    yield* s.until(() => s.near(drop.x, drop.y, J.pickupReach));
     s.flags.taken = true;
     h.unarmed = false;
     w.emit({ type: 'weapon', x: NaN, y: 0 });
@@ -201,18 +202,13 @@ export function* cell(s: Story): Script {
     g.play('death', 1);
     g.clipT = -0.001;
   }
-  for (const [x, y] of [[36.9, 9.4], [41.6, 10.4], [43.5, 12.4], [38.6, 7.2]] as const) {
-    const i = w.spawn('imp', x, y);
-    i.alert = false;
-  }
-  // The keys, for whoever has the heart
+  for (const at of J.impSpots) w.spawn('imp', at[0]!, at[1]!, J.imps).alert = false;
+  // The keys, for whoever has the heart. Walking past the desk is enough to take them, and so is walking up to the cell.
   if (!s.flags.freed) {
-    const keys = s.offer(19.95, 21.8, 1.7, 'use.keys', () => {
-      keys.stop();
+    s.item(19.95, 21.8, J.pickupReach + 0.5, () => {
       s.flags.keys = true;
-      s.meanwhile(s.talk('keys'));
-      const free = s.offer(5.9, 11.6, 1.8, 'use.unlock', () => {
-        free.stop();
+      screen.card('keys', 'item.keys', 'item.keys.line');
+      s.item(5.9, 11.6, J.pickupReach + 0.4, () => {
         screen.gate(w.map.openGate(5, 10));
         s.flags.freed = true;
         s.flags.kindness = Number(s.flags.kindness ?? 0) + 1;
@@ -225,19 +221,13 @@ export function* cell(s: Story): Script {
       });
     });
   }
-  let seen = false;
+  s.item(39.4, 9.9, J.pickupReach, () => {
+    w.hero.potions += 2;
+    w.emit({ type: 'take', kind: 'potion', gear: null, worn: false, better: false, coins: 0 });
+  });
   while (!s.near(40, 21.5, 2.6)) {
     // Whoever creeps in here wakes all of them, however quiet the feet
     if (h.x > 34.4 && h.y < 15) for (const i of w.foes()) i.alert = true;
-    if (!seen && h.x > 33 && w.foes().length === 0) {
-      seen = true;
-      yield* s.talk('guardroom');
-      s.offer(39.4, 8.4, 2, 'use.potion', () => {
-        s.quiet();
-        w.hero.potions += 2;
-        w.emit({ type: 'take', kind: 'potion', gear: null, worn: false, better: false, coins: 0 });
-      });
-    }
     yield;
   }
   s.quiet();

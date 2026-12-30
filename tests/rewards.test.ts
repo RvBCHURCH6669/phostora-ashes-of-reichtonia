@@ -118,12 +118,12 @@ describe('gear', () => {
   const forFighter = [...gear.values()].filter((g) => g.fits === 'any' || g.fits === 'sword');
   it('fills an empty place at once, but never swaps what the player chose', () => {
     const { world: w } = arena('fighter');
-    const [first, second] = forFighter.filter((g) => g.slot === 'armour');
+    const [first, second] = forFighter.filter((g) => g.slot === 'chest');
     drop(w, first!.id);
-    expect(w.hero.worn.armour).toBe(first!.id);
+    expect(w.hero.worn.chest).toBe(first!.id);
     drop(w, second!.id);
     expect(w.hero.bag).toEqual([first!.id, second!.id]);
-    expect(w.hero.worn.armour).toBe(first!.id);
+    expect(w.hero.worn.chest).toBe(first!.id);
   });
   it('gives exactly what it promises, and takes it back when removed', () => {
     const { world: w } = arena('fighter');

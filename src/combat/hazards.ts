@@ -64,7 +64,7 @@ export function tickHazards(world: World, dt: number): void {
     if (before < w.windup && w.time >= w.windup) {
       if (w.damage > 0) {
         for (const a of world.actors) {
-          if (a.alive && a.team !== w.team && a.team !== 'folk' && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner, kind: w.element });
+          if (a.alive && a.team !== w.team && (a.team !== 'folk' || a.hunted) && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner, kind: w.element });
         }
       }
       w.land?.(world);
@@ -85,7 +85,7 @@ export function tickHazards(world: World, dt: number): void {
       h.next -= dt;
       if (h.next > 0) continue;
       for (const a of world.actors) {
-        if (a.team === 'hero' && a.alive && Math.hypot(a.x - h.x, a.y - h.y) < h.r + a.r * 0.4) {
+        if ((a.team === 'hero' || a.hunted) && a.alive && !a.riding && Math.hypot(a.x - h.x, a.y - h.y) < h.r + a.r * 0.4) {
           world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 0, by: null, quiet: true, kind: 'fire' });
           h.next = 0.5;
         }

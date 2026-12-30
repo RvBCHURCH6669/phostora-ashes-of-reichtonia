@@ -1,8 +1,10 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { pack, single } from '../art/atlas';
 import { CITY_H, CITY_W, farCity, midCity, nearWall, statue, STREET, WALK, type CityLayer } from '../art/city';
-import { flying, hanging } from '../art/flags';
-import { fiend, flag, FLAG_FRAMES, legionary, MARCH_FRAMES, pane, WING_FRAMES } from '../art/cityLife';
+import { BURNS, burning, FLAME_ROOM, flying, hanging, lump, LUMPS } from '../art/flags';
+import { fiend, flag, FLAG_FRAMES, pane, WING_FRAMES } from '../art/cityLife';
+import { SIDE, DOWN, type Figure } from '../art/figures';
+import { story } from '../core/storyData';
 import { mix } from '../art/colour';
 import type { EffectArt } from '../art/effects';
 import { hash2 } from '../core/rng';
@@ -11,15 +13,16 @@ import { Batch } from './batch';
 import { Rift, riftLine } from './rift';
 import { QUALITY, type Stage } from './stage';
 
+type Burning = { body: Texture; glow: Texture }[];
 interface CityArt {
   layers: { data: CityLayer; picture: Texture }[];
   statues: Texture[];
-  flags: Texture[];
-  banners: Texture[];
+  /** Every flag burns: first how far it has gone, then the frame. The fire has its own pictures. */
+  flags: Burning[];
+  banners: Burning[];
   /** The great flags on the towers of the wall. */
-  standards: Texture[];
-  soldiers: Texture[];
-  bearers: Texture[];
+  standards: Burning[];
+  lumps: { body: Texture; glow: Texture }[][];
   fiends: Texture[];
   pane: Texture;
 }
@@ -27,12 +30,25 @@ let art: CityArt | null = null;
 
 /** Painted once, then kept, so coming back to the menu is instant. */
 function paint(): CityArt {
-  const frames = (n: number, make: (f: number) => ReturnType<typeof flag>): ReturnType<typeof flag>[] => Array.from({ length: n }, (_, f) => make(f));
-  const t = pack([...frames(FLAG_FRAMES, flag), ...frames(FLAG_FRAMES, (f) => hanging(f / FLAG_FRAMES)), ...frames(FLAG_FRAMES, (f) => flying(f / FLAG_FRAMES)), ...frames(MARCH_FRAMES, (f) => legionary(f, false)), ...frames(MARCH_FRAMES, (f) => legionary(f, true)), ...frames(WING_FRAMES, fiend), statue(false), statue(true), pane()]);
-  const cut = (n: number): Texture[] => t.splice(0, n);
+  const all: { w: number; h: number; px: Uint8ClampedArray }[] = [];
+  const keep = (p: { w: number; h: number; px: Uint8ClampedArray; glow?: Uint8ClampedArray | null }): number => {
+    all.push({ w: p.w, h: p.h, px: p.px });
+    if (p.glow) all.push({ w: p.w, h: p.h, px: p.glow });
+    return all.length - (p.glow ? 2 : 1);
+  };
+  const burn = (make: (f: number) => ReturnType<typeof flag>, free: 'right' | 'down', pole: number): number[][] => BURNS.map((share, n) => Array.from({ length: FLAG_FRAMES }, (_, f) => keep(burning(make(f), share, f, n * 5 + pole, free, pole))));
+  const flags = burn(flag, 'right', 5);
+  const banners = burn((f) => hanging(f / FLAG_FRAMES), 'down', 5);
+  const standards = burn((f) => flying(f / FLAG_FRAMES), 'right', 5);
+  const lumps = Array.from({ length: LUMPS }, (_, k) => [0, 1, 2].map((f) => keep(lump(k, f))));
+  const fiends = Array.from({ length: WING_FRAMES }, (_, f) => keep(fiend(f)));
+  const statues = [keep(statue(false)), keep(statue(true))];
+  const light = keep(pane());
+  const t = pack(all);
+  const pair = (i: number): { body: Texture; glow: Texture } => ({ body: t[i]!, glow: t[i + 1]! });
   return {
     layers: [farCity(), midCity(), nearWall()].map((data) => ({ data, picture: single(data.picture) })),
-    flags: cut(FLAG_FRAMES), banners: cut(FLAG_FRAMES), standards: cut(FLAG_FRAMES), soldiers: cut(MARCH_FRAMES), bearers: cut(MARCH_FRAMES), fiends: cut(WING_FRAMES), statues: cut(2), pane: t[0]!,
+    flags: flags.map((l) => l.map(pair)), banners: banners.map((l) => l.map(pair)), standards: standards.map((l) => l.map(pair)), lumps: lumps.map((l) => l.map(pair)), fiends: fiends.map((i) => t[i]!), statues: statues.map((i) => t[i]!), pane: t[light]!,
   };
 }
 
@@ -50,6 +66,37 @@ interface Meteor {
   size: number;
   ground: number;
   puff: number;
+  /** Which lump it is, and how fast it tumbles. */
+  kind: number;
+  spin: number;
+}
+type Fear = 'flail' | 'duck' | 'cover' | 'point' | 'freeze' | 'stumble' | 'death';
+/** One man on the wall. Everybody is afraid in a way of their own. */
+interface Man {
+  x: number;
+  who: string;
+  does: Fear;
+  since: number;
+  left: number;
+  way: 1 | -1;
+  speed: number;
+  /** Some mostly run, some mostly cannot move at all. */
+  nerve: number;
+  seed: number;
+}
+/** What was in the fire. */
+interface Born {
+  depth: Depth;
+  x: number;
+  y: number;
+  kind: string;
+  age: number;
+  life: number;
+  way: 1 | -1;
+  speed: number;
+  next: number;
+  strike: number;
+  size: number;
 }
 interface Puff {
   depth: Depth;
@@ -92,10 +139,14 @@ export class TitleScene {
   private readonly embers = Array.from({ length: 80 }, () => ({ x: Math.random() * CITY_W, y: Math.random() * CITY_H, v: rand(8, 34), s: Math.random() * 6, k: Math.random() }));
   private readonly fiends = Array.from({ length: 9 }, (_, i) => ({ a: i * 1.7, r: rand(40, 150), h: rand(-30, 34), v: rand(0.16, 0.34) * (i % 2 ? 1 : -1), s: i < 3 ? 1 : 0.6 }));
   private rumble = 0;
+  private readonly men: Man[] = [];
+  private born: Born[] = [];
 
   constructor(
     private readonly stage: Stage,
     private readonly effects: EffectArt,
+    /** Soldiers and demons, as soon as they are drawn. */
+    private readonly figures: Record<string, Figure>,
   ) {
     this.art = art ??= paint();
     const sky = new Container();
@@ -129,6 +180,8 @@ export class TitleScene {
     });
     this.glow = new Batch(stage.glow, 'add');
     this.lights = new Batch(stage.lights, 'add');
+    const n = story.menu.soldiers[settings.quality];
+    for (let i = 0; i < n; i++) this.men.push(this.man((CITY_W / n) * (i + Math.random() * 0.8)));
     // Let the sky fall for a while first, so the scene never starts empty
     this.look();
     for (let i = 0; i < 120; i++) this.step(1 / 30);
@@ -153,7 +206,7 @@ export class TitleScene {
     const y = cam.y - viewH / 2 + this.rift.y + riftLine(from + this.shift(depth) - (cam.x - viewW / 2) + this.rift.from, this.time);
     const ground = depth === 0 ? STREET - rand(8, 40) : depth === 1 ? STREET + rand(-24, 16) : WALK + rand(4, 26);
     const seconds = depth === 0 ? rand(1.8, 2.8) : depth === 1 ? rand(1.3, 2) : rand(0.95, 1.3);
-    this.meteors.push({ depth, x: from, y, vx: (goal - from) / seconds, vy: (ground - y) / seconds - 20 * seconds, size: depth === 0 ? rand(0.4, 0.65) : depth === 1 ? rand(0.85, 1.35) : rand(1.9, 2.6), ground, puff: 0 });
+    this.meteors.push({ depth, x: from, y, vx: (goal - from) / seconds, vy: (ground - y) / seconds - 20 * seconds, size: depth === 0 ? rand(0.3, 0.55) : depth === 1 ? rand(0.55, 1.1) : rand(1.1, 1.9), ground, puff: 0, kind: Math.floor(Math.random() * LUMPS), spin: rand(-5, 5) });
     this.rift.flash = Math.max(this.rift.flash, depth * 0.35);
     for (let i = 0; i < 3 + depth * 5; i++) this.spark(depth, from, y, 40 + depth * 20, 1);
   }
@@ -179,6 +232,82 @@ export class TitleScene {
     for (let i = 0; i < [1, 4, 8][m.depth]!; i++) this.smoke(m.depth, m.x + rand(-7, 7), m.y - rand(0, 9), [0.3, 0.75, 1.3][m.depth]!, 0x7a2c2a);
     this.blazes.push({ depth: m.depth, x: m.x, y: m.y + 3, left: rand(4, 8), size: [0.4, 0.8, 1.1][m.depth]!, seed: Math.floor(Math.random() * 99) });
     if (big && settings.shake) this.rumble = 1;
+    this.bear(m);
+  }
+
+  // ---- What the fire brings ----
+
+  /** The fire gets up. In the streets far away it is only a small dark shape, on the wall it is as large as a man. */
+  private bear(m: Meteor): void {
+    if (this.born.length >= story.menu.demons[settings.quality] || (m.depth === 0 && Math.random() < 0.5)) return;
+    const [a, b] = story.menu.demonLife as [number, number];
+    this.born.push({ depth: m.depth, x: m.x, y: m.depth === 2 ? WALK + 1 : m.y + 4, kind: Math.random() < 0.6 ? 'imp' : 'hell_thrall', age: 0, life: rand(a, b), way: m.vx < 0 ? -1 : 1, speed: rand(20, 34), next: rand(0.4, 1), strike: 0, size: [0.32, 0.55, 1][m.depth]! });
+  }
+  private man(x: number): Man {
+    return { x, who: ['menu_a', 'menu_a', 'menu_b', 'menu_c'][Math.floor(Math.random() * 4)]!, does: 'freeze', since: 0, left: rand(0, 1.5), way: Math.random() < 0.5 ? 1 : -1, speed: rand(26, 44), nerve: Math.random(), seed: Math.random() * 9 };
+  }
+  /** What somebody does next, by what they are like and by how close the claws are. */
+  private panic(m: Man, danger: Born | null): void {
+    const roll = Math.random();
+    m.since = 0;
+    if (danger) {
+      m.way = danger.x > m.x ? -1 : 1;
+      m.does = roll < 0.62 ? 'flail' : roll < 0.78 ? 'cover' : roll < 0.9 ? 'stumble' : 'freeze';
+    } else if (m.nerve < 0.22) m.does = roll < 0.6 ? 'freeze' : roll < 0.85 ? 'duck' : 'point';
+    else m.does = roll < 0.4 ? 'flail' : roll < 0.55 ? 'duck' : roll < 0.7 ? 'cover' : roll < 0.84 ? 'point' : roll < 0.94 ? 'stumble' : 'freeze';
+    if (Math.random() < 0.35 && !danger) m.way = m.way === 1 ? -1 : 1;
+    m.left = m.does === 'stumble' ? 1.1 : m.does === 'flail' ? rand(0.9, 3.4) : rand(0.7, 2.4);
+  }
+  private live(dt: number): void {
+    for (const m of this.men) {
+      m.since += dt;
+      m.left -= dt;
+      if (m.does === 'death') {
+        // Somebody else runs up from the side
+        if (m.left < 0) Object.assign(m, this.man(Math.random() < 0.5 ? -30 : CITY_W + 30), { does: 'flail', left: 3, way: m.x > CITY_W / 2 ? 1 : -1 });
+        if (m.x < 0) m.way = 1;
+        if (m.x > CITY_W) m.way = -1;
+        continue;
+      }
+      const near = this.born.find((b) => b.depth === 2 && b.age > 0.7 && Math.abs(b.x - m.x) < 62) ?? null;
+      if (m.left < 0 || (near && m.does !== 'flail' && m.does !== 'stumble' && Math.random() < dt * 5)) this.panic(m, near);
+      if (m.does === 'flail') m.x += m.way * m.speed * (near ? 1.35 : 1) * dt;
+      if (m.does === 'stumble' && m.since < 0.35) m.x += m.way * m.speed * 0.8 * dt;
+      if (m.x < 6) m.way = 1;
+      if (m.x > CITY_W - 6) m.way = -1;
+    }
+    this.born = this.born.filter((b) => {
+      b.age += dt;
+      b.strike = Math.max(0, b.strike - dt);
+      if (b.age > b.life) {
+        // Gone in smoke and sparks
+        for (let i = 0; i < 5; i++) this.spark(b.depth, b.x, b.y - 12 * b.size, 40 * b.size + 10, 1.6);
+        this.smoke(b.depth, b.x, b.y - 8 * b.size, 0.5 * b.size, 0x5a2030);
+        return false;
+      }
+      if (b.age < 0.75) return true;
+      const prey = b.depth === 2 ? this.men.reduce<Man | null>((best, m) => (m.does !== 'death' && (!best || Math.abs(m.x - b.x) < Math.abs(best.x - b.x)) ? m : best), null) : null;
+      if (prey) {
+        const far = prey.x - b.x;
+        b.way = far < 0 ? -1 : 1;
+        if (Math.abs(far) > 15) b.x += b.way * b.speed * 1.25 * dt;
+        else if ((b.next -= dt) < 0) {
+          b.next = rand(0.7, 1.3);
+          b.strike = 0.3;
+          for (let i = 0; i < 4; i++) this.spark(2, prey.x, WALK - 16, 34, 1.4);
+          if (Math.random() < 0.55) Object.assign(prey, { does: 'death', since: 0, left: rand(3, 6), way: b.way });
+          else this.panic(prey, b);
+        }
+      } else {
+        b.x += b.way * b.speed * b.size * dt;
+        if ((b.next -= dt) < 0) {
+          b.next = rand(0.6, 2);
+          if (Math.random() < 0.4) b.way = b.way === 1 ? -1 : 1;
+          else b.strike = 0.3;
+        }
+      }
+      return true;
+    });
   }
 
   private step(dt: number): void {
@@ -212,6 +341,14 @@ export class TitleScene {
       p.size = Math.max(0.15, p.size + p.grow * dt);
       return (p.left -= dt) > 0;
     });
+    this.live(dt);
+    // Bits of burning cloth drift off the flags
+    if (Math.random() < dt * 9) {
+      const d = (Math.random() < 0.6 ? 2 : 1) as Depth;
+      const { flags, banners } = this.art.layers[d]!.data;
+      const f = [...flags, ...banners][Math.floor(Math.random() * (flags.length + banners.length))];
+      if (f) this.add({ depth: d, x: f.x + rand(4, 34), y: f.y + rand(-34, 26), vx: rand(8, 26), vy: -rand(8, 26), fall: -4, left: 1.8, life: 1.8, size: 0.7, grow: -0.2, from: 0xffd070, to: 0x8a1c1c, smoke: 0 });
+    }
     this.blazes = this.blazes.filter((b) => (b.left -= dt) > 0);
     this.flashes = this.flashes.filter((f) => (f.left -= dt) > 0);
     // Every steady fire breathes smoke
@@ -271,17 +408,38 @@ export class TitleScene {
         const beat = 0.45 + 0.55 * Math.sin(t * (1.1 + hash2(i, 1) * 3.4) + i * 2.4);
         this.glow.draw(a.pane, w.x + X, w.y, { sx: 1.1, tint: w.c, alpha: 0.16 + 0.5 * beat * beat, z });
       });
-      data.flags.forEach((f, i) => sees(f.x) && slice.back.draw((d === 2 ? a.standards : a.flags)[Math.floor(t * 9 + i * 3) % FLAG_FRAMES]!, f.x, f.y + 4, { ax: 3.5 / (d === 2 ? 51 : 34), ay: 1 }));
-      data.banners.forEach((f, i) => sees(f.x) && slice.solid.draw(a.banners[Math.floor(t * 6 + i * 3) % FLAG_FRAMES]!, f.x, f.y, { ay: 0 }));
+      // Most flags burn. Every one of them has gone a different way
+      const cloth = (batch: Batch, set: Burning[], f: { x: number; y: number }, i: number, ay: number, wide: number, speed: number): void => {
+        if (!sees(f.x, 30)) return;
+        const pics = set[(i * 7 + d) % set.length]!;
+        const pic = pics[Math.floor(t * speed + i * 3) % FLAG_FRAMES]!;
+        const o = { ax: wide ? 3.5 / wide : 0.5, ay };
+        const y = f.y + (ay ? 4 : -FLAME_ROOM);
+        batch.draw(pic.body, f.x, y, o);
+        this.glow.draw(pic.glow, f.x + X, y, { ...o, alpha: 0.85, z: batch === slice.back ? z - 1.5 : z });
+        const light = { x: f.x + (wide ? wide * 0.4 : 0), y: f.y + (ay ? -24 : 26) };
+        this.glow.draw(fx.light, light.x + X, light.y, { sx: 0.5 + Math.sin(t * 8 + i * 2) * 0.05, tint: 0xa03414, alpha: 0.4, z: batch === slice.back ? z - 1.5 : z });
+      };
+      data.flags.forEach((f, i) => cloth(slice.back, d === 2 ? a.standards : a.flags, f, i, 1, d === 2 ? 51 : 34, 9));
+      data.banners.forEach((f, i) => cloth(slice.solid, a.banners, f, i + 1, 0, 0, 6));
 
-      if (d === 2) this.march(slice.solid, z);
+      if (d === 2) this.wall(slice.solid, z);
+      this.demons(slice.solid, d, X, z, sees);
       for (const m of this.meteors) {
         if (m.depth !== d || !sees(m.x, 40)) continue;
-        const pic = fx.fireball[Math.floor(t * 16) % fx.fireball.length]!;
-        const o = { ax: 0.72, turn: Math.atan2(m.vy, m.vx), sx: m.size, z };
+        const pic = a.lumps[m.kind]![Math.floor(t * 14 + m.kind) % 3]!;
+        const o = { turn: t * m.spin + m.kind, sx: m.size, z };
         // It falls behind the roofs of its own slice only at the very end
-        slice.solid.draw(pic, m.x, m.y, o);
-        this.glow.draw(pic, m.x + X, m.y, { ...o, alpha: 0.9 });
+        slice.solid.draw(pic.body, m.x, m.y, o);
+        this.glow.draw(pic.glow, m.x + X, m.y, { ...o, alpha: 0.95 });
+        // Torn flames that trail behind it
+        const back = Math.atan2(m.vy, m.vx) + Math.PI;
+        for (let k = 0; k < 3; k++) {
+          const flick = fx.flames.medium[Math.floor(t * 15 + k * 4 + m.kind) % fx.flames.medium.length]!;
+          const q = { ay: 0.9, turn: back + Math.PI / 2 + (k - 1) * 0.34, sx: m.size * 0.62, sy: m.size * (1 - Math.abs(k - 1) * 0.3), z };
+          slice.solid.draw(flick, m.x + Math.cos(back) * 5 * m.size, m.y + Math.sin(back) * 5 * m.size, q);
+          this.glow.draw(flick, m.x + X + Math.cos(back) * 5 * m.size, m.y + Math.sin(back) * 5 * m.size, { ...q, alpha: 0.7 });
+        }
         this.glow.draw(fx.light, m.x + X, m.y, { sx: m.size * 1.15, tint: 0xd8501c, alpha: 0.62, z });
         this.lights.draw(fx.light, m.x + X, m.y, { sx: 1.4 + m.size * 1.6, tint: 0xffb070, alpha: 0.7 });
       }
@@ -306,26 +464,44 @@ export class TitleScene {
     this.lights.end();
   }
 
-  /** The legion marches along the wall without end. */
-  private march(solid: Batch, z: number): void {
-    const gap = 21;
-    const line = 14;
-    const lap = CITY_W + 80;
-    for (let i = 0; i < line * 2; i++) {
-      const group = Math.floor(i / line);
-      const x = ((((this.time * 11 - i * gap - group * 190) % lap) + lap) % lap) - 40;
-      if (Math.abs(x - this.stage.cam.x) > this.stage.viewW / 2 + 20) continue;
-      const bearer = i % line === 0 || i % line === 7;
-      const f = Math.floor(this.time * 7 + i * 0.35) % MARCH_FRAMES;
-      solid.draw((bearer ? this.art.bearers : this.art.soldiers)[f]!, Math.round(x), WALK + 1, { ay: 1 });
-      if (i % 4 !== 2) continue;
-      // Every few soldiers one holds a torch
-      const pic = this.effects.flames.small[Math.floor(this.time * 12 + i) % this.effects.flames.small.length]!;
-      const spot = [Math.round(x) + 4, WALK - 26] as const;
-      solid.draw(pic, ...spot, { ay: 1, sx: 0.8 });
-      this.glow.draw(pic, ...spot, { ay: 1, sx: 0.8, alpha: 0.7, z });
-      this.glow.draw(this.effects.light, spot[0], spot[1] - 5, { sx: 0.42, tint: 0xb04a1c, alpha: 0.6, z });
-      this.lights.draw(this.effects.light, spot[0], spot[1] + 6, { sx: 0.9, tint: 0xffb070, alpha: 0.6 });
+  /** The men on the wall. No two of them do the same thing at the same time. */
+  private wall(solid: Batch, z: number): void {
+    for (const m of this.men) {
+      const f = this.figures[m.who];
+      if (!f || Math.abs(m.x - this.stage.cam.x) > this.stage.viewW / 2 + 24) continue;
+      // Those who stare, stare at us or at the sky
+      const front = m.does === 'freeze' || (m.does === 'point' && m.seed > 4.5) || (m.does === 'duck' && m.seed > 6);
+      const quick = m.does === 'flail' ? m.speed / 36 : 0.75 + m.seed * 0.06;
+      const frame = f.at(m.does, front ? DOWN : SIDE, m.since * quick + (m.does === 'stumble' || m.does === 'death' ? 0 : m.seed));
+      const shiver = m.does === 'freeze' || m.does === 'duck' ? Math.round(Math.sin(this.time * 38 + m.seed * 7) * 0.6) : 0;
+      solid.draw(frame.body, Math.round(m.x) + shiver, WALK + 2, { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: m.way * 1.02, sy: 1.02, tint: 0xd89a94, alpha: m.does === 'death' ? Math.min(1, m.left * 1.5) : 1 });
+      if (m.seed > 7.4 && m.does !== 'death') {
+        // A few still have a torch in the hand
+        const pic = this.effects.flames.small[Math.floor(this.time * 12 + m.seed * 3) % this.effects.flames.small.length]!;
+        const x = Math.round(m.x) + m.way * 7;
+        solid.draw(pic, x, WALK - 22, { ay: 1, sx: 0.8 });
+        this.glow.draw(pic, x, WALK - 22, { ay: 1, sx: 0.8, alpha: 0.7, z });
+        this.glow.draw(this.effects.light, x, WALK - 27, { sx: 0.42, tint: 0xb04a1c, alpha: 0.6, z });
+        this.lights.draw(this.effects.light, x, WALK - 16, { sx: 0.9, tint: 0xffb070, alpha: 0.6 });
+      }
+    }
+  }
+
+  /** Out of the fire, onto two feet, and straight at the nearest throat. */
+  private demons(solid: Batch, d: Depth, X: number, z: number, sees: (x: number, r?: number) => boolean): void {
+    for (const b of this.born) {
+      const f = this.figures[b.kind];
+      if (b.depth !== d || !f || !sees(b.x, 20)) continue;
+      const rise = Math.min(1, b.age / 0.75);
+      const frame = b.strike > 0 ? f.at('attack', SIDE, 0.3 - b.strike) : rise < 1 ? f.at('hurt', SIDE, 0) : f.at('walk', SIDE, b.age * (b.speed / 22));
+      const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: b.way * b.size * (1.3 - rise * 0.3), sy: b.size * (0.25 + rise * 0.75) };
+      solid.draw(frame.body, b.x, b.y, { ...o, tint: d === 2 ? 0xe8a8a0 : 0x9a5a62 });
+      if (frame.glow) this.glow.draw(frame.glow, b.x + X, b.y, { ...o, alpha: 0.9, z });
+      // While it takes shape it is still made of fire
+      if (rise < 1) {
+        this.glow.draw(frame.body, b.x + X, b.y, { ...o, tint: 0xff8a2a, alpha: 1 - rise, z });
+        this.glow.draw(this.effects.light, b.x + X, b.y - 10 * b.size, { sx: 1.1 * b.size, tint: 0xff7a2a, alpha: 0.8 * (1 - rise), z });
+      }
     }
   }
 

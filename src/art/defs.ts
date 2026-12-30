@@ -6,8 +6,9 @@ import { bake, type Picture, type Shape } from './bake';
 import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
 import { brazier, hellThrall, HOUND_CLIPS, hound, imp, knightStatue } from './demons';
 import * as F from './furniture';
+import { BRUTE_CLIPS, burningLegion, FLY_CLIPS, infernalHexer, pitBrute, wingedFiend } from './legion';
 import { hero, measure } from './hero';
-import { PERSON_CLIPS, personPose, type Clip } from './skeleton';
+import { EXTRA_CLIPS, PERSON_CLIPS, personPose, type Clip } from './skeleton';
 
 // What every figure looks like. Nothing in here touches the page, so it can also run in a background worker.
 
@@ -43,7 +44,7 @@ export function heroDef(c: Character): FigureDef {
   const own: Record<string, Clip> = { ...PERSON_CLIPS, power: { frames: 3, fps: 9, loop: false }, ...(c.job === 'bard' ? { song: { frames: 4, fps: 6, loop: true } } : {}) };
   const { armed = false, clips: only } = dressOf(c);
   const all: Record<string, Clip> = shield ? { ...own, guard: { frames: 1, fps: 1, loop: true }, guardwalk: PERSON_CLIPS.walk! } : own;
-  const clips = only ? Object.fromEntries(only.map((k) => [k, all[k]!])) : all;
+  const clips = only ? Object.fromEntries(only.map((k) => [k, (all[k] ?? EXTRA_CLIPS[k])!])) : all;
   return {
     id: 'hero', w: half * 2, h: half * 2, ox: half, oy: Math.round(half * 1.66), ppm: 17.5, clips,
     shapes: (clip, t, f) => {
@@ -56,7 +57,7 @@ export function heroDef(c: Character): FigureDef {
       if (clip === 'song') return hero(c, { frame: f, up: Math.sin(t * 6.283) * 0.02, lean: 0.06, twist: Math.sin(t * 6.283) * 0.12, nod: 0.12 + Math.sin(t * 12.57) * 0.06, armL: [0.95, 0.25, 0.9], armR: [0.45 + Math.sin(t * 12.57) * 0.16, 0.1, 1.5], legR: [-0.1, 0.05] }, { playing: true });
       const q = personPose(guard ? (clip === 'guard' ? 'idle' : 'walk') : clip, t, f);
       // Somebody with full arms holds them in front
-      if (dressOf(c).carries) return hero(c, { ...q, armL: [0.75, 0.05, 1.1], armR: [0.75, 0.05, 1.1], lean: (q.lean ?? 0) + 0.05 });
+      if (dressOf(c).carries && clip !== 'pray' && clip !== 'climb' && clip !== 'death') return hero(c, { ...q, armL: [0.75, 0.05, 1.1], armR: [0.75, 0.05, 1.1], lean: (q.lean ?? 0) + 0.05 });
       return hero(c, guard ? { ...q, armL: [1.15, -0.3, 0.75], twist: (q.twist ?? 0) * 0.3 - 0.2 } : q, { armed });
     },
   };
@@ -79,6 +80,9 @@ const THINGS: FigureDef[] = [
   thing('torch', 14, 34, 6, F.torch), thing('chained', 34, 48, 14, F.chained),
 ];
 
+/** Demons that only some places need. They are drawn when a chapter asks for them. */
+export const LATE: readonly string[] = ['burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute'];
+
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
   imp: { id: 'imp', w: 58, h: 56, ox: 29, oy: 43, ppm: 22.5, clips: PERSON_CLIPS, shapes: (c, t, f) => imp(personPose(c, t, f)) },
@@ -87,6 +91,10 @@ export const FIGURES: Record<string, FigureDef> = {
   hell_thrall_3: { id: 'hell_thrall_3', w: 68, h: 66, ox: 34, oy: 54, ppm: 22, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 2) },
   hellhound: { id: 'hellhound', w: 90, h: 80, ox: 45, oy: 58, ppm: 20, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, false) },
   gravemaw: { id: 'gravemaw', w: 210, h: 200, ox: 105, oy: 150, ppm: 52, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, true) },
+  burning_legion: { id: 'burning_legion', w: 84, h: 82, ox: 42, oy: 64, ppm: 21.5, clips: PERSON_CLIPS, shapes: (c, t, f) => burningLegion(personPose(c, t, f)) },
+  winged_fiend: { id: 'winged_fiend', w: 104, h: 84, ox: 52, oy: 60, ppm: 24, clips: FLY_CLIPS, shapes: wingedFiend },
+  infernal_hexer: { id: 'infernal_hexer', w: 72, h: 84, ox: 36, oy: 66, ppm: 21, clips: PERSON_CLIPS, shapes: (c, t, f) => infernalHexer(personPose(c, t, f), t) },
+  pit_brute: { id: 'pit_brute', w: 176, h: 152, ox: 88, oy: 118, ppm: 36, clips: BRUTE_CLIPS, shapes: pitBrute },
   wolf: { id: 'wolf', w: 78, h: 70, ox: 39, oy: 50, ppm: 19, clips: HOUND_CLIPS, shapes: (c, t, f) => wolf(c, t, f) },
   hawk: { id: 'hawk', w: 40, h: 40, ox: 20, oy: 20, ppm: 21, clips: { idle: { frames: 6, fps: 9, loop: true }, dive: { frames: 1, fps: 1, loop: true } }, shapes: (c, t) => hawk(c, t) },
   statue: { id: 'statue', w: 52, h: 76, ox: 26, oy: 64, ppm: 16, clips: STILL, sides: [DOWN], shapes: () => knightStatue() },

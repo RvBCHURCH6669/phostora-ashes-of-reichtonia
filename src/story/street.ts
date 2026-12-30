@@ -1,5 +1,6 @@
 import { levels } from '../core/data';
 import { TICK } from '../core/loop';
+import { story } from '../core/storyData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Bystander, Runner } from '../entities/allies';
@@ -48,8 +49,7 @@ export function* street(s: Story): Script {
   for (const [k, x, y] of [['imp', 50, 35.4], ['hell_thrall', 54, 36.4], ['imp', 57.4, 34.8]] as const) stray(s, k, { x, y }, [39.5, 29.5, 58.4, 39]);
   for (const [x, y] of [[82, 33], [81.2, 35.4], [83.8, 34.4], [82.6, 31]] as const) stray(s, 'imp', { x, y }, [79.5, 28.6, 85.5, 38]);
   const search = (x: number, y: number, coins: number, potions: number): void => {
-    const o = s.offer(x, y, 1.7, 'use.search', () => {
-      o.stop();
+    s.item(x, y, story.street.pickupReach, () => {
       h.coins += coins;
       h.potions += potions;
       if (coins) w.emit({ type: 'words', text: `+${coins}`, x: h.x, y: h.y, tone: 'gold' });
@@ -116,8 +116,6 @@ export function* street(s: Story): Script {
     yield* s.talk('stand');
     s.look(null);
     w.scene = false;
-    search(56, 37.4, 35, 0);
-    search(83.4, 36, 20, 1);
     s.mark('plaza');
   } else {
     yield* s.wait(0.3);

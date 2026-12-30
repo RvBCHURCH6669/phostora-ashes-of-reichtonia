@@ -19,6 +19,10 @@ export interface MenuHost {
   resume(): void;
   /** Everything the hero carries. */
   bag(): HTMLElement;
+  /** The character sheet. */
+  sheet(): HTMLElement;
+  /** Every key and button, to see and to change. */
+  controls(bind: (a: Action, code: string) => void): HTMLElement;
   quit(): void;
   toggleDebug(): void;
   editTouch(done: () => void): void;
@@ -124,6 +128,7 @@ export class Menus {
             'div',
             { class: 'col scroll' },
             button(t('pause.resume'), () => this.host.resume(), 'crimson'),
+            button(t('pause.sheet'), () => this.sheet()),
             button(t('pause.bag'), () => this.bag()),
             button(t('pause.save'), () => this.slots('save')),
             button(t('pause.load'), () => this.slots('load')),
@@ -239,6 +244,13 @@ export class Menus {
     this.panel(t('bag.title'), 'bagpanel', this.host.bag());
   }
 
+  sheet(): void {
+    this.panel(t('sheet.title'), 'sheetpanel', this.host.sheet());
+  }
+  controls(): void {
+    this.panel(t('settings.controls'), 'controlspanel', this.host.controls((a, code) => this.bind(a, code)));
+  }
+
   /** A menu page built by the game itself. */
   custom(title: string, ...body: HTMLElement[]): void {
     this.panel(title, '', ...body);
@@ -296,8 +308,8 @@ export class Menus {
       slider('master', 0, 1),
       slider('music', 0, 1),
       slider('effects', 0, 1),
-      h('h3', {}, t('settings.keys')),
-      this.keyList(),
+      h('h3', {}, t('settings.controls')),
+      h('div', { class: 'setting' }, h('span', {}, t('settings.controlsText')), button(t('settings.controlsOpen'), () => this.controls(), 'purple')),
     );
     this.panel(t('settings.title'), 'settings', body);
   }
@@ -306,34 +318,6 @@ export class Menus {
     const top = this.stack.at(-1)!;
     top.style.display = 'none';
     this.host.editTouch(() => top.style.removeProperty('display'));
-  }
-
-  private keyList(): HTMLElement {
-    const list = h('div', { class: 'keys' });
-    const nice = (code: string): string => code.replace(/^Key|^Digit/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
-    const draw = (): void => {
-      list.replaceChildren(
-        ...ACTIONS.map((a) => {
-          const b = button(keysFor(a).map(nice).join(' / '), () => {
-            b.textContent = t('settings.press');
-            const listen = (e: KeyboardEvent): void => {
-              e.preventDefault();
-              e.stopImmediatePropagation();
-              if (e.code !== 'Escape') this.bind(a, e.code);
-              draw();
-            };
-            addEventListener('keydown', listen, { capture: true, once: true });
-          });
-          return h('div', { class: 'key' }, h('span', {}, t(`key.${a}`)), b);
-        }),
-        button(t('settings.keysReset'), () => {
-          changeSettings({ keys: {} });
-          draw();
-        }),
-      );
-    };
-    draw();
-    return list;
   }
 
   /** Gives a key to an action. If another action already had it, the two swap. */

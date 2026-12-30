@@ -49,14 +49,14 @@ export class Picker {
     return this.el !== null;
   }
 
-  show(anchor: DOMRect, title: string, list: Choice[], keys: boolean, pick: (id: string | null) => void): void {
+  show(anchor: DOMRect, title: string, list: Choice[], keys: boolean | readonly string[], pick: (id: string | null) => void): void {
     this.close();
     this.list = list;
     this.pick = pick;
     this.turned = false;
     this.opened = performance.now();
     const el = h('div', { class: `picker${list.length > 4 ? ' two' : ''}`, role: 'menu', 'aria-label': title }, h('b', { class: 'ptitle' }, title), h('div', { class: 'plist' }, ...list.map((c, i) => {
-      const b = h('button', { class: 'pchoice', type: 'button', role: 'menuitem', onclick: () => this.done(c.id) }, icon(c.icon), h('span', {}, c.name), keys ? h('i', {}, String(i + 1)) : null);
+      const b = h('button', { class: 'pchoice', type: 'button', role: 'menuitem', onclick: () => this.done(c.id) }, icon(c.icon), h('span', {}, c.name), keys ? h('i', {}, Array.isArray(keys) ? (keys[i] ?? '') : String(i + 1)) : null);
       b.addEventListener('pointerenter', () => this.mark(i));
       return b;
     })), h('p', {}), h('u', {}));
@@ -70,6 +70,23 @@ export class Picker {
     el.style.left = `${left}px`;
     el.style.top = `${Math.max(6, anchor.top - box.height - 16)}px`;
     el.style.setProperty('--arrow', `${mid - left}px`);
+  }
+
+  /** With three things or fewer each direction is one of them: left, up, right. Longer lists are walked through. */
+  pad(dx: number, dy: number): void {
+    if (!this.el) return;
+    if (this.list.length <= 3) {
+      const at = dx < 0 ? 0 : dy < 0 ? 1 : dx > 0 ? 2 : -1;
+      if (this.list[at]) this.done(this.list[at]!.id);
+      return;
+    }
+    this.mark(this.at + (dx || dy));
+  }
+  take(): void {
+    this.done(this.list[this.at]?.id ?? null);
+  }
+  cancel(): void {
+    this.done(null);
   }
 
   close(): void {

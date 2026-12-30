@@ -7,10 +7,13 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 |---|---|
 | `abilities.json` | Every number behind the 18 class abilities, the bloodlines, the gifts of each people and the status effects. |
 | `spells.csv` | The spells. `book` is 1 if wizards can learn it. `power` is the damage as a share of what the hero hits for. |
-| `audio.json` | Which music plays where: `calm` while it is quiet, `fight` when demons come. `then` names the next piece. `files` are looked for in the `music` folder and the first one that is there is played. `volume` goes from 0 to 1, `fade` is in seconds. |
+| `audio.json` | Which music plays where: `calm` while it is quiet, `fight` when demons come. `then` names the next piece. `files` are looked for in the `music` folder and the first one that is there is played. `volume` goes from 0 to 1, `fade` is in seconds. `peak` is the second of the last great swell, where the title lands after the ship scene. |
 | `strings.json` | Every word in the menus and buttons. |
 | `maps/` | One file per place. Each letter in `rows` is one square metre: `.` stone floor, `b` brick floor, `#` wall, `~` lava, space is nothing. In the story also `s` straw, `c` carpet, `B` bars, `G` a gate, `p` paving, `o` cobbles, `q` planks, `f` fence, `S` sea, `H` houses. `objects` lists what stands there (x is across, y is down, in metres). |
-| `dialogue/` | Everything people say, one file per chapter. `who` is somebody from `cast.json`, `you`, or empty for the storyteller. `{name}` becomes the hero's first name. `if` decides whether a line is said (`people=dwarf`, `body=f`, `saved`, `!saved`). `choices` are up to four answers: `need` asks for a score (`str 13`), `set` adds to the hidden numbers, `then` is the reply. |
+| `dialogue/` | Everything people say, one file per chapter. `who` is somebody from `cast.json`, `you`, or empty for the storyteller. `{name}` becomes the hero's first name. `if` decides whether a line is said (`people=dwarf`, `body=f`, `saved`, `!saved`). `choices` are up to four answers: `need` asks for a score (`str 13`), `set` adds to the hidden numbers, `then` is the reply. `mood` is the face somebody makes: calm, sad, tears, angry, afraid, warm, grim. `who` can also be `somebody`, any stranger in the crowd. |
+| `story.json` | Every number of the story: how fast the guard comes, how many demons, soldiers and civilians each graphics quality allows, when the gate falls, the waves, how long the films last, and the crowd on the main menu. |
+| `demons.json` | What the Burning Legion, the Winged Fiend, the Infernal Hexer and the Pit Brute can do: reach, warning times and pauses, in metres and seconds. |
+| `companions.json` | What the character menu shows about companions: scores, gear and a few words. |
 | `cast.json` | Everybody in the story: name, people, face, hair and clothes. `like` starts from somebody else and changes only what is written. |
 | `tuning.json` | The main rules: running speed, dodge, block, potions, difficulty. |
 | `classes.csv` | Health, armour, recommended scores, first weapon and the two abilities of each class. |
@@ -19,11 +22,11 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `looks.json` | Skin, hair, eye and paint colours, the features and marks of each people, and how each one looks at first. |
 | `names.json` | The names behind the Random button. |
 | `items.csv` | Weapons: damage, speed, reach. `cooldown` is the seconds between attacks. `blast` is how wide a fireball bursts, in metres (0 for none). `family` is sword, bow or staff and decides which found gear fits; `shield` is 1 if you can block with it. |
-| `gear.csv` | Everything that can drop and be worn. `slot` is weapon, armour, ring or trinket. `fits` is `any`, `sword`, `bow` or `staff`. The number columns are bonuses: health, mana and stamina in points, the rest in percent. `line` is the short text shown in the bag. |
-| `loot.json` | What each demon leaves behind. A number under 1 is a chance (0.1 is one in ten). `gearOdds` says how often a piece is uncommon, rare or epic. `always` is a promised piece. |
+| `gear.csv` | Everything that can drop and be worn. `slot` is weapon, offhand, head, chest, hands, legs, boots, cloak, ring or trinket. `fits` is `any`, `sword`, `bow` or `staff`. The number columns are bonuses: health, mana and stamina in points, the rest in percent. `line` is the short text shown in the bag. |
+| `loot.json` | What each demon leaves behind. A number under 1 is a chance (0.1 is one in ten). `gearOdds` says how often a piece is uncommon, rare or epic. `always` is a promised piece. `crowd` is for the many demons at the docks. |
 | `levels.csv` | How much experience each level needs in total. |
 | `sky.json` | Day and night outdoors: how many real minutes a day lasts, and the light at each time (0 is midnight, 0.5 is noon). |
-| `enemies.csv` | Demons: health, damage, speed. `windup` is the warning time before a blow, in seconds. |
+| `enemies.csv` | Demons: health, damage, speed. `windup` is the warning time before a blow, in seconds. `pierce` is the share of your armour that it ignores (0.6 is 60%). `leap` is how far it can pounce, in metres. |
 | `bosses.json` | Boss phases and attacks. `warning` is how long the red mark shows. `below` 0.66 means "under 66% health". `guard` is a helper pack that shields the boss until it is dead. `fury` turns the light red. `stunBonus` 0.5 means half as much damage again while stunned. `lines` is what the boss says. |
 | `encounters.json` | Which demons come in which wave, and where. |
 | `barks.json` | Short shouts over a demon's head, and the hints after a defeat. |

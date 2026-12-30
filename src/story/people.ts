@@ -2,6 +2,7 @@ import type { Actor } from '../entities/actor';
 import { Runner, Soldier, Stray, type Fighter } from '../entities/allies';
 import { TICK } from '../core/loop';
 import { settings, type Point } from '../core/settings';
+import { pair, story } from '../core/storyData';
 import type { World } from '../combat/world';
 import type { Script, Story } from './story';
 
@@ -10,6 +11,8 @@ export const AZURE: Fighter = { damage: 7, reach: 1.8, every: 0.95, speed: 3.6 }
 export const LEGION: Fighter = { damage: 6, reach: 1.7, every: 0.95, speed: 3.5 };
 /** A few words from people who run for their lives. */
 const CRIES = ['Danke! Danke!', 'Gott schütze euch!', 'Lauft! Zu den Schiffen!', 'Keep hold of my hand!', 'Danke!', 'Don\'t look back!'];
+/** Reichtonians pray. A few of them would rather pray than run. */
+const PRAYERS = ['Herr, erbarme dich.', 'Lord, take the children first.', 'Stay with us tonight. Stay with us.', 'Forgive us. Forgive us.', 'Lord, spare my boy.', 'Into Your hands, Lord.', 'Do not turn Your face away.'];
 const HUNGRY = ['Too many. Too many...', 'Come closer. Alone.', 'Lost? Come here...', 'So warm. So soft...'];
 
 /** Demons in the way that count: not the frightened ones, and not those the guards deal with. */
@@ -59,11 +62,17 @@ export function* stream(s: Story, road: (y: number) => Point[], lanes: readonly 
   const most = { low: 7, medium: 11, high: 14 }[settings.quality];
   let crowd: Actor[] = [];
   let next = 0;
+  let sincePrayer = 0;
   const send = (x: number): void => {
     const y = w.rng.range(lanes[0], lanes[1]);
     const who = w.rng.pick(CITIZENS);
     const speed = (who === 'citizen_c' ? 3.5 : 4.2) + w.rng.range(0, 0.9);
-    const a = s.world.join(who, '', 'folk', x, y, 30, new Runner(road(y).filter((p) => p.x > x + 1), speed, CRIES));
+    // Every few seconds one of them stops to pray, but never all of them
+    const P = story.street;
+    const kneels = sincePrayer <= 0 && crowd.filter((c) => (c.brain as Runner | null)?.prays).length < P.prayMost;
+    if (kneels) sincePrayer = w.rng.range(...pair(P.prayEvery));
+    const prayer = kneels ? { after: Math.max(0.4, (h.x + w.rng.range(-3, 6) - x) / speed), seconds: P.prayTime + w.rng.range(-1, 1.5), words: w.rng.pick(PRAYERS) } : null;
+    const a = s.world.join(who, '', 'folk', x, y, 30, new Runner(road(y).filter((p) => p.x > x + 1), speed, CRIES, undefined, prayer));
     w.map.collide(a, a.r);
     crowd.push(a);
   };
@@ -73,6 +82,7 @@ export function* stream(s: Story, road: (y: number) => Point[], lanes: readonly 
       if (Math.abs(a.x - h.x) > 24) a.gone = true;
       return !a.gone;
     });
+    sincePrayer -= TICK;
     if ((next -= TICK) < 0 && crowd.length < most && on()) {
       next = w.rng.range(0.3, 1.1);
       send(Math.max(1.4, h.x - 17));

@@ -73,6 +73,91 @@ function shapes(g: GearData): Shape[] {
       s.push({ k: 'egg', c: [0, 0.02, 0.45], r: [0.1, 0.09, 0.085], m: glowing(c), part: 2 });
       return s;
     }
+    case 'shield':
+      return [
+        { k: 'egg', c: [0, 0, 0.22], r: [0.27, 0.07, 0.34], m: mat(0x8a90a8, { shine: 0.7 }), part: 1 },
+        { k: 'egg', c: [0, 0.03, 0.22], r: [0.23, 0.07, 0.3], m: cloth(c), part: 2 },
+        { k: 'egg', c: [0, 0.08, 0.24], r: [0.08, 0.05, 0.08], m: GOLD, part: 3 },
+        ...[-1, 1].map((x): Shape => ({ k: 'tube', a: [x * 0.11, 0.09, 0.24], b: [x * 0.17, 0.08, 0.24], ra: 0.02, rb: 0.014, m: GOLD, part: 4 })),
+        ...[-1, 1].map((z): Shape => ({ k: 'tube', a: [0, 0.09, 0.24 + z * 0.11], b: [0, 0.08, 0.24 + z * 0.2], ra: 0.02, rb: 0.014, m: GOLD, part: 4 })),
+      ];
+    case 'quiver':
+      return [
+        { k: 'tube', a: [0.12, 0, -0.1], b: [-0.08, 0, 0.36], ra: 0.09, rb: 0.12, m: cloth(c), part: 1 },
+        { k: 'drum', c: [-0.07, 0, 0.34], r: 0.13, h: 0.03, m: GOLD, part: 2 },
+        ...[-0.07, 0, 0.07].flatMap((x, i): Shape[] => [{ k: 'tube', a: [-0.08 + x, 0, 0.36], b: [-0.16 + x, 0, 0.56 + (i % 2) * 0.05], ra: 0.016, rb: 0.014, m: CORK, part: 3 + i }, { k: 'tube', a: [-0.13 + x, 0, 0.47], b: [-0.17 + x, 0, 0.6 + (i % 2) * 0.05], ra: 0.04, rb: 0.03, m: mat(0xf0ece4), part: 3 + i }]),
+      ];
+    case 'tome':
+      return [
+        { k: 'box', c: [0, 0, 0.2], r: [0.22, 0.09, 0.28], m: cloth(c), part: 1 },
+        { k: 'box', c: [0.03, 0.02, 0.2], r: [0.21, 0.065, 0.25], m: mat(0xe8dcc0), part: 2 },
+        { k: 'box', c: [-0.01, 0.08, 0.2], r: [0.2, 0.02, 0.27], m: cloth(c), part: 3 },
+        { k: 'dab', c: [0, 0.12, 0.22], r: 0.09, m: GOLD },
+        ...[[-0.17, 0.42], [0.15, 0.42], [-0.17, -0.02], [0.15, -0.02]].map(([x, z]): Shape => ({ k: 'dab', c: [x!, 0.12, z!], r: 0.045, m: GOLD })),
+      ];
+    case 'orb':
+      return [
+        { k: 'egg', c: [0, 0, 0.26], r: [0.21, 0.2, 0.21], m: glowing(c), part: 1 },
+        { k: 'dab', c: [-0.07, 0.18, 0.35], r: 0.06, m: glowing(0xffffff) },
+        { k: 'drum', c: [0, 0, 0.0], r: 0.17, h: 0.05, top: 0.7, m: GOLD, part: 2 },
+        ...[-1, 1].map((x): Shape => ({ k: 'tube', a: [x * 0.13, 0.04, 0.02], b: [x * 0.22, 0.05, 0.2], ra: 0.035, rb: 0.02, m: GOLD, part: 3 })),
+      ];
+    case 'helm':
+      return [
+        { k: 'egg', c: [0, 0, 0.26], r: [0.23, 0.2, 0.24], m: main, part: 1 },
+        { k: 'box', c: [0, 0.18, 0.2], r: [0.15, 0.05, 0.035], m: mat(0x1a1026), part: 2 },
+        { k: 'box', c: [0, 0.19, 0.08], r: [0.03, 0.05, 0.11], m: GOLD, part: 3 },
+        ...[-1, 1].map((x): Shape => ({ k: 'egg', c: [x * 0.17, 0.1, 0.06], r: [0.06, 0.09, 0.13], m: main, part: 4 })),
+        ...[0, 1, 2, 3, 4].map((i): Shape => ({ k: 'tube', a: [-0.12 + i * 0.06, 0, 0.46], b: [-0.17 + i * 0.085, -0.02, 0.62], ra: 0.05, rb: 0.03, m: mat(0xc02a3a), part: 5 })),
+      ];
+    case 'hood':
+      return [
+        { k: 'egg', c: [0, 0, 0.26], r: [0.24, 0.21, 0.28], m: cloth(c), part: 1 },
+        { k: 'tube', a: [0, 0, 0.02], b: [0, 0, 0.1], ra: 0.27, rb: 0.2, m: cloth(c), part: 2 },
+        { k: 'egg', c: [0, 0.13, 0.24], r: [0.14, 0.12, 0.18], m: mat(0x1a1026), part: 3 },
+        { k: 'dab', c: [0, 0.24, 0.03], r: 0.045, m: GOLD },
+      ];
+    case 'circlet': {
+      const s: Shape[] = [];
+      for (let i = 0; i < 14; i++) {
+        const at = (q: number): V3 => [Math.cos(q) * 0.24, Math.sin(q) * 0.2, 0.2];
+        s.push({ k: 'tube', a: at((i / 14) * Math.PI * 2), b: at(((i + 1) / 14) * Math.PI * 2), ra: 0.045, rb: 0.045, m: GOLD, part: 1 });
+      }
+      for (const x of [-0.17, 0, 0.17]) s.push({ k: 'tube', a: [x, 0.17, 0.22], b: [x * 1.1, 0.17, x ? 0.36 : 0.45], ra: 0.045, rb: 0.014, m: GOLD, part: 2 });
+      s.push({ k: 'egg', c: [0, 0.23, 0.25], r: [0.06, 0.05, 0.07], m: glowing(c), part: 3 });
+      return s;
+    }
+    case 'gloves':
+    case 'gauntlets': {
+      const m = g.picture === 'gloves' ? cloth(c) : main;
+      return [-1, 1].flatMap((x): Shape[] => [
+        { k: 'tube', a: [x * 0.17, 0, -0.06], b: [x * 0.14, 0, 0.2], ra: 0.12, rb: 0.08, m, part: 1 + x },
+        { k: 'egg', c: [x * 0.13, 0.02, 0.3], r: [0.1, 0.07, 0.1], m, part: 3 + x },
+        ...[-0.055, 0, 0.055].map((d): Shape => ({ k: 'tube', a: [x * 0.13 + d, 0.03, 0.36], b: [x * 0.13 + d * 1.2, 0.05, 0.48], ra: 0.032, rb: 0.024, m, part: 5 + x })),
+        { k: 'tube', a: [x * 0.06, 0.03, 0.28], b: [x * 0.01, 0.06, 0.37], ra: 0.032, rb: 0.024, m, part: 5 + x },
+        { k: 'drum', c: [x * 0.165, 0, 0.0], r: 0.125, h: 0.022, m: GOLD, part: 7 + x },
+      ]);
+    }
+    case 'greaves':
+      return [-1, 1].flatMap((x): Shape[] => [
+        { k: 'tube', a: [x * 0.13, 0, 0.5], b: [x * 0.13, 0, 0.26], ra: 0.115, rb: 0.09, m: cloth(0x4a3a48), part: 1 + x },
+        { k: 'tube', a: [x * 0.13, 0, 0.22], b: [x * 0.13, 0, -0.1], ra: 0.105, rb: 0.08, m: main, part: 3 + x },
+        { k: 'egg', c: [x * 0.13, 0.06, 0.24], r: [0.09, 0.08, 0.085], m: main, part: 5 + x },
+        { k: 'dab', c: [x * 0.13, 0.13, 0.25], r: 0.035, m: GOLD },
+      ]);
+    case 'boots':
+      return [-1, 1].flatMap((x): Shape[] => [
+        { k: 'tube', a: [x * 0.15, 0, 0.42], b: [x * 0.15, 0, 0.06], ra: 0.105, rb: 0.09, m: cloth(c), part: 1 + x },
+        { k: 'egg', c: [x * 0.17, 0.1, 0.0], r: [0.1, 0.19, 0.08], m: cloth(c), part: 1 + x },
+        { k: 'drum', c: [x * 0.15, 0, 0.4], r: 0.115, h: 0.035, m: mat(0xd8c8a8), part: 3 + x },
+        { k: 'dab', c: [x * 0.15, 0.1, 0.17], r: 0.035, m: GOLD },
+      ]);
+    case 'cloak':
+      return [
+        { k: 'tube', a: [0, 0, 0.5], b: [0, 0, -0.12], ra: 0.13, rb: 0.3, m: cloth(c), part: 1 },
+        ...[-0.17, -0.06, 0.06, 0.17].map((x, i): Shape => ({ k: 'tube', a: [x * 0.5, 0.12, 0.44], b: [x * 1.25, 0.24, -0.12], ra: 0.05, rb: 0.075, m: cloth(c), part: 2 + (i % 2) })),
+        { k: 'dab', c: [0, 0.18, 0.47], r: 0.055, m: GOLD },
+      ];
     case 'fang':
       return [
         { k: 'tube', a: [0.02, 0, 0.48], b: [-0.08, 0, 0.18], ra: 0.13, rb: 0.09, m: mat(c, { pattern: (u, v, w) => (noise3(u * 8, v * 8, w * 8, 5) - 0.5) * 0.3 }), part: 1 },

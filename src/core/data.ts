@@ -117,8 +117,11 @@ export interface WeaponData {
   blast: number;
   picture: string;
 }
-export type GearSlot = 'weapon' | 'armour' | 'ring' | 'trinket';
-export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'armour', 'ring', 'trinket'];
+/** The places on the body where something can be worn. Rings have two, one for each hand. */
+export const GEAR_SLOTS = ['weapon', 'offhand', 'head', 'chest', 'hands', 'legs', 'boots', 'cloak', 'ring', 'ring2', 'trinket'] as const;
+export type GearSlot = (typeof GEAR_SLOTS)[number];
+/** Where a piece can go. */
+export const placesFor = (g: { slot: GearSlot }): GearSlot[] => (g.slot === 'ring' ? ['ring', 'ring2'] : [g.slot]);
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 /** What a piece of gear gives. Armour, damage, crit and speed are in percent. */
 export const BONUSES = ['health', 'armour', 'damage', 'crit', 'speed', 'mana', 'stamina'] as const;
@@ -149,7 +152,7 @@ export interface EnemyData {
   id: string;
   name: string;
   figures: string[];
-  brain: 'swarm' | 'hound' | 'boss';
+  brain: 'swarm' | 'hound' | 'boss' | 'line' | 'fiend' | 'hexer' | 'brute';
   health: number;
   armour: number;
   speed: number;
@@ -165,6 +168,10 @@ export interface EnemyData {
   courage: string;
   /** What its blows can leave behind. */
   gives: { status: Status; chance: number; seconds: number; power: number } | null;
+  /** The share of armour its blows find a way around. */
+  pierce: number;
+  /** How far it can pounce, in metres. 0 means it has to walk. */
+  leap: number;
 }
 export interface BossAttack {
   warning: number;
@@ -307,6 +314,8 @@ export const loot = lootJson as unknown as {
   rarities: Record<Rarity, { name: string; colour: string }>;
   vialHeal: number;
   duplicateCoins: number;
+  /** What one of a great many leaves behind: chances. */
+  crowd: { coin: number; vial: number; gear: number };
   drops: Record<string, LootRow>;
   gearOdds: Partial<Record<Rarity, number>>;
 };
@@ -329,6 +338,8 @@ export const enemies = table<EnemyData>('enemies.csv', enemiesCsv, (r, n) => ({
   cooldown: n('cooldown'),
   xp: n('xp'),
   courage: r.courage!,
+  pierce: n('pierce'),
+  leap: n('leap'),
   gives: giving(r.gives ?? ''),
 }));
 

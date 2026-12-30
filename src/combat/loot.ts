@@ -62,6 +62,16 @@ export function spill(world: World, from: Actor): void {
   if (!row) return;
   const { rng } = world;
   const wide = from.boss ? 9 : 2.4;
+  if (from.little) {
+    // In a battle against hundreds nobody stops to go through pockets
+    if (rng.chance(loot.crowd.coin)) toss(world, 'coin', from.x, from.y, wide);
+    if (rng.chance(loot.crowd.vial)) toss(world, 'vial', from.x, from.y, wide);
+    if (rng.chance(loot.crowd.gear)) {
+      const g = pickGear(world);
+      if (g) toss(world, 'gear', from.x, from.y, 1.6, g);
+    }
+    return;
+  }
   const count = (n: number): number => (n >= 1 ? Math.round(n) : rng.chance(n) ? 1 : 0);
   for (let i = rng.int(row.coins[0], row.coins[1]); i > 0; i--) toss(world, 'coin', from.x, from.y, wide);
   for (let i = count(row.vial); i > 0; i--) toss(world, 'vial', from.x, from.y, wide);

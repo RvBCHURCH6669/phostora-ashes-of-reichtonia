@@ -11,19 +11,30 @@ import type { Actor, Brain } from './actor';
 
 const RAD = Math.PI / 180;
 
+/** The ranks of the Burning Legion add themselves here, so the two files do not need each other to start. */
+export const LEGION: Record<string, (d: EnemyData, rng: Rng) => Brain> = {};
+
+/** Somebody a demon may hurt. */
+export const fair = (a: Actor): boolean => a.alive && (a.team === 'hero' || a.hunted) && !a.hidden && !a.aloft && !a.riding;
+
 export function makeBrain(d: EnemyData, rng: Rng): Brain {
   if (d.brain === 'boss') return new BossBrain(d);
+  const make = LEGION[d.brain];
+  if (make) return make(d, rng);
   return d.brain === 'hound' ? new HoundBrain(d, rng) : new SwarmBrain(d, rng);
 }
 
 /** The closest living friend of the hero, with the hero counting as a little closer than they are. */
-function prey(self: Actor, world: World): Actor | null {
+export function prey(self: Actor, world: World): Actor | null {
   const l = self.lured;
   if (l && l.to.alive && !l.to.hidden) return l.to;
   let best: Actor | null = null;
   let score = Infinity;
-  for (const a of world.actors) {
-    if (a.team !== 'hero' || !a.alive || a.hidden || a.aloft || a.riding) continue;
+  // In a crowd the last choice is good for a moment
+  const crowd = world.hunted.length > 12;
+  if (crowd && self.mark && fair(self.mark) && (world.ticks + self.id * 5) % 16 > 1) return self.mark;
+  for (const a of world.hunted) {
+    if (!fair(a)) continue;
     const d = Math.hypot(a.x - self.x, a.y - self.y) - (a === world.hero ? 1.5 : 0);
     if (d < score) {
       score = d;
@@ -69,7 +80,7 @@ export function turn(self: Actor, to: number, rate: number): void {
 }
 export const toward = (self: Actor, t: Point): number => Math.atan2(t.y - self.y, t.x - self.x);
 
-type SwarmState = 'roam' | 'close' | 'windup' | 'recover' | 'flinch';
+type SwarmState = 'roam' | 'close' | 'windup' | 'leap' | 'recover' | 'flinch';
 
 /** Imps and Hell Thralls: surround, take turns, and strike with a short wind-up you can see. */
 class SwarmBrain implements Brain {
@@ -94,7 +105,8 @@ class SwarmBrain implements Brain {
   }
 
   hurt(self: Actor, _world: World, amount: number): void {
-    if (this.state === 'windup' && amount < self.maxHp * 0.3) return;
+    // Once it has crouched for a pounce, only a really hard blow stops it
+    if (this.state === 'leap' || (this.state === 'windup' && amount < self.maxHp * (this.d.leap ? 0.7 : 0.3))) return;
     this.state = 'flinch';
     this.timer = 0.22;
     self.play('hurt', 1, true);
@@ -136,7 +148,20 @@ class SwarmBrain implements Brain {
       case 'windup': {
         turn(self, toward(self, t), 6);
         self.clipT = Math.min(self.clipT, 0.05);
+        if (d.leap) self.flush = Math.max(0, 1 - this.timer / d.windup) * 0.8;
         if (this.timer > 0) return;
+        self.flush = 0;
+        if (d.leap && gap > d.reach * 0.6) {
+          // Off it goes, to where the prey stands now. Step aside and it lands in the dirt.
+          const far = Math.min(d.leap + 0.4, gap + 0.35);
+          self.angle = toward(self, t);
+          self.kx = Math.cos(self.angle) * far * 9;
+          self.ky = Math.sin(self.angle) * far * 9;
+          self.clipT = 0.09;
+          this.state = 'leap';
+          this.timer = 0.24;
+          return;
+        }
         // The blow: a short lunge that hits only what is still in front.
         self.clipT = 0.09;
         self.kx += Math.cos(self.angle) * 3.4;
@@ -150,9 +175,22 @@ class SwarmBrain implements Brain {
         this.cooldown = d.cooldown * world.rng.range(0.85, 1.25);
         return;
       }
+      case 'leap': {
+        const hit = gap < d.reach * 0.7;
+        if (hit) {
+          world.strike(t, { amount: d.damage, x: self.x, y: self.y, knock: 2.5, by: self });
+          world.emit({ type: 'swing', actor: self, angle: self.angle, dir: 1, reach: d.reach, heavy: false });
+        }
+        if (!hit && this.timer > 0) return;
+        this.state = 'recover';
+        // A pounce that misses leaves it lying there for a moment
+        this.timer = d.recover * (hit ? 1 : 1.8);
+        this.cooldown = d.cooldown * world.rng.range(0.85, 1.25);
+        return;
+      }
       default: {
         const turnToHit = this.cooldown <= 0 && (!hero || world.striking < world.level.attackers);
-        if (turnToHit && gap < d.reach * 0.72) {
+        if (turnToHit && gap < (d.leap && world.map.clearPath(self, t) ? d.leap : d.reach * 0.72)) {
           this.state = 'windup';
           if (hero) world.striking++;
           this.timer = d.windup;
@@ -228,7 +266,7 @@ class HoundBrain implements Brain {
       self.wx = Math.cos(self.angle) * 15;
       self.wy = Math.sin(self.angle) * 15;
       for (const a of world.actors) {
-        if (a.team === 'hero' && a.alive && !this.hit.has(a.id) && self.gap(a.x, a.y) < a.r + 0.15) {
+        if (fair(a) && !this.hit.has(a.id) && self.gap(a.x, a.y) < a.r + 0.15) {
           this.hit.add(a.id);
           world.strike(a, { amount: d.damage, x: self.x, y: self.y, knock: 8, by: self });
         }

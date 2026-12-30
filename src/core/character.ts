@@ -1,7 +1,14 @@
 import { classChoices, classes, looks, names, peoples, STATS, tuning, type FeatureData, type PeopleData, type Scores, type Stat } from './data';
 
 /** Everything the player decides in the character creator. It drives the sprite, the portrait, the numbers and the talk. */
+/** What a face can show. `tears` is sadness with a tear running down one cheek. */
+export const MOODS = ['calm', 'sad', 'tears', 'angry', 'afraid', 'warm', 'grim'] as const;
+export type Mood = (typeof MOODS)[number];
+
 export interface Character {
+  /** Only for a portrait: what the face shows right now, and how far the tear has run (0 to 1). */
+  mood?: Mood;
+  tear?: number;
   name: string;
   people: string;
   body: 'm' | 'f';

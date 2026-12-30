@@ -1,5 +1,5 @@
 import { peopleOf, plainCharacter, scoresOf, weaponOf, type Character } from '../core/character';
-import { abilities, BONUSES, classes, gear, GEAR_SLOTS, levels, loot, need, spells, tuning, type Bonus, type ClassData, type GearData, type GearSlot, type Element, type Scores, type SpellData, type WeaponData } from '../core/data';
+import { abilities, BONUSES, classes, gear, GEAR_SLOTS, levels, loot, need, placesFor, spells, tuning, type Bonus, type ClassData, type GearData, type GearSlot, type Element, type Scores, type SpellData, type WeaponData } from '../core/data';
 import type { Intent } from '../core/input';
 import { TICK } from '../core/loop';
 import { clamp, SQUASH, turnTo } from '../core/space';
@@ -125,14 +125,18 @@ export class Hero extends Actor {
     return g.fits === 'any' || g.fits === this.weapon.family;
   }
   wear(id: string | null, slot: GearSlot): void {
+    // One piece cannot be in two places
+    if (id) for (const s of GEAR_SLOTS) if (this.worn[s] === id) delete this.worn[s];
     if (id) this.worn[slot] = id;
     else delete this.worn[slot];
     this.refresh();
   }
   /** True when this piece beats the one worn now. */
   betters(g: GearData): boolean {
-    const now = this.worn[g.slot];
-    return !now || worth(g) > worth(need(gear, now, 'gear.csv'));
+    return placesFor(g).some((s) => {
+      const now = this.worn[s];
+      return !now || worth(g) > worth(need(gear, now, 'gear.csv'));
+    });
   }
 
   /** Picks something up off the ground. */
@@ -153,8 +157,9 @@ export class Hero extends Actor {
         better = this.betters(d.gear);
         this.bag.push(d.gear.id);
         // An empty place on the body is filled at once. Swapping is the player's choice.
-        if (!this.worn[d.gear.slot]) {
-          this.wear(d.gear.id, d.gear.slot);
+        const free = placesFor(d.gear).find((s) => !this.worn[s]);
+        if (free) {
+          this.wear(d.gear.id, free);
           worn = true;
         }
       }
@@ -436,7 +441,7 @@ export class Hero extends Actor {
     const reach = w.reach * (heavy ? 1.18 : 1);
     const arc = this.powers.arc ?? w.arc;
     for (const a of world.actors) {
-      if (a.team !== 'demon' || !a.alive || a.gap(this.x, this.y) > reach) continue;
+      if (a.team !== 'demon' || !a.alive || a.high || a.gap(this.x, this.y) > reach) continue;
       const gap = a.gap(this.x, this.y);
       const off = Math.abs(turnTo(this.angle, Math.atan2(a.y - this.y, a.x - this.x)));
       const inArc = off < arc / 2 + Math.asin(clamp(a.r / Math.max(a.r, Math.hypot(a.x - this.x, a.y - this.y)), 0, 1)) + (a.length > 0 ? 0.5 : 0);

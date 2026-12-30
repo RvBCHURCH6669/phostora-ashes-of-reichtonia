@@ -1,11 +1,13 @@
 import audio from '../../data/audio.json';
-import { onSettings } from '../core/settings';
+import { onSettings, settings } from '../core/settings';
 
 interface Track {
   files: string[];
   volume: number;
   /** Seconds to fade in and out, if not the usual. */
   fade?: number;
+  /** Where in each file the last great swell is, in seconds. */
+  peak?: Record<string, number>;
   /** What follows when it is over. Without this it starts again. */
   then?: string;
 }
@@ -29,6 +31,8 @@ interface Deck {
   el: HTMLAudioElement;
   gain: GainNode;
   leaving: boolean;
+  /** Plays only its end, and nothing after it. */
+  last?: boolean;
 }
 
 /** Plays one track per place, with soft changes and loops that have no gap. */
@@ -89,6 +93,66 @@ export class Music {
     if (track) this.play(track);
   }
 
+  /** Plays the end of a track so that its last swell comes in exactly `seconds`. After that it dies away. */
+  ending(track: string, seconds: number): void {
+    this.place = null;
+    this.track = null;
+    for (const d of this.decks) this.leave(d, 0.5);
+    if (!this.ctx) return;
+    const url = filesOf(track).find((f) => !this.broken.has(f));
+    if (!url) return;
+    // The address has the name of the file in it, with or without the number that Vite adds
+    const peak = Object.entries(TRACKS[track]!.peak ?? {}).find(([name]) => url.includes(name.split('/').pop()!.replace('.m4a', '')))?.[1];
+    this.places.set(url, Math.max(0.01, (peak ?? 60) - seconds));
+    this.play(track, 0.8);
+    const deck = this.decks.at(-1);
+    if (deck) {
+      deck.last = true;
+      setTimeout(() => this.leave(deck, 3.2), (seconds + 0.6) * 1000);
+    }
+  }
+
+  /** A blow on the largest drum there is, felt more than heard. */
+  boom(power = 1): void {
+    const c = this.ctx;
+    if (!c || this.asleep) return;
+    const now = c.currentTime;
+    const out = c.createGain();
+    out.gain.value = Math.min(1, settings.master * settings.effects * power);
+    const press = c.createDynamicsCompressor();
+    out.connect(press).connect(c.destination);
+    const tone = (from: number, to: number, long: number, loud: number, type: OscillatorType = 'sine'): void => {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(from, now);
+      o.frequency.exponentialRampToValueAtTime(to, now + long * 0.5);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(loud, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + long);
+      o.connect(g).connect(out);
+      o.start(now);
+      o.stop(now + long + 0.05);
+    };
+    tone(118, 27, 2.6, 1.1);
+    tone(62, 31, 3.4, 0.8);
+    tone(190, 44, 0.5, 0.5, 'triangle');
+    // Stone and air
+    const n = c.createBufferSource();
+    const b = c.createBuffer(1, c.sampleRate * 1.6, c.sampleRate);
+    const d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    n.buffer = b;
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1800, now);
+    f.frequency.exponentialRampToValueAtTime(90, now + 1.1);
+    const g = c.createGain();
+    g.gain.value = 0.55;
+    n.connect(f).connect(g).connect(out);
+    n.start(now);
+  }
+
   /** Behind a menu the music sounds as if it came through a wall. */
   muffle(on: boolean): void {
     if (on === this.muffled) return;
@@ -145,7 +209,7 @@ export class Music {
     }
   }
 
-  private play(track: string): void {
+  private play(track: string, fade = TRACKS[track]!.fade ?? audio.fade): void {
     if (!this.ctx) return;
     const file = filesOf(track).find((f) => !this.broken.has(f));
     if (!file) return;
@@ -156,7 +220,7 @@ export class Music {
     const gain = this.ctx.createGain();
     const now = this.ctx.currentTime;
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(TRACKS[track]!.volume, now + (TRACKS[track]!.fade ?? audio.fade));
+    gain.gain.linearRampToValueAtTime(TRACKS[track]!.volume, now + fade);
     this.ctx.createMediaElementSource(el).connect(gain).connect(this.veil);
     const deck: Deck = { track, file, el, gain, leaving: false };
     this.decks.push(deck);
@@ -195,7 +259,7 @@ export class Music {
 
   /** Near the end of a track the next round already starts underneath. */
   private watch(): void {
-    const d = this.decks.find((x) => !x.leaving);
+    const d = this.decks.find((x) => !x.leaving && !x.last);
     if (!d || this.asleep) return;
     const long = d.el.duration;
     if (Number.isFinite(long) && long > 0 && d.el.currentTime >= long - audio.fade - 0.3) {

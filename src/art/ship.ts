@@ -177,11 +177,25 @@ function boat(): { body: ShipPicture; rail: ShipPicture } {
   return { body: s.outline(), rail: r.outline() };
 }
 
+/** A ship that came through a battle: the front mast is gone, and there is a hole in the sail. */
+export const hurtMasts = (): ShipPicture => {
+  const p = masts(true);
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    const X = x - p.ox;
+    const Y = p.oy - y;
+    const i = (y * p.w + x) * 4;
+    if (X > 184 && Y > 96 + Math.sin(X * 0.9) * 4) p.px[i + 3] = 0;
+    if (Math.hypot((X - 150) / 15, (Y - 160) / 19) < 0.8 + clouds(X * 0.1, Y * 0.1, 3, 2) * 0.5) p.px[i + 3] = 0;
+    else if (Math.hypot((X - 150) / 15, (Y - 160) / 19) < 1.1 + clouds(X * 0.1, Y * 0.1, 3, 2) * 0.5 && p.px[i + 3]) for (let c = 0; c < 3; c++) p.px[i + c] = p.px[i + c]! * 0.35;
+  }
+  return p;
+};
+
 export const shipArt = (): { body: ShipPicture; rail: ShipPicture; furled: ShipPicture; set: ShipPicture } => ({ ...hull(), furled: masts(false), set: masts(true) });
 export const boatArt = boat;
 
 /** Night water, with a little fire on it. The picture repeats on all sides. */
-export function paintSea(size = 96): Picture {
+export function paintSea(bright = false, size = 96): Picture {
   const p = blank(size, size);
   p.glow = new Uint8ClampedArray(p.px.length);
   const T = (Math.PI * 2) / size;
@@ -191,6 +205,16 @@ export function paintSea(size = 96): Picture {
       const wave = Math.sin((y + bend) * T * 9);
       const swell = Math.sin(x * T + y * T * 2) * 0.5 + Math.sin(x * T * 3 - y * T) * 0.3;
       const r = hash2(x >> 2, y, 9);
+      if (bright) {
+        // Morning: green over sand, white on the crests
+        let b = mix(0x2a86b4, 0x4ab8cc, 0.5 + swell * 0.5);
+        if (wave > 0.86 && r > 0.3 - swell * 0.2) b = mix(b, 0xeafaff, 0.75);
+        else if (wave > 0.6) b = mix(b, 0x7cd4e0, 0.6);
+        else if (wave < -0.8) b = dim(b, 0.88);
+        dot(p, x, y, b);
+        if (wave > 0.9 && r > 0.8) p.glow.set([255, 250, 220, 150], (y * size + x) * 4);
+        continue;
+      }
       let c = mix(0x18244a, 0x243a66, 0.5 + swell * 0.5);
       if (wave > 0.86 && r > 0.3 - swell * 0.2) c = mix(c, 0x6a8ab8, 0.6 + swell * 0.3);
       else if (wave > 0.6) c = mix(c, 0x34507e, 0.7);

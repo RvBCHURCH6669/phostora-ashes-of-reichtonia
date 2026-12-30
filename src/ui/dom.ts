@@ -27,7 +27,7 @@ export function button(label: string, onclick: () => void, cls = ''): HTMLButton
   return h('button', { class: `btn ${cls}`, type: 'button', onclick }, label);
 }
 
-/** Moves the highlight to the nearest button in a direction. Used by the arrow keys and, later, the controller. */
+/** Moves the highlight to the nearest button in a direction. Used by the arrow keys and the controller. */
 export function moveFocus(root: HTMLElement, dx: number, dy: number): void {
   const items = [...root.querySelectorAll<HTMLElement>('button, input, textarea')].filter(
     (e) => e.offsetParent !== null && !(e as HTMLButtonElement).disabled,
@@ -38,23 +38,40 @@ export function moveFocus(root: HTMLElement, dx: number, dy: number): void {
     return;
   }
   const a = now.getBoundingClientRect();
-  const ax = a.left + a.width / 2;
-  const ay = a.top + a.height / 2;
-  let best: HTMLElement | null = null;
-  let bestScore = Infinity;
+  const down = dy !== 0;
+  const way = down ? dy : dx;
+  // The nearest thing in the same column or row, and the nearest thing anywhere in that direction
+  let same: HTMLElement | null = null;
+  let sameFar = Infinity;
+  let any: HTMLElement | null = null;
+  let anyScore = Infinity;
+  let anyFar = Infinity;
   for (const el of items) {
     if (el === now) continue;
     const b = el.getBoundingClientRect();
-    const x = b.left + b.width / 2 - ax;
-    const y = b.top + b.height / 2 - ay;
-    const along = x * dx + y * dy;
-    if (along <= 2) continue;
-    const score = along + Math.abs(x * dy + y * dx) * 2.5;
-    if (score < bestScore) {
-      bestScore = score;
-      best = el;
+    const [a0, a1, b0, b1] = down ? [a.top, a.bottom, b.top, b.bottom] : [a.left, a.right, b.left, b.right];
+    const [c0, c1, d0, d1] = down ? [a.left, a.right, b.left, b.right] : [a.top, a.bottom, b.top, b.bottom];
+    const far = ((b0 + b1) / 2 - (a0 + a1) / 2) * way;
+    // It has to lie clearly on that side
+    if (far <= 2 || (way > 0 ? b0 < a0 + 3 : b1 > a1 - 3)) continue;
+    const beside = Math.max(0, Math.max(c0, d0) - Math.min(c1, d1));
+    if (beside === 0) {
+      const near = far + Math.abs((c0 + c1) / 2 - (d0 + d1) / 2) * 0.2;
+      if (near < sameFar) {
+        sameFar = near;
+        same = el;
+      }
+    }
+    // Sideways only things at about the same height count
+    if (!down && beside > a.height * 1.5) continue;
+    const score = far + beside * (down ? 0.35 : 1.5);
+    if (score < anyScore) {
+      anyScore = score;
+      anyFar = far;
+      any = el;
     }
   }
+  const best = same && sameFar <= anyFar * 1.6 ? same : (any ?? same);
   best?.focus();
   best?.scrollIntoView({ block: 'nearest' });
 }

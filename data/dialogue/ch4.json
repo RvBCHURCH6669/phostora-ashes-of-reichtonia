@@ -1,0 +1,125 @@
+{
+ "ship_fallen": [
+  {
+   "who": "somebody",
+   "mood": "afraid",
+   "text": "What does this mean?"
+  },
+  {
+   "who": "nolan",
+   "mood": "tears",
+   "text": "Tripolis and Reichtonia have fallen."
+  }
+ ],
+ "athanor": [
+  {
+   "who": "nolan",
+   "mood": "sad",
+   "text": "Athanor. They came here too, three nights ago. The towers burned, and we drove them back into the sea."
+  },
+  {
+   "who": "nolan",
+   "mood": "warm",
+   "text": "Your people will have beds tonight, Joseph. All of them. I promise you that."
+  },
+  {
+   "who": "joseph",
+   "mood": "sad",
+   "text": "..."
+  },
+  {
+   "who": "decimus",
+   "mood": "sad",
+   "text": "White stone and flowers. It's a fine city. It isn't home."
+  },
+  {
+   "who": "nolan",
+   "mood": "calm",
+   "text": "The others are waiting in the hall at the top of the street. Come up when you're ready, {name}. Take your time. We have so little of it that a few minutes more won't matter."
+  }
+ ],
+ "mason": [
+  {
+   "who": "azure",
+   "mood": "calm",
+   "text": "One tower scorched, some roofs, a few cracked walls. We'll have it mended by the new moon. I'm told Tripolis wasn't so lucky. I'm sorry."
+  }
+ ],
+ "gardener": [
+  {
+   "who": "citizen_d",
+   "mood": "warm",
+   "text": "A demon landed in the rose bed. The roses won.",
+   "choices": [
+    {
+     "text": "Good roses.",
+     "set": {
+      "humour": 1
+     },
+     "then": [
+      {
+       "who": "citizen_d",
+       "mood": "warm",
+       "text": "The best. Take one. You look as if you could use one."
+      }
+     ]
+    },
+    {
+     "text": "I'm glad something did.",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "citizen_d",
+       "mood": "sad",
+       "text": "...You're from the ship. Sit down for a moment. Nobody here will hurry you."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "refugee": [
+  {
+   "who": "citizen_c",
+   "mood": "tears",
+   "text": "I keep looking for the smoke. There isn't any. Isn't that strange? It's so quiet that I can't stand it.",
+   "choices": [
+    {
+     "text": "(Sit with him for a while.)",
+     "set": {
+      "kindness": 2
+     },
+     "then": [
+      {
+       "who": "citizen_c",
+       "mood": "sad",
+       "text": "Thank you. My wife was on the second boat. Or the third. I'll find her."
+      }
+     ]
+    },
+    {
+     "text": "You're safe here.",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "citizen_c",
+       "mood": "sad",
+       "text": "That's what we said about Tripolis."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "hall_door": [
+  {
+   "who": "azure_woman",
+   "mood": "calm",
+   "text": "The kings are inside, and half the world with them. Nobody is shouting yet. Go in, before that changes."
+  }
+ ]
+}

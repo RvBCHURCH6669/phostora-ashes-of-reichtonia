@@ -22,6 +22,12 @@ export interface Settings {
   touchLayout: Record<string, Point>;
   /** Keys the player changed on PC: action name to key code. */
   keys: Record<string, string>;
+  /** Controller buttons the player changed: action name to button. */
+  pad: Record<string, string>;
+  /** How far a stick may be off its middle without counting, and how quickly it answers. */
+  padDead: number;
+  padSense: number;
+  rumble: boolean;
 }
 
 const KEY = 'phostora-ashes.settings';
@@ -45,6 +51,10 @@ export function defaultSettings(): Settings {
     camera: 'normal',
     touchLayout: {},
     keys: {},
+    pad: {},
+    padDead: 0.18,
+    padSense: 1,
+    rumble: true,
   };
 }
 

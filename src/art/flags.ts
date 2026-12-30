@@ -1,14 +1,18 @@
 import type { Picture } from './bake';
+import { hash2 } from '../core/rng';
 import { mix } from './colour';
+import { flameColour } from './fire';
+import { clouds } from './noise';
 import { blank, dot } from './tiles';
 
 /**
  * The two flags of Reichtonia. `empire`: a golden phoenix in a laurel wreath on purple. It flies from the day Joseph
  * frees his people. `crimson`: a golden sun over laurel in a golden ring, from the years under Brandaria.
  */
-export type FlagKind = 'empire' | 'crimson';
-const CLOTH: Record<FlagKind, readonly number[]> = { empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046] };
+export type FlagKind = 'empire' | 'crimson' | 'aeriador';
+const CLOTH: Record<FlagKind, readonly number[]> = { empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046], aeriador: [0x142a5e, 0x1f3f8c, 0x2c56b0, 0x4478d8] };
 const GOLD = [0x7a4a1c, 0xb8792c, 0xeeb550, 0xffe7a6];
+const SILVER = [0x5a6890, 0x93a2c6, 0xd4def2, 0xffffff];
 
 /** W is lit, o is gold, x is in shadow. */
 const PHOENIX = [
@@ -77,6 +81,21 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
     PHOENIX.forEach((row, j) => [...row].forEach((c, i) => INK[c] && put(cx - (bw - 1) / 2 + i, cy - (PHOENIX.length - 1) / 2 + j - 1, INK[c]!)));
     return out;
   }
+  if (kind === 'aeriador') {
+    // A crescent moon, and in its open side a dagger with the point down
+    const r = 13.4;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = x - cx + 2;
+      const dy = y - cy;
+      if (Math.hypot(dx, dy) <= r && Math.hypot(dx - 5.4, dy) > r - 2.8) put(x, y, dx + dy < -6 ? 3 : dx + dy > 8 ? 1 : 2);
+      const bx = dx - 6;
+      if (Math.abs(bx) < 1.6 - Math.max(0, dy - 7) * 0.32 && dy > -6 && dy < 12) put(x, y, bx < 0 ? 3 : 2);
+      if (Math.abs(bx) < 5 && Math.abs(dy + 6.6) < 1) put(x, y, 3);
+      if (Math.abs(bx) < 1.1 && dy <= -7 && dy > -12) put(x, y, 1);
+      if (Math.hypot(bx, dy + 12.4) < 1.7) put(x, y, 3);
+    }
+    return out;
+  }
   const R = h / 2 - 0.6;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -96,7 +115,7 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
   laurel(put, cx, cy + 0.6, 11.6, 12, 4, 0.36);
   return out;
 }
-const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: { w: 37, h: 33, on: sign('empire', 37, 33) }, crimson: { w: 37, h: 37, on: sign('crimson', 37, 37) } };
+const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: { w: 37, h: 33, on: sign('empire', 37, 33) }, crimson: { w: 37, h: 37, on: sign('crimson', 37, 37) }, aeriador: { w: 37, h: 33, on: sign('aeriador', 37, 33) } };
 
 /** One pixel of the cloth. `light` runs from 0 to 1 with the folds; x and y are inside the cloth. */
 function weave(kind: FlagKind, x: number, y: number, w: number, light: number, middle: number): number {
@@ -105,8 +124,9 @@ function weave(kind: FlagKind, x: number, y: number, w: number, light: number, m
   const i = x - Math.floor((w - s.w) / 2);
   const j = y - Math.round(middle - s.h / 2);
   const gold = i >= 0 && j >= 0 && i < s.w && j < s.h ? s.on[j * s.w + i]! : 0;
-  if (gold) return mix(GOLD[gold]!, v > 0.5 ? 0xffffff : 0x3a1240, Math.abs(v - 0.5) * 0.3);
-  if (x === 0 || x === w - 1 || y === 0) return GOLD[v > 0.6 ? 3 : v > 0.3 ? 2 : 1]!;
+  const metal = kind === 'aeriador' ? SILVER : GOLD;
+  if (gold) return mix(metal[gold]!, v > 0.5 ? 0xffffff : 0x3a1240, Math.abs(v - 0.5) * 0.3);
+  if (x === 0 || x === w - 1 || y === 0) return metal[v > 0.6 ? 3 : v > 0.3 ? 2 : 1]!;
   return CLOTH[kind][Math.floor(v * 4)]!;
 }
 
@@ -135,7 +155,7 @@ export function hanging(phase: number, kind: FlagKind = 'empire', w = 41, h = 44
 /** The same cloth on a pole in the wind, blown to the right. */
 export function flying(phase: number, kind: FlagKind = 'empire'): Picture {
   const w = 42;
-  const h = kind === 'empire' ? 35 : 39;
+  const h = kind === 'crimson' ? 39 : 35;
   const p = blank(w + 9, h + 24);
   for (let y = 3; y < h + 24; y++) dot(p, 3, y, y % 2 ? 0x6a3c3a : 0x4a2430);
   for (const [x, y] of [[3, 0], [3, 1], [2, 1], [4, 1], [3, 2], [2, 2], [4, 2]] as const) dot(p, x, y, GOLD[y ? 2 : 3]!);
@@ -143,6 +163,92 @@ export function flying(phase: number, kind: FlagKind = 'empire'): Picture {
     const a = x * 0.3 - phase * Math.PI * 2;
     const lift = Math.sin(a) * (x / w) * 3.2 + x * 0.06;
     for (let y = 0; y < h; y++) dot(p, 4 + x, Math.round(4 + y + lift), weave(kind, x, y, w, 0.46 + 0.34 * Math.cos(a), h * 0.5));
+  }
+  return p;
+}
+
+/** How far each kind of burning flag has gone: from just caught to nearly gone. */
+export const BURNS = [0.24, 0.46, 0.68] as const;
+export const FLAME_ROOM = 16;
+/**
+ * The same flag while it burns. The fire starts at the free end: what lies behind it is gone, the edge is black and
+ * torn, and flames run along it. `share` is how much is gone, `f` counts frames. The picture is 16 pixels higher.
+ */
+export function burning(p: Picture, share: number, f: number, seed: number, free: 'right' | 'down', pole = 5): Picture {
+  const out = blank(p.w, p.h + FLAME_ROOM);
+  const glow = new Uint8ClampedArray(out.px.length);
+  out.glow = glow;
+  const solid = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < p.w && y < p.h && p.px[(y * p.w + x) * 4 + 3]! > 0;
+  // How deep the fire has eaten in at each place across the cloth
+  const long = free === 'right' ? p.w : p.h;
+  const cut = (k: number): number => long * (1 - share) + (clouds(k * 0.16, seed, 4, 3) - 0.5) * long * 0.5 + Math.sin(k * 0.8 + f * 0.8) * 0.9;
+  const edge: [number, number][] = [];
+  for (let y = 0; y < p.h; y++) {
+    for (let x = 0; x < p.w; x++) {
+      if (!solid(x, y)) continue;
+      const i = (y * p.w + x) * 4;
+      const along = free === 'right' ? x : y;
+      const held = free === 'right' ? x < pole : y < pole;
+      const deep = cut(free === 'right' ? y : x) - along;
+      // Holes in the middle, each with a glowing rim
+      const hole = clouds(x * 0.11 + seed, y * 0.11, 9, 2);
+      const lost = !held && (deep < 0 || hole > 0.79 - share * 0.16);
+      if (lost) continue;
+      let c = (p.px[i]! << 16) | (p.px[i + 1]! << 8) | p.px[i + 2]!;
+      const near = held ? 99 : Math.min(deep, (0.79 - share * 0.16 - hole) * 46);
+      if (near < 1.3) c = hash2(x, y + f * 3, seed) > 0.4 ? 0xffc45a : 0xff7a2a;
+      else if (near < 2.6) c = 0xb03018;
+      else if (near < 6.5) c = mix(0x140a10, c, (near - 2.6) / 5.5);
+      else if (!held) c = mix(c, 0x3a1a1c, 0.16 + hash2(x >> 2, y >> 2, seed) * 0.14);
+      dot(out, x, y + FLAME_ROOM, c);
+      if (near < 2) {
+        glow.set([(c >> 16) & 255, (c >> 8) & 255, c & 255, 230], ((y + FLAME_ROOM) * p.w + x) * 4);
+        if (deep >= 0 && near < 1.3) edge.push([x, y + FLAME_ROOM]);
+      }
+    }
+  }
+  // Tongues of fire that stand up from the edge
+  const tongues = Math.round(3 + share * 7);
+  for (let n = 0; n < tongues && edge.length; n++) {
+    const [ex, ey] = edge[Math.floor(hash2(n, seed, 6) * edge.length)]!;
+    const high = 7 + hash2(n, seed, 8) * 9;
+    const wide = 2.4 + hash2(n, seed, 9) * 2.4;
+    for (let y = -1; y < high; y++) for (let x = -Math.ceil(wide); x <= wide; x++) {
+      const c = flameColour(x / wide, y / high, f * 1.7 + n * 3.1);
+      const X = ex + x;
+      const Y = ey - y;
+      if (c < 0 || X < 0 || Y < 0 || X >= out.w || Y >= out.h) continue;
+      dot(out, X, Y, c);
+      glow.set([(c >> 16) & 255, (c >> 8) & 255, c & 255, 255], (Y * out.w + X) * 4);
+    }
+  }
+  return out;
+}
+
+/** A piece of burning sky: a lump of slag with a rough edge, never round, never twice the same. */
+export const LUMPS = 6;
+export function lump(kind: number, f: number): Picture {
+  const n = 26;
+  const p = blank(n, n);
+  const glow = new Uint8ClampedArray(p.px.length);
+  p.glow = glow;
+  const stretch = 0.68 + hash2(kind, 1) * 0.55;
+  const lean = hash2(kind, 2) * Math.PI;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = x - n / 2 + 0.5;
+    const dy = y - n / 2 + 0.5;
+    const u = (dx * Math.cos(lean) + dy * Math.sin(lean)) / stretch;
+    const v = -dx * Math.sin(lean) + dy * Math.cos(lean);
+    const a = Math.atan2(v, u);
+    // Corners and dents that belong to this lump, and an edge that flickers
+    const rim = 7.4 + 2.6 * Math.sin(a * 2 + kind * 1.9) + 1.9 * Math.sin(a * 3 - kind) + (hash2(Math.floor((a + 4) * 3.2), kind, 5) - 0.5) * 4.4 + (hash2(Math.floor((a + 4) * 5), f, kind) - 0.5) * 2.4;
+    const d = Math.hypot(u, v) / Math.max(2.5, rim);
+    if (d > 1) continue;
+    const crust = clouds(x * 0.22 + kind * 7, y * 0.22, 3, 3);
+    // Black crust with fire in the cracks. Toward the edge everything is alight
+    const c = d > 0.8 ? (hash2(x, y, f) > 0.5 ? 0xff9a34 : 0xe04a14) : crust > 0.56 ? 0x2a1014 : crust > 0.47 ? 0x7a1c14 : crust > 0.4 ? 0xff7a24 : 0xffd468;
+    dot(p, x, y, c);
+    if (c !== 0x2a1014) glow.set([(c >> 16) & 255, (c >> 8) & 255, c & 255, d > 0.8 ? 255 : 200], (y * n + x) * 4);
   }
   return p;
 }

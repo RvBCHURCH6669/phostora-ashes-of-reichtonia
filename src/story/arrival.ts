@@ -1,0 +1,164 @@
+import { TICK } from '../core/loop';
+import type { Point } from '../core/settings';
+import { story } from '../core/storyData';
+import type { Actor } from '../entities/actor';
+import { Bystander, Companion } from '../entities/allies';
+import { arm } from './cell';
+import { CITIZENS } from './people';
+import type { Script, Story } from './story';
+import { ride } from './voyage';
+
+const NORTH = -Math.PI / 2;
+const A = story.arrival;
+/** Where the ship lies when it has arrived. */
+const BERTH = { x: 40, y: 69.4 };
+
+/** The next morning: land, a white city, and a street that leads up to a hall. */
+export function* arrival(s: Story): Script {
+  const { world: w, screen } = s;
+  const h = w.hero;
+  h.cap = 3;
+  h.unarmed = false;
+  const later = s.place !== 'start';
+  const stand = (who: string, x: number, y: number, face: number): Actor => {
+    const a = w.join(who, '', 'folk', x, y, 60, new Bystander({ x, y }, face));
+    a.angle = face;
+    return a;
+  };
+  // ---- A city that is putting itself in order
+  const mason = stand('azure', 15.8, 35.4, NORTH);
+  mend(s, mason);
+  mend(s, stand('azure', 75.4, 51.2, NORTH));
+  mend(s, stand('azure_woman', 74.8, 35.2, NORTH));
+  const gardener = stand('citizen_d', 32.6, 38.6, 0.4);
+  const guard = stand('azure_woman', 42, 22.6, Math.PI / 2);
+  stand('azure', 38.6, 21.8, Math.PI / 2);
+  stand('azure', 45.4, 21.8, Math.PI / 2);
+  stand('azure', 36, 59.2, Math.PI / 2);
+  stand('azure', 48, 59.2, Math.PI / 2);
+  for (const [i, x, y] of [[0, 28, 60.6], [4, 60, 60.8], [1, 24, 52.4], [2, 64, 53], [0, 58, 36.4], [4, 22.6, 36.8]] as const) stand(CITIZENS[i]!, x, y, w.rng.range(-3, 3));
+
+  if (!later) {
+    h.team = 'folk';
+    screen.film(true);
+    w.scene = true;
+    const ship: Point = { x: 29, y: 92 };
+    const home = { ...ship };
+    ride(h, ship, 14.2, 3.2, NORTH);
+    ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 12.8, 3.4, NORTH);
+    ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 18.4, 2, NORTH);
+    ride(s.call('joseph', 'joseph', 'folk', 0, 0, 90), ship, 11, 1.6, NORTH);
+    ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 10, 1.7, NORTH);
+    ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 16.6, 1.2, NORTH);
+    const look = ride(w.join('sailor', '', 'folk', 0, 0, 40), ship, 20.2, 2, NORTH);
+    [[5.8, 2.9], [6.8, 1.6], [7.8, 3], [9, 3.2], [15.3, 2.9], [17.3, 3]].forEach(([u, v], i) => ride(w.join(CITIZENS[i % 5]!, '', 'folk', 0, 0, 40), ship, u!, v!, NORTH));
+    // It comes in on its own, whatever the camera is looking at
+    const time = A.sea + 2 + A.pan + A.sail;
+    let gone = 0;
+    s.meanwhile((function* (): Script {
+      while (gone < 1) {
+        gone = Math.min(1, gone + TICK / time);
+        const k = 1 - (1 - gone) ** 2;
+        ship.x = home.x + (BERTH.x - home.x) * k;
+        ship.y = home.y + (BERTH.y - home.y) * k + Math.sin(w.time * 1.1) * 0.08 * (1 - k);
+        screen.move('ship', ship.x - home.x, ship.y - home.y);
+        yield;
+      }
+    })());
+    const deck = (): void => s.look({ x: ship.x + 13, y: ship.y - 4 });
+    deck();
+    yield* s.wait(0.7);
+    screen.black(null);
+    yield* s.wait(A.sea, deck);
+    look.play('climb', 0.5);
+    look.say('LAND!', 2.4);
+    yield* s.wait(1.9, deck);
+
+    // ---- The camera goes ahead of them, slowly, up the whole street
+    const from = { x: ship.x + 13, y: ship.y - 4 };
+    const words = ['caption.standing', 'caption.gardens', 'caption.bells'];
+    yield* s.wait(A.pan, (left) => {
+      const k = 1 - left / A.pan;
+      const e = k * k * (3 - 2 * k);
+      s.look({ x: from.x + (42 - from.x) * Math.min(1, e * 1.6), y: from.y + (19 - from.y) * e });
+      const n = Math.floor(k * 3.6 - 0.35);
+      if (n >= 0 && words[0] && n >= 3 - words.length) screen.caption(words.shift()!);
+    });
+    screen.caption(null);
+    yield* s.wait(1.6);
+    screen.black('');
+    yield* s.wait(1);
+    gone = 1;
+    for (const a of w.actors) if (a.riding && a !== h) a.gone = true;
+    h.riding = null;
+    h.z = 0;
+  }
+
+  // ---- On land
+  h.team = 'hero';
+  if (s.place !== 'hall') h.put(43.4, 61.2);
+  h.angle = NORTH;
+  screen.move('ship', BERTH.x - 29, BERTH.y - 92);
+  screen.sails('ship', false);
+  const d = s.call('decimus', 'decimus_armed', 'hero', h.x - 1.2, h.y + 0.6, 100);
+  arm(d, h.level);
+  const mind = d.brain as Companion;
+  s.look(null);
+  if (!later) {
+    d.brain = null;
+    d.angle = NORTH;
+    const nolan = s.call('nolan', 'nolan', 'folk', 42.6, 58.6, 90);
+    const joseph = s.call('joseph', 'joseph', 'folk', 41, 58.2, 90);
+    const guide = s.call('guide', 'azure_woman', 'folk', 40, 58.6, 90);
+    const lucian = s.call('lucian', 'lucian', 'folk', 44.8, 58, 90);
+    for (const a of [nolan, joseph, guide, lucian]) a.angle = Math.PI / 2;
+    screen.film(false);
+    yield* s.wait(0.4);
+    screen.black(null);
+    yield* s.wait(1.1);
+    s.mark('pier');
+    yield* s.talk('athanor');
+    d.brain = mind;
+    // They go up ahead of us
+    for (const [a, x, speed] of [[nolan, 42.4, 2.5], [joseph, 41.4, 2.1], [guide, 40.5, 2.1], [lucian, 43.6, 2.3]] as const) s.meanwhile((function* (): Script {
+      yield* s.lead(a, [{ x, y: 48 }, { x: x < 42 ? 38.6 : 45.6, y: 33 }, { x, y: 21.6 }], speed);
+      a.gone = true;
+    })());
+  } else {
+    if (s.place === 'hall') h.put(42, 25);
+    screen.black(null);
+  }
+  w.scene = false;
+  const old = stand('citizen_c', 47.4, 56.2, Math.PI);
+  s.chat(mason, 'mason');
+  s.chat(gardener, 'gardener');
+  s.chat(old, 'refugee');
+  s.aim('goal.hall');
+  w.beacon = { x: 42, y: 21.4 };
+  yield* s.until(() => s.near(42, 22.4, 2.4));
+  w.beacon = null;
+  s.quiet();
+  s.aim('');
+  guard.angle = Math.PI / 2;
+  s.mark('hall');
+  yield* s.talk('hall_door');
+  screen.end();
+  yield* s.wait(99);
+}
+
+/** Works on a wall: a few blows, then a look at what is left to do. */
+function mend(s: Story, a: Actor): void {
+  a.brain = null;
+  a.angle = NORTH;
+  s.meanwhile((function* (): Script {
+    yield* s.wait(s.world.rng.range(0, 1.5));
+    while (!a.gone) {
+      for (let i = 0; i < 4; i++) {
+        a.play('attack', 0.8, true);
+        yield* s.wait(0.55);
+      }
+      a.play('idle');
+      yield* s.wait(1.8);
+    }
+  })());
+}

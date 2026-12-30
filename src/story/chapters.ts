@@ -1,8 +1,10 @@
 import type { Line } from './talk';
 import type { Chapter } from './story';
+import { arrival } from './arrival';
 import { cell } from './cell';
 import { docks } from './docks';
 import { street } from './street';
+import { voyage } from './voyage';
 
 const files = import.meta.glob<Record<string, Line[]>>('/data/dialogue/*.json', { eager: true, import: 'default' });
 /** Everything anybody says, from all chapters together. */
@@ -31,7 +33,17 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   tripolis_docks: {
     area: 'tripolis_docks', run: docks,
-    cast: ['decimus_armed', 'azure', 'azure_woman', 'legionary', 'centurion', 'nolan', 'joseph', 'lucian', 'sailor', ...CROWD],
+    cast: ['decimus_armed', 'azure', 'azure_woman', 'legionary', 'centurion', 'nolan', 'joseph', 'lucian', 'sailor', 'wounded', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', ...CROWD],
     speakers: ['decimus', 'nolan', 'joseph', 'azure', 'centurion', 'legionary'],
+  },
+  the_ship: {
+    area: 'the_ship', run: voyage,
+    cast: ['decimus_armed', 'azure_woman', 'nolan', 'joseph', 'lucian', 'sailor', 'burning_legion', 'winged_fiend', 'pit_brute', ...CROWD],
+    speakers: ['nolan'],
+  },
+  athanor: {
+    area: 'athanor', run: arrival,
+    cast: ['decimus_armed', 'azure', 'azure_woman', 'nolan', 'joseph', 'lucian', 'sailor', ...CROWD],
+    speakers: ['nolan', 'joseph', 'decimus', 'azure', 'azure_woman', 'citizen_c', 'citizen_d'],
   },
 };

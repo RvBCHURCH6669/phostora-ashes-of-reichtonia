@@ -30,7 +30,7 @@ it.runIf(process.env.STORY)('story table', { timeout: 100000 }, () => {
         const cells = Object.entries(SKILLS).map(([name, skill]) => {
           const runs = [1, 2, 3, 4, 5, 6].map((seed) => tell(area, job, skill, { seed, level: area === 'tripolis_docks' ? 2 : 1 }));
           const mean = (f: (r: (typeof runs)[0]) => number): number => runs.reduce((n, r) => n + f(r), 0) / runs.length;
-          return `${name} ${runs.filter((r) => r.to).length}/6 fell ${runs.filter((r) => r.fell).length} ${Math.round(mean((r) => r.time))}s taken ${Math.round(mean((r) => r.taken))} low ${Math.round(mean((r) => r.low) * 100)}% potions ${mean((r) => r.potions).toFixed(1)}`;
+          return `${name} ${runs.filter((r) => r.to).length}/6 fell ${runs.filter((r) => r.fell).length} ${Math.round(mean((r) => r.time))}s taken ${Math.round(mean((r) => r.taken))} low ${Math.round(mean((r) => r.low) * 100)}% potions ${mean((r) => r.potions).toFixed(1)}${area === 'tripolis_docks' ? ` saved ${Math.round(mean((r) => Number(r.flags.rescued ?? 0)))} lost ${Math.round(mean((r) => Number(r.flags.lost ?? 0)))}` : ''}`;
         });
         console.log(`${difficulty} ${area.slice(9).padEnd(7)}${job.padEnd(10)}${cells.join('  |  ')}`);
       }

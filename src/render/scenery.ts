@@ -4,7 +4,9 @@ import type { EffectArt } from '../art/effects';
 import type { Figure } from '../art/figures';
 import { hanging, type FlagKind } from '../art/flags';
 import { building, type BuildingPlan } from '../art/buildings';
-import { BOAT, boatArt, paintSea, SHIP, shipArt, type ShipPicture } from '../art/ship';
+import { farCity } from '../art/city';
+import { flying } from '../art/flags';
+import { BOAT, boatArt, hurtMasts, paintSea, SHIP, shipArt, type ShipPicture } from '../art/ship';
 import { paintBars, paintFloor, paintLava, paintRune, paintSlit, paintWalls, THEMES, TH, TW, type Theme } from '../art/tiles';
 import { mix } from '../art/colour';
 import { FIGURES } from '../art/defs';
@@ -60,8 +62,11 @@ export class Scenery {
   }
   /** Lets the sails down, or rolls them up. */
   sails(id: string, set: boolean): void {
-    const s = this.movers.get(id)?.sails;
-    if (s) [s[0].visible, s[1].visible] = [!set, set];
+    const m = this.movers.get(id);
+    m?.sails?.forEach((mast, k) => {
+      const at = m.parts.findIndex((q) => q.s === mast);
+      for (const q of m.parts.slice(at, at + 3)) q.s.visible = (k === 1) === set;
+    });
   }
   /** A ship or a boat. `x` and `y` are the left end of its waterline. */
   private afloat(o: MapObject): void {
@@ -90,8 +95,13 @@ export class Scenery {
       put(a.body, y - size.wide * TH - 6);
       put(a.rail, y + 1);
       const mid = y - (size.wide * TH) / 2;
-      sails = [put(a.furled, mid), put(a.set, mid)];
-      sails[1].visible = false;
+      sails = [put(a.furled, mid), put(o.hurt ? hurtMasts() : a.set, mid)];
+      const set = !!o.set;
+      for (const [k, mast] of sails.entries()) {
+        // Each mast has its shadow on the glow layer, which has to come and go with it
+        const at = parts.findIndex((q) => q.s === mast);
+        for (const q of parts.slice(at, at + 3)) q.s.visible = (k === 1) === set;
+      }
       lights.push({ x: o.x + 0.3, y: o.y - 1.6, z: 4.4, r: 5, colour: 0xffc070, power: 0.95, flicker: 0.3 }, { x: o.x + 6, y: o.y - 1.4, z: 2, r: 7, colour: 0xd8c0c8, power: 0.55, flicker: 0 }, { x: o.x + 13, y: o.y - 1.4, z: 2, r: 7, colour: 0xd8c0c8, power: 0.55, flicker: 0 }, { x: o.x + 19, y: o.y - 1.4, z: 2, r: 6, colour: 0xd8c0c8, power: 0.5, flicker: 0 });
     } else {
       const a = boatArt();
@@ -102,6 +112,11 @@ export class Scenery {
     this.lights.push(...lights);
     this.movers.set(String(o.id), { parts, sails, lights: lights.map((l) => ({ l, x: l.x, y: l.y })), long: size.length, dx: 0, dy: 0, speed: 0 });
     this.move(String(o.id), 0, 0);
+  }
+  private readonly trails: { x: number; y: number; z: number }[] = [];
+  /** A place that only smokes. */
+  someTrail(): { x: number; y: number; z: number } | null {
+    return this.trails[Math.floor(Math.random() * this.trails.length)] ?? null;
   }
   /** Some fire that can be seen right now, for the smoke. */
   someFire(): { x: number; y: number; z: number } | null {
@@ -140,7 +155,11 @@ export class Scenery {
     }
     this.iron();
     this.objects(props);
+    if (!map.data.grow) this.plants();
   }
+  /** Flags on poles, moving in the wind. */
+  private readonly poles: { x: number; y: number; kind: FlagKind; seed: number }[] = [];
+  private readonly waving = new Map<FlagKind, Texture[]>();
 
   private floor(seed: number): void {
     this.spread(single(paintFloor(this.map, this.theme, seed)));
@@ -163,6 +182,11 @@ export class Scenery {
   /** Countryside: painted ground, then every tree, bush and tuft as its own standing picture. */
   private meadow(): void {
     this.spread(single(paintMeadow(this.map)));
+    this.plants();
+    if (settings.quality !== 'low') this.haze();
+  }
+  /** Trees, bushes and flowers that the map file or the countryside put here. */
+  private plants(): void {
     const make: Record<string, (kind: string, look: number) => Plant> = { tree, bush, tuft, rock: (_, l) => rock(l), mushroom: (_, l) => mushroom(l) };
     const plants = this.map.data.objects.filter((o) => make[o.type]);
     const id = (o: MapObject): string => `${o.type}|${o.kind ?? ''}|${o.look}`;
@@ -183,7 +207,9 @@ export class Scenery {
       this.stage.sorted.addChild(s);
       this.standing.push({ s, x: p.x, y: p.y, w: pic.w / 2, h: pic.h, tall: o.type === 'tree' });
     }
-    if (settings.quality !== 'low') {
+  }
+  private haze(): void {
+    {
       const mist = new TilingSprite({ texture: single(paintMist(), 'linear'), width: this.map.w * TW, height: this.map.h * TH });
       mist.tileScale.set(1.6, 1.2);
       mist.alpha = 0.62;
@@ -206,7 +232,7 @@ export class Scenery {
   private pool(kind: 'lava' | 'sea'): void {
     const { map } = this;
     if (!map.data.rows.some((r) => r.includes(kind === 'lava' ? '~' : 'S'))) return;
-    const picture = kind === 'lava' ? paintLava() : paintSea();
+    const picture = kind === 'lava' ? paintLava() : paintSea(this.theme.pale);
     const base = single(picture);
     const hot = single(glowOf(picture)!);
     const done = new Set<number>();
@@ -232,6 +258,7 @@ export class Scenery {
         this.stage.glow.addChild(b);
         this.lava.push({ base: a, glow: b, slow: kind === 'sea' });
         if (kind === 'sea') {
+          b.alpha = this.theme.pale ? 0.3 : 0.5;
           // The quay drops down to the water: planks on dark posts
           const edge = new Graphics();
           for (let i = 0; i < w; i++) {
@@ -242,7 +269,7 @@ export class Scenery {
             if (i % 2 === 0) edge.rect(X + 3, Y + 1, 6, 17).fill(0x5a3e32).rect(X + 3, Y + 1, 2, 16).fill(0x7a5642).rect(X + 2, Y + 17, 8, 2).fill({ color: 0x6a8ab8, alpha: 0.6 });
           }
           this.stage.ground.addChild(edge);
-          for (let j = 2; j < h; j += 6) for (let i = 4; i < w; i += 9) this.lights.push({ x: x + i, y: y + j, z: 0, r: 9, colour: 0x7a80b8, power: 0.4, flicker: 0 });
+          if (!this.theme.pale) for (let j = 2; j < h; j += 6) for (let i = 4; i < w; i += 9) this.lights.push({ x: x + i, y: y + j, z: 0, r: 9, colour: 0x7a80b8, power: 0.4, flicker: 0 });
           continue;
         }
         // A dark lip along the top edge gives the channel depth
@@ -333,6 +360,19 @@ export class Scenery {
   }
 
   /** Houses stand like people do: whoever is behind one is hidden by it, and it turns glassy when that is the hero. */
+  private readonly named = new Map<string, { o: MapObject; parts: Sprite[] }>();
+  /** Knocks a building down that has a name in the map file. */
+  wreck(id: string): void {
+    const n = this.named.get(id);
+    if (!n) return;
+    const p = building({ style: n.o.style as BuildingPlan['style'], w: Number(n.o.w), d: Number(n.o.d), h: Number(n.o.h), look: Number(n.o.look ?? 0), burn: 2 });
+    const body = single(p);
+    const [a, dark, hot] = n.parts as [Sprite, Sprite, Sprite];
+    a.texture = dark.texture = body;
+    hot.texture = single({ w: p.w, h: p.h, px: p.glow! });
+    for (const s of n.parts) s.anchor.set(p.ox / p.w, p.oy / p.h);
+    for (const f of p.fires) this.burn(n.o.x + f.x / TW, n.o.y + 0.02, f.y / TW, f.size);
+  }
   private house(o: MapObject): void {
     const p = building({ style: o.style as BuildingPlan['style'], w: Number(o.w), d: Number(o.d), h: Number(o.h), look: Number(o.look ?? 0), burn: Number(o.burn ?? 0) });
     const [x, y] = [Math.round(o.x * TW), Math.round(o.y * TH)];
@@ -347,11 +387,13 @@ export class Scenery {
     const body = single(p);
     const s = put(body);
     this.stage.sorted.addChild(s);
-    this.stage.glow.addChild(put(body, 0));
+    const dark = put(body, 0);
+    this.stage.glow.addChild(dark);
     const hot = put(single({ w: p.w, h: p.h, px: p.glow! }));
     hot.blendMode = 'add';
     hot.zIndex = y + 0.5;
     this.stage.glow.addChild(hot);
+    if (o.id) this.named.set(String(o.id), { o, parts: [s, dark, hot] });
     this.standing.push({ s, x: x + p.w / 2 - p.ox, y, w: p.w / 2, h: p.h, tall: true });
     if (o.style === 'gate') {
       // Under the arch it is dark, and behind it the city glows
@@ -395,6 +437,49 @@ export class Scenery {
       };
       if (o.type === 'ship' || o.type === 'boat') {
         this.afloat(o);
+        continue;
+      }
+      if (o.type === 'flag') {
+        const kind = String(o.flag ?? 'aeriador') as FlagKind;
+        if (!this.waving.has(kind)) this.waving.set(kind, pack(Array.from({ length: 6 }, (_, f) => flying(f / 6, kind))));
+        this.poles.push({ x: p.x, y: p.y, kind, seed: o.x * 1.7 });
+        continue;
+      }
+      if (o.type === 'smoke') {
+        // A thin trail from something that has nearly stopped burning
+        this.trails.push({ x: o.x, y: o.y, z: Number(o.z ?? 0) });
+        continue;
+      }
+      if (o.type === 'skyline') {
+        // A city on fire, far away over the water
+        const city = farCity();
+        const far = single(city.picture);
+        // Small and side by side, every second one mirrored, so it looks like one long coast
+        const k = 0.34;
+        // The night above it, red from below
+        const sky = new Graphics();
+        const high = Math.round(p.y);
+        for (let y = 0; y < high; y += 3) {
+          const u = (y / high) ** 2.6;
+          sky.rect(0, y, this.map.w * TW, 3).fill(mix(mix(0x0e0a20, 0x4a1430, Math.min(1, u * 2)), 0xe0582c, Math.max(0, u - 0.45) * 1.1));
+        }
+        for (let i = 0; i < 60; i++) sky.rect(Math.floor(hash2(i, 1) * this.map.w * TW), Math.floor(hash2(i, 2) * high * 0.6), 1, 1).fill({ color: 0xd8d4f0, alpha: 0.6 });
+        this.stage.ground.addChild(sky);
+        for (let n = -2; n <= 2; n++) {
+          const s = new Sprite(far);
+          const flip = n % 2 ? -1 : 1;
+          s.anchor.set(0.5, 268 / 440);
+          s.position.set(Math.round(p.x + n * 960 * k), Math.round(p.y));
+          s.scale.set(k * flip, k);
+          s.tint = 0xe0a0a0;
+          this.stage.ground.addChild(s);
+          for (const f of city.fires) this.fires.push({ x: (p.x + (n * 960 + flip * (f.x - 480)) * k) / TW, y: o.y - 0.3, z: Math.max(0, ((268 - f.y) * k) / TW), size: 'small', seed: this.fires.length * 3 });
+        }
+        // Whatever of it would lie on the water is water again
+        const wet = new TilingSprite({ texture: single(paintSea()), width: this.map.w * TW, height: 60 });
+        wet.position.set(0, p.y);
+        this.stage.ground.addChild(wet);
+        for (let k = -5; k <= 5; k++) this.lights.push({ x: o.x + k * 6, y: o.y - 1, z: 2, r: 11, colour: 0xff5a28, power: 0.9, flicker: 0.3 });
         continue;
       }
       if (o.type === 'plank') {
@@ -533,7 +618,7 @@ export class Scenery {
         const y = Math.floor(Math.sin(time * 0.5) * 5 + time * 1.6);
         l.base.tilePosition.set(x, y);
         l.glow.tilePosition.set(x, y);
-        l.glow.alpha = 0.5;
+        l.glow.alpha = this.theme.pale ? 0.35 : 0.5;
         continue;
       }
       const x = Math.floor(time * 2.2);
@@ -541,6 +626,12 @@ export class Scenery {
       l.base.tilePosition.set(x, y);
       l.glow.tilePosition.set(x, y);
       l.glow.alpha = 0.34 + Math.sin(time * 1.3 + l.base.x) * 0.08;
+    }
+    for (const f of this.poles) {
+      if (!this.stage.sees(f.x, f.y - 40, 60)) continue;
+      const set = this.waving.get(f.kind)!;
+      const t = set[Math.floor(time * 8 + f.seed) % set.length]!;
+      fire.draw(t, Math.round(f.x), Math.round(f.y), { ax: 3.5 / t.width, ay: 1, z: f.y });
     }
     for (const f of this.fires) {
       const p = toPicture(f.x, f.y, f.z);

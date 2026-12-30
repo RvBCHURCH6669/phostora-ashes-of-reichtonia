@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import raw from '../data/cast.json';
+import { FIGURES } from '../src/art/defs';
 import { cast, inCast } from '../src/core/cast';
 import { plainCharacter } from '../src/core/character';
 import { World } from '../src/combat/world';
+import { Actor } from '../src/entities/actor';
+import { Soldier } from '../src/entities/allies';
+import { AZURE } from '../src/story/people';
+import type { Intent } from '../src/core/input';
 import { Hero } from '../src/entities/hero';
 import { CHAPTERS, LINES } from '../src/story/chapters';
 import { Talk, able, holds, type Flags, type Line, type Listener } from '../src/story/talk';
@@ -43,7 +48,7 @@ describe('talks', () => {
   it('only lets people speak who exist, with at most four answers and no banned words', () => {
     for (const [id, lines] of Object.entries(LINES)) {
       for (const line of every(lines)) {
-        expect(line.who === '' || line.who === 'you' || inCast(line.who), `${id}: ${line.who}`).toBe(true);
+        expect(['', 'you', 'somebody'].includes(line.who) || inCast(line.who), `${id}: ${line.who}`).toBe(true);
         expect(line.choices?.length ?? 0).toBeLessThanOrEqual(4);
         expect(line.text.length, `${id}: ${line.text}`).toBeLessThan(210);
         const all = [line.text, ...(line.choices ?? []).map((c) => c.text)].join(' ');
@@ -63,9 +68,11 @@ describe('the cast', () => {
   });
   it('is ready for every chapter that needs it', () => {
     for (const c of Object.values(CHAPTERS)) {
-      for (const id of [...c.cast, ...c.speakers]) expect(inCast(id), id).toBe(true);
+      for (const id of c.cast) expect(inCast(id) || id in FIGURES, id).toBe(true);
+      for (const id of c.speakers) expect(inCast(id), id).toBe(true);
       const map = new GameMap(mapData(c.area));
-      expect(map.collide({ ...map.data.start }, 0.34), c.area).toBe(false);
+      // On the ship everybody stands on the deck, not on the map
+      if (c.area !== 'the_ship') expect(map.collide({ ...map.data.start }, 0.34), c.area).toBe(false);
     }
   });
 });
@@ -91,11 +98,14 @@ describe('chapters', () => {
       // Only Reichtonians worry about women who fight, and they say it kindly
       expect(r.said.some((x) => /You shouldn't be out here/.test(x))).toBe(body === 'f');
     });
-    it(`the last gate holds with a ${job}, and the ship leaves`, { timeout: 30000 }, () => {
+    it(`the last gate falls behind a ${job}, and the ship leaves`, { timeout: 30000 }, () => {
       const r = tell('tripolis_docks', job, SKILLS.normal!, { people, body, level: 2 });
-      expect(r.to).toBe('end');
-      expect(r.saves).toEqual(['start', 'after']);
-      expect(r.world.hero.riding).not.toBeNull();
+      expect(r.to).toBe('the_ship');
+      expect(r.saves).toEqual(['start']);
+      // It is a fall-back, not a victory: the demons are still coming, and it is over in a minute and a half
+      expect(r.time).toBeLessThan(110);
+      expect(Number(r.flags.rescued)).toBeGreaterThan(20);
+      expect(Number(r.flags.lost)).toBeGreaterThan(0);
       expect(r.world.actors.filter((a) => a.maxHp === 1e6 && a.alive)).toHaveLength(0);
     });
   }
@@ -105,13 +115,61 @@ describe('chapters', () => {
     const late = tell('tripolis_street', 'cleric', SKILLS.good!, { place: 'plaza', level: 2, flags: { stirred: true, stood: true } });
     expect(late.to).toBe('tripolis_docks');
     expect(late.time).toBeLessThan(40);
-    expect(tell('tripolis_docks', 'cleric', SKILLS.good!, { place: 'after' }).to).toBe('end');
+    expect(tell('tripolis_docks', 'cleric', SKILLS.good!, { place: 'after' }).to).toBe('the_ship');
+    expect(tell('athanor', 'cleric', SKILLS.good!, { place: 'pier', level: 2 }).to).toBe('end');
+  });
+  it('asks its question on the ship, and Nolan answers', { timeout: 30000 }, () => {
+    const r = tell('the_ship', 'bard', SKILLS.normal!, { level: 2 });
+    expect(r.said).toHaveLength(2);
+    // Anybody but Decimus or a soldier
+    expect(r.said[0]).toMatch(/^citizen_[a-e]: What does this mean\?$/);
+    expect(r.said[1]).toBe('nolan: Tripolis and Reichtonia have fallen.');
+    expect(r.to).toBe('athanor');
+  });
+  it('arrives in Athanor and walks up to the hall', { timeout: 30000 }, () => {
+    const r = tell('athanor', 'fighter', SKILLS.normal!, { level: 2 });
+    expect(r.to).toBe('end');
+    expect(r.saves).toEqual(['pier', 'hall']);
+  });
+  it('lets some people kneel and pray, but not all of them', { timeout: 30000 }, () => {
+    let kneeling = 0;
+    let running = 0;
+    const r = tell('tripolis_street', 'fighter', SKILLS.good!, { limit: 26, each: (w) => {
+      const folk = w.actors.filter((a) => a.team === 'folk' && a.alive);
+      kneeling = Math.max(kneeling, folk.filter((a) => a.clip === 'pray').length);
+      running = Math.max(running, folk.filter((a) => a.clip === 'walk').length);
+    } });
+    expect(kneeling).toBeGreaterThan(0);
+    expect(kneeling).toBeLessThanOrEqual(4);
+    expect(running).toBeGreaterThan(5);
+    void r;
+  });
+  it('never lets Decimus speak of the guard who died, or call the city a girl', () => {
+    const his = Object.values(LINES).flatMap((l) => every(l)).filter((l) => l.who === 'decimus').map((l) => l.text).join(' ');
+    expect(his).not.toMatch(/marcus|guard|his name was|poor old girl|parade ground/i);
   });
   it('leaves strays in the side streets alone while the hero stays with the crowd', { timeout: 30000 }, () => {
     const r = tell('tripolis_street', 'fighter', SKILLS.good!, { limit: 14 });
     const shy = r.world.foes().filter((a) => a.shy);
     expect(shy.length).toBeGreaterThan(6);
     expect(shy.every((a) => a.hp === a.maxHp)).toBe(true);
+  });
+  it('never walls the hero in behind a line of guards', () => {
+    const w = new World(new GameMap(mapData('tripolis_street')), 3, new Hero(plainCharacter('fighter')));
+    const still = (y: number): Intent => ({ move: { x: 0, y }, aim: null, attack: false, block: false, pressed: new Set() });
+    const wall = [70, 71, 72, 73, 74, 75, 76].map((x) => {
+      const a = new Actor('hero', 'guard', '', 'azure', 220, 0.42);
+      a.x = a.px = x;
+      a.y = a.py = 16.4;
+      a.brain = new Soldier(AZURE, { x, y: 16.4 }, 3.2, -Math.PI / 2);
+      w.actors.push(a);
+      return a;
+    });
+    w.hero.put(73.4, 14.6);
+    for (let i = 0; i < 180; i++) w.tick(still(1), false);
+    expect(w.hero.y).toBeGreaterThan(17.5);
+    for (let i = 0; i < 240; i++) w.tick(still(0), false);
+    for (const [i, a] of wall.entries()) expect(Math.hypot(a.x - 70 - i, a.y - 16.4)).toBeLessThan(0.8);
   });
   it('holds back level 2 until its moment', () => {
     const w = new World(new GameMap(mapData('proving_ground')), 1, new Hero(plainCharacter('fighter')).put(20, 17));

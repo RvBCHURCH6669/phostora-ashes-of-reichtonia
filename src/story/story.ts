@@ -26,9 +26,17 @@ export interface Screen {
   torn(k: number): void;
   music(id: string): void;
   news(title: string, line: string): void;
+  /** A small card for something that was found. The words are keys in data/strings.json. */
+  card(icon: string, title: string, line: string): void;
   /** Moves a large thing of the scenery, such as the ship. */
   move(id: string, dx: number, dy: number): void;
   sails(id: string, set: boolean): void;
+  /** Words under the picture, spoken by somebody the camera does not show. */
+  caption(key: string | null): void;
+  /** Pulls back over the burning city, then brings the title. Calls back when all of it is over. */
+  outro(over: () => void): void;
+  /** Brings down a building that has a name in the map file. */
+  wreck(id: string): void;
 }
 
 /** One chapter: a script that runs a step with every update of the game. `from` is the checkpoint to start at. */
@@ -37,6 +45,8 @@ export type Chapter = (s: Story) => Script;
 /** Runs a chapter, and offers it everything a scene needs. */
 export class Story {
   goal = '';
+  /** Numbers under the goal, such as how many were saved. */
+  tally: { label: string; n: number; tone: 'good' | 'bad' }[] = [];
   finished = false;
   readonly wave = 0;
   private script: Script | null = null;
@@ -85,8 +95,9 @@ export class Story {
 
   // ---- Words ----
 
-  *talk(id: string): Script {
-    const lines = this.lines[id];
+  /** `as` is who speaks the lines of "somebody" this time. */
+  *talk(id: string, as = ''): Script {
+    const lines = this.lines[id]?.map((l) => (l.who === 'somebody' ? { ...l, who: as } : l));
     if (!lines) throw new Error(`The dialogue files have no talk called "${id}".`);
     this.talking = true;
     this.world.scene = true;
@@ -105,6 +116,10 @@ export class Story {
     const use = { x, y, r, label, act };
     this.world.uses.push(use);
     return { stop: () => void (this.world.uses = this.world.uses.filter((u) => u !== use)) };
+  }
+  /** Something that is picked up by walking near it. It glints until then. */
+  item(x: number, y: number, r: number, act: () => void): void {
+    this.world.items.push({ x, y, r, act });
   }
   quiet(): void {
     this.world.uses = [];
@@ -141,13 +156,19 @@ export class Story {
     return a;
   }
   /** Walks somebody along a few places. Their own mind waits until they are there. */
+  private readonly leads = new Map<Actor, number>();
+  private readonly minds = new Map<Actor, NonNullable<Actor['brain']>>();
   *lead(a: Actor, way: readonly Point[], speed: number): Script {
-    const mind = a.brain;
+    // Whoever is sent somewhere else forgets the way before
+    const turn = (this.leads.get(a) ?? 0) + 1;
+    this.leads.set(a, turn);
+    const mind = this.minds.get(a) ?? a.brain;
+    if (mind) this.minds.set(a, mind);
     a.brain = null;
     for (const p of way) {
       let patience = 12;
       if (this.skipped) a.put(p.x, p.y);
-      while (a.alive && Math.hypot(p.x - a.x, p.y - a.y) > 0.25 && (patience -= TICK) > 0) {
+      while (a.alive && this.leads.get(a) === turn && Math.hypot(p.x - a.x, p.y - a.y) > 0.25 && (patience -= TICK) > 0) {
         const angle = Math.atan2(p.y - a.y, p.x - a.x);
         const v = Math.min(speed, Math.hypot(p.x - a.x, p.y - a.y) * 8);
         a.wx = Math.cos(angle) * v;
@@ -157,6 +178,8 @@ export class Story {
         yield;
       }
     }
+    if (this.leads.get(a) !== turn) return;
+    this.minds.delete(a);
     a.wx = a.wy = 0;
     a.play('idle');
     a.brain = mind;

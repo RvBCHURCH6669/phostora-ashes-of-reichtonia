@@ -30,7 +30,7 @@ export interface Told {
 }
 
 /** Plays a whole chapter without a screen: walks where the goal says, fights on the way, and answers with the first choice that works. */
-export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number } = {}): Told {
+export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void } = {}): Told {
   const plan = CHAPTERS[area]!;
   const seed = o.seed ?? 1;
   const map = new GameMap(mapData(area));
@@ -54,7 +54,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
       over();
     },
-    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, move: () => undefined, sails: () => undefined,
+    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, caption: () => undefined, outro: (over) => over(),
     save: (place) => void out.saves.push(place),
     go: (next) => void (out.to = next),
     end: () => void (out.to = 'end'),
@@ -64,6 +64,8 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   /** Where a player would go next. */
   const goal = (): Point | null => {
     if (area === 'tripolis_jail') return story.goal === t('goal.weapon') ? sword : story.goal === t('goal.out') ? { x: 40, y: 21.5 } : null;
+    if (area === 'the_ship') return null;
+    if (area === 'athanor') return story.goal === t('goal.hall') ? (hero.y > 32.6 && hero.y < 36 ? { x: 39, y: 31 } : hero.y > 27 && hero.y <= 32.6 ? { x: 38.6, y: 25 } : { x: 42, y: 22 }) : null;
     if (area === 'tripolis_street') {
       if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
       if (story.goal !== t('goal.docks')) return null;
@@ -71,7 +73,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       const far = flags.stood ? { x: 97, y: 22.6 } : { x: 61, y: 21 };
       return far.x - hero.x > 24 ? { x: hero.x < 62 ? 76 : hero.x + 20, y: hero.x < 58 ? 24 : 20.6 } : far;
     }
-    return story.goal === t('goal.ship') ? { x: 45, y: 38.4 } : { x: 32, y: 27 };
+    return story.goal === t('goal.fall') ? { x: 45, y: 38.4 } : { x: 32, y: 28.6 };
   };
   const start = hero.potions;
   let was: Point = { x: hero.x, y: hero.y };
@@ -80,7 +82,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   let side = 1;
   while (w.time < (o.limit ?? 260) && hero.alive && !out.to) {
     const to = goal();
-    const hurry = area === 'tripolis_docks' && story.goal === t('goal.ship');
+    const hurry = area === 'tripolis_docks' && story.goal === t('goal.fall');
     let i: Intent = think(w, skill, to ?? hero, hurry ? 1.4 : area === 'tripolis_docks' ? 7 : 8);
     if (!i.attack) {
       const d = to ? Math.hypot(to.x - hero.x, to.y - hero.y) : 0;
@@ -100,6 +102,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
     }
     w.tick(i, false);
     story.tick();
+    o.each?.(w);
     for (const e of w.events) {
       if (e.type === 'hit' && e.target === hero) out.taken += e.amount;
       if (e.type === 'weapon') sword = Number.isFinite(e.x) ? { x: e.x, y: e.y } : null;

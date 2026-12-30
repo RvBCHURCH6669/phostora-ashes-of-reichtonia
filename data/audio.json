@@ -6,7 +6,11 @@
         "private/menu.m4a",
         "chant.m4a"
       ],
-      "volume": 0.9
+      "volume": 0.9,
+      "peak": {
+        "private/menu.m4a": 357.1,
+        "chant.m4a": 139.3
+      }
     },
     "fight": {
       "files": [
@@ -59,6 +63,12 @@
     },
     "farewell": {
       "calm": "calm2"
+    },
+    "the_ship": {
+      "calm": "calm2"
+    },
+    "athanor": {
+      "calm": "calm"
     }
   }
 }

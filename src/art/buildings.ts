@@ -1,4 +1,5 @@
 import { hash2, Rng } from '../core/rng';
+import { ATHANOR } from './athanor';
 import type { Picture } from './bake';
 import { dim, mix } from './colour';
 import { clouds } from './noise';
@@ -6,13 +7,13 @@ import { blank, dot } from './tiles';
 
 /** Houses, temples and gates of Tripolis: Roman stone among steep northern roofs. Drawn from the front, a little from above. */
 export interface BuildingPlan {
-  style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall';
+  style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire';
   /** Width, depth and height of the walls, in metres. */
   w: number;
   d: number;
   h: number;
   look: number;
-  /** 0 is whole, 1 burns, 2 is a burnt-out shell. */
+  /** 0 is whole, 1 burns, 2 is a burnt-out shell, 3 was hit once and will be mended. */
   burn: number;
 }
 export interface BuildingPicture extends Picture {
@@ -26,7 +27,7 @@ export interface BuildingPicture extends Picture {
 const INK = 0x140c18;
 const FIRE = [0x7a1c14, 0xd8481c, 0xff9a34, 0xffe08a];
 
-class Site {
+export class Site {
   readonly p: BuildingPicture;
   readonly rng: Rng;
   readonly W: number;
@@ -413,6 +414,7 @@ function gate(plan: BuildingPlan): BuildingPicture {
     teeth(x0, side, wall + 18);
     s.window(x0 + Math.round(side / 2) - 4, Math.round(wall * 0.62), 8, 17, true);
   }
+  if (plan.burn === 2) return broken(s, wide, wall, side);
   // The bridge over the arch
   const a = side;
   const w = wide - side * 2;
@@ -422,6 +424,37 @@ function gate(plan: BuildingPlan): BuildingPicture {
     for (let y = 0; y < deep; y++) s.put(a + x, wall + y, y % 12 === 0 || x % 16 === 0 ? 0x5a5468 : 0x8a849a);
   }
   teeth(a, w, wall);
+  return s.outline();
+}
+
+/** What is left of it: two torn towers, and the arch in pieces on the ground. */
+function broken(s: Site, wide: number, wall: number, side: number): BuildingPicture {
+  const { p } = s;
+  for (let x = -4; x < wide + 4; x++) {
+    // The nearer to the middle, the more is missing
+    const near = Math.min(1, Math.max(0, 1 - Math.min(Math.abs(x - side), Math.abs(x - (wide - side))) / (side * 0.8)));
+    const inner = x > side - 1 && x < wide - side + 1;
+    const top = inner ? 0 : wall + 18 - near * (wall * 0.62) + clouds(x * 0.12, 3, 9, 3) * 26 - 13 + (near < 0.1 ? 60 : 0);
+    for (let y = Math.max(0, Math.round(top)); y < p.h; y++) {
+      const X = Math.round(p.ox + x);
+      const Y = Math.round(p.oy - y);
+      if (X < 0 || Y < 0 || X >= p.w || Y >= p.h) continue;
+      p.px[(Y * p.w + X) * 4 + 3] = 0;
+      p.glow![(Y * p.w + X) * 4 + 3] = 0;
+    }
+  }
+  const lump = (cx: number, cy: number, r: number, c: number): void => {
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) * 1.2 < r * (1.1 + hash2(cx + x, cy, 3) * 0.2)) s.put(cx + x, cy + y, dim(c, x + y < 0 ? 0.62 : 0.95 + hash2(cx + x, cy + y, 5) * 0.15));
+  };
+  for (let n = 0; n < 34; n++) {
+    const u = hash2(n, 1, 7);
+    const x = side - 26 + u * (wide - side * 2 + 52);
+    const mid = Math.abs(u - 0.5) * 2;
+    lump(Math.round(x), Math.round(3 + hash2(n, 2, 7) * 18 * mid), Math.round(3 + hash2(n, 3, 7) * 6), hash2(n, 4, 7) > 0.8 ? 0xcabcb8 : 0xa0949c);
+  }
+  s.fire(side - 10, 20, 'large');
+  s.fire(wide - side + 12, 26, 'large');
+  s.fire(side * 0.4, wall + 20, 'medium');
   return s.outline();
 }
 
@@ -442,6 +475,8 @@ function wall(plan: BuildingPlan): BuildingPicture {
 export function building(asked: BuildingPlan): BuildingPicture {
   // Whole pixels only, whatever the map says
   const plan = { ...asked, w: Math.round(asked.w * 16) / 16, h: Math.round(asked.h * 16) / 16 };
+  const far = ATHANOR[plan.style];
+  if (far) return far.make(new Site(plan, plan.w * 16 + 24, Math.round(far.tall(plan)) + 8, 12));
   switch (plan.style) {
     case 'timber':
       return timber(plan);

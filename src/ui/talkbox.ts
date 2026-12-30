@@ -1,7 +1,7 @@
 import { portrait } from '../art/hero';
 import { studio } from '../art/studio';
 import { cast } from '../core/cast';
-import type { Character } from '../core/character';
+import type { Character, Mood } from '../core/character';
 import { t } from '../core/strings';
 import { Talk, type Line, type Listener } from '../story/talk';
 import { toCanvas } from './creatorPreview';
@@ -9,6 +9,8 @@ import { button, h } from './dom';
 
 /** Letters per second. A tap shows the rest at once. */
 const SPEED = 55;
+/** How far a tear has run in each picture. */
+const TEAR = [0, 0.04, 0.1, 0.2, 0.34, 0.5, 0.68, 0.86, 1, 1, 1, 1];
 
 /** The box at the bottom of the screen where people speak: a portrait, a name, the words, and up to four answers. */
 export class TalkBox {
@@ -19,7 +21,10 @@ export class TalkBox {
   private full = '';
   private last = 0;
   private born = 0;
-  private readonly faces = new Map<string, HTMLCanvasElement>();
+  private readonly faces = new Map<string, HTMLCanvasElement[]>();
+  /** The pictures of the face that is on show. A crying one has several. */
+  private showing: HTMLCanvasElement[] = [];
+  private turned = -1;
   /** Everything said lately, for the Log button. */
   private readonly log: { name: string; text: string }[] = [];
   private readonly words = h('p', { class: 'ttext' });
@@ -36,6 +41,24 @@ export class TalkBox {
   get open(): boolean {
     return this.el !== null;
   }
+  /** For the controller. */
+  get box(): HTMLElement | null {
+    return this.el;
+  }
+  get logOpen(): boolean {
+    return !!this.root.querySelector('.tlogs');
+  }
+  advance(): void {
+    this.tap();
+  }
+  openLog(): void {
+    if (this.el) this.showLog();
+  }
+  closeLog(): void {
+    this.root.querySelector('.tlogs')?.remove();
+  }
+  /** Runs when the answers appear, so a controller can mark the first one. */
+  onReady: () => void = () => undefined;
 
   start(lines: readonly Line[], l: Listener, over: () => void): void {
     this.close();
@@ -82,26 +105,41 @@ export class TalkBox {
     this.more.style.visibility = 'hidden';
     this.face.style.display = p ? '' : 'none';
     this.el!.classList.toggle('told', !p);
-    if (p) this.show(line.who, p);
+    if (p) this.show(line.who, p, line.mood ?? 'calm');
     if (!mine) this.log.push({ name, text: this.full });
     if (this.log.length > 60) this.log.shift();
     if (mine) this.ready();
   }
 
-  private show(id: string, p: Character): void {
-    const key = id === 'you' ? `you-${p.name}` : id;
-    const now = this.faces.get(key);
-    if (now) return this.face.replaceChildren(now);
-    // Drawn on the spot the first time: it only takes a moment, and an empty frame looks broken
-    const c = toCanvas(portrait(p, 64));
-    this.faces.set(key, c);
-    this.face.replaceChildren(c);
+  /** A tear needs a few pictures: it gathers, runs, and is gone for a moment. */
+  private static looks(p: Character, mood: Mood): Character[] {
+    return mood === 'tears' ? TEAR.map((tear) => ({ ...p, mood, tear })) : [{ ...p, mood }];
   }
-  /** Draws portraits ahead of time, in the background. */
-  prepare(ids: readonly string[]): void {
-    for (const id of ids) {
-      if (this.faces.has(id)) continue;
-      void studio.portrait(cast(id), 64, false, () => true).then((p) => p && this.faces.set(id, toCanvas(p)));
+  private show(id: string, p: Character, mood: Mood): void {
+    const key = `${id === 'you' ? `you-${p.name}` : id}:${mood}`;
+    // Drawn on the spot the first time: it only takes a moment, and an empty frame looks broken
+    const list = this.faces.get(key) ?? TalkBox.looks(p, mood).map((q) => toCanvas(portrait(q, 64)));
+    this.faces.set(key, list);
+    this.showing = list;
+    this.turned = -1;
+    this.face.replaceChildren(list[0]!);
+    this.face.dataset.mood = mood;
+  }
+  /** Draws portraits ahead of time, in the background: every face these people make anywhere in the story. */
+  prepare(ids: readonly string[], lines: Record<string, Line[]>): void {
+    const want = new Map<string, [string, Mood]>();
+    const look = (list: readonly Line[]): void => {
+      for (const l of list) {
+        if (ids.includes(l.who)) want.set(`${l.who}:${l.mood ?? 'calm'}`, [l.who, l.mood ?? 'calm']);
+        for (const c of l.choices ?? []) look(c.then ?? []);
+      }
+    };
+    for (const list of Object.values(lines)) look(list);
+    for (const [key, [id, mood]] of want) {
+      if (this.faces.has(key)) continue;
+      void Promise.all(TalkBox.looks(cast(id), mood).map((q) => studio.portrait(q, 64, false, () => true))).then((all) => {
+        if (!this.faces.has(key) && all.every(Boolean)) this.faces.set(key, all.map((x) => toCanvas(x!)));
+      });
     }
   }
 
@@ -109,6 +147,10 @@ export class TalkBox {
     if (!this.el || !this.talk) return;
     if (this.last) this.shown += ((now - this.last) / 1000) * SPEED;
     this.last = now;
+    if (this.showing.length > 1) {
+      const n = Math.floor(now / 170) % this.showing.length;
+      if (n !== this.turned) this.face.replaceChildren(this.showing[(this.turned = n)]!);
+    }
     if (this.shown < this.full.length) this.words.textContent = this.full.slice(0, Math.floor(this.shown));
     else if (this.words.textContent !== this.full) {
       this.words.textContent = this.full;
@@ -130,6 +172,7 @@ export class TalkBox {
         return b;
       }),
     );
+    this.onReady();
   }
 
   private pick(i: number): void {

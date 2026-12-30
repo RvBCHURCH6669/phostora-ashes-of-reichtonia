@@ -1,4 +1,4 @@
-import type { Character } from '../core/character';
+import type { Character, Mood } from '../core/character';
 import type { Scores, Stat } from '../core/data';
 
 /** One thing somebody says. `if` decides whether it is said at all. */
@@ -7,6 +7,8 @@ export interface Line {
   who: string;
   text: string;
   if?: string;
+  /** What the face shows: sad, tears, angry, afraid, warm or grim. */
+  mood?: Mood;
   set?: Record<string, number>;
   choices?: Choice[];
 }

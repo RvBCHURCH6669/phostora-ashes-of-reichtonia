@@ -4,7 +4,9 @@ import type { Character } from '../core/character';
 import { bosses, levels, type GearData } from '../core/data';
 import { gearPicture } from '../art/loot';
 import { t } from '../core/strings';
-import { keysFor, type Input } from '../core/input';
+import type { Action, Input } from '../core/input';
+import type { Pad } from '../core/gamepad';
+import { glyph, glyphEl } from './controls';
 
 import type { World } from '../combat/world';
 import { bloodColours } from '../entities/powers';
@@ -15,9 +17,19 @@ import type { TouchControls } from './touch';
 
 export function pictureCanvas(p: Picture): HTMLCanvasElement {
   const c = h('canvas', {});
-  c.width = p.w;
-  c.height = p.h;
-  c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.px), p.w, p.h), 0, 0);
+  // Without the empty edges, so that small things fill their box too
+  let [x0, y0, x1, y1] = [p.w, p.h, -1, -1];
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+    if (p.px[(y * p.w + x) * 4 + 3]! < 24) continue;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  if (x1 < 0) [x0, y0, x1, y1] = [0, 0, p.w - 1, p.h - 1];
+  const w = (c.width = x1 - x0 + 1);
+  const tall = (c.height = y1 - y0 + 1);
+  // Swords and staffs lie across a small box, so more of them can be seen
+  if (w > tall * 1.8 || tall > w * 1.8) c.className = w > tall ? 'long' : 'tall';
+  c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.px), p.w, p.h), -x0, -y0);
   return c;
 }
 
@@ -61,12 +73,20 @@ export class Hud {
   private xpText = '';
   private bossState = '';
   private goalText = '';
+  private readonly tallyEl = h('div', { class: 'tally' });
+  private tallyText = '';
   private readonly potionCount = h('span', { class: 'count' });
   private readonly touchCount = h('span', { class: 'count' });
   private readonly slots = new Map<string, HTMLElement>();
   private readonly map = h('canvas', { class: 'minimap', 'aria-hidden': 'true' });
   private readonly face = h('div', { class: 'face' });
   private readonly hotbar = h('div', { class: 'hotbar' });
+  /** The small signs on the hotbar, and what each is for. */
+  private readonly keys: [HTMLElement, Action | null][] = [];
+  private readonly commandName = h('span', { class: 'cmdname' });
+  private commandShown = '';
+  /** How many metres the small map shows. */
+  private span = 56;
   private mapBase: HTMLCanvasElement | null = null;
   private mapNext = 0;
   private noteLeft = 0;
@@ -76,6 +96,7 @@ export class Hud {
   constructor(
     private readonly input: Input,
     private readonly touch: TouchControls,
+    private readonly pad: Pad,
   ) {
     const bar = (cls: string): Bar => {
       const fill = h('i', {});
@@ -85,13 +106,17 @@ export class Hud {
     this.bars = { health: bar('health'), stamina: bar('stamina'), mana: bar('mana') };
     this.boss = bar('boss');
     this.boss.el.prepend(this.bossName, this.lag);
-    for (const [id, action] of [['attack', null], ['ability1', 'ability1'], ['ability2', 'ability2'], ['dodge', 'dodge'], ['potion', 'potion']] as const) {
+    for (const [id, action] of [['attack', null], ['ability1', 'ability1'], ['ability2', 'ability2'], ['dodge', 'dodge'], ['potion', 'potion'], ['command', 'commandUse']] as const) {
       const key = h('b', {});
       const el = h('div', { class: `slot-box ${id}` }, icon(id), key, h('em', {}), id === 'potion' ? this.potionCount : null, action?.startsWith('ability') ? h('span', { class: 'count' }) : null, action?.startsWith('ability') ? h('s', {}) : null);
-      key.textContent = action ? keysFor(action)[0]!.replace(/^Key|^Digit/, '') : '';
+      this.keys.push([key, action]);
       this.slots.set(id, el);
       this.hotbar.append(el);
     }
+    this.slots.get('command')!.append(this.commandName);
+    this.relabel();
+    input.onDevice(() => this.relabel());
+    pad.onChange(() => this.relabel());
     this.touch.buttonElement('potion')?.append(this.touchCount);
     for (const id of ['ability1', 'ability2']) this.touch.buttonElement(id)?.append(h('span', { class: 'count' }), h('s', {}));
     this.el.append(
@@ -129,6 +154,31 @@ export class Hud {
     for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) d.data.set(MAP_COLOURS[map.cell(x, y)]!, (y * map.w + x) * 4);
     g.putImageData(d, 0, 0);
     this.mapBase = c;
+  }
+
+  /** Writes the keys or buttons of whatever the player is holding right now. */
+  relabel(): void {
+    for (const [el, action] of this.keys) el.replaceChildren(...(action ? (this.input.device === 'gamepad' ? [glyphEl(action, this.input, this.pad)] : [glyph(action, this.input, this.pad)]) : []));
+    this.shown.delete('prompt');
+  }
+  zoomMap(): void {
+    this.span = this.span === 56 ? 104 : 56;
+    this.mapNext = 0;
+    this.map.parentElement!.parentElement!.classList.toggle('wide', this.span > 56);
+  }
+  /** Shows a command for a moment, so it can be read. */
+  private command(world: World): void {
+    const has = world.crew().length > 0 && !world.hero.unarmed;
+    const key = has ? world.command : '';
+    if (key === this.commandShown) return;
+    this.commandShown = key;
+    const box = this.slots.get('command')!;
+    box.style.display = has ? '' : 'none';
+    for (const id of ['command', 'commandCycle']) this.touch.setShown(id, has);
+    if (!has) return;
+    box.querySelector('svg')?.replaceWith(icon(`command_${key}`));
+    this.touch.setIcon('command', icon(`command_${key}`));
+    this.commandName.textContent = t(`command.${key}`);
   }
 
   /** Shows the name of a place in large letters for a few seconds. */
@@ -182,7 +232,7 @@ export class Hud {
     b.text.textContent = text;
   }
 
-  update(world: World, goal: string, dt: number): void {
+  update(world: World, goal: string, dt: number, tally: readonly { label: string; n: number; tone: string }[] = []): void {
     const hero = world.hero;
     this.set(this.bars.health, hero.hp, hero.maxHp, `${Math.ceil(hero.hp)} / ${hero.maxHp}`);
     this.set(this.bars.stamina, hero.stamina, hero.maxStamina, '');
@@ -192,7 +242,12 @@ export class Hud {
     if (this.level.textContent !== lv) this.level.textContent = lv;
     if (this.goalText !== goal) {
       this.goalText = goal;
-      this.goal.replaceChildren(...(goal ? [h('b', {}, this.place), goal] : []));
+      this.goal.replaceChildren(...(goal ? [h('b', {}, this.place), goal, this.tallyEl] : []));
+    }
+    const sums = tally.map((x) => `${x.label}|${x.n}`).join();
+    if (this.tallyText !== sums) {
+      this.tallyText = sums;
+      this.tallyEl.replaceChildren(...tally.map((x) => h('span', { class: x.tone }, `${x.label} `, h('b', {}, String(x.n)))));
     }
     const count = String(hero.potions);
     if (this.potionCount.textContent !== count) this.potionCount.textContent = this.touchCount.textContent = count;
@@ -217,6 +272,7 @@ export class Hud {
       if (this.bossName.textContent !== name) this.bossName.textContent = name;
     }
     this.powers(world);
+    this.command(world);
     this.cool('dodge', hero.dodgeCooldown / 0.9);
     this.cool('potion', hero.potionCooldown / 8);
     if (this.weapon !== hero.weapon.id) {
@@ -288,7 +344,7 @@ export class Hud {
       this.shown.set('prompt', rest);
       this.touch.setIcon('interact', icon(rest === 'rest.prompt' ? 'fire' : rest === 'use.talk' ? 'healing_word' : 'interact'));
       this.touch.setShown('interact', !!rest);
-      this.prompt.replaceChildren(...(rest ? [h('b', {}, keysFor('interact')[0]!.replace(/^Key/, '')), t(rest)] : []));
+      this.prompt.replaceChildren(...(rest ? [this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)), t(rest)] : []));
     }
     const last = this.trail.at(-1);
     if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > 1.6) {
@@ -305,7 +361,7 @@ export class Hud {
 
   private drawMap(world: World): void {
     if (!this.mapBase) return;
-    const n = 56;
+    const n = this.span;
     const c = this.map;
     if (c.width !== n) c.width = c.height = n;
     const g = c.getContext('2d')!;
@@ -332,7 +388,7 @@ export class Hud {
       // Demons show once they fight or come close. A hawk sees them all.
       if (a.team === 'demon' && !all && !a.alert && !a.boss && Math.hypot(a.x - hero.x, a.y - hero.y) > 9) continue;
       const s = a.boss ? 4 : 2;
-      g.fillStyle = a === world.hero ? '#4fe0c8' : a.team === 'hero' ? '#8fd0ff' : '#ff3355';
+      g.fillStyle = a === world.hero ? '#4fe0c8' : a.team === 'hero' ? '#8fd0ff' : a.team === 'folk' ? '#f0e0b0' : '#ff3355';
       g.fillRect(Math.round(ox + a.x - s / 2), Math.round(oy + a.y - s / 2), s, s);
     }
   }

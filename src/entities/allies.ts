@@ -75,11 +75,30 @@ export class Runner implements Brain {
     private readonly speed: number,
     private readonly lines: readonly string[] = [],
     private readonly done: (self: Actor) => void = (a) => void (a.gone = true),
+    /** Stops after some seconds, kneels down and prays before running on. */
+    private readonly prayer: { after: number; seconds: number; words: string } | null = null,
+    private readonly step = 'walk',
   ) {}
+  /** One of those who will stop to pray, or is praying now. */
+  get prays(): boolean {
+    return !!this.prayer && this.kneel >= 0;
+  }
+  private kneel = 0;
+  private ran = 0;
 
   think(self: Actor, world: World): void {
     const to = this.way[this.at];
     if (!to) return;
+    this.ran += TICK;
+    if (this.prayer && this.kneel === 0 && this.ran > this.prayer.after) {
+      this.kneel = this.prayer.seconds;
+      self.say(this.prayer.words, this.prayer.seconds * 0.8);
+    }
+    if (this.kneel > 0) {
+      this.kneel = Math.max(-1, this.kneel - TICK) || -1;
+      self.play('pray');
+      return;
+    }
     const d = Math.hypot(to.x - self.x, to.y - self.y);
     if (d < 0.9 && ++this.at >= this.way.length) {
       this.done(self);
@@ -92,7 +111,7 @@ export class Runner implements Brain {
     self.wy = Math.sin(a + sway) * this.speed;
     this.feet.steer(self);
     turn(self, a, 10);
-    self.play('walk', this.speed / 3);
+    self.play(this.step, this.step === 'limp' ? this.speed / 1.8 : this.speed / 3);
     if (this.lines.length && !self.bark && world.rng.chance(0.0016) && Math.hypot(world.hero.x - self.x, world.hero.y - self.y) < 9) self.say(world.rng.pick(this.lines), 2.2);
   }
 }
@@ -129,11 +148,19 @@ export class Soldier implements Brain {
     this.windup = -1;
   }
 
+  private seen: Actor | null = null;
+  private look = 0;
   protected target(self: Actor, world: World): Actor | null {
+    // In a great battle a soldier does not look around at every step
+    if (world.hunters.length > 14 && --this.look > 0 && (!this.seen || (this.seen.alive && !this.seen.high && !this.seen.gone))) return this.seen;
+    this.look = 7;
+    return (this.seen = this.search(self, world));
+  }
+  private search(self: Actor, world: World): Actor | null {
     let best: Actor | null = null;
     let near = this.leash + 2;
-    for (const a of world.actors) {
-      if (a.team !== 'demon' || !a.alive || a.ward || a.shy) continue;
+    for (const a of world.hunters) {
+      if (a.team !== 'demon' || !a.alive || a.ward || a.shy || a.high) continue;
       const home = Math.hypot(a.x - this.post.x, a.y - this.post.y);
       const d = a.gap(self.x, self.y);
       if (home > this.leash + 1.4 || d > near || !world.map.clearPath(self, a)) continue;
@@ -187,7 +214,7 @@ export class Soldier implements Brain {
   private hit(self: Actor, world: World): void {
     world.emit({ type: 'swing', actor: self, angle: self.angle, dir: world.rng.chance(0.5) ? 1 : -1, reach: this.f.reach, heavy: false });
     for (const a of world.foes()) {
-      if (a.gap(self.x, self.y) - self.r > this.f.reach) continue;
+      if (a.high || a.gap(self.x, self.y) - self.r > this.f.reach) continue;
       if (Math.cos(toward(self, a) - self.angle) < 0.35) continue;
       world.strike(a, { amount: this.f.damage, x: self.x, y: self.y, knock: 2.4, by: self });
     }
@@ -197,14 +224,28 @@ export class Soldier implements Brain {
 /** A companion: stays with the hero, fights by itself, and shouts demons away from others. */
 export class Companion extends Soldier {
   private shout = 6;
+  /** What the hero asked for. Without it, a companion does what makes sense. */
+  told: { kind: 'attack'; target: Actor } | { kind: 'hold'; at: Point } | null = null;
   constructor(f: Fighter, private readonly taunts: readonly string[] = []) {
     super(f, { x: 0, y: 0 }, 7);
+  }
+  get fighter(): Fighter {
+    return this.f;
+  }
+  protected override target(self: Actor, world: World): Actor | null {
+    const o = this.told;
+    if (o?.kind === 'attack') {
+      if (o.target.alive && !o.target.high && !o.target.gone) return o.target;
+      if (!o.target.alive || o.target.gone) this.told = null;
+    }
+    return super.target(self, world);
   }
 
   override think(self: Actor, world: World): void {
     const h = world.hero;
-    this.post = { x: h.x, y: h.y };
-    if (Math.hypot(h.x - self.x, h.y - self.y) > 17) {
+    const hold = this.told?.kind === 'hold' ? this.told.at : null;
+    this.post = hold ?? { x: h.x, y: h.y };
+    if (!hold && Math.hypot(h.x - self.x, h.y - self.y) > 17) {
       const p = world.spotNear(h, 1.2, 2.4, 0.4);
       self.put(p.x, p.y);
     }
@@ -213,7 +254,7 @@ export class Companion extends Soldier {
     if (this.shout <= 0 && this.taunts.length) {
       const near = world.foes().filter((a) => !a.boss && a.gap(self.x, self.y) < 7);
       if (near.length >= 2) {
-        this.shout = 15;
+        this.shout = 28;
         self.say(world.rng.pick(this.taunts), 1.8);
         world.emit({ type: 'roar', actor: self });
         for (const a of near) a.lured = { to: self, left: 5 };
@@ -223,6 +264,7 @@ export class Companion extends Soldier {
   }
 
   protected override rest(self: Actor, world: World): void {
+    if (this.told?.kind === 'hold') return super.rest(self, world);
     const h = world.hero;
     // At the hero's shoulder, a step behind
     const a = h.angle + Math.PI + 0.8;

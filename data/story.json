@@ -1,0 +1,74 @@
+{
+  "jail": {
+    "guardDelay": 0.3,
+    "guardSpeed": 11,
+    "guardFight": 0.35,
+    "firstImp": {"health": 1.4, "speed": 1, "damage": 0.8, "cooldown": 1.1},
+    "imps": {"health": 1.45, "speed": 1.15, "damage": 1.3, "cooldown": 0.75},
+    "impSpots": [[36.9, 9.4], [41.6, 10.4], [43.5, 12.4], [38.6, 7.2]],
+    "pickupReach": 1.5
+  },
+  "street": {"prayEvery": [2.5, 6], "prayTime": 5, "prayMost": 3, "pickupReach": 1.4},
+  "docks": {
+    "gateFalls": 46,
+    "bruteComes": 37,
+    "front": {"from": 25, "to": 37.4, "speed": 0.62, "damage": 6, "every": 0.5},
+    "demons": {"low": 20, "medium": 38, "high": 62},
+    "demonHealth": 0.9,
+    "demonDamage": {"story": 0.72, "normal": 0.72, "grim": 0.56},
+    "soldiers": {"low": 8, "medium": 16, "high": 30},
+    "soldierHealth": 95,
+    "soldierDamage": 3.5,
+    "reserveEvery": [0.8, 1.8],
+    "reserveUntil": 34,
+    "civilians": {"low": 7, "medium": 12, "high": 18},
+    "civilianHealth": 36,
+    "civilianSpeed": [3.9, 4.8],
+    "civilianEvery": [0.25, 0.9],
+    "civiliansUntil": 58,
+    "wounded": 0.16,
+    "boatSeats": 6,
+    "boatWaits": 9,
+    "boatAway": 13,
+    "boatBack": 3,
+    "boats": [["boat1", 7], ["boat2", 15], ["boat3", 23], ["boat4", 31]],
+    "waves": [
+      {"at": 0, "share": 0.42, "every": [0.12, 0.4], "kinds": ["imp", "imp", "hell_thrall"]},
+      {"at": 9, "share": 0.62, "every": [0.08, 0.26], "kinds": ["imp", "hell_thrall", "hell_thrall", "burning_legion"], "say": "Shields! HERE THEY COME!"},
+      {
+        "at": 20,
+        "share": 0.8,
+        "every": [0.06, 0.2],
+        "kinds": ["imp", "hell_thrall", "hell_thrall", "burning_legion", "hellhound"],
+        "say": "Hold them! For the ones behind you!"
+      },
+      {
+        "at": 32,
+        "share": 0.95,
+        "every": [0.05, 0.16],
+        "kinds": ["imp", "hell_thrall", "hell_thrall", "burning_legion", "burning_legion", "hellhound"],
+        "say": "There is no end to them!"
+      },
+      {"at": 46, "share": 1, "every": [0.04, 0.12], "kinds": ["imp", "hell_thrall", "hell_thrall", "burning_legion", "hellhound"]}
+    ],
+    "calls": [
+      {"at": 15, "kind": "winged_fiend", "n": 2},
+      {"at": 24, "kind": "winged_fiend", "n": 2},
+      {"at": 27, "kind": "infernal_hexer", "n": 1},
+      {"at": 35, "kind": "infernal_hexer", "n": 1},
+      {"at": 38, "kind": "winged_fiend", "n": 3},
+      {"at": 50, "kind": "infernal_hexer", "n": 1}
+    ],
+    "boldShare": 0.1,
+    "rush": 1.6,
+    "spread": {"x": [22, 43], "y": [26.6, 32]},
+    "lastLine": 9,
+    "lastLook": 5,
+    "lastCharge": 6.5
+  },
+  "ship": { "quiet": 3.2, "looks": 1.5, "after": 2.6 },
+  "outro": { "seconds": 10.5, "near": 1.9, "far": 0.27, "demons": { "low": 260, "medium": 460, "high": 760 }, "wings": { "low": 26, "medium": 44, "high": 70 } },
+  "slam": { "black": 0.55, "rush": 0.95, "hold": 3.6, "fade": 1.8 },
+  "arrival": { "sea": 3.4, "pan": 13, "sail": 3.1 },
+  "menu": { "soldiers": { "low": 9, "medium": 13, "high": 18 }, "demons": { "low": 4, "medium": 8, "high": 13 }, "demonLife": [7, 12], "burnt": 0.75 }
+}

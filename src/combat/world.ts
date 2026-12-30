@@ -5,7 +5,9 @@ import { Rng } from '../core/rng';
 import { settings, type Point } from '../core/settings';
 import { clamp, SQUASH, turnTo } from '../core/space';
 import { Actor } from '../entities/actor';
-import { makeBrain } from '../entities/brains';
+import { fair, makeBrain } from '../entities/brains';
+import '../entities/legion';
+import { Companion } from '../entities/allies';
 import { Hero } from '../entities/hero';
 import { makePet, rise } from '../entities/pets';
 import type { GameMap } from '../world/map';
@@ -52,7 +54,7 @@ export interface Shot {
 
 /** Things that happened this update. Drawing, sound and the interface react to them. */
 export type WorldEvent =
-  | { type: 'hit'; target: Actor; amount: number; crit: boolean; quiet: boolean; x: number; y: number; angle: number }
+  | { type: 'hit'; target: Actor; amount: number; crit: boolean; quiet: boolean; x: number; y: number; angle: number; mine?: boolean }
   | { type: 'swing'; actor: Actor; angle: number; dir: number; reach: number; heavy: boolean }
   | { type: 'shoot'; x: number; y: number; angle: number; kind: Shot['kind']; element?: Element }
   /** A class ability was used. */
@@ -102,6 +104,26 @@ export interface Folk {
   said: number;
 }
 
+/** The three things companions can be told. */
+export const COMMANDS = ['attack', 'hold', 'follow'] as const;
+export type Command = (typeof COMMANDS)[number];
+
+/** How a demon differs from its kind. */
+export interface Tough {
+  health?: number;
+  speed?: number;
+  damage?: number;
+  cooldown?: number;
+}
+
+/** Something lying around that is picked up by walking over it. */
+export interface Item {
+  x: number;
+  y: number;
+  r: number;
+  act: () => void;
+}
+
 /** Something close by that can be used. */
 export interface Use {
   x: number;
@@ -132,7 +154,10 @@ export class World {
   readonly flow: Flow;
   readonly rng: Rng;
   time = 0;
-  private ticks = 0;
+  /** How many fighters this device can take, as a share of what the story asks for. The game lowers it when pictures come too slowly. */
+  load = 1;
+  /** Counts updates, so that not everybody thinks at the same moment. */
+  ticks = 0;
   /** Everyone alive, from left to right. Neighbours are always close together in this list. */
   readonly row: Actor[] = [];
   /** How many demons are winding up a blow right now. */
@@ -151,6 +176,38 @@ export class World {
   uses: Use[] = [];
   /** What the camera looks at instead of the hero. */
   lookAt: Point | null = null;
+  /** A wall of hellfire across the whole place that creeps south. Everybody north of it burns. */
+  front: { y: number; damage: number; every: number; next: number } | null = null;
+  /** Where the hero has to go. An arrow shows it, wherever it is. */
+  beacon: Point | null = null;
+  private scorch(): void {
+    const f = this.front;
+    if (!f || (f.next -= TICK) > 0) return;
+    f.next = f.every;
+    for (const a of this.actors) if (a.alive && a.team !== 'demon' && !a.riding && !a.untouchable && a.y < f.y) this.strike(a, { amount: f.damage, x: a.x, y: a.y - 1, knock: 5, by: null, quiet: a !== this.hero, kind: 'fire' });
+  }
+  /** What the next command to the companions will be. */
+  command: Command = 'attack';
+  /** Everybody who takes commands. */
+  crew(): Actor[] {
+    return this.actors.filter((a) => a.alive && a.brain instanceof Companion);
+  }
+  nextCommand(): void {
+    this.command = COMMANDS[(COMMANDS.indexOf(this.command) + 1) % COMMANDS.length]!;
+  }
+  /** Gives the command. Returns false if it makes no sense right now. */
+  giveCommand(): boolean {
+    const crew = this.crew();
+    const h = this.hero;
+    if (!crew.length || !h.alive) return false;
+    const target = this.command === 'attack' ? (this.aimed(h, h.angle, 14, 70) ?? this.nearestFoe(h, 14)) : null;
+    if (this.command === 'attack' && !target) return false;
+    for (const a of crew) {
+      const mind = a.brain as Companion;
+      mind.told = target ? { kind: 'attack', target } : this.command === 'hold' ? { kind: 'hold', at: { x: a.x, y: a.y } } : null;
+    }
+    return true;
+  }
   /** During a scene the hero does only what the story says. */
   scene = false;
   /** A building, cave or ruin. Dwarves like it here. */
@@ -183,6 +240,9 @@ export class World {
   get level(): (typeof tuning.difficulty)['normal'] {
     return tuning.difficulty[settings.difficulty];
   }
+  /** Everybody demons may go for, and every demon that is up: worked out once per update, for the many who search. */
+  hunted: Actor[] = [];
+  hunters: Actor[] = [];
   foes(): Actor[] {
     return this.actors.filter((a) => a.team === 'demon' && a.alive);
   }
@@ -195,6 +255,18 @@ export class World {
   /** True beside a campfire, once the fight is over. */
   get canRest(): boolean {
     return this.calm > 1.5 && this.hero.alive && this.fires.some((f) => Math.hypot(f.x - this.hero.x, f.y - this.hero.y) < 2.4);
+  }
+  /** Keys, coins and other things of the story. Nobody has to press anything for them. */
+  items: Item[] = [];
+  private gather(): void {
+    const h = this.hero;
+    if (this.scene || !h.alive) return;
+    for (const i of this.items) {
+      if (Math.hypot(i.x - h.x, i.y - h.y) > i.r) continue;
+      this.items = this.items.filter((o) => o !== i);
+      i.act();
+      return;
+    }
   }
   /** The closest thing that can be used right now. */
   get use(): Use | null {
@@ -260,8 +332,10 @@ export class World {
     this.events.push(e);
   }
 
-  spawn(id: string, x: number, y: number): Actor {
-    const d = need(enemies, id, 'enemies.csv');
+  /** Calls in a demon. `more` makes this one tougher or weaker than its kind: 1.5 is half as much again. */
+  spawn(id: string, x: number, y: number, more: Tough = {}): Actor {
+    const kind = need(enemies, id, 'enemies.csv');
+    const d = !Object.keys(more).length ? kind : { ...kind, health: Math.round(kind.health * (more.health ?? 1)), speed: kind.speed * (more.speed ?? 1), damage: kind.damage * (more.damage ?? 1), cooldown: kind.cooldown * (more.cooldown ?? 1) };
     const a = new Actor('demon', d.id, d.name, this.rng.pick(d.figures), d.health, d.radius, d.length, d.weight, d.armour, d);
     a.id = this.nextId++;
     a.put(x, y);
@@ -294,6 +368,8 @@ export class World {
   /** Lands a blow. Works out armour, blocking, difficulty and knockback. Returns the damage done. */
   strike(target: Actor, hit: Hit): number {
     if (!target.alive) return 0;
+    // Whatever the hero helped to kill is worth something
+    if (target.poor && hit.by && (hit.by === this.hero || hit.by === this.pet)) target.poor = false;
     const isHero = target === this.hero;
     if (target.untouchable) return 0;
     const kind = hit.kind ?? 'blow';
@@ -317,6 +393,7 @@ export class World {
       amount *= this.hero.powers.taken(this, kind);
     }
     if (target.team === 'hero') amount *= this.level.enemyDamage;
+    if (!hit.quiet && !hit.pierce && target.brain?.guard) amount *= target.brain.guard(target, angle + Math.PI);
     if (target.stunned > 0) amount *= 1 + (bosses[target.kind]?.stunBonus ?? 0.5);
     let knock = hit.knock;
     if (isHero && !hit.quiet && this.hero.tryBlock(this, angle + Math.PI)) {
@@ -324,7 +401,7 @@ export class World {
       knock *= 0.35;
       this.emit({ type: 'block', actor: target });
     }
-    amount = Math.max(1, Math.round(hit.pierce ? amount : afterArmour(amount, target.armour)));
+    amount = Math.max(1, Math.round(hit.pierce ? amount : afterArmour(amount, target.armour * (1 - (hit.by?.data?.pierce ?? 0)))));
     if (isHero && this.god) amount = 0;
     if (target.shell > 0 && amount > 0) {
       const soaked = Math.min(target.shell, amount);
@@ -333,11 +410,12 @@ export class World {
       this.emit({ type: 'soak', actor: target, left: target.shell });
     }
     target.hp -= amount;
-    target.flash = hit.quiet ? 0.08 : 0.14;
+    // In a great battle only the hero's own blows flash
+    if (this.actors.length < 46 || isHero || hit.by === this.hero) target.flash = hit.quiet ? 0.08 : 0.14;
     const push = knock / target.weight;
     target.kx += Math.cos(angle) * push;
     target.ky += Math.sin(angle) * push;
-    this.emit({ type: 'hit', target, amount, crit: hit.crit ?? false, quiet: hit.quiet ?? false, x: target.x, y: target.y, angle });
+    this.emit({ type: 'hit', target, amount, crit: hit.crit ?? false, quiet: hit.quiet ?? false, x: target.x, y: target.y, angle, mine: isHero || (!!hit.by && (hit.by === this.hero || hit.by === this.pet)) });
     if (!hit.quiet) {
       if (isHero) this.emit({ type: 'shake', power: clamp(amount / 9, 1.2, 5) });
       if (hit.crit || (isHero && amount > 15)) this.stop = 3;
@@ -398,7 +476,11 @@ export class World {
       a.inspired = Math.max(0, a.inspired - TICK);
       if (a.lured && (a.lured.left -= TICK) <= 0) a.lured = null;
       if ((a.shellLeft -= TICK) <= 0) a.shell = 0;
-      if (!a.alive) a.dead += TICK;
+      if (!a.alive) {
+        a.dead += TICK;
+        // Whoever dies in the air comes down
+        if (a.z > 0 && !a.riding) a.z = Math.max(0, a.z - TICK * 7);
+      }
       else if (a.on.size) tickStatus(this, a);
     }
     if (this.hero.alive) this.hero.control(this, this.scene ? NOBODY : intent, touch);
@@ -408,6 +490,11 @@ export class World {
       a.y = a.riding.ship.y - a.riding.v;
       a.z = a.riding.high;
       a.wx = a.wy = a.kx = a.ky = 0;
+    }
+    this.hunted.length = this.hunters.length = 0;
+    for (const a of this.actors) {
+      if (fair(a)) this.hunted.push(a);
+      else if (a.team === 'demon' && a.dead < 0) this.hunters.push(a);
     }
     this.flow.aim(this.hero, this.time);
     this.striking = 0;
@@ -434,7 +521,9 @@ export class World {
     tickHazards(this, TICK);
     tickDrops(this);
     this.finish();
+    this.scorch();
     this.watch();
+    this.gather();
     this.chat();
     // The dead lie there for a while, then sink away.
     for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i]!.gone || (this.actors[i]!.team === 'demon' && this.actors[i]!.dead > 6)) this.actors.splice(i, 1);
@@ -521,6 +610,15 @@ export class World {
         }
         const total = small.weight + long.weight;
         const push = Math.min(over, 0.14);
+        // Friends step aside for the hero, who could otherwise be walled in behind a line of guards
+        const lead = small === this.hero ? small : long === this.hero ? long : null;
+        const friend = lead === small ? long : small;
+        if (lead && friend.team !== 'demon') {
+          const way = friend === small ? 0.5 : -0.5;
+          friend.x += dx * push * way;
+          friend.y += dy * push * way;
+          continue;
+        }
         small.x += dx * push * (long.weight / total);
         small.y += dy * push * (long.weight / total);
         long.x -= dx * push * (small.weight / total);

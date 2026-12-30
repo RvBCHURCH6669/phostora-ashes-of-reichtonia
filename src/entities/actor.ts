@@ -18,6 +18,8 @@ export interface Brain {
   hurt?(self: Actor, world: World, amount: number): void;
   /** For animals: go for this one. Returns null, or the note that says why not. */
   order?(self: Actor, world: World, target: Actor | null): string | null;
+  /** What a blow from this side is still worth. A shield in front makes it less than 1. */
+  guard?(self: Actor, from: number): number;
   /** Drops whatever it was about to do, because it was stunned, held or frightened. */
   interrupt?(self: Actor, world: World): void;
 }
@@ -60,8 +62,14 @@ export class Actor {
   aloft = false;
   /** Stands on a deck: `u` metres from its left end, `v` metres in from its front edge. */
   riding: { ship: Point; u: number; v: number; high: number } | null = null;
+  /** Does not fight, but the demons go for it all the same. */
+  hunted = false;
+  /** In the air: feet and swords do not reach it, arrows and magic do. */
+  high = false;
   /** Leaves no experience and no loot behind. */
   poor = false;
+  /** One of a great many: it leaves only a few coins and a little life. */
+  little = false;
   /** Too frightened to fight right now. Nobody bothers to hunt it. */
   shy = false;
   /** Crosses lava and water for a moment. */

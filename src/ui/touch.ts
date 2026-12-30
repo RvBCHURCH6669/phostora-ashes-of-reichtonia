@@ -23,7 +23,8 @@ const BUTTONS: ButtonSpec[] = [
   { id: 'attack', hold: 'attack', icon: 'attack', at: { x: 292, y: 92 } },
   { id: 'block', hold: 'block', icon: 'block', at: { x: 296, y: 176 }, small: true },
   { id: 'interact', action: 'interact', icon: 'interact', at: { x: 300, y: 250 } },
-  { id: 'command', action: 'commandUse', icon: 'command', at: { x: 40, y: 292 }, small: true },
+  { id: 'command', action: 'commandUse', icon: 'command_attack', at: { x: 34, y: 262 }, small: true },
+  { id: 'commandCycle', action: 'commandCycle', icon: 'command_next', at: { x: 90, y: 292 }, small: true },
 ];
 const AIM_HOME: Point = { x: 104, y: 104 };
 const DEAD_ZONE = 0.16;
@@ -34,7 +35,7 @@ const ATTACK_ZONE = 0.42;
 export class TouchControls {
   readonly el = h('div', { class: 'touch' });
   private readonly buttons = new Map<string, HTMLElement>();
-  private readonly shown = new Map<string, boolean>([['interact', false], ['block', false], ['command', false]]);
+  private readonly shown = new Map<string, boolean>([['interact', false], ['block', false], ['command', false], ['commandCycle', false]]);
   private readonly aimHome = h('div', { class: 'stick aim idle' });
   private active = false;
 

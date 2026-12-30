@@ -5,15 +5,36 @@ highland_bow,Highland Longbow,weapon,uncommon,bow,bow,8a5a34,0,0,8,0,0,0,0,Strun
 crescent_bow,Crescent Bow,weapon,rare,bow,bow,c8d4f0,0,0,12,5,0,0,0,Made in Aeriador. It hums before it kills.
 cinder_staff,Cinder Staff,weapon,uncommon,staff,staff,8a4a34,0,0,8,0,0,10,0,The flame on it has never been lit by anyone.
 dawn_staff,Staff of the Last Dawn,weapon,rare,staff,staff,e8c878,0,0,14,0,0,20,0,It burns brighter the worse things get.
-legion_plate,Legion Breastplate,armour,uncommon,sword,plate,9aa6c4,12,4,0,0,0,0,0,The dent is from a horse. Or so they said.
-highland_mail,Highland Mail,armour,rare,sword,plate,6f8a9c,20,5,0,0,0,0,10,Woven by a grandmother who knew where you would be hit.
-hunters_coat,Hunter's Coat,armour,uncommon,bow,coat,6d4a34,10,3,0,0,2,0,0,Smells of rain and other people's blood.
-vine_leathers,Living-Vine Leathers,armour,rare,bow,coat,3c7a4a,16,4,0,0,4,0,0,Silvacin work. It mends itself when you sleep.
-ember_robe,Emberwoven Robe,armour,uncommon,staff,robe,8e2438,10,2,0,0,0,15,0,Sparks do not burn it. They ask first.
-star_robe,Robe of Quiet Stars,armour,rare,staff,robe,34509c,16,3,0,0,0,30,0,Somebody stitched the sky of a lost city into the lining.
+legion_plate,Legion Breastplate,chest,uncommon,sword,plate,9aa6c4,12,4,0,0,0,0,0,The dent is from a horse. Or so they said.
+highland_mail,Highland Mail,chest,rare,sword,plate,6f8a9c,20,5,0,0,0,0,10,Woven by a grandmother who knew where you would be hit.
+hunters_coat,Hunter's Coat,chest,uncommon,bow,coat,6d4a34,10,3,0,0,2,0,0,Smells of rain and other people's blood.
+vine_leathers,Living-Vine Leathers,chest,rare,bow,coat,3c7a4a,16,4,0,0,4,0,0,Silvacin work. It mends itself when you sleep.
+ember_robe,Emberwoven Robe,chest,uncommon,staff,robe,8e2438,10,2,0,0,0,15,0,Sparks do not burn it. They ask first.
+star_robe,Robe of Quiet Stars,chest,rare,staff,robe,34509c,16,3,0,0,0,30,0,Somebody stitched the sky of a lost city into the lining.
 iron_oath,Iron Oath Ring,ring,uncommon,any,ring,a9a4c0,0,2,0,0,0,0,10,Given to those who stayed.
 phoenix_ring,Phoenix Signet,ring,rare,any,ring,f4c667,18,0,4,0,0,0,0,It has been through the fire more than once.
 blood_ring,Ring of the Open Vein,ring,epic,any,ring,d3264b,-10,0,16,4,0,0,0,It takes a little every day.
 lantern_charm,Lantern Charm,trinket,uncommon,any,charm,ffc05a,8,0,0,0,2,0,0,Someone lit one for you. Light one for the next.
 sun_medal,Sun Warrior's Medallion,trinket,rare,any,charm,ffd24a,22,0,0,0,0,0,15,Heavy as a promise.
 maw_fang,Gravemaw's Fang,trinket,epic,any,fang,e8dcc0,10,0,12,6,0,0,0,There is still a scrap of somebody on it.
+scutum,Dented Scutum,offhand,uncommon,sword,shield,a83040,8,2,0,0,0,0,0,Somebody painted a sun on it. Twice.
+azure_aegis,Azure Aegis,offhand,rare,sword,shield,3a68c4,14,4,0,0,0,0,10,Given to those who refuse to board.
+ash_quiver,Quiver of Black Ash,offhand,uncommon,bow,quiver,6a4a38,0,0,5,2,0,0,0,The arrows whisper when it rains.
+moon_quiver,Moonlit Quiver,offhand,rare,bow,quiver,8a9cd8,0,0,8,4,0,0,0,Never quite empty. Never quite full.
+burnt_tome,Half-Burnt Tome,offhand,uncommon,staff,tome,7a2a30,0,0,4,0,0,12,0,The second half was the important one.
+star_orb,Orb of the Drowned Star,offhand,rare,staff,orb,6ab0ff,0,0,8,0,0,22,0,It is cold and it is looking at you.
+legion_helm,Legion Helm,head,uncommon,sword,helm,aab4cc,6,2,0,0,0,0,0,The crest is new. The head inside was not.
+hunters_hood,Hunter's Hood,head,uncommon,bow,hood,4a6a44,4,1,0,1,0,0,0,You hear better with it on. Nobody knows why.
+ember_circlet,Ember Circlet,head,uncommon,staff,circlet,ff8a3a,0,1,0,0,0,14,0,Warm on cold mornings.
+quiet_crown,Crown of the Quiet King,head,rare,any,circlet,c8d8ff,12,2,3,0,0,8,0,He never gave an order. Everybody listened.
+line_grips,Grips of the Line,hands,uncommon,any,gloves,7a5236,0,1,3,0,0,0,0,Worn smooth by one hand after another.
+breach_gauntlets,Gauntlets of the Breach,hands,rare,sword,gauntlets,9aa6c4,6,2,6,0,0,0,0,They closed a gate once. By hand.
+silver_gloves,Silver-Thread Gloves,hands,rare,staff,gloves,c8c8e8,0,1,4,2,0,16,0,The thread hums when you think of fire.
+archers_guard,Archer's Bracers,hands,rare,bow,gloves,8a5a34,0,1,4,4,0,0,0,Three fingers are all you need.
+march_greaves,Marching Greaves,legs,uncommon,any,greaves,8c92a8,6,1,0,0,0,0,5,Forty miles a day. They remember every one.
+bannerman_legs,Bannerman's Cuisses,legs,rare,any,greaves,d8b050,12,3,0,0,0,0,10,Their owner never knelt.
+mud_boots,Mud-Proof Boots,boots,uncommon,any,boots,6a4630,0,1,0,0,2,0,0,The only honest boots in Tripolis.
+last_mile,Boots of the Last Mile,boots,rare,any,boots,4a6a9a,6,1,0,0,4,0,10,Somebody walked home in these.
+grey_cloak,Traveller's Cloak,cloak,uncommon,any,cloak,7a7a88,8,1,0,0,0,0,0,There is a letter sewn into the hem. It is not for you.
+guard_cloak,Cloak of the Azure Guard,cloak,rare,any,cloak,2c56b0,14,2,0,0,0,0,12,Blue does not run in the wash.
+ash_mantle,Mantle of Ash,cloak,epic,any,cloak,4a3040,10,2,8,3,0,0,0,It was a city.

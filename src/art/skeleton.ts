@@ -108,6 +108,18 @@ export const PERSON_CLIPS: Record<string, Clip> = {
   hurt: { frames: 2, fps: 10, loop: false },
   death: { frames: 5, fps: 8, loop: false },
 };
+/** Moves that only some people need: praying on both knees, and climbing over the side of a boat. */
+export const EXTRA_CLIPS: Record<string, Clip> = {
+  pray: { frames: 2, fps: 1.6, loop: true },
+  climb: { frames: 4, fps: 8, loop: true },
+  limp: { frames: 6, fps: 8, loop: true },
+  flail: { frames: 6, fps: 14, loop: true },
+  duck: { frames: 2, fps: 6, loop: true },
+  cover: { frames: 2, fps: 7, loop: true },
+  point: { frames: 2, fps: 5, loop: true },
+  freeze: { frames: 2, fps: 11, loop: true },
+  stumble: { frames: 5, fps: 7, loop: false },
+};
 
 export function personPose(clip: string, t: number, frame: number): Pose {
   const s = Math.sin(t * TAU);
@@ -125,6 +137,30 @@ export function personPose(clip: string, t: number, frame: number): Pose {
         armR: [s * 0.6, 0.22, 0.5],
         cloak: 0.24 + 0.08 * Math.sin(t * TAU * 2),
       };
+    case 'pray':
+      return { frame, up: -0.3, lean: 0.16 + 0.05 * frame, nod: 0.42 + 0.1 * frame, legL: [0.12, 1.62], legR: [0.02, 1.62], armL: [0.75, -0.28, 1.35], armR: [0.75, -0.28, 1.35], cloak: 0 };
+    case 'limp':
+      // One leg drags, one arm holds what hurts
+      return { frame, up: -0.05 + Math.max(0, s) * 0.05, lean: 0.34, twist: 0.15 + s * 0.1, nod: 0.2, legL: [s * 0.55, c > 0 ? 0.7 * c : 0.1], legR: [-s * 0.22 - 0.1, 0.12], armL: [-s * 0.5, 0.35, 0.4], armR: [0.75, -0.35, 1.5], cloak: 0.1 };
+    case 'flail':
+      // Runs for dear life, with both arms in the air
+      return { frame, up: Math.abs(c) * 0.06 - 0.02, lean: 0.26, twist: s * 0.22, nod: -0.25, legL: [s * 0.95, c > 0 ? 1.1 * c : 0.15], legR: [-s * 0.95, c < 0 ? -1.1 * c : 0.15], armL: [2.2 - s * 0.7, 0.45, 0.5], armR: [2.2 + s * 0.7, 0.45, 0.5], cloak: 0.4 };
+    case 'duck':
+      return { frame, up: -0.3 + frame * 0.015, lean: 0.62, nod: 0.55, legL: [1.15, 1.9], legR: [0.25, 1.75], armL: [2.35, 0.12 + frame * 0.05, 1.75], armR: [2.35, 0.12 + frame * 0.05, 1.75], cloak: 0 };
+    case 'cover':
+      // The shield goes up over the head
+      return { frame, up: -0.1 + frame * 0.012, lean: 0.12, nod: 0.45, legL: [0.45, 0.6], legR: [-0.25, 0.55], armL: [2.75 + frame * 0.05, -0.2, 0.25], armR: [1.3, 0.2, 1.5], cloak: 0.03 };
+    case 'point':
+      return { frame, lean: -0.14, nod: -0.5, twist: -0.25 + frame * 0.05, legL: [0.3, 0.1], legR: [-0.3, 0.2], armR: [2.35 + frame * 0.09, 0.25, 0.04], armL: [0.6, 0.35, 1.7], cloak: 0.05 };
+    case 'freeze':
+      return { frame, up: -0.05, lean: -0.05, nod: -0.4, twist: frame ? 0.05 : -0.05, legL: [0.14, 0.3], legR: [-0.02, 0.28], armL: [0.85, -0.1, 1.85], armR: [0.85, -0.1, 1.85], cloak: 0 };
+    case 'stumble': {
+      // Trips, lands on both hands, and scrambles up again
+      const k = [0.45, 0.95, 1, 0.8, 0.35][frame]!;
+      return { frame, up: -0.34 * k, lean: 0.4 + 0.85 * k, nod: -0.5 * k, legL: [0.5 - 0.4 * k, 0.4 + 0.9 * k], legR: [-0.4 - 0.3 * k, 0.4 + 0.5 * k], armL: [1.5, 0.35, 0.2], armR: [1.75, 0.4, 0.15], cloak: 0.35 * k };
+    }
+    case 'climb':
+      return { frame, up: 0.05 * Math.abs(s), lean: 0.34, nod: -0.3, legL: [0.7 + s * 0.65, 1.2 + s * 0.3], legR: [0.7 - s * 0.65, 1.2 - s * 0.3], armL: [2.2 + s * 0.45, 0.1, 0.5], armR: [2.2 - s * 0.45, 0.1, 0.5], cloak: 0.05 };
     case 'attack': {
       const k = frame / 2;
       return { frame, lean: 0.05 + 0.25 * k, twist: 0.6 - 1.1 * k, legL: [0.35, 0.1], legR: [-0.35, 0.2], armR: [2.3 - 1.6 * k, 0.35, 0.35], armL: [0.3, 0.5, 0.7], cloak: 0.1 + 0.15 * k };

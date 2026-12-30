@@ -1,62 +1,59 @@
 {
   "street": [
-    { "who": "decimus", "text": "Oh, Tripolis. Oh, you poor old girl." },
-    { "who": "decimus", "text": "Half my pay went to that bakery. The one on fire." },
+    { "who": "decimus", "mood": "tears", "text": "Oh, Tripolis. My home." },
     {
-      "who": "decimus", "text": "Everyone is running east. That's the harbour. For once in my life I agree with a crowd.",
+      "who": "decimus", "mood": "sad", "text": "I was born three streets from here. ...They're running for the harbour. We go with them.",
       "choices": [
-        { "text": "Then we run too.", "then": [{ "who": "decimus", "text": "I'll be right behind you. Well behind you. My knees are fifty-eight." }] },
-        { "text": "Can we help them?", "set": { "kindness": 1 }, "then": [{ "who": "decimus", "text": "We can keep the ugly ones off their backs. Stay on the wide road where the people are. Those things hide in the side streets, waiting for somebody alone." }] },
-        { "text": "You liked the bakery more than me.", "set": { "humour": 1 }, "then": [{ "who": "decimus", "text": "The bakery never talked back. Come on. And stay near the crowd: those things in the side streets are waiting for somebody alone." }] }
+        { "text": "Then we run.", "then": [{ "who": "decimus", "mood": "grim", "text": "Stay on the wide road. Those things hide in the side streets and wait for somebody alone." }] },
+        { "text": "Can we help them?", "set": { "kindness": 1 }, "then": [{ "who": "decimus", "mood": "grim", "text": "We can keep the demons off their backs. Stay on the wide road. The side streets aren't safe." }] },
+        { "text": "I'm sorry about your home.", "set": { "respect": 1 }, "then": [{ "who": "decimus", "mood": "sad", "text": "Tell me tomorrow. Tonight we walk. And stay out of the side streets." }] }
       ]
     }
   ],
   "rescue": [
-    { "who": "citizen_b", "text": "Danke. Danke! They were only playing with us. They were waiting for me to put her down." },
-    { "who": "citizen_b", "if": "body=f", "text": "You shouldn't be out here. Neither should I. God keep you, and God bless whoever taught you that." },
-    { "who": "citizen_b", "if": "body=m", "text": "I have nothing to give you. Here, take this. My husband never got to drink it." },
+    { "who": "citizen_b", "mood": "tears", "text": "Danke. Danke! They were only playing with us. They were waiting for me to put her down." },
+    { "who": "citizen_b", "mood": "warm", "if": "body=f", "text": "You shouldn't be out here. Neither should I. God keep you, and God bless whoever taught you that." },
+    { "who": "citizen_b", "mood": "sad", "if": "body=m", "text": "I have nothing to give you. Here, take this. My husband never got to drink it." },
     {
       "who": "you", "text": "...",
       "choices": [
-        { "text": "Run to the docks. Don't stop.", "set": { "kindness": 1 }, "then": [{ "who": "citizen_b", "text": "We won't. What is your name? {name}. She'll be told that name." }] },
-        { "text": "What is her name?", "set": { "kindness": 1, "respect": 1 }, "then": [{ "who": "citizen_b", "text": "Liesl. Liesl, say thank you. ...She is being shy. Later, then. On the ship." }] }
+        { "text": "Run to the docks. Don't stop.", "set": { "kindness": 1 }, "then": [{ "who": "citizen_b", "mood": "warm", "text": "We won't. What is your name? {name}. She'll be told that name." }] },
+        { "text": "What is her name?", "set": { "kindness": 1, "respect": 1 }, "then": [{ "who": "citizen_b", "mood": "warm", "text": "Liesl. Liesl, say thank you. ...She is being shy. Later, then. On the ship." }] }
       ]
     }
   ],
   "stand": [
-    { "who": "azure_captain", "text": "Shields up! Not one step! There are children on that road!" },
-    { "who": "legionary", "if": "body=f", "text": "Miss! You shouldn't be out here. Please. Get behind the shields, where it's safe." },
-    { "who": "azure_captain", "if": "body=f", "text": "She is holding a weapon, soldier. Let her hold it." },
-    { "who": "decimus", "text": "Azure Guard. Aeriadorians. They could have been on a ship an hour ago." },
+    { "who": "azure_captain", "mood": "angry", "text": "Shields up! Not one step! There are children on that road!" },
+    { "who": "legionary", "mood": "afraid", "if": "body=f", "text": "Miss! You shouldn't be out here. Please. Get behind the shields, where it's safe." },
+    { "who": "azure_captain", "mood": "grim", "if": "body=f", "text": "She is holding a weapon, soldier. Let her hold it." },
     {
-      "who": "azure_captain", "text": "You two! Can you fight, or are you only passing?",
+      "who": "azure_captain", "mood": "angry", "text": "You two! Can you fight, or are you only passing?",
       "choices": [
-        { "text": "We can fight.", "set": { "respect": 1 }, "then": [{ "who": "azure_captain", "text": "Good. Then help us keep this road open." }] },
-        { "text": "He can complain, and I can fight.", "set": { "humour": 1 }, "then": [{ "who": "decimus", "text": "It's true. We've divided the work." }] },
-        { "text": "Why are you still here?", "set": { "honesty": 1 }, "then": [{ "who": "azure_captain", "text": "Because they are." }] }
+        { "text": "We can fight.", "set": { "respect": 1 }, "then": [{ "who": "azure_captain", "mood": "grim", "text": "Good. Then help us keep this road open." }] },
+        { "text": "I'll fight. He'll frighten them.", "set": { "humour": 1 }, "then": [{ "who": "azure_captain", "mood": "warm", "text": "Then the two of you are an army. Take the left side." }] },
+        { "text": "Why are you still here?", "set": { "honesty": 1 }, "then": [{ "who": "azure_captain", "mood": "sad", "text": "Because they are." }] }
       ]
     }
   ],
   "stand_won": [
-    { "who": "legionary", "if": "body=f", "text": "I'll say nothing more, miss. Except thank you. My sister is somewhere on that road." },
-    { "who": "legionary", "if": "body=m", "text": "I've stood in lines with worse men than you. Thank you. My sister is somewhere on that road." },
-    { "who": "azure_captain", "text": "That was the small part of it. The rest are still coming down the hill." },
+    { "who": "legionary", "mood": "sad", "if": "body=f", "text": "I'll say nothing more, miss. Except thank you. My sister is somewhere on that road." },
+    { "who": "legionary", "mood": "warm", "if": "body=m", "text": "I've stood in lines with worse men than you. Thank you. My sister is somewhere on that road." },
+    { "who": "azure_captain", "mood": "grim", "text": "That was the small part of it. The rest are still coming down the hill." },
     {
-      "who": "azure_captain", "text": "Go. The last ships are at the docks. We'll hold this road for as long as there is somebody on it.",
+      "who": "azure_captain", "mood": "sad", "text": "Go. The last ships are at the docks. We'll hold this road for as long as there is somebody on it.",
       "choices": [
-        { "text": "Come with us.", "set": { "kindness": 1 }, "then": [{ "who": "azure_captain", "text": "And who would hold it then? Go on. You've done your share, {name}." }] },
-        { "text": "We'll keep a place for you.", "set": { "kindness": 1 }, "then": [{ "who": "azure_captain", "text": "Give it to a child. They take up less room, and they have further to go." }] },
-        { "text": "(Bow your head.)", "set": { "respect": 1 }, "then": [{ "who": "azure_captain", "text": "...And you. Now run." }] }
+        { "text": "Come with us.", "set": { "kindness": 1 }, "then": [{ "who": "azure_captain", "mood": "warm", "text": "And who would hold it then? Go on. You've done your share, {name}." }] },
+        { "text": "We'll keep a place for you.", "set": { "kindness": 1 }, "then": [{ "who": "azure_captain", "mood": "warm", "text": "Give it to a child. They take up less room, and they have further to go." }] },
+        { "text": "(Bow your head.)", "set": { "respect": 1 }, "then": [{ "who": "azure_captain", "mood": "sad", "text": "...And you. Now run." }] }
       ]
     }
   ],
   "gate": [
-    { "who": "centurion", "text": "Halt! ...No. No, you're people. Get through, quickly." },
-    { "who": "centurion", "if": "saved", "text": "A woman came by with a little girl. She said to look out for somebody called {name}. That's you, then." },
-    { "who": "centurion", "if": "body=f", "text": "You shouldn't be out here, my girl. But they say you stood on the temple road with the Azure Guard, so I'll keep that to myself." },
-    { "who": "decimus", "text": "Centurion Falk. You still owe me nine denarii." },
-    { "who": "centurion", "text": "Varro? They let you out?" },
-    { "who": "decimus", "text": "The jail had visitors. How many ships?" },
-    { "who": "centurion", "text": "One. And two boats. Behind this gate there's nothing but water, so this is as far as we go." }
+    { "who": "centurion", "mood": "angry", "text": "Halt! ...No. No, you're people. Get through, quickly." },
+    { "who": "centurion", "mood": "warm", "if": "saved", "text": "A woman came by with a little girl. She said to look out for somebody called {name}. That's you, then." },
+    { "who": "centurion", "mood": "warm", "if": "body=f", "text": "You shouldn't be out here, my girl. But they say you stood on the temple road with the Azure Guard, so I'll keep that to myself." },
+    { "who": "centurion", "mood": "warm", "text": "Varro? They let you out?" },
+    { "who": "decimus", "mood": "grim", "text": "The jail fell down. How many ships?" },
+    { "who": "centurion", "mood": "sad", "text": "One. And the boats. Behind this gate there's nothing but water, so this is as far as we go." }
   ]
 }
