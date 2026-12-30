@@ -413,8 +413,10 @@ class BossBrain implements Brain {
             world.strike(b, { amount: n('damage'), x: b.x - Math.cos(out), y: b.y - Math.sin(out), knock: n('knock'), by: self });
           }
           if (world.rng.chance(0.3)) world.emit({ type: 'stomp', x: self.x, y: self.y, r: 1 });
+          const [x, y] = [self.x, self.y];
           yield;
-          if (Math.hypot(self.x - self.px, self.y - self.py) < speed * TICK * 0.3) {
+          // Hardly moved since the last step: she ran into a wall
+          if (Math.hypot(self.x - x, self.y - y) < speed * TICK * 0.3) {
             crashed = true;
             break;
           }

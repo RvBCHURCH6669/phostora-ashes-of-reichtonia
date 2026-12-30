@@ -64,7 +64,7 @@ await g.shot('b11-treasure');
 // Walk to the gear
 const got = await g.page.evaluate(async () => {
   const w = window.game.world;
-  const n = w.drops.filter((d) => d.gear).length;
+  const n = new Set(w.drops.filter((d) => d.gear).map((d) => d.gear.id)).size; // A second copy turns into coins
   for (const d of w.drops.filter((q) => q.gear)) {
     w.hero.put(d.x, d.y);
     await new Promise((r) => setTimeout(r, 160));

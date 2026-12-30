@@ -72,13 +72,13 @@
         "knock": 9
       },
       "charge": {
-        "warning": 1.0,
+        "warning": 1.15,
         "length": 19,
         "width": 3.4,
         "speed": 19,
-        "damage": 30,
+        "damage": 22,
         "knock": 14,
-        "dazed": 2.4
+        "dazed": 3
       },
       "rain": {
         "warning": 1.05,

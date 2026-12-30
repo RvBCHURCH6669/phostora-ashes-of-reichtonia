@@ -100,3 +100,24 @@ describe('the whole Proving Ground', () => {
     expect(play('ranger', SKILLS.normal!, 9, 0, 40)).toEqual(play('ranger', SKILLS.normal!, 9, 0, 40));
   });
 });
+
+describe('Gravemaw', () => {
+  it('runs across the room when she charges, and is only dazed by a wall', () => {
+    const runs: number[] = [];
+    let from: { x: number; y: number } | null = null;
+    for (const seed of [1, 2]) {
+      play('ranger', SKILLS.normal!, seed, 3, 60, (w) => {
+        const boss = w.boss();
+        if (!boss) return;
+        // She passes through people only while she is charging
+        if (boss.ghost && !from) from = { x: boss.x, y: boss.y };
+        if (boss.ghost || !from) return;
+        runs.push(Math.hypot(boss.x - from.x, boss.y - from.y));
+        from = null;
+      });
+      from = null;
+    }
+    expect(runs.length).toBeGreaterThan(3);
+    expect(Math.min(...runs)).toBeGreaterThan(4);
+  });
+});
