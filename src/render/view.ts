@@ -657,7 +657,12 @@ export class View {
       this.labels.draw(this.art.dot, X, top, { sx: (w + 2) / 2, sy: 2, tint: 0x12081c });
       this.labels.draw(this.art.dot, X - w / 2, top, { ax: 0, sx: (w * a.hp) / a.maxHp / 2, sy: 1, tint: 0xf0314f });
     }
-    if (a.bark) this.labels.draw(speech(a.bark.text), X, Y - Math.round(a.r * 60 + 20), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
+    if (a.bark) {
+      // A boss at the top of the screen still speaks below her own health bar
+      const words = speech(a.bark.text);
+      const top = this.stage.cam.y - this.stage.viewH / 2 + 30 + words.height;
+      this.labels.draw(words, X, Math.round(a.boss ? Math.max(top, Y - a.r * 60 - 20) : Y - a.r * 60 - 20), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
+    }
   }
 
   private drawWeapon(h: Hero, X: number, Y: number, z: number): void {

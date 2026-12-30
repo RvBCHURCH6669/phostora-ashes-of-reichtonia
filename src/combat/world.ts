@@ -116,7 +116,7 @@ export class World {
     hero.id = this.nextId++;
     this.actors.push(hero);
     this.flow = new Flow(map);
-    this.folk = map.data.objects.filter((o) => o.type === 'trader').map((o) => ({ kind: o.type, x: o.x, y: o.y, angle: Math.PI / 2, bark: null, quiet: 0, said: 0 }));
+    this.folk = map.data.objects.filter((o) => o.type === 'trader').map((o) => ({ kind: o.type, x: o.x, y: o.y, angle: Math.PI / 2, bark: null, quiet: 5, said: 0 }));
   }
 
   get inCombat(): boolean {
