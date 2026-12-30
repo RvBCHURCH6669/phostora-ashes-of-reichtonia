@@ -97,7 +97,7 @@ export class Hud {
   /** The small signs on the hotbar, and what each is for. */
   private readonly keys: [HTMLElement, Action | null][] = [];
   private readonly commandName = h('span', { class: 'cmdname' });
-  private commandShown = '';
+  private commandShown = '?';
   /** How many metres the small map shows. */
   private span = 56;
   private mapBase: HTMLCanvasElement | null = null;
@@ -182,7 +182,7 @@ export class Hud {
   }
   /** Shows a command for a moment, so it can be read. */
   private command(world: World): void {
-    const has = world.crew().length > 0 && !world.hero.unarmed;
+    const has = !world.peace && world.crew().length > 0 && !world.hero.unarmed;
     const key = has ? world.command : '';
     if (key === this.commandShown) return;
     this.commandShown = key;
@@ -435,7 +435,7 @@ export class Hud {
       const y = Math.min(n - 4, Math.max(4, oy + k.y));
       g.fillStyle = '#1a0c14';
       g.fillRect(Math.round(x) - 3, Math.round(y) - 3, 7, 7);
-      g.fillStyle = k.kind === 'village' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
+      g.fillStyle = k.kind === 'village' || k.kind === 'house' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
       g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
       if (k.kind === 'village') {
         g.fillStyle = '#7a1c14';

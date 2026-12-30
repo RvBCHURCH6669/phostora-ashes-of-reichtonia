@@ -20,7 +20,7 @@ export function* crossing(s: Story): Script {
   ride(h, ship, 4.4, 2.9, 0);
   const d = ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 6.6, 3.1, NORTH);
   const ewan = ride(s.call('ewan', 'ewan', 'folk', 0, 0, 100), ship, 18.6, 1.9, 0);
-  const lucian = ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 14.7, 2.9, NORTH);
+  const lucian = ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 15.7, 3.15, NORTH);
   const piper = ride(s.call('piper', 'piper', 'folk', 0, 0, 60), ship, 11.2, 1.1, Math.PI / 2, 'sit');
   const woman = ride(s.call('woman', 'highlander_calm_f', 'folk', 0, 0, 60), ship, 8.2, 1.2, NORTH);
   const crew = ([['highlander_calm', 10.4, 2.9, 'sit'], ['highlander_calm', 5.4, 1.2, 'idle'], ['highlander_calm_f', 12, 1, 'sit'], ['citizen_a', 2.8, 1.5, 'idle'], ['citizen_b', 3, 2.8, 'idle'], ['highlander_calm', 16.2, 1.1, 'idle'], ['sailor', 20.6, 1.7, 'idle']] as const)

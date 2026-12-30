@@ -4,6 +4,7 @@ import { story } from '../core/storyData';
 import type { Actor } from '../entities/actor';
 import { Bystander, Companion } from '../entities/allies';
 import { arm } from './party';
+import { doorkeepers, peoples } from './peoples';
 import { CITIZENS } from './people';
 import { populate } from './townsfolk';
 import type { Script, Story } from './story';
@@ -12,7 +13,9 @@ import { ride } from './voyage';
 const NORTH = -Math.PI / 2;
 const A = story.arrival;
 /** Where the ship lies when it has arrived. */
-const BERTH = { x: 46.4, y: 69 };
+const BERTH = { x: 62.4, y: 69 };
+/** Where it is on the map. */
+const SEA = { x: 45, y: 92 };
 
 /** The next morning: land, a white city, and a street that leads up to a hall. */
 export function* arrival(s: Story): Script {
@@ -27,26 +30,35 @@ export function* arrival(s: Story): Script {
     return a;
   };
   // ---- A city that is putting itself in order
-  const mason = stand('azure', 15.8, 35.4, NORTH);
+  const mason = stand('azure', 109.8, 35.4, NORTH);
   mend(s, mason);
-  mend(s, stand('azure', 75.4, 51.2, NORTH));
-  mend(s, stand('azure_woman', 74.8, 35.2, NORTH));
-  const gardener = stand('citizen_d', 32.6, 38.6, 0.4);
-  const guard = stand('azure_woman', 42, 22.6, Math.PI / 2);
-  stand('azure', 38.6, 21.8, Math.PI / 2);
-  stand('azure', 45.4, 21.8, Math.PI / 2);
-  stand('azure', 36, 59.2, Math.PI / 2);
-  stand('azure', 48, 59.2, Math.PI / 2);
+  mend(s, stand('azure', 91.4, 51.2, NORTH));
+  const gardener = stand('citizen_d', 47.4, 38.6, 0.4);
+  const council = s.place !== 'peoples' && s.place !== 'houses';
+  const guard = council ? stand('azure_woman', 58, 22.6, Math.PI / 2) : null;
+  stand('azure', 54.6, 21.8, Math.PI / 2);
+  stand('azure', 61.4, 21.8, Math.PI / 2);
+  stand('azure', 52, 59.2, Math.PI / 2);
+  stand('azure', 64, 59.2, Math.PI / 2);
   // The people of Athanor: every race of Aeriador, and none of them the many
-  const carter = stand('ath_centaur_a', 50.6, 60.2, Math.PI * 0.8);
+  const carter = stand('ath_centaur_a', 66.6, 60.2, Math.PI * 0.8);
   carter.r = 0.5;
   populate(s, 'athanor');
+  doorkeepers(s);
+  if (!council) {
+    screen.move('ship', BERTH.x - SEA.x, BERTH.y - SEA.y);
+    screen.sails('ship', false);
+    s.chat(mason, 'mason');
+    s.chat(gardener, 'gardener');
+    s.chat(carter, 'carter');
+    return yield* peoples(s);
+  }
 
   if (!later) {
     h.team = 'folk';
     screen.film(true);
     w.scene = true;
-    const ship: Point = { x: 29, y: 92 };
+    const ship: Point = { ...SEA };
     const home = { ...ship };
     ride(h, ship, 14.2, 3.2, NORTH);
     ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 12.8, 3.4, NORTH);
@@ -84,7 +96,7 @@ export function* arrival(s: Story): Script {
     yield* s.wait(A.pan, (left) => {
       const k = 1 - left / A.pan;
       const e = k * k * (3 - 2 * k);
-      s.look({ x: from.x + (42 - from.x) * Math.min(1, e * 1.6), y: from.y + (19 - from.y) * e });
+      s.look({ x: from.x + (58 - from.x) * Math.min(1, e * 1.6), y: from.y + (19 - from.y) * e });
       const n = Math.floor(k * 3.6 - 0.35);
       if (n >= 0 && words[0] && n >= 3 - words.length) screen.caption(words.shift()!);
     });
@@ -100,9 +112,9 @@ export function* arrival(s: Story): Script {
 
   // ---- On land
   h.team = 'hero';
-  if (s.place !== 'hall') h.put(43.4, 61.2);
+  if (s.place !== 'hall') h.put(59.4, 61.2);
   h.angle = NORTH;
-  screen.move('ship', BERTH.x - 29, BERTH.y - 92);
+  screen.move('ship', BERTH.x - SEA.x, BERTH.y - SEA.y);
   screen.sails('ship', false);
   const d = s.call('decimus', 'decimus_armed', 'hero', h.x - 1.2, h.y + 0.6, 100);
   arm(d, h.level);
@@ -111,11 +123,11 @@ export function* arrival(s: Story): Script {
   if (!later) {
     d.brain = null;
     d.angle = NORTH;
-    const nolan = s.call('nolan', 'nolan', 'folk', 42.6, 58.6, 90);
+    const nolan = s.call('nolan', 'nolan', 'folk', 58.6, 58.6, 90);
     // He walks off the ship on his own feet, with somebody close enough to catch him
-    const joseph = s.call('joseph', 'joseph_hurt', 'folk', 41, 58.2, 90);
-    const guide = s.call('guide', 'azure_woman', 'folk', 40.2, 58.4, 90);
-    const lucian = s.call('lucian', 'lucian', 'folk', 44.8, 58, 90);
+    const joseph = s.call('joseph', 'joseph_hurt', 'folk', 57, 58.2, 90);
+    const guide = s.call('guide', 'azure_woman', 'folk', 56.2, 58.4, 90);
+    const lucian = s.call('lucian', 'lucian', 'folk', 60.8, 58, 90);
     for (const a of [nolan, joseph, guide, lucian]) a.angle = Math.PI / 2;
     screen.film(false);
     yield* s.wait(0.4);
@@ -125,27 +137,27 @@ export function* arrival(s: Story): Script {
     yield* s.talk('athanor');
     d.brain = mind;
     // They go up ahead of us
-    for (const [a, x, speed] of [[nolan, 42.4, 2.1], [joseph, 41.3, 1.6], [guide, 40.6, 1.6], [lucian, 43.6, 2.2]] as const) s.meanwhile((function* (): Script {
-      yield* s.lead(a, [{ x, y: 48 }, { x: x < 42 ? 38.6 : 45.6, y: 33 }, { x, y: 21.6 }], speed, a === joseph ? 'limp' : 'walk');
+    for (const [a, x, speed] of [[nolan, 58.4, 2.1], [joseph, 57.3, 1.6], [guide, 56.6, 1.6], [lucian, 59.6, 2.2]] as const) s.meanwhile((function* (): Script {
+      yield* s.lead(a, [{ x, y: 48 }, { x: x < 58 ? 54.6 : 61.6, y: 33 }, { x, y: 21.6 }], speed, a === joseph ? 'limp' : 'walk');
       a.gone = true;
     })());
   } else {
-    if (s.place === 'hall') h.put(42, 25);
+    if (s.place === 'hall') h.put(58, 25);
     screen.black(null);
   }
   w.scene = false;
-  const old = stand('citizen_c', 47.4, 56.2, Math.PI);
+  const old = stand('citizen_c', 63.4, 56.2, Math.PI);
   s.chat(mason, 'mason');
   s.chat(gardener, 'gardener');
   s.chat(old, 'refugee');
   s.chat(carter, 'carter');
   s.aim('goal.hall');
-  w.beacon = { x: 42, y: 21.4 };
-  yield* s.until(() => s.near(42, 22.4, 2.4));
+  w.beacon = { x: 58, y: 21.4 };
+  yield* s.until(() => s.near(58, 22.4, 2.4));
   w.beacon = null;
   s.quiet();
   s.aim('');
-  guard.angle = Math.PI / 2;
+  if (guard) guard.angle = Math.PI / 2;
   s.mark('hall');
   yield* s.talk('hall_door');
   screen.go('athanor_hall', 'start');

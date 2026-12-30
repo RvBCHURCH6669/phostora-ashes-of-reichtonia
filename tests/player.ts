@@ -1,3 +1,4 @@
+import { FIGURES, LATE } from '../src/art/defs';
 import type { Intent } from '../src/core/input';
 import { SQUASH } from '../src/core/space';
 import type { Point } from '../src/core/settings';
@@ -29,10 +30,13 @@ export interface Told {
   said: string[];
   /** The peoples whose offer was shown. */
   sides: string[];
+  /** Which flags burned and which were hung. */
+  flown: string[];
   flags: Flags;
   world: World;
 }
 
+const LEADERS = ['nolan', 'joseph_hurt', 'thane', 'sunspeaker', 'envoy', 'lucian'];
 /** Plays a whole chapter without a screen: walks where the goal says, fights on the way, and answers with the first choice that works. */
 export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void; help?: readonly string[] } = {}): Told {
   const plan = CHAPTERS[area]!;
@@ -45,7 +49,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   if (o.level) hero.setLevel(o.level);
   const w = new World(map, seed, hero);
   const flags: Flags = { ...o.flags };
-  const out: Told = { to: null, fell: false, time: 0, taken: 0, potions: 0, low: 1, level: 1, saves: [], said: [], sides: [], flags, world: w };
+  const out: Told = { to: null, fell: false, time: 0, taken: 0, potions: 0, low: 1, level: 1, saves: [], said: [], sides: [], flown: [], flags, world: w };
   let sword: Point | null = null;
   let heading = '';
   const screen: Screen = {
@@ -59,7 +63,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
       over();
     },
-    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: () => undefined, doors: () => undefined,
+    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: (state, kind) => void out.flown.push(`${state} ${kind ?? 'all'}`), doors: () => undefined,
     side: (id, over) => {
       // Reads all six offers before taking one, as the story invites them to
       out.sides.push(id);
@@ -76,15 +80,17 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   const goal = (): Point | null => {
     if (area === 'tripolis_jail') return story.goal === t('goal.weapon') ? sword : story.goal === t('goal.out') ? { x: 40, y: 21.5 } : null;
     if (area === 'the_ship') return story.goal === t('goal.deck') ? { x: hero.riding!.ship.x + 18.6, y: hero.riding!.ship.y - 1.9 } : null;
-    if (area === 'athanor') return story.goal === t('goal.hall') ? (hero.y > 32.6 && hero.y < 36 ? { x: 39, y: 31 } : hero.y > 27 && hero.y <= 32.6 ? { x: 38.6, y: 25 } : { x: 42, y: 22 }) : null;
-    if (area === 'athanor_hall') {
-      if (story.goal !== t('goal.sides')) return null;
-      // Straight to the next leader: finding a way through a crowd is not what this is about
-      const next = ['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy'][out.sides.length] ?? 'lucian';
-      const a = w.actors.find((x) => x.kind === next)!;
-      if (!w.scene && w.use?.on !== a) hero.put(a.x + (next === 'joseph_hurt' ? 0.5 : next === 'nolan' ? -0.3 : a.x < 20 ? 0.8 : -0.8), a.y + 0.45);
-      return null;
+    if (area === 'athanor') {
+      if (story.goal === t('goal.sides')) {
+        // From door to door: finding a way through a crowd is not what this is about
+        const next = LEADERS[out.sides.length] ?? 'lucian';
+        const a = w.actors.find((x) => x.kind === next)!;
+        if (!w.scene && w.use?.on !== a) hero.put(a.x - 0.5, a.y + 0.7);
+        return null;
+      }
+      return story.goal === t('goal.hall') ? (hero.y > 32.6 && hero.y < 36 ? { x: 55, y: 31 } : hero.y > 27 && hero.y <= 32.6 ? { x: 54.6, y: 25 } : { x: 58, y: 22 }) : null;
     }
+    if (area === 'athanor_hall') return story.goal === t('goal.outside') ? { x: 20, y: 28.8 } : null;
     if (area === 'the_crossing') return story.goal === t('goal.crossing') ? { x: hero.riding!.ship.x + 18.6, y: hero.riding!.ship.y - 1.9 } : null;
     if (area === 'cove') return story.goal === t('goal.inland') ? (hero.y > 20 ? { x: 30, y: 19 } : hero.x > 25 ? { x: 24, y: 14.8 } : { x: 5, y: 11.4 }) : { x: 30, y: 24.6 };
     if (area === 'march') {
@@ -110,6 +116,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
     }
     return story.goal === t('goal.fall') ? { x: 45, y: 38.4 } : { x: 32, y: 28.6 };
   };
+  const drawn = new Set([...plan.cast, ...(plan.more?.[o.place ?? 'start']?.cast ?? []), ...(plan.crowd?.() ?? []), ...Object.keys(FIGURES).filter((id) => !LATE.includes(id)), 'hero']);
   const start = hero.potions;
   let was: Point = { x: hero.x, y: hero.y };
   let still = 0;
@@ -135,10 +142,11 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
         i = { ...i, move: { x: Math.cos(a + bend), y: Math.sin(a + bend) * SQUASH } };
       }
     }
-    if (area === 'athanor_hall' && w.use?.on?.kind === (['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy'][out.sides.length] ?? 'lucian')) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
+    if (area === 'athanor' && story.goal === t('goal.sides') && w.use?.on?.kind === (LEADERS[out.sides.length] ?? 'lucian')) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
     if (area === 'march' && w.use && !w.foes().some((a) => a.alert && a.gap(hero.x, hero.y) < 5)) i = { ...i, move: { x: 0, y: 0 }, held: true, pressed: new Set(['interact']) };
     w.tick(i, false);
     story.tick();
+    for (const a of w.actors) if (!drawn.has(a.figure)) throw new Error(`${area}: "${a.figure}" is not in the chapter's list of pictures.`);
     o.each?.(w);
     for (const e of w.events) {
       if (e.type === 'hit' && e.target === hero) out.taken += e.amount;

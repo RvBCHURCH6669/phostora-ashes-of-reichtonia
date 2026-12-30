@@ -133,16 +133,31 @@ describe('chapters', () => {
     expect(r.to).toBe('athanor_hall');
     expect(r.saves).toEqual(['pier', 'hall']);
   });
-  it('lets every people speak in the hall, and stands with Brandaria', { timeout: 30000 }, () => {
-    for (const [job, gearId] of [['fighter', 'highland_warmail'], ['ranger', 'highland_leathers'], ['wizard', 'highland_robe']] as const) {
-      const r = tell('athanor_hall', job, SKILLS.normal!, { level: 2, flags: { cloak: 1, respect: 3 } });
+  it('frees Reichtonia in the hall, and every Reichtonian but Joseph cheers in Latin', { timeout: 30000 }, () => {
+    const cheers = new Map<string, Set<string>>();
+    const r = tell('athanor_hall', 'fighter', SKILLS.normal!, { level: 2, each: (w) => {
+      for (const a of w.actors) if (a.bark && /REICHTONIA/.test(a.bark.text)) cheers.set(a.kind, (cheers.get(a.kind) ?? new Set()).add(a.bark.text));
+    } });
+    const all = r.said.join('\n');
+    expect(all).toContain("I can't give you Tripolis back. But I can at least give your men a place to sleep.");
+    expect(all).toContain('We will never live under another banner again.');
+    // The Queen opens the session, and every race of Aeriador sits in the ring
+    expect(r.said[0]).toMatch(/^alexandria: The Azure Sanctum is open/);
+    for (const people of ['lowell', 'half_elf', 'dwarf', 'dragonborn', 'aarakocra', 'minotaur', 'goblin']) expect(r.world.actors.some((a) => a.kind.startsWith('sen_') && cast(a.kind).people === people), people).toBe(true);
+    expect(r.world.actors.filter((a) => a.kind === 'sen_centaur')).toHaveLength(1);
+    expect([...cheers.keys()].sort()).toEqual(['centurion_cheers', 'decimus_cheers', 'legionary_cheers', 'reich_baker', 'reich_elder', 'reich_girl', 'reich_mother', 'reich_old', 'reich_smith']);
+    expect(new Set([...cheers.values()].flatMap((c) => [...c]))).toEqual(new Set(['PRO REICHTONIA!', 'VICTORIA REICHTONIAE!']));
+    // The leaders go out into the city, and so does the hero
+    for (const a of r.world.actors) expect(['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy']).not.toContain(a.kind);
+    expect(r.saves).toEqual(['start', 'after']);
+    expect(r.to).toBe('athanor');
+    expect(tell('athanor_hall', 'fighter', SKILLS.normal!, { level: 2, place: 'after' }).to).toBe('athanor');
+  });
+  it('changes the flag of Brandaria in the city, reads six offers at six doors, and stands with Lucian', { timeout: 30000 }, () => {
+    for (const [job, gearId, place] of [['fighter', 'highland_warmail', 'peoples'], ['ranger', 'highland_leathers', 'peoples'], ['wizard', 'highland_robe', 'houses']] as const) {
+      const r = tell('athanor', job, SKILLS.normal!, { level: 2, place, flags: { cloak: 1, respect: 3 } });
       const all = r.said.join('\n');
-      expect(all).toContain("I can't give you Tripolis back. But I can at least give your men a place to sleep.");
-      expect(all).toContain('We will never live under another banner again.');
-      // The Queen opens the session, and every race of Aeriador sits in the ring
-      expect(r.said[0]).toMatch(/^alexandria: The Azure Sanctum is open/);
-      for (const people of ['lowell', 'half_elf', 'dwarf', 'dragonborn', 'aarakocra', 'minotaur', 'goblin']) expect(r.world.actors.some((a) => a.kind.startsWith('sen_') && cast(a.kind).people === people), people).toBe(true);
-      expect(r.world.actors.filter((a) => a.kind === 'sen_centaur')).toHaveLength(1);
+      expect(r.flown).toEqual(place === 'peoples' ? ['new crimson', 'burn eagle', 'new eagle'] : ['new crimson', 'new eagle']);
       expect(all).toContain('somebody put a cloak over me');
       expect(r.said.filter((x) => x.startsWith('lucian:')).every((x) => x === 'lucian: ...')).toBe(true);
       expect(new Set(r.sides).size).toBe(6);
@@ -153,7 +168,7 @@ describe('chapters', () => {
       expect(hero.worn.cloak).toBe('highland_warcloak');
       expect(hero.gift).toBe('same_land');
       expect(r.flags).toMatchObject({ side: 'brandaria', ewan: true });
-      expect(r.saves).toEqual(['start', 'choice']);
+      expect(r.saves).toEqual(place === 'peoples' ? ['peoples', 'houses'] : []);
     }
   });
   it('lets some people kneel and pray, but not all of them', { timeout: 30000 }, () => {

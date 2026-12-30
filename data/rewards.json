@@ -12,7 +12,7 @@
         "staff": { "ids": ["highland_robe", "highland_warcloak"] }
       },
       "perk": { "id": "same_land", "name": "Same Land", "text": "Friends who fight close to you take 15% less damage." },
-      "dress": { "cut": "brandari", "emblem": "eagle", "cloak": true, "wear": { "main": "1f7a3c", "second": "3c3226", "trim": "f0b93c", "metal": "98a4b4", "leather": "6a4630", "light": "d8ccb4" } }
+      "dress": { "cut": "brandari", "emblem": "stag", "cloak": true, "wear": { "main": "1f7a3c", "second": "3c3226", "trim": "f0b93c", "metal": "98a4b4", "leather": "6a4630", "light": "d8ccb4" } }
     },
     "aeriador": {
       "name": "Aeriador", "flag": "aeriador", "playable": false,

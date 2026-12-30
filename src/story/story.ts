@@ -41,8 +41,8 @@ export interface Screen {
   side(id: string, over: (chosen: boolean) => void): void;
   /** Draws the hero again, in what they wear now. */
   redress(): void;
-  /** The old flags burn blue, and new ones fall down where they hung. */
-  banners(state: 'burn' | 'new'): void;
+  /** The old flags burn, and new ones fall down where they hung. `kind` picks the flags of one people. */
+  banners(state: 'burn' | 'new', kind?: string): void;
   /** Opens or shuts the gate of a great wall. */
   doors(id: string, shut: boolean): void;
 }

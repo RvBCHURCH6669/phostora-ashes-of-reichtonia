@@ -143,7 +143,7 @@ export interface Use {
 export interface Mark {
   x: number;
   y: number;
-  kind: 'village' | 'done' | 'column';
+  kind: 'village' | 'house' | 'done' | 'column';
 }
 const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
 

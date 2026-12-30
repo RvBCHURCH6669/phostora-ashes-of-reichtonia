@@ -7,20 +7,21 @@ import { clouds } from './noise';
 import { blank, dot } from './tiles';
 
 /**
- * The two flags of Reichtonia. `empire`: a golden phoenix in a laurel wreath on purple. It flies from the day Joseph
+ * The flags of the peoples. `eagle` is the old one of Brandaria, `brandaria` the stag that hangs in its place from the day
+ * Lucian lets Reichtonia go. The two of Reichtonia: `empire`: a golden phoenix in a laurel wreath on purple. It flies from the day Joseph
  * frees his people. `crimson`: a golden sun over laurel in a golden ring, from the years under Brandaria.
  */
-export type FlagKind = 'empire' | 'crimson' | 'aeriador' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin';
+export type FlagKind = 'empire' | 'crimson' | 'aeriador' | 'eagle' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin';
 const CLOTH: Record<FlagKind, readonly number[]> = {
   empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046], aeriador: [0x142a5e, 0x1f3f8c, 0x2c56b0, 0x4478d8],
-  brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6e4a0c, 0x94680f, 0xba8716, 0xd8a62c], silvacin: [0x08080c, 0x121218, 0x1e1e28, 0x30303e],
+  eagle: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6e4a0c, 0x94680f, 0xba8716, 0xd8a62c], silvacin: [0x08080c, 0x121218, 0x1e1e28, 0x30303e],
 };
 const GOLD = [0x7a4a1c, 0xb8792c, 0xeeb550, 0xffe7a6];
 const SILVER = [0x5a6890, 0x93a2c6, 0xd4def2, 0xffffff];
 /** The dwarves stitch in copper. The hand of the Sundarians is black on their yellow. */
 const COPPER = [0x6a2c18, 0xa8542c, 0xe08a50, 0xffc894];
 const BLACK = [0x0c080a, 0x14100f, 0x1c1614, 0x2a221c];
-const THREAD: Record<FlagKind, readonly number[]> = { empire: GOLD, crimson: GOLD, aeriador: SILVER, brandaria: GOLD, dwarves: COPPER, sundarians: BLACK, silvacin: SILVER };
+const THREAD: Record<FlagKind, readonly number[]> = { empire: GOLD, crimson: GOLD, aeriador: SILVER, eagle: GOLD, brandaria: GOLD, dwarves: COPPER, sundarians: BLACK, silvacin: SILVER };
 
 /** W is lit, o is gold, x is in shadow. */
 const PHOENIX = [
@@ -71,6 +72,52 @@ function laurel(put: Put, cx: number, cy: number, rx: number, ry: number, leaves
       leaf(put, x - o[0] * 2, y - o[1] * 2, up - side * 0.55, 2);
     }
   }
+}
+
+/**
+ * The stag of Brandaria, after the art of the Celts of Scotland and Ireland: his antlers run out into spirals, and
+ * between them stands the knot of three.
+ */
+const KNOT = ['.....W.....', '....WoW....', '....W.W....', '...Wo.oW...', '...W...W...', '.WWWWoWWWW.', 'Wo.oW.Wo.oW', 'W...oWo...W', 'WoooW.WoooW', '.WWo...oWW.'];
+function stag(put: Put, cx: number): void {
+  const dab = (X: number, Y: number, r: number, v: number): void => {
+    for (let y = Math.floor(Y - r); y <= Y + r; y++) for (let x = Math.floor(X - r); x <= X + r; x++) if (Math.hypot(x - X, y - Y) <= r + 0.12) put(x, y, v);
+  };
+  /** A smooth line through a few points, from one width to another. */
+  const run = (pts: readonly (readonly [number, number])[], r0: number, r1: number, v: number): void => {
+    const n = pts.length - 1;
+    for (let i = 0; i <= n * 26; i++) {
+      const k = i / 26;
+      const j = Math.min(n - 1, Math.floor(k));
+      const u = k - j;
+      const [a, b, c, d] = [pts[Math.max(0, j - 1)]!, pts[j]!, pts[j + 1]!, pts[Math.min(n, j + 2)]!];
+      const at = (q: 0 | 1): number => 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u ** 3);
+      dab(at(0), at(1), r0 + (r1 - r0) * (i / (n * 26)), v);
+    }
+  };
+  for (const e of [-1, 1]) {
+    const p = (x: number, y: number): readonly [number, number] => [cx + e * x, y];
+    // The tines first, then the beam over them
+    run([p(10.6, 12.4), p(11, 8.6), p(9.2, 5.2)], 0.8, 0.4, 2);
+    run([p(14.2, 8.8), p(17, 8.4), p(18, 5.6)], 0.75, 0.4, 2);
+    run([p(3, 17.4), p(6.6, 17.8), p(9.4, 15.8)], 0.8, 0.45, 2);
+    run([p(2, 18), p(4.4, 15.2), p(9.6, 13), p(13.8, 9.4), p(14.8, 4.4), p(12.2, 1.4), p(9.8, 2.6), p(10.8, 4.2)], 1.45, 0.6, 3);
+    // An ear, with its dark inside
+    run([p(3.4, 20.4), p(6.8, 20.2), p(10, 21.8)], 1.5, 0.5, 2);
+    run([p(5, 20.6), p(7.8, 20.9)], 0.35, 0.3, 1);
+  }
+  // The head: broad at the brow, narrow at the nose, one side in the light
+  for (let y = 16; y <= 34; y++) {
+    const k = (y - 16) / 18;
+    const wide = k < 0.28 ? 3 + k * 6.6 : k < 0.7 ? 4.85 - (k - 0.28) * 5.6 : 2.5 + Math.sin((k - 0.7) * 10) * 0.5;
+    for (let x = -Math.ceil(wide); x <= wide; x++) if (Math.abs(x) <= wide) put(cx + x, y, x < -wide * 0.25 ? 3 : x > wide * 0.55 ? 1 : 2);
+  }
+  // A knot on the brow, the eyes and the nose
+  for (const [x, y] of [[0, 18], [-1, 19], [1, 19], [0, 20], [0, 22], [0, 24]] as const) put(cx + x, y, 1);
+  for (const e of [-1, 1]) for (const [x, y] of [[2, 22], [3, 22], [3, 21]] as const) put(cx + e * x, y, 0);
+  for (const [x, y] of [[-1, 32], [0, 32], [1, 32], [0, 33]] as const) put(cx + x, y, 0);
+  // The knot of three, one line without an end
+  KNOT.forEach((row, j) => [...row].forEach((c, i) => INK[c] && put(cx - 5 + i, 1 + j, INK[c]!)));
 }
 
 /** The golden eagle of Brandaria, with its wings up and the sun behind its head. */
@@ -146,7 +193,11 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
     }
     return out;
   }
-  if (kind === 'brandaria') return eagle(out, put, cx);
+  if (kind === 'eagle') return eagle(out, put, cx);
+  if (kind === 'brandaria') {
+    stag(put, cx);
+    return out;
+  }
   if (kind === 'dwarves') {
     // A hammer over an anvil, in a ring with eight corners
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -227,7 +278,13 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
   return out;
 }
 const made = (kind: FlagKind, w = 37, h = 33): { w: number; h: number; on: Uint8Array } => ({ w, h, on: sign(kind, w, h) });
-const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: made('empire'), crimson: made('crimson', 37, 37), aeriador: made('aeriador'), brandaria: made('brandaria', 37, 35), dwarves: made('dwarves'), sundarians: made('sundarians'), silvacin: made('silvacin') };
+const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: made('empire'), crimson: made('crimson', 37, 37), aeriador: made('aeriador'), eagle: made('eagle', 37, 35), brandaria: made('brandaria', 39, 36), dwarves: made('dwarves'), sundarians: made('sundarians'), silvacin: made('silvacin') };
+
+/** The sign of a flag on its own, for the front of a house: a colour for each pixel, or -1. */
+export function flagSign(kind: FlagKind): { w: number; h: number; at: (x: number, y: number) => number } {
+  const s = SIGNS[kind];
+  return { w: s.w, h: s.h, at: (x, y) => (s.on[y * s.w + x] ? THREAD[kind][s.on[y * s.w + x]!]! : -1) };
+}
 
 /** One pixel of the cloth. `light` runs from 0 to 1 with the folds; x and y are inside the cloth. */
 function weave(kind: FlagKind, x: number, y: number, w: number, light: number, middle: number): number {
@@ -274,7 +331,8 @@ const SMALL: Record<FlagKind, readonly string[]> = {
   empire: ['#...............#', '##.....##......##', '###....###....###', '#####..##...#####', '.#####.###.#####.', '..#############..', '....#########....', '......#####......', '.....#.###.#.....', '....#.#.#.#.#....', '......#...#......', '.....#.....#.....'],
   crimson: ['.......#.......', '..#....#....#..', '...#.......#...', '.....#####.....', '....#######....', '.#..#######..#.', '#...#######...#', '....#######....', '..#..#####..#..', '...#.......#...', '#......#......#', '##..#..#..#..##', '.##...###...##.', '..###.....###..', '....#######....'],
   aeriador: ['....####...#.', '..######..###', '.####......#.', '.###.....#####', '####.......#.', '###........#.', '###........#.', '###........#.', '####.......#.', '.###.......#.', '.####......#.', '..######...#.', '....####.....'],
-  brandaria: ['......#.#.#......', '#...#.#.#.#.#...#', '##...#.....#...##', '###....###....###', '####..####...####', '.####.#####.####.', '#####..####.#####', '.#####.####.####.', '..#############..', '...###########...', '....#########....', '......#####......', '....#.#####.#....', '...##..###..##...', '.....#.###.#.....', '......#.#.#......'],
+  brandaria: ['#...#.......#...#', '#.#.#..###..#.#.#', '#.#.#.#.#.#.#.#.#', '##..##..#..##..##', '.##..##...##..##.', '..####.....####..', '....###...###....', '.##...#####...##.', '..###.#####.###..', '....#.#.#.#.#....', '......#####......', '......#####......', '.......###.......', '.......###.......', '.......#.#.......', '.......###.......'],
+  eagle: ['......#.#.#......', '#...#.#.#.#.#...#', '##...#.....#...##', '###....###....###', '####..####...####', '.####.#####.####.', '#####..####.#####', '.#####.####.####.', '..#############..', '...###########...', '....#########....', '......#####......', '....#.#####.#....', '...##..###..##...', '.....#.###.#.....', '......#.#.#......'],
   dwarves: ['...#######...', '...#######...', '...#######...', '......#......', '......#......', '......#......', '......#......', '.............', '###########..', '.############', '...######....', '....####.....', '....####.....', '..########...'],
   sundarians: ['.....#..#....', '..#..#..#....', '..#..#..#..#.', '..##.##.##.#.', '..##.##.##.##', '..##.##.##.##', '..##########.', '#.##########.', '##.#########.', '.###########.', '..#########..', '...#######...', '....#####....', '....#####....', '....#..##....', '....#...#....'],
   silvacin: ['##...........', '#.###...##...', '#...###.###..', '#.....##.#...', '#..##..##....', '#.###...##.##', '#..#....#####', '#.......##.#.', '#.......##...', '#..#....####.', '#.###...##.##', '#..##..##....', '#.....##.#...', '#...###.###..', '#.###...##...', '##...........'],

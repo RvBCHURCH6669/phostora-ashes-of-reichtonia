@@ -284,8 +284,8 @@ export class Game {
       const worn = (d.player.worn ?? {}) as Record<string, string>;
       jobs.push(['hero', () => makeFigure(dressed(who, worn))]);
       const chapter = CHAPTERS[d.area];
-      for (const id of [...(chapter?.cast ?? []), ...(chapter?.crowd?.() ?? [])]) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
-      this.talk.prepare(chapter?.speakers ?? [], LINES);
+      for (const id of [...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? [])]) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
+      this.talk.prepare([...(chapter?.speakers ?? []), ...(chapter?.more?.[d.checkpoint]?.speakers ?? [])], LINES);
       let ready = 0;
       await Promise.all(
         jobs.map(async ([id, make]) => {
@@ -403,7 +403,7 @@ export class Game {
         this.padMenu.settle();
       },
       redress: () => this.redress(),
-      banners: (state) => this.view?.scenery.banners(state),
+      banners: (state, kind) => this.view?.scenery.banners(state, kind),
       doors: (id, shut) => this.view?.scenery.doors(id, shut),
       hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
       save: (place) => this.reach(place),
@@ -535,11 +535,11 @@ export class Game {
     }
     if (this.mode === 'playing' && this.world && !this.talk.open) {
       if (a === 'mapZoom') this.hud.zoomMap();
-      if (a === 'commandCycle' && this.world.crew().length) {
+      if (a === 'commandCycle' && !this.world.peace && this.world.crew().length) {
         this.world.nextCommand();
         this.hud.say(t(`command.${this.world.command}`));
       }
-      if (a === 'commandUse' && this.world.crew().length) this.hud.say(t(this.world.giveCommand() ? `command.${this.world.command}` : 'command.none'));
+      if (a === 'commandUse' && !this.world.peace && this.world.crew().length) this.hud.say(t(this.world.giveCommand() ? `command.${this.world.command}` : 'command.none'));
     }
     if (a !== 'pause' || this.talk.open) return;
     if (this.mode === 'playing') this.pause();

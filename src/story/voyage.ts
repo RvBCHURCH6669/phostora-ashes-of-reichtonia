@@ -53,8 +53,8 @@ export function* voyage(s: Story): Script {
   const guide = ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 11.6, 2.9, Math.PI);
   ride(s.call('bearer', 'bearer_legion', 'folk', 0, 0, 90), ship, 2.6, 2.2, NORTH);
   const nolan = ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 18.7, 1.8, 0);
-  const lucian = ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 15.2, 2.7, NORTH);
-  const seats: [number, number, string][] = [[4.2, 1.2, 'pray'], [7.6, 1.2, 'idle'], [8.4, 3, 'idle'], [11.3, 1, 'idle'], [14.7, 1.1, 'idle'], [6, 1.3, 'pray'], [16.1, 1.2, 'pray'], [2.9, 1.1, 'idle']];
+  const lucian = ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 15.7, 3.15, NORTH);
+  const seats: [number, number, string][] = [[4.2, 1.2, 'pray'], [7.6, 1.2, 'idle'], [8.4, 3, 'idle'], [11.3, 1, 'idle'], [13.7, 0.95, 'idle'], [6, 1.3, 'pray'], [16.1, 1.2, 'pray'], [2.9, 1.1, 'idle']];
   const folk = seats.map(([u, v, clip], i) => ride(w.join(CITIZENS[i % CITIZENS.length]!, '', 'folk', 0, 0, 40), ship, u, v, NORTH, clip));
   ride(w.join('sailor', '', 'folk', 0, 0, 40), ship, 20.6, 1.7, 0);
   s.meanwhile(swell(s, ship, { x: 0.16, y: 0.05 }));

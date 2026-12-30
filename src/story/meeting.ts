@@ -1,20 +1,14 @@
-import { need, gear, levels, type GearSlot } from '../core/data';
-import { TICK } from '../core/loop';
 import { settings, type Point } from '../core/settings';
-import { SIDES } from '../core/sides';
 import { story } from '../core/storyData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Bystander } from '../entities/allies';
-import { arm } from './party';
 import type { Script, Story } from './story';
 
 const NORTH = -Math.PI / 2;
 const SOUTH = Math.PI / 2;
 const H = story.hall;
 const MID = { x: 20, y: 19 };
-/** Who speaks for each people. */
-const LEADERS: [string, string][] = [['aeriador', 'nolan'], ['reichtonia', 'joseph'], ['brandaria', 'lucian'], ['dwarves', 'thane'], ['sundarians', 'sunspeaker'], ['silvacin', 'envoy']];
 /** A place in the ring: degrees from the throne, to the right, and metres from the middle. */
 const ring = (degrees: number, far: number): Point => ({ x: MID.x + Math.sin((degrees * Math.PI) / 180) * far, y: MID.y - Math.cos((degrees * Math.PI) / 180) * far });
 /** The four who came with people of their own: they stand on the floor, in front of the steps. */
@@ -22,7 +16,7 @@ const GUESTS: [string, number, string[]][] = [['envoy', -76, ['silva_guard', 'si
 /** Up at the throne, and on the two daises below it. */
 const HIGH: [string, string, number, number][] = [
   ['alexandria', 'alexandria', 18.55, 10.35], ['joseph', 'joseph_hurt', 21.4, 10.35], ['az1', 'azure', 18.1, 12.5], ['az2', 'azure_woman', 21.9, 12.5],
-  ['reich_elder', 'reich_elder', 21.2, 14.9], ['leg1', 'legionary', 22.3, 14.5], ['leg2', 'centurion', 18.8, 14.7],
+  ['reich_elder', 'reich_elder', 21.2, 14.9], ['leg1', 'legionary_cheers', 22.3, 14.5], ['leg2', 'centurion_cheers', 18.8, 14.7],
 ];
 /** The council of Aeriador, tier by tier: Fire, Water, Earth, Air. */
 const COUNCIL = [
@@ -34,7 +28,7 @@ const COUNCIL = [
 export const COUNCILLORS: string[] = [...COUNCIL.flat(), 'sen_centaur'];
 const FROM = [-94, -54, 24, 60];
 
-/** Chapter 5: the meeting of the six peoples, the day Reichtonia chose itself, and the choice that follows. */
+/** Chapter 5: the meeting of the six peoples, and the day Reichtonia chose itself. */
 export function* meeting(s: Story): Script {
   const { world: w, screen } = s;
   const h = w.hero;
@@ -71,8 +65,8 @@ export function* meeting(s: Story): Script {
     }
   });
   put('centaur', 'sen_centaur', { x: 14.9, y: 20.2 }).r = 0.5;
-  const folk = ([['citizen_a', 17, 24.6], ['citizen_c', 16, 25.4], ['citizen_d', 23, 24.8], ['citizen_b', 24.2, 25.4]] as const).map(([who, x, y], i) => put(`folk${i}`, who, { x, y }));
-  const d = put('decimus', 'decimus_armed', { x: 11, y: 22 });
+  const folk = ([['reich_baker', 17, 24.6], ['reich_old', 15.9, 25.5], ['reich_girl', 23, 24.8], ['reich_mother', 24.2, 25.5], ['reich_smith', 14.6, 24.7], ['reich_baker', 25.4, 24.6]] as const).map(([who, x, y], i) => put(`folk${i}`, who, { x, y }));
+  const d = put('decimus', 'decimus_cheers', { x: 11, y: 22 });
   const nolan = put('nolan', 'nolan', { x: 20, y: 10.02 });
   const joseph = s.get('joseph');
   const lucian = s.get('lucian');
@@ -97,7 +91,7 @@ export function* meeting(s: Story): Script {
     }
   })());
 
-  if (s.place !== 'choice') {
+  if (s.place !== 'after') {
     s.mark('start');
     screen.film(true);
     w.scene = true;
@@ -166,16 +160,31 @@ export function* meeting(s: Story): Script {
     yield* s.wait(0.6);
     w.emit({ type: 'shake', power: 2 });
     hush = false;
-    // One voice, then another, then all of them
+    // One voice, then another, then every Reichtonian in the room. Only Joseph says nothing: he can't
+    const crowd = [s.get('leg2'), s.get('leg1'), s.get('reich_elder'), d, ...folk];
+    screen.news(t('hall.empire'), t('hall.empire.line'));
     s.meanwhile((function* (): Script {
-      for (const [a, words] of [[s.get('leg1'), 'Reichtonia...'], [folk[2]!, 'Joseph!'], [s.get('leg2'), 'FÜR UNS!'], [folk[0]!, 'REICHTONIA!']] as const) {
-        a.say(words, 1.5);
-        yield* s.wait(0.85);
+      for (const [i, a] of crowd.entries()) {
+        a.play('cheer', 0.9 + (i % 3) * 0.12, true);
+        if (i < 2) {
+          a.say(H.cheers[i % 2]!, 1.6);
+          yield* s.wait(0.75);
+        }
       }
     })());
+    yield* s.wait(H.fall * 0.6);
+    s.look({ x: 20, y: 18.6 });
+    // Three times, and each time others are the loudest, far enough apart to be read
+    for (const loud of [[s.get('leg1'), folk[4]!, folk[3]!], [s.get('reich_elder'), folk[1]!, folk[5]!], [s.get('leg2'), d, folk[2]!]]) {
+      loud.forEach((a, i) => a.say(H.cheers[i % 2]!, 1.2));
+      s.shake(1);
+      yield* s.wait(1.25);
+    }
+    yield* s.wait(0.5);
+    for (const a of crowd) a.play('idle', 0.9);
     for (const a of [folk[1]!, folk[3]!]) a.play('pray', 1);
-    screen.news(t('hall.empire'), t('hall.empire.line'));
-    yield* s.wait(H.fall);
+    s.look({ x: 20, y: 9 });
+    yield* s.wait(0.6);
     face(alexandria, nolan);
     face(nolan, alexandria);
     yield* s.talk('hall_flags');
@@ -197,90 +206,37 @@ export function* meeting(s: Story): Script {
     s.look({ x: 20, y: 14 });
     yield* s.wait(0.6);
     yield* s.talk('hall_together');
-    nolan.angle = SOUTH;
+    // The council breaks up, and one after the other they go out to their own
+    screen.black(t('hall.later'));
+    yield* s.wait(H.later);
     screen.film(false);
     s.look(null);
     screen.music('athanor_hall');
-    s.mark('choice');
-  } else {
-    screen.banners('new');
-    seat(false);
-    nolan.put(20.2, 10.75);
-    h.put(19.2, 22.9);
-    d.put(18, 23.2);
-    h.angle = NORTH;
-    yield* s.wait(0.3);
-    screen.black(null);
-  }
+    s.mark('after');
+  } else screen.banners('new');
+  for (const id of ['nolan', 'joseph', 'leg1', 'leg2', 'ewan', ...GUESTS.flatMap(([id2, , with_]) => [id2, ...with_.map((_, i) => `${id2}${i}`)])]) s.get(id).gone = true;
+  h.put(19.4, 22.9);
+  d.put(18, 23.2);
+  h.angle = SOUTH;
+  yield* s.wait(0.4);
+  screen.black(null);
 
-  // ---- Everybody may be spoken to, and every offer can be read before one is taken
+  // ---- The leaders are outside already. Whoever is still here may be spoken to
   w.scene = false;
-  s.aim('goal.sides');
-  for (const a of everyone) if (a.kind !== 'joseph_hurt') mind(a);
+  s.aim('goal.outside');
+  for (const a of everyone) if (!a.gone) mind(a);
   s.once(d, 'hall_decimus');
   s.once(alexandria, 'hall_alexandria');
   s.once(council.find((a) => a.kind === 'sen_goblin_m')!, 'hall_krunt');
   s.once(council.find((a) => a.kind === 'sen_aarakocra_f')!, 'hall_selyne');
   s.once(s.get('reich_elder'), 'hall_consul');
-  let chosen = '';
-  for (const [side, id] of LEADERS) {
-    const a = s.get(id);
-    let met = false;
-    w.uses.push({ x: a.x, y: a.y, r: 1.8, label: 'use.talk', on: a, act: () => s.meanwhile((function* (): Script {
-      yield* s.talk(met ? `lead_${id}_again` : `lead_${id}`);
-      met = true;
-      yield* s.offerOf(side, (yes) => void (yes && (chosen = side)));
-    })()) });
-  }
-  yield* s.until(() => !!chosen);
-
-  // ---- The path of Brandaria
+  w.beacon = { x: 20, y: 28.6 };
+  yield* s.until(() => s.near(20, 28.8, 1.7));
+  w.beacon = null;
   s.quiet();
   s.aim('');
-  screen.film(true);
-  w.scene = true;
-  s.flags.side = chosen;
-  const ewan = s.get('ewan');
-  for (const a of [lucian, ewan, d]) a.brain = null;
-  d.put(21.6, 17.6);
-  s.meanwhile(s.lead(h, [{ x: 22.3, y: 16.4 }], 3));
-  s.look({ x: 22.6, y: 14.8 });
-  let patience = 5;
-  yield* s.until(() => !h.led || (patience -= TICK) < 0);
-  face(h, lucian);
-  face(lucian, h);
-  face(ewan, h);
-  face(d, ewan);
-  yield* s.wait(0.6);
-  give(s, chosen);
-  yield* s.talk('choose_brandaria');
-  w.scene = true;
-  h.team = 'hero';
-  h.cap = 0;
-  h.learn(w, Math.max(0, levels[2]! - h.xp));
-  h.cap = 4;
-  screen.news(t('hall.stand'), t('hall.stand.line'));
-  s.flags.ewan = true;
-  arm(ewan, h.level, 'ewan');
-  ewan.brain = null;
-  yield* s.wait(4.2);
   screen.black('');
-  yield* s.wait(1.2);
-  screen.go('the_crossing', 'start');
+  yield* s.wait(0.9);
+  screen.go('athanor', 'peoples');
   yield* s.wait(99);
-}
-
-/** The gear and the gift of a people. The hero puts it on at once. */
-export function give(s: Story, side: string): void {
-  const { hero } = s.world;
-  const S = SIDES[side]!;
-  const own = S.gear[hero.weapon.family as 'sword'] ?? S.gear.sword;
-  for (const id of 'ids' in own ? own.ids : []) {
-    const g = need(gear, id, 'gear.csv');
-    if (!hero.bag.includes(id)) hero.bag.push(id);
-    hero.wear(id, g.slot as GearSlot);
-    s.world.emit({ type: 'take', kind: 'gear', gear: g, worn: true, better: false, coins: 0 });
-  }
-  hero.gift = S.perk.id;
-  s.screen.redress();
 }

@@ -7,6 +7,7 @@ import { march } from './march';
 import { cell } from './cell';
 import { docks } from './docks';
 import { COUNCILLORS, meeting } from './meeting';
+import { AT_DOORS, DOOR_SPEAKERS } from './peoples';
 import { street } from './street';
 import { townsfolk } from './townsfolk';
 import { voyage } from './voyage';
@@ -25,6 +26,8 @@ export interface ChapterPlan {
   crowd?: () => string[];
   /** Those who speak in the talk box. */
   speakers: string[];
+  /** Who else is there when the chapter goes on from a checkpoint. */
+  more?: Record<string, { cast: string[]; speakers: string[] }>;
   /** The time of day it begins at outdoors: 0 is midnight, 0.5 is noon. */
   day?: number;
   /** What the hero already has when the debug menu jumps straight here. */
@@ -34,6 +37,8 @@ const CLANS = ['highlander_a', 'highlander_b', 'highlander_f', 'highlander_bow']
 const FRIENDS = ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian'];
 const LEFT_ATHANOR = { side: 'brandaria', ewan: true, stirred: true, stood: true };
 const CROWD = ['citizen_a', 'citizen_b', 'citizen_c', 'citizen_d', 'citizen_e'];
+const KEEPERS = ['legionary', 'centurion', 'highlander_calm', 'highlander_calm_f', 'dwarf_guard', 'dwarf_guard_f', 'sun_guard', 'silva_guard'];
+const AT_THE_DOORS = { cast: [...AT_DOORS, 'ewan_calm'], speakers: DOOR_SPEAKERS };
 export const CHAPTERS: Record<string, ChapterPlan> = {
   tripolis_jail: {
     area: 'tripolis_jail', run: cell,
@@ -57,14 +62,15 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   athanor: {
     area: 'athanor', run: arrival,
-    cast: ['decimus_armed', 'decimus_armed_calm', 'azure', 'azure_woman', 'nolan', 'joseph_hurt', 'lucian', 'sailor', ...CROWD],
+    cast: ['decimus_armed', 'decimus_armed_calm', 'azure', 'azure_woman', 'nolan', 'joseph_hurt', 'lucian', 'sailor', ...KEEPERS, ...CROWD],
+    more: { peoples: AT_THE_DOORS, houses: AT_THE_DOORS },
     crowd: () => townsfolk('athanor'),
     speakers: ['nolan', 'joseph_hurt', 'decimus', 'azure', 'azure_woman', 'citizen_c', 'citizen_d', 'ath_centaur_a'],
   },
   athanor_hall: {
     area: 'athanor_hall', run: meeting,
-    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'nolan', 'joseph_hurt', 'lucian', 'azure', 'azure_woman', 'legionary', 'centurion', 'reich_elder', 'highlander_calm', 'highlander_calm_f', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'sunspeaker', 'sun_guard', 'envoy', 'silva_guard', 'round_table', 'throne', 'alexandria', ...COUNCILLORS, ...CROWD],
-    speakers: ['alexandria', 'sen_goblin_m', 'sen_aarakocra_f', 'nolan', 'joseph_hurt', 'lucian', 'ewan', 'thane', 'sunspeaker', 'envoy', 'reich_elder', 'decimus'],
+    cast: ['decimus_cheers', 'ewan', 'ewan_calm', 'nolan', 'joseph_hurt', 'lucian', 'azure', 'azure_woman', 'legionary_cheers', 'centurion_cheers', 'reich_elder', 'reich_baker', 'reich_mother', 'reich_old', 'reich_girl', 'reich_smith', 'highlander_calm', 'highlander_calm_f', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'sunspeaker', 'sun_guard', 'envoy', 'silva_guard', 'round_table', 'throne', 'alexandria', ...COUNCILLORS],
+    speakers: ['alexandria', 'sen_goblin_m', 'sen_aarakocra_f', 'nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy', 'reich_elder', 'decimus'],
   },
   the_crossing: {
     area: 'the_crossing', run: crossing,
@@ -80,7 +86,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   march: {
     area: 'march', run: march,
-    cast: [...FRIENDS, ...CLANS, 'wagon', 'farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary', 'citizen_a', 'citizen_b', 'citizen_c', 'citizen_d', 'citizen_e', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow'],
+    cast: [...FRIENDS, ...CLANS, 'highlander_calm', 'wagon', 'farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary', 'citizen_a', 'citizen_b', 'citizen_c', 'citizen_d', 'citizen_e', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow'],
     speakers: ['decimus', 'ewan', 'lucian', 'citizen_b', 'farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary'],
     day: 0.29,
     ready: { level: 3, side: 'brandaria', flags: LEFT_ATHANOR },

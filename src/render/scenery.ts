@@ -15,6 +15,7 @@ import { mix } from '../art/colour';
 import { FIGURES } from '../art/defs';
 import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
+import type { Picture } from '../art/bake';
 import { toPicture } from '../core/space';
 import type { GameMap, MapObject } from '../world/map';
 import { glowOf, pack } from '../art/atlas';
@@ -692,7 +693,7 @@ export class Scenery {
         g.tint = 0xff3a66;
         this.stage.lights.addChild(g);
       } else if (o.type === 'pillar') this.pillar(p.x, p.y);
-      else if (o.type === 'pennon') this.banner(p.x, p.y - 74, String(o.flag ?? 'empire') as FlagKind, true, p.y + 5);
+      else if (o.type === 'pennon') this.banner(p.x, p.y - 74, String(o.flag ?? 'empire') as FlagKind, true, p.y + 5, o.then as FlagKind | undefined);
       else if (o.type === 'banner') this.banner(p.x, p.y - H + 7, String(o.flag ?? 'empire') as FlagKind);
       else if (o.type === 'chains') this.chains(p.x, p.y - H + 6);
       else if (o.type === 'bones') this.bones(p.x, p.y, o.x);
@@ -721,34 +722,38 @@ export class Scenery {
   }
   private readonly slims = new Map<FlagKind, Texture>();
   /** A flag on the wall, or a narrow one on a pillar. `z` is what it hangs in front of. */
-  private banner(x: number, y: number, kind: FlagKind, slim = false, z = y + 60): void {
+  private banner(x: number, y: number, kind: FlagKind, slim = false, z = y + 60, then: FlagKind | undefined = kind === 'crimson' ? 'empire' : undefined): void {
     const s = new Sprite(this.cloth(kind, slim));
     s.anchor.set(0.5, 0);
     s.position.set(Math.round(x), Math.round(y));
     s.zIndex = z;
     this.stage.sorted.addChild(s);
-    if (kind === 'crimson') this.old.push({ s, x: Math.round(x), y: Math.round(y), slim, glow: null, state: 'hangs', time: 0, wait: hash2(this.old.length, 3) * 0.75 });
+    if (then) this.old.push({ s, kind, then, x: Math.round(x), y: Math.round(y), slim, glow: null, state: 'hangs', time: 0, wait: hash2(this.old.length, 3) * 0.75 });
   }
 
-  // ---- The hour when Reichtonia changes its flag ----
+  // ---- The hour when a people changes its flag ----
 
-  private readonly old: { s: Sprite; x: number; y: number; slim: boolean; glow: Sprite | null; state: 'hangs' | 'burns' | 'gone' | 'falls' | 'new'; time: number; wait: number }[] = [];
-  private readonly blaze = new Map<boolean, { body: Texture; glow: Texture }[]>();
+  private readonly old: { s: Sprite; kind: FlagKind; then: FlagKind; x: number; y: number; slim: boolean; glow: Sprite | null; state: 'hangs' | 'burns' | 'gone' | 'falls' | 'new'; time: number; wait: number }[] = [];
+  private readonly blaze = new Map<string, { body: Texture; glow: Texture }[]>();
   private static readonly STEPS = 14;
-  /** Nolan's fire, painted once: from the first spark to the last thread. */
-  private blazeArt(slim: boolean): { body: Texture; glow: Texture }[] {
-    let art = this.blaze.get(slim);
+  /** The fire, painted once: from the first spark to the last thread. Nolan's is blue. */
+  private blazeArt(kind: FlagKind, slim: boolean): { body: Texture; glow: Texture }[] {
+    const key = `${kind}/${slim}`;
+    let art = this.blaze.get(key);
     if (!art) {
-      const cloth = slim ? narrow(0.1, 'crimson') : hanging(0.1, 'crimson');
-      const list = Array.from({ length: Scenery.STEPS }, (_, i) => blueFire(burning(cloth, 0.05 + (i / (Scenery.STEPS - 1)) * 0.98, i, 3, 'down', 4)));
+      const cloth = slim ? narrow(0.1, kind) : hanging(0.1, kind);
+      const tint = kind === 'crimson' ? blueFire : (p: Picture): Picture => p;
+      const list = Array.from({ length: Scenery.STEPS }, (_, i) => tint(burning(cloth, 0.05 + (i / (Scenery.STEPS - 1)) * 0.98, i, 3, 'down', 4)));
       const t = pack([...list, ...list.map((p) => ({ w: p.w, h: p.h, px: p.glow! }))]);
-      this.blaze.set(slim, (art = list.map((_, i) => ({ body: t[i]!, glow: t[list.length + i]! }))));
+      this.blaze.set(key, (art = list.map((_, i) => ({ body: t[i]!, glow: t[list.length + i]! }))));
     }
     return art;
   }
-  banners(state: 'burn' | 'new'): void {
+  /** Without `kind`, every old flag in the place. */
+  banners(state: 'burn' | 'new', kind?: string): void {
     for (const f of this.old) {
-      if (state === 'burn') this.blazeArt(f.slim);
+      if (kind && f.kind !== kind) continue;
+      if (state === 'burn') this.blazeArt(f.kind, f.slim);
       f.state = state === 'burn' ? 'burns' : 'falls';
       f.time = 0;
     }
@@ -761,7 +766,7 @@ export class Scenery {
       if (t < 0) continue;
       if (f.state === 'burns') {
         const k = t / 2.1;
-        const set = this.blazeArt(f.slim);
+        const set = this.blazeArt(f.kind, f.slim);
         if (k >= 1) {
           f.state = 'gone';
           f.s.visible = false;
@@ -781,7 +786,7 @@ export class Scenery {
           this.stage.glow.addChild(f.glow);
         }
         f.glow.texture = a.glow;
-        this.drawLight({ x: f.x / TW, y: (f.y + this.theme.wallHeight) / TH + 1, z: 1.4, r: 7, colour: 0x5aa8ff, power: 0.9 * Math.sin(Math.min(1, k * 1.3) * Math.PI) + 0.2, flicker: 1 }, time, lights);
+        this.drawLight({ x: f.x / TW, y: (f.y + this.theme.wallHeight) / TH + 1, z: 1.4, r: 7, colour: f.kind === 'crimson' ? 0x5aa8ff : 0xff9a40, power: 0.9 * Math.sin(Math.min(1, k * 1.3) * Math.PI) + 0.2, flicker: 1 }, time, lights);
         continue;
       }
       // The new cloth drops from the pole, and swings out
@@ -790,7 +795,7 @@ export class Scenery {
       f.glow?.destroy();
       f.glow = null;
       f.s.visible = true;
-      f.s.texture = this.cloth('empire', f.slim);
+      f.s.texture = this.cloth(f.then, f.slim);
       f.s.position.y = f.y;
       f.s.scale.y = Math.max(0.05, drop);
       if (t > 2.4) {
@@ -852,7 +857,7 @@ export class Scenery {
     }
     const h = toPicture(hero.x, hero.y);
     for (const t of this.standing) {
-      const seen = this.stage.sees(t.x, t.y - t.h / 2, 46);
+      const seen = this.stage.sees(t.x, t.y - t.h / 2, Math.max(t.w, t.h / 2) + 8);
       if (t.s.visible !== seen) t.s.visible = seen;
       if (!seen || !t.tall) continue;
       // A crown that would hide the hero turns glassy
