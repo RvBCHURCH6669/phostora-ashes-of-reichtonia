@@ -178,6 +178,16 @@ export function beached(): Shape[] {
     { k: 'tube', a: [-1.1, 0.5, 0.62], b: [0.9, 0.62, 0.1], ra: 0.03, rb: 0.03, m: wood(0xa8845c), part: 3 },
   ];
 }
+/** The top of a ladder that somebody has put against the wall. */
+export function ladder(): Shape[] {
+  const s: Shape[] = [];
+  const pole = wood(0x5a3a2c);
+  for (const x of [-0.27, 0.27]) s.push({ k: 'tube', a: [x, -0.25, -0.1], b: [x, 0.1, 1.25], ra: 0.05, rb: 0.045, m: pole, part: 1 });
+  for (let i = 0; i < 4; i++) s.push({ k: 'tube', a: [-0.27, -0.2 + i * 0.08, 0.12 + i * 0.3], b: [0.27, -0.2 + i * 0.08, 0.12 + i * 0.3], ra: 0.035, rb: 0.035, m: wood(0x7a5438), part: 2 });
+  // Two iron hooks that bite into the stone
+  for (const x of [-0.27, 0.27]) s.push({ k: 'tube', a: [x, 0.1, 1.2], b: [x, 0.34, 1.02], ra: 0.05, rb: 0.03, m: mat(0x4a4562, { shine: 0.5 }), part: 3 });
+  return s;
+}
 /** What is left of a cart: the bed on its side, one wheel in the mud, and what fell out. */
 export function wreck(): Shape[] {
   const s: Shape[] = [];

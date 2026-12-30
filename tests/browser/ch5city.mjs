@@ -53,6 +53,7 @@ check('level 3, the gift and the gear', await S('(G, w, h) => h.level === 3 && h
 await fast(4);
 await talk(0);
 check('Nolan came over with his ships', said.some((x) => /My ships are ready/.test(x)));
+check('the fountain moves', await page.evaluate(async () => { const l = window.game.view.scenery.lively[0]; const seen = new Set(); for (let i = 0; i < 12; i++) { seen.add(l.s.texture.uid); await new Promise((r) => setTimeout(r, 60)); } return seen.size > 3; }));
 check('all the others were read first', seen === 5);
 check('no errors', !g.errors.length, g.errors.join(' | ').slice(0, 300));
 await g.browser.close();

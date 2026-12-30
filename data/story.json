@@ -152,12 +152,21 @@
     "rush": { "hell_thrall": 8, "burning_legion": 3, "imp": 5 }
   },
   "wall": {
-    "front": 22, "gate": 28, "fergus": 31.4, "head": 17.4, "pace": 2.1, "swig": 2.1, "fall": 1.15, "stare": 2.8, "back": 3.4, "fight": 4.6, "quiet": 4.2,
-    "road": [[28, 22.6], [28, 31], [24, 37], [14, 42], [-6, 45], [-40, 48]]
+    "front": 34, "gate": 28, "fergus": 31.4, "top": 24, "north": 21.6,
+    "towers": [[20.9, 23], [35.1, 23]], "clans": { "low": 6, "medium": 8, "high": 9 },
+    "giant": { "damage": 30, "reach": 2.3, "every": 1.05, "speed": 3.2 },
+    "waves": [
+      { "wait": 0.6, "ladders": [15.4, 28, 41.6], "climb": { "imp": 7, "hell_thrall": 6 }, "say": "Ladders! Three of them! Push!" },
+      { "wait": 1, "ladders": [12.4, 25.4, 31.6, 45], "climb": { "hell_thrall": 7, "burning_legion": 3, "imp": 4 }, "fly": 2, "say": "Again! And mind the ones with wings!" },
+      { "wait": 1, "ladders": [18, 24.6, 32.6, 39], "climb": { "burning_legion": 5, "hell_thrall": 7, "imp": 5 }, "fly": 3, "say": "They're all coming! Shoulder to shoulder!" }
+    ],
+    "patience": 26, "left": 1, "between": 0.32,
+    "head": 17.4, "pace": 2.1, "swig": 2.1, "fall": 1.15, "stare": 2.8, "back": 3.4, "fight": 4.6, "quiet": 4.2,
+    "road": [[28, 34.6], [28, 43], [24, 49], [14, 54], [-6, 57], [-40, 60]]
   },
   "midstad": {
-    "head": 14, "pace": 2.2, "see": 40, "up": 5.6, "hold": 4.2, "city": [42, 12],
-    "road": [[96, 61], [84, 59], [66, 56], [52, 50], [43.4, 43], [42, 36], [42, 10]]
+    "head": 14, "pace": 2.2, "see": 40, "up": 5.6, "hold": 4.2, "city": [42, 24],
+    "road": [[96, 73], [84, 71], [66, 68], [52, 62], [43.4, 55], [42, 48], [42, 22]]
   },
   "arrival": { "sea": 3.4, "pan": 13, "sail": 3.1 },
   "menu": { "soldiers": { "low": 9, "medium": 13, "high": 18 }, "demons": { "low": 4, "medium": 8, "high": 13 }, "demonLife": [7, 12], "burnt": 0.75 }

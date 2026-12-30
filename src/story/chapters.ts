@@ -67,7 +67,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   athanor: {
     area: 'athanor', run: arrival,
-    cast: ['decimus_armed', 'decimus_armed_calm', 'azure', 'azure_woman', 'nolan', 'joseph_hurt', 'lucian', 'sailor', ...KEEPERS, ...CROWD],
+    cast: ['spring', 'decimus_armed', 'decimus_armed_calm', 'azure', 'azure_woman', 'nolan', 'joseph_hurt', 'lucian', 'sailor', ...KEEPERS, ...CROWD],
     more: { peoples: AT_THE_DOORS, houses: AT_THE_DOORS },
     crowd: () => townsfolk('athanor'),
     speakers: ['nolan', 'joseph_hurt', 'decimus', 'azure', 'azure_woman', 'citizen_c', 'citizen_d', 'ath_centaur_a'],
@@ -105,7 +105,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   the_wall: {
     area: 'the_wall', run: theWall,
-    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian_cart', 'fergus', ...CLANS, ...CROWD, 'farm_woman', 'highlander_calm', 'highlander_calm_f', 'wagon', 'well', 'burning_legion'],
+    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian_cart', 'fergus', 'ladder', 'winged_fiend', ...CLANS, ...CROWD, 'farm_woman', 'highlander_calm', 'highlander_calm_f', 'wagon', 'well', 'burning_legion'],
     speakers: ['decimus', 'ewan', 'fergus', 'lucian'],
     day: 0.72,
     ready: { level: 5, side: 'brandaria', flags: SAVED_ALL },

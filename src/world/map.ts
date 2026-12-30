@@ -37,7 +37,7 @@ const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building']);
 
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
-  round_table: 2.42, wreck: 0.8, throne: 0.4, railing: [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]], railing_broken: [[-0.8, 0, 0.22], [-0.2, 0, 0.22]], well: 0.66, shrine: 0.42, scarecrow: 0.2, nets: [[-0.9, 0, 0.12], [-0.3, 0, 0.16], [0.3, 0, 0.16], [0.9, 0, 0.12]], charred_0: 0.24, charred_1: 0.24, charred_2: 0.24, boulder: 1.1,
+  round_table: 2.42, wreck: 0.8, spring: 1.9, throne: 0.4, railing: [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]], railing_broken: [[-0.8, 0, 0.22], [-0.2, 0, 0.22]], well: 0.66, shrine: 0.42, scarecrow: 0.2, nets: [[-0.9, 0, 0.12], [-0.3, 0, 0.16], [0.3, 0, 0.16], [0.9, 0, 0.12]], charred_0: 0.24, charred_1: 0.24, charred_2: 0.24, boulder: 1.1,
   bunk: [[-0.6, 0, 0.4], [0, 0, 0.4], [0.6, 0, 0.4]], cot: [[-0.5, 0, 0.34], [0, 0, 0.34], [0.5, 0, 0.34]], bucket: 0.2, cards: [[-0.95, 0, 0.55], [-0.3, 0, 0.55], [0.35, 0, 0.55], [0.95, 0, 0.55]], stool: 0.18,
   desk: [[-0.65, 0, 0.45], [0, 0, 0.45], [0.65, 0, 0.45]], shelf: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], rack: [[-0.5, 0, 0.25], [0, 0, 0.25], [0.5, 0, 0.25]], crate: 0.45, barrel: 0.34,
   rubble: [[-0.6, 0.1, 0.5], [0.1, 0, 0.6], [0.7, 0.1, 0.5]], barricade: [[-1.1, 0.1, 0.4], [-0.4, 0.1, 0.4], [0.4, 0.1, 0.4], [1.1, 0.1, 0.4]], column: 0.42, stump: [[0, 0, 0.42], [0.9, 0.3, 0.35]], fountain: 1.8,

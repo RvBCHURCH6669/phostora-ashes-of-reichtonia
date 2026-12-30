@@ -60,10 +60,10 @@
     {"who": "lucian", "mood": "sad", "text": "..."},
     {"who": "ewan", "mood": "warm", "text": "He says good day. Well, no, he doesn't. But he would. I'm Ewan. I say things for him until he's ready to say them himself."},
     {"who": "ewan", "if": "respect>=2", "mood": "sad", "text": "He remembers you from the ship. You stood with him at the rail and didn't ask for anything. Not many do that for a king."},
-    {"who": "ewan", "mood": "grim", "text": "The way home to Midstad goes over a beach, a burnt country and a mountain, with every demon in Reichtonia behind us. He won't ask you to come. So I'm asking."}
+    {"who": "ewan", "mood": "grim", "text": "The way home to Midstad goes over a beach, a burnt country and a mountain, with every demon in Reichtonia behind us. He won't ask you to come. So I'm asking.", "choices": [{"text": "I'm listening.", "then": []}, {"text": "So why did you change your flag?", "set": {"humour": 1}, "then": [{"who": "", "text": "Lucian leans over and whispers something in Ewan's ear. Ewan's beard starts to shake."}, {"who": "ewan", "mood": "warm", "text": "He says: \"Because I'm more creative than Nolan. And I don't just copy somebody else.\""}, {"who": "lucian", "mood": "calm", "text": "..."}, {"who": "ewan", "mood": "warm", "text": "HA! That's the first joke in a week. Don't tell Nolan. No. DO tell Nolan!"}]}]}
   ],
   "lead_lucian_again": [
-    {"who": "ewan", "mood": "warm", "text": "Back again? Good. I told him you would be. He owes me a drink now."}
+    {"who": "ewan", "mood": "warm", "text": "Back again? Good. I told him you would be. He owes me a drink now.", "choices": [{"text": "Show me again.", "then": []}, {"text": "So why did you change your flag?", "set": {"humour": 1}, "then": [{"who": "", "text": "Lucian leans over and whispers something in Ewan's ear. Ewan's beard starts to shake."}, {"who": "ewan", "mood": "warm", "text": "He says: \"Because I'm more creative than Nolan. And I don't just copy somebody else.\""}, {"who": "lucian", "mood": "calm", "text": "..."}, {"who": "ewan", "mood": "warm", "text": "HA! That's the first joke in a week. Don't tell Nolan. No. DO tell Nolan!"}]}]}
   ],
   "lead_thane": [
     {"who": "thane", "if": "people=dwarf", "mood": "warm", "text": "A child of the Deep Halls, and I find you at a gate in Tripolis! Your grandmother would be furious. And she'd tell everybody."},

@@ -86,11 +86,11 @@ const THINGS: FigureDef[] = [
   thing('column', 26, 82, 10, () => F.column()), thing('stump', 60, 50, 14, () => F.column(true)), thing('fountain', 70, 84, 26, F.fountain), thing('stall', 50, 56, 12, F.stall), thing('bollard', 34, 28, 13, F.bollard), thing('cargo', 60, 44, 10, F.cargo),
   thing('torch', 14, 34, 6, F.torch), thing('chained', 34, 48, 14, F.chained),
   thing('round_table', 94, 86, 36, R.roundTable), thing('throne', 26, 52, 9, R.throne), thing('railing', 40, 24, 6, () => R.railing()), thing('railing_broken', 40, 24, 6, () => R.railing(true)), thing('well', 34, 46, 12, R.well), thing('shrine', 22, 42, 8, R.shrine), thing('scarecrow', 30, 38, 5, R.scarecrow),
-  thing('wreck', 52, 46, 14, R.wreck), thing('nets', 42, 34, 6, R.nets), thing('beached', 60, 34, 12, R.beached), thing('charred_0', 40, 54, 6, () => R.charred(0)), thing('charred_1', 40, 58, 6, () => R.charred(1)), thing('charred_2', 36, 48, 6, () => R.charred(2)),
+  thing('wreck', 52, 46, 14, R.wreck), thing('ladder', 22, 44, 8, R.ladder), thing('nets', 42, 34, 6, R.nets), thing('beached', 60, 34, 12, R.beached), thing('charred_0', 40, 54, 6, () => R.charred(0)), thing('charred_1', 40, 58, 6, () => R.charred(1)), thing('charred_2', 36, 48, 6, () => R.charred(2)),
 ];
 
 /** Demons that only some places need. They are drawn when a chapter asks for them. */
-export const LATE: readonly string[] = ['burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
+export const LATE: readonly string[] = ['spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
@@ -105,6 +105,7 @@ export const FIGURES: Record<string, FigureDef> = {
   infernal_hexer: { id: 'infernal_hexer', w: 72, h: 84, ox: 36, oy: 66, ppm: 21, clips: PERSON_CLIPS, shapes: (c, t, f) => infernalHexer(personPose(c, t, f), t) },
   pit_brute: { id: 'pit_brute', w: 176, h: 152, ox: 88, oy: 118, ppm: 36, clips: BRUTE_CLIPS, shapes: pitBrute },
   wagon: { id: 'wagon', w: 104, h: 104, ox: 52, oy: 66, ppm: 17.5, clips: { idle: { frames: 2, fps: 1.4, loop: true }, walk: { frames: 8, fps: 9, loop: true } }, shapes: (c, t) => R.wagon(c, t) },
+  spring: { id: 'spring', w: 70, h: 84, ox: 35, oy: 58, ppm: 17, clips: { idle: { frames: 8, fps: 11, loop: true } }, sides: [DOWN], shapes: (_, t) => F.spring(t) },
   wolf: { id: 'wolf', w: 78, h: 70, ox: 39, oy: 50, ppm: 19, clips: HOUND_CLIPS, shapes: (c, t, f) => wolf(c, t, f) },
   hawk: { id: 'hawk', w: 40, h: 40, ox: 20, oy: 20, ppm: 21, clips: { idle: { frames: 6, fps: 9, loop: true }, dive: { frames: 1, fps: 1, loop: true } }, shapes: (c, t) => hawk(c, t) },
   statue: { id: 'statue', w: 52, h: 76, ox: 26, oy: 64, ppm: 16, clips: STILL, sides: [DOWN], shapes: () => knightStatue() },

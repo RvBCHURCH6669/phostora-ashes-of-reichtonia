@@ -194,7 +194,7 @@ describe('chapters', () => {
   });
   it('lets the hunt catch up with whoever stands still, and that is never the end', { timeout: 30000 }, () => {
     let chased = 0;
-    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, flags: { ...HOME, pursuit: 96 }, place: 'middle', watch: (s) => void (chased += s.goal === t('goal.chase') ? 1 : 0) });
+    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, flags: { ...HOME, pursuit: 96 }, place: 'middle', each: (w) => { if (w.time < 14) w.hero.put(100, 32); }, watch: (s) => void (chased += s.goal === t('goal.chase') ? 1 : 0) });
     expect(chased).toBeGreaterThan(0);
     expect(r.to).toBe('pass');
   });
@@ -213,13 +213,22 @@ describe('chapters', () => {
     const r = tell('pass', 'fighter', SKILLS.normal!, { level: 4, limit: 200, flags: { ...HOME }, each: (w) => { if (w.hero.alive && w.hero.x > 60) w.hero.put(130, 42); w.hero.hp = Math.max(w.hero.hp, 1); } });
     expect(r.fell).toBe(true);
   });
+  it('lets Lucian answer for his flag without breaking his silence', () => {
+    for (const id of ['lead_lucian', 'lead_lucian_again']) {
+      const all = every(LINES[id]!);
+      expect(all.some((l) => l.who === 'ewan' && /more creative than Nolan/.test(l.text))).toBe(true);
+      expect(all.filter((l) => l.who === 'lucian').every((l) => l.text === '...')).toBe(true);
+      expect(LINES[id]!.at(-1)!.choices!.some((c) => c.text === 'So why did you change your flag?')).toBe(true);
+    }
+  });
   it('meets Fergus, hands on his flask, and rides to Midstad', { timeout: 30000 }, () => {
     const r = tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME, survivors: 30 } });
     expect(r.said).toContain('fergus: Save me a drink in Midstad.');
     expect(r.said.some((x) => x.startsWith('fergus: Thank you for your service.') && x.endsWith('But you are needed elsewhere.'))).toBe(true);
     expect(r.said.some((x) => x.startsWith('lucian:'))).toBe(false);
     expect(r.flags.flask).toBe(true);
-    expect(r.saves).toEqual(['start', 'flask']);
+    expect(r.saves).toEqual(['start', 'held', 'flask']);
+    expect(tell('the_wall', 'wizard', SKILLS.normal!, { level: 5, place: 'held', flags: { ...HOME } }).to).toBe('midstad_gate');
     expect(r.to).toBe('midstad_gate');
     expect(tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, place: 'flask', flags: { ...HOME } }).to).toBe('midstad_gate');
     expect(tell('midstad_gate', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME } }).to).toBe('end');

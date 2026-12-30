@@ -118,7 +118,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       const s = passRoad.near(last).s;
       return passRoad.at(Math.max(1, s - 3));
     }
-    if (area === 'the_wall') return story.goal === t('goal.fergus') ? { x: 32.6, y: 20.2 } : null;
+    if (area === 'the_wall') return story.goal === t('goal.fergus') ? { x: 32.6, y: 24.5 } : story.goal === t('goal.wall') ? { x: 30, y: 24.4 } : null;
     if (area === 'tripolis_street') {
       if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
       if (story.goal !== t('goal.docks')) return null;

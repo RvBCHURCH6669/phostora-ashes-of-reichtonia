@@ -237,7 +237,7 @@
   {"type": "tuft", "x": 69.1, "y": 23.6, "kind": "gold", "look": 2},
   {"type": "tuft", "x": 70.3, "y": 26.2, "kind": "rose", "look": 1},
   {"type": "tuft", "x": 69.2, "y": 25.8, "kind": "green", "look": 2},
-  {"type": "fountain", "x": 58, "y": 30},
+  {"type": "spring", "x": 58, "y": 30},
   {"type": "flag", "x": 50.8, "y": 36.4, "flag": "aeriador"},
   {"type": "flag", "x": 64.6, "y": 36.4, "flag": "aeriador"},
   {"type": "flag", "x": 50.8, "y": 44, "flag": "aeriador"},

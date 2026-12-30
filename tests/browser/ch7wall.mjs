@@ -1,12 +1,18 @@
 // Fergus, the throw and the flask. node tests/browser/ch7wall.mjs phone [people] [job] [body]
 process.argv.splice(3, 0, 'the_wall', 'start');
-const { check, finish, g, page, S, said, shot, talk, size } = await import('./story.mjs');
+const { check, finish, g, page, S, safe, said, shot, talk, fast, size } = await import('./story.mjs');
 const use = async () => (size === 'desktop' ? page.keyboard.press('KeyF') : g.press(page.locator('.tbtn[data-id=interact]')));
+await safe();
 await page.waitForFunction(() => window.game.director.goal, null, { timeout: 20000 });
-await g.wait(600);
-await shot('top');
-check('Highlanders hold the wall', await S('(G, w) => w.actors.filter((a) => a.kind.startsWith("highlander") && a.riding && a.z > 5).length >= 8'));
-await page.evaluate(() => { window.wish.fight = false; window.wish.to = { x: 32.6, y: 20.1 }; });
+await page.evaluate(() => { window.wish.to = { x: 30, y: 24.6 }; });
+await g.wait(2600);
+await shot('ladders');
+check('Highlanders hold the wall', await S('(G, w) => w.actors.filter((a) => a.kind.startsWith("highlander") && a.team === "hero" && a.y < 26).length >= 5'));
+check('demons climb over the edge', await S('(G, w) => w.actors.some((a) => a.kind === "ladder" && !a.gone) && w.foes().length > 2'));
+await fast(4);
+await page.waitForFunction(() => window.game.director.place === 'held', null, { timeout: 60000 }).then(() => check('the wall holds', true), () => check('the wall holds', false));
+await fast(1);
+await page.evaluate(() => { window.wish.fight = false; window.wish.to = { x: 32.6, y: 24.6 }; });
 await page.waitForFunction(() => window.game.world.use, null, { timeout: 15000 });
 await page.evaluate(() => { window.wish.to = null; });
 await use();

@@ -41,8 +41,8 @@ export function* midstad(s: Story): Script {
     a.angle = face;
     return a;
   };
-  const guards = [stand('highlander_calm', 38.6, 38.2, SOUTH), stand('highlander_calm_f', 45.4, 38.2, SOUTH)];
-  for (const [who, x, y, face] of [['citizen_b', 34, 42.4, 0.4], ['citizen_c', 32, 43.8, 0.2], ['citizen_a', 51, 42.6, 2.6], ['piper', 57, 45.6, 3], ['farm_elder', 59, 46.4, 2.8], ['citizen_d', 28.4, 41.4, 0.6]] as const) stand(who, x, y, face);
+  const guards = [stand('highlander_calm', 38.6, 50.2, SOUTH), stand('highlander_calm_f', 45.4, 50.2, SOUTH)];
+  for (const [who, x, y, face] of [['citizen_b', 34, 54.4, 0.4], ['citizen_c', 32, 55.8, 0.2], ['citizen_a', 51, 54.6, 2.6], ['piper', 57, 57.6, 3], ['farm_elder', 59, 58.4, 2.8], ['citizen_d', 28.4, 53.4, 0.6]] as const) stand(who, x, y, face);
 
   let pace = M.pace;
   s.meanwhile((function* (): Script {
@@ -75,7 +75,7 @@ export function* midstad(s: Story): Script {
   screen.news(t('area.midstad_gate'), t('area.midstad_gate.line'));
   s.shake(2);
   yield* s.wait(M.hold);
-  const low = { x: 42, y: 37 };
+  const low = { x: 42, y: 49 };
   yield* s.wait(1.8, (left) => {
     const e = 1 - left / 1.8;
     s.look({ x: M.city[0]! + (low.x - M.city[0]!) * e, y: M.city[1]! + (low.y - M.city[1]!) * e });
@@ -92,8 +92,8 @@ export function* midstad(s: Story): Script {
   for (const a of guards) a.angle = a.x < 42 ? 0 : Math.PI;
   pace = M.pace;
   yield* s.until(() => {
-    s.look({ x: 42, y: Math.min(38, first.y - 1) });
-    return first.y < 35.4;
+    s.look({ x: 42, y: Math.min(50, first.y - 1) });
+    return first.y < 47.4;
   });
   screen.black('');
   yield* s.wait(1.8);

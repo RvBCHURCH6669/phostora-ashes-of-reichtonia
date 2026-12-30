@@ -343,7 +343,9 @@ export class Scenery {
     const plan: RampartPlan = { w: Number(o.w), h: Number(o.h), d: Number(o.d), gate: Number(o.gate), stone: parseInt(String(o.stone ?? '8a8898'), 16), snow: !!o.snow, flag: String(o.flag ?? 'brandaria') as FlagKind };
     const a = rampart(plan);
     const [x, y] = [Math.round(o.x * TW), Math.round(o.y * TH)];
-    const back = y - plan.d * TH - 6;
+    // `top`: people walk on the wall itself, and what lies in front of it is far below them
+    const low = o.top ? plan.h * 16 : 0;
+    const back = y - plan.d * TH - 6 - low;
     const put = (t: Texture, z: number, layer = this.stage.sorted, tint = 0xffffff): Sprite => {
       const s = new Sprite(t);
       s.anchor.set(0, a.oy / a.body.h);
@@ -357,8 +359,8 @@ export class Scenery {
     const dark = put(body, back, this.stage.glow, 0);
     dark.alpha = 1;
     put(body, back);
-    put(rail, y + 1);
-    put(rail, y + 1, this.stage.glow, 0);
+    put(rail, y + 1 - low);
+    put(rail, y + 1 - low, this.stage.glow, 0);
     const hot = put(single({ w: a.body.w, h: a.body.h, px: a.body.glow! }), back + 0.5, this.stage.glow);
     hot.blendMode = 'add';
     const gate = [put(doors, back + 1), put(doors, back + 1, this.stage.glow, 0)];
@@ -534,6 +536,8 @@ export class Scenery {
     else this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) * 0.7, r: Number(o.w) * 0.8, colour: 0xc8a0b0, power: 0.35, flicker: 0 });
   }
 
+  /** Things that move by themselves, such as water. */
+  private readonly lively: { s: Sprite; f: Figure; seed: number }[] = [];
   private objects(props: Record<string, Figure>): void {
     const H = this.theme.wallHeight;
     for (const o of this.map.data.objects) {
@@ -546,6 +550,7 @@ export class Scenery {
         s.position.set(Math.round(p.x), Math.round(p.y));
         s.zIndex = p.y + 3;
         this.stage.sorted.addChild(s);
+        if (f.def.clips.idle!.frames > 1) this.lively.push({ s, f, seed: o.x });
         if (frame.glow) {
           const g = new Sprite(frame.glow);
           g.anchor.copyFrom(s.anchor);
@@ -557,7 +562,7 @@ export class Scenery {
         const shade = new Sprite(this.art.shadow);
         shade.anchor.set(0.5);
         shade.position.set(Math.round(p.x), Math.round(p.y));
-        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, stall: 2, rubble: 2.2 }[id] ?? 1.5);
+        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, spring: 3.6, stall: 2, rubble: 2.2 }[id] ?? 1.5);
         this.stage.shadows.addChild(shade);
       };
       if (o.type === 'council') {
@@ -856,6 +861,10 @@ export class Scenery {
       w.light.r = 3.6 + 2.4 * this.torn;
     }
     const h = toPicture(hero.x, hero.y);
+    for (const l of this.lively) {
+      const next = l.f.at('idle', 0, time + l.seed).body;
+      if (l.s.texture !== next) l.s.texture = next;
+    }
     for (const t of this.standing) {
       const seen = this.stage.sees(t.x, t.y - t.h / 2, Math.max(t.w, t.h / 2) + 8);
       if (t.s.visible !== seen) t.s.visible = seen;

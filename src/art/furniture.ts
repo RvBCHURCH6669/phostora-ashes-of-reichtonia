@@ -124,6 +124,38 @@ export function column(broken = false): Shape[] {
   return s;
 }
 /** The fountain on the square. The water in it has turned the colour of the sky. */
+/** The same fountain where the city still stands: clear water that runs over the upper bowl and never stops. */
+export function spring(t: number): Shape[] {
+  const TAU = Math.PI * 2;
+  const wet = (seed: number, fine: number) => mat(0x3f8fdc, { shine: 0.75, glow: 0.12, pattern: (u, v) => {
+    const r = Math.hypot(u, v);
+    // Rings that run outward, and small waves across them
+    const ring = Math.sin(r * fine - t * TAU * 2);
+    return ring * 0.2 + Math.sin(u * 11 + v * 6 + t * TAU + seed) * 0.12 + (ring > 0.86 ? 0.3 : 0);
+  } });
+  const clear = mat(0x7cc4f4, { shine: 0.9, glow: 0.2 });
+  const foam = mat(0xeaf8ff, { shine: 0.6, glow: 0.3 });
+  const s = fountain().map((q): Shape => (q.k !== 'drum' ? q : q.part === 2 ? { ...q, m: wet(0, 13) } : q.part === 5 ? { ...q, m: wet(2, 17) } : q));
+  // Eight threads of water that fall from the rim of the bowl
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + 0.2;
+    for (let n = 0; n < 6; n++) {
+      const k = (n + t * 2 + i * 0.37) % 6 / 6;
+      const at = (q: number): V3 => [Math.sin(a) * (0.74 + 0.42 * q), Math.cos(a) * (0.74 + 0.42 * q), 1.32 - 0.88 * q * q];
+      s.push({ k: 'tube', a: at(k), b: at(Math.min(1, k + 0.12)), ra: 0.034, rb: 0.026, m: n % 3 ? clear : foam, part: 20 });
+    }
+    // Where it lands the water jumps
+    const j = (t * 2 + i * 0.29) % 1;
+    for (const e of [-1, 1]) s.push({ k: 'dab', c: [Math.sin(a) * 1.18 + e * 0.1 * j, Math.cos(a) * 1.18, 0.44 + Math.sin(j * Math.PI) * 0.14], r: 0.034, m: foam });
+  }
+  // And a little spring around the foot of the phoenix
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    const j = (t * 2 + i / 6) % 1;
+    s.push({ k: 'dab', c: [Math.sin(a) * (0.16 + 0.36 * j), Math.cos(a) * (0.16 + 0.36 * j), 1.36 + Math.sin(j * Math.PI) * 0.34], r: 0.036, m: j > 0.5 ? foam : clear });
+  }
+  return s;
+}
 export function fountain(): Shape[] {
   const marble = mat(0xd4c8c4, { pattern: (u, v, w) => (noise3(u * 4, v * 4, w * 4, 4) - 0.5) * 0.3 });
   const water = mat(0xb04a4a, { shine: 0.6, glow: 0.25, pattern: (u, v) => Math.sin(u * 9 + v * 7) * 0.16 });
