@@ -1,5 +1,7 @@
 import type { Point } from '../core/settings';
 import { lay, outer, PIER, type Council } from './council';
+import type { City } from './city';
+import type { Fort } from './fort';
 import type { GrowPlan } from './grow';
 
 /** One thing standing in the map. Extra fields depend on the kind of object. */
@@ -23,6 +25,8 @@ export interface MapData {
   outdoors?: boolean;
   /** How many real minutes a day lasts here, when it is not the usual number. */
   dayMinutes?: number;
+  /** Midstad is built from a plan as well. */
+  city?: City;
   /** Countryside is grown from a plan instead of being drawn letter by letter. */
   grow?: GrowPlan;
 }
@@ -30,10 +34,10 @@ export interface MapData {
 export type Cell =
   | 'void' | 'floor' | 'brick' | 'wall' | 'lava' | 'grass' | 'road' | 'water' | 'thicket'
   | 'straw' | 'carpet' | 'bars' | 'gate' | 'paving' | 'cobble' | 'planks' | 'fence' | 'sea' | 'building'
-  | 'sand' | 'snow' | 'field' | 'rock' | 'abyss';
-const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket', s: 'straw', c: 'carpet', B: 'bars', G: 'gate', p: 'paving', o: 'cobble', q: 'planks', f: 'fence', S: 'sea', H: 'building', d: 'sand', n: 'snow', y: 'field', k: 'rock', a: 'abyss' };
-const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket', 'bars', 'gate', 'fence', 'sea', 'building', 'abyss']);
-const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building']);
+  | 'sand' | 'snow' | 'field' | 'rock' | 'abyss' | 'rampart';
+const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket', s: 'straw', c: 'carpet', B: 'bars', G: 'gate', p: 'paving', o: 'cobble', q: 'planks', f: 'fence', S: 'sea', H: 'building', d: 'sand', n: 'snow', y: 'field', k: 'rock', a: 'abyss', W: 'rampart' };
+const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket', 'bars', 'gate', 'fence', 'sea', 'building', 'abyss', 'rampart']);
+const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building', 'rampart']);
 
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
@@ -58,9 +62,13 @@ export class GameMap {
 
   /** A round chamber with steps, if there is one here. */
   readonly council: Council | null;
-  /** How high the ground is here. Everywhere but on steps it is flat. */
-  rise(x: number, y: number): number {
-    return this.council ? lay(this.council, x, y).h : 0;
+  /** Walls with walks on them, and a hill with a castle, if this is Midstad. */
+  readonly fort: Fort | null;
+  /** True where the ground is not flat everywhere. */
+  readonly uneven: boolean;
+  /** How high the ground is here. Everywhere but on steps it is flat. `z` is how high somebody stands now: under a gate and on top of it are two places. */
+  rise(x: number, y: number, z = 0): number {
+    return this.council ? lay(this.council, x, y).h : this.fort ? this.fort.rise(x, y, z) : 0;
   }
   /** Keeps a body inside the round wall and away from the walls with the gates. */
   private ringed(c: Council, p: Point, r: number): boolean {
@@ -100,10 +108,13 @@ export class GameMap {
     }
     const room = data.objects.find((o) => o.type === 'council');
     this.council = room ? (room as unknown as Council) : null;
+    this.fort = data.city?.fort ?? null;
+    this.uneven = !!this.council || !!this.fort;
     for (const o of data.objects) {
       const r = SOLID_OBJECTS[o.type];
       if (typeof r === 'number') this.obstacles.push({ x: o.x, y: o.y, r });
       else for (const [dx, dy, k] of r ?? []) this.obstacles.push({ x: o.x + dx, y: o.y + dy, r: k });
+      if (o.type === 'tower') this.obstacles.push({ x: o.x + Number(o.w) / 2, y: o.y - Number(o.w) * 0.31, r: Number(o.w) * 0.44 });
       // A building fills its ground. `x` is its left edge and `y` its front.
       if (o.type === 'building') for (let y = Math.round(o.y - Number(o.d)); y < o.y; y++) for (let x = Math.round(o.x); x < o.x + Number(o.w); x++) {
         // Under the arch of a gate the road goes on
@@ -162,11 +173,15 @@ export class GameMap {
 
   /** Pushes a round body out of walls and obstacles. Returns true if it touched something. `over`: only walls count. */
   collide(p: Point, r: number, over = false): boolean {
-    let hit = this.council ? this.ringed(this.council, p, r) : false;
+    let hit = this.council ? this.ringed(this.council, p, r) : this.fort ? this.fort.collide(p, r) : false;
+    // Up on a wall nothing that stands in the street is in the way
+    if (this.fort && ((p as { z?: number }).z ?? 0) > 1.9) return hit;
     for (let pass = 0; pass < 2; pass++) {
       for (let cy = Math.floor(p.y - r); cy <= Math.floor(p.y + r); cy++) {
         for (let cx = Math.floor(p.x - r); cx <= Math.floor(p.x + r); cx++) {
           if (over ? !this.stopsShots(cx, cy) : !this.blocks(cx, cy)) continue;
+          // The walls of a city are round. They push by themselves
+          if (this.fort && this.cell(cx, cy) === 'rampart') continue;
           const nx = Math.min(Math.max(p.x, cx), cx + 1);
           const ny = Math.min(Math.max(p.y, cy), cy + 1);
           let dx = p.x - nx;

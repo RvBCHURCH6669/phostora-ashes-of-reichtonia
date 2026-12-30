@@ -37,7 +37,7 @@ const MAP_COLOURS: Record<string, [number, number, number, number]> = {
   floor: [112, 102, 150, 235], brick: [132, 72, 98, 235], wall: [38, 28, 56, 235], lava: [240, 92, 36, 255], void: [0, 0, 0, 0],
   grass: [84, 128, 84, 235], road: [176, 116, 112, 245], water: [120, 130, 214, 245], thicket: [44, 58, 62, 235],
   straw: [150, 122, 96, 235], carpet: [150, 50, 70, 235], bars: [120, 160, 200, 255], gate: [230, 190, 110, 255], paving: [140, 126, 132, 240], cobble: [112, 100, 112, 235], planks: [140, 100, 76, 240], fence: [70, 80, 104, 240], sea: [44, 60, 110, 240], building: [58, 34, 44, 240],
-  sand: [196, 172, 128, 235], snow: [208, 216, 232, 235], field: [120, 92, 66, 235], rock: [116, 112, 130, 235], abyss: [24, 28, 48, 235],
+  sand: [196, 172, 128, 235], snow: [208, 216, 232, 235], field: [120, 92, 66, 235], rock: [116, 112, 130, 235], abyss: [24, 28, 48, 235], rampart: [226, 214, 190, 255],
 };
 
 /** One long bar the story shows: how full it is, from 0 to 1. */
@@ -242,6 +242,12 @@ export class Hud {
     this.alarmEl.replaceChildren(h('b', {}, '▶▶▶'), h('span', {}, t(`alarm.${side}`)));
     void this.alarmEl.offsetWidth;
     this.alarmEl.classList.add('on');
+  }
+
+  /** The part of the city the hero is in. It stands over the goal. */
+  where(name: string): void {
+    this.place = name;
+    this.goalText = '';
   }
 
   say(text: string): void {

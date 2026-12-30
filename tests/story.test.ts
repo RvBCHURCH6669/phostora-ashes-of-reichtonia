@@ -258,10 +258,15 @@ describe('chapters', () => {
     expect(r.said.some((x) => x.startsWith('lucian:'))).toBe(false);
     expect(r.flags.flask).toBe(true);
     expect(r.saves).toEqual(['start', 'held', 'flask']);
-    expect(tell('the_wall', 'wizard', SKILLS.normal!, { level: 5, place: 'held', flags: { ...HOME } }).to).toBe('midstad_gate');
-    expect(r.to).toBe('midstad_gate');
-    expect(tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, place: 'flask', flags: { ...HOME } }).to).toBe('midstad_gate');
-    expect(tell('midstad_gate', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME } }).to).toBe('end');
+    expect(tell('the_wall', 'wizard', SKILLS.normal!, { level: 5, place: 'held', flags: { ...HOME } }).to).toBe('midstad');
+    expect(r.to).toBe('midstad');
+    expect(tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, place: 'flask', flags: { ...HOME } }).to).toBe('midstad');
+    const city = tell('midstad', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME } });
+    expect(city.to).toBe('end');
+    expect(city.saves).toEqual(['start', 'city']);
+    // Up the King's Mile, through a part of every ring
+    expect(city.flown.filter((x) => x.startsWith('place'))).toEqual(['place Gatewatch', 'place Mercat Cross', 'place The Quays', 'place The Palace']);
+    expect(city.said.some((x) => /^decimus: Wow/.test(x))).toBe(true);
   });
   it('knows wood elves, whom nobody can play', () => {
     expect(peoples.has('wood_elf')).toBe(false);

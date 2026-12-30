@@ -81,6 +81,26 @@ export function pack(pictures: readonly Bytes[]): Texture[] {
   });
 }
 
+/** Packs as many pictures as there are, on as many sheets as it takes. No sheet is larger than any phone can hold. */
+export function packAll(pictures: readonly Bytes[], most = 2048 * 1700): Texture[] {
+  const out: Texture[] = [];
+  let part: Bytes[] = [];
+  let area = 0;
+  const flush = (): void => {
+    if (part.length) out.push(...pack(part));
+    part = [];
+    area = 0;
+  };
+  for (const p of pictures) {
+    const a = (p.w + 2) * (p.h + 2);
+    if (area + a > most) flush();
+    part.push(p);
+    area += a;
+  }
+  flush();
+  return out;
+}
+
 /** One picture as its own texture. */
 export function single(p: Bytes, scaleMode: 'nearest' | 'linear' = 'nearest'): Texture {
   const canvas = document.createElement('canvas');

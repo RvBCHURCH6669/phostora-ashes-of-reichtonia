@@ -1,7 +1,7 @@
 import { t } from '../core/strings';
 import { button, h } from './dom';
 
-export const debug = { fps: false, hitboxes: false, god: false, cooldowns: false };
+export const debug = { fps: false, hitboxes: false, god: false, cooldowns: false, sections: false };
 
 export interface DebugHost {
   spawn(id: string, count: number): void;
@@ -54,7 +54,7 @@ export class DebugMenu {
       h(
         'div',
         { class: 'scroll' },
-        h('div', { class: 'grid' }, flag('fps'), flag('hitboxes'), flag('god'), flag('cooldowns'), button(t('debug.heal'), () => this.host.heal()), button(t('debug.potions'), () => this.host.givePotions(5))),
+        h('div', { class: 'grid' }, flag('fps'), flag('hitboxes'), flag('god'), flag('cooldowns'), flag('sections'), button(t('debug.heal'), () => this.host.heal()), button(t('debug.potions'), () => this.host.givePotions(5))),
         h('h3', {}, `${t('debug.level')} ${this.host.level()}`),
         h(
           'div',

@@ -1,9 +1,11 @@
+import { story } from '../core/storyData';
 import type { Line } from './talk';
 import type { Chapter } from './story';
 import { arrival } from './arrival';
 import { cove } from './cove';
 import { crossing } from './crossing';
 import { march } from './march';
+import { MIDFOLK, WATCH } from './citizens';
 import { midstad } from './midstad';
 import { pass } from './pass';
 import { theWall } from './wall';
@@ -110,11 +112,11 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
     day: 0.72,
     ready: { level: 5, side: 'brandaria', flags: SAVED_ALL },
   },
-  midstad_gate: {
-    area: 'midstad_gate', run: midstad,
-    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian_cart', 'piper', ...VILLAGERS, ...CROWD, 'highlander_calm', 'highlander_calm_f', 'wagon', 'well'],
-    speakers: ['decimus', 'ewan', 'lucian'],
-    day: 0.76,
+  midstad: {
+    area: 'midstad', run: midstad,
+    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian', 'lucian_cart', 'piper', ...VILLAGERS, ...CROWD, ...WATCH, ...MIDFOLK, 'highlander_calm', 'highlander_calm_f', 'wagon'],
+    speakers: ['decimus', 'ewan', 'lucian', ...story.midstad.talkers.map((x) => String(x[1]))],
+    day: 0.7,
     ready: { level: 5, side: 'brandaria', flags: { ...SAVED_ALL, flask: true } },
   },
 };

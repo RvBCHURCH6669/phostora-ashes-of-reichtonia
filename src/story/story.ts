@@ -48,6 +48,10 @@ export interface Screen {
   banners(state: 'burn' | 'new', kind?: string): void;
   /** A horn, a red edge and a few words: they come from this side of the screen. */
   alarm(side: 'left' | 'right' | 'up' | 'down'): void;
+  /** Begins to draw the next place while this one is still quiet. */
+  ahead(area: string): void;
+  /** The name of the part of a city the hero has just walked into. */
+  place(name: string): void;
   /** Hundreds of throats at once. */
   roar(): void;
   /** Opens or shuts the gate of a great wall. */

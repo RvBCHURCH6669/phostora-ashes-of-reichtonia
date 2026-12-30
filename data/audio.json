@@ -104,7 +104,13 @@
       "calm": "fight",
       "fight": "fight"
     },
-    "midstad_gate": {
+    "midstad": {
+      "calm": "calm2"
+    },
+    "midstad_reveal": {
+      "calm": "calm2"
+    },
+    "midstad_siege": {
       "calm": "calm2"
     }
   }

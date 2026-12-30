@@ -1,0 +1,78 @@
+import { settings } from '../core/settings';
+import type { MapData, MapObject } from '../world/map';
+import type { BuildingPicture, BuildingPlan } from './buildings';
+import type { Piece } from './cityWalls';
+import { studio } from './studio';
+
+// Draws everything large before a place opens: houses, city walls and the ground of Midstad. The work is shared out
+// among the background workers, and houses that look the same are drawn only once.
+
+export const planOf = (o: MapObject): BuildingPlan => ({ style: o.style as BuildingPlan['style'], w: Math.round(Number(o.w) * 16) / 16, d: Number(o.d), h: Math.round(Number(o.h) * 16) / 16, look: Number(o.look ?? 0), burn: Number(o.burn ?? 0) });
+export const planKey = (p: BuildingPlan): string => `${p.style}/${p.w}/${p.d}/${p.h}/${p.look}/${p.burn}`;
+
+export interface GroundPart {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  px: Uint8ClampedArray;
+}
+/** The size of one piece of ground, in pixels. */
+const PART = { w: 512, h: 384 };
+
+export interface Baked {
+  houses: Map<string, BuildingPicture>;
+  walls: Piece[];
+  ground: GroundPart[];
+  /** How many pixels of the map one pixel of the ground covers. */
+  coarse: number;
+}
+
+type Step = (done: number, all: number) => void;
+/** One large place that is being drawn before anybody goes there. */
+let early: { key: string; baked: Promise<Baked>; step: Step } | null = null;
+const keyOf = (map: MapData): string => `${map.id}/${map.city?.night ?? 0}/${settings.quality === 'low'}`;
+/** Starts on a place while the story is still somewhere else, so that the way there is short. */
+export function bakeAhead(map: MapData): void {
+  if (early?.key === keyOf(map)) return;
+  const e = { key: keyOf(map), step: (() => undefined) as Step, baked: null as unknown as Promise<Baked> };
+  e.baked = bake(map, (n, all) => e.step(n, all));
+  early = e;
+}
+/** `step` is called with every finished piece: how many are done, out of how many. */
+export function bakeMap(map: MapData, step: Step): Promise<Baked> {
+  const e = early;
+  early = null;
+  if (e?.key !== keyOf(map)) return bake(map, step);
+  e.step = step;
+  return e.baked;
+}
+async function bake(map: MapData, step: Step): Promise<Baked> {
+  const out: Baked = { houses: new Map(), walls: [], ground: [], coarse: settings.quality === 'low' ? 2 : 1 };
+  const jobs: Promise<void>[] = [];
+  let done = 0;
+  const add = <T>(p: Promise<T>, keep: (v: T) => void): void => void jobs.push(p.then((v) => {
+    keep(v);
+    step(++done, jobs.length);
+  }));
+  const plans = new Map<string, BuildingPlan>();
+  for (const o of map.objects) if (o.type === 'building' || o.type === 'tower') {
+    const p = planOf(o);
+    plans.set(planKey(p), p);
+  }
+  for (const [key, plan] of plans) add(studio.house(plan), (p) => out.houses.set(key, p));
+  const c = map.city;
+  if (c) {
+    const { fort, night } = c;
+    const first = Math.floor(((fort.cx - fort.walls[0]!.to - 1) * 16) / 32);
+    const last = Math.ceil(((fort.cx + fort.walls[0]!.to + 1) * 16) / 32);
+    for (let s = first; s <= last; s += 5) add(studio.walls(night, s, Math.min(last, s + 4)), (p) => out.walls.push(...p));
+    add(studio.walls(night, -1, -1), (p) => out.walls.push(...p));
+    for (let y = 0; y < c.h * 12; y += PART.h) for (let x = 0; x < c.w * 16; x += PART.w) {
+      const [w, h] = [Math.min(PART.w, c.w * 16 - x), Math.min(PART.h, c.h * 12 - y)];
+      add(studio.ground(night, x, y, w, h, out.coarse), (px) => out.ground.push({ x, y, w: w / out.coarse, h: h / out.coarse, px }));
+    }
+  }
+  await Promise.all(jobs);
+  return out;
+}

@@ -1,0 +1,59 @@
+{
+  "size": [240, 300],
+  "center": [120, 120],
+  "seed": 11,
+  "rings": [
+    {
+      "id": "outer", "name": "The Outer Ring", "from": 75, "to": 103, "road": 89, "turn": 60,
+      "sections": [
+        { "id": "gatewatch", "name": "Gatewatch", "line": "Barracks, drill yards, and the great gate.", "work": "barracks" },
+        { "id": "hammerfold", "name": "Hammerfold", "line": "Where the hammers never stop.", "work": "smiths" },
+        { "id": "stones", "name": "The Stones", "line": "Older than the city. Older than the kings.", "work": "stones" },
+        { "id": "barleymow", "name": "Barleymow", "line": "Bread for a siege, if nobody eats too much.", "work": "grain" },
+        { "id": "drovers", "name": "Drovers' Green", "line": "Cattle, wool, and loud men.", "work": "market" },
+        { "id": "wayfarers", "name": "Wayfarers' Field", "line": "For everybody who came with nothing.", "work": "refuge" }
+      ]
+    },
+    {
+      "id": "old", "name": "The Old Town", "from": 49, "to": 72, "road": 60.5, "turn": 45,
+      "sections": [
+        { "id": "mercat", "name": "Mercat Cross", "line": "The tolbooth, the cross, and all the news there is.", "work": "square" },
+        { "id": "lanterns", "name": "Lantern Closes", "line": "Eight floors up, and one lamp on the stairs.", "work": "closes" },
+        { "id": "kirkwynd", "name": "Kirk Wynd", "line": "Healers, bells, and quiet doors.", "work": "healers" },
+        { "id": "chandlers", "name": "Chandlers' Row", "line": "If you can burn it, wear it or drink it, it is sold here.", "work": "shops" }
+      ]
+    },
+    {
+      "id": "inner", "name": "The Inner Ring", "from": 22, "to": 47, "road": 43.8, "turn": 30,
+      "sections": [
+        { "id": "quays", "name": "The Quays", "line": "Stone bridges, and doors in every colour.", "work": "quays" },
+        { "id": "minster", "name": "Minster Green", "line": "The spire that is seen from every wall.", "work": "minster" },
+        { "id": "fairdoor", "name": "Fairdoor Square", "line": "No two neighbours have the same door.", "work": "square_garden" }
+      ]
+    },
+    {
+      "id": "palace", "name": "The Palace", "from": 0, "to": 19, "road": 0, "turn": 0,
+      "sections": [{ "id": "rock", "name": "The Palace", "line": "A castle on a rock, and the last wall of all.", "work": "palace" }]
+    }
+  ],
+  "walls": [
+    { "id": "outer", "name": "Outer Wall", "from": 103, "to": 107, "high": 4.2, "towers": 22, "gates": [90], "stairs": [90, 152, 208, 262, 332, 28] },
+    { "id": "middle", "name": "Middle Wall", "from": 72, "to": 75, "high": 3.6, "towers": 18, "gates": [90, 236, 304], "stairs": [90, 168, 258, 12] },
+    { "id": "divider", "name": "Divider Wall", "from": 47, "to": 49, "high": 2.2, "towers": 0, "gates": [90, 232, 270, 308], "stairs": [90, 215, 325] },
+    { "id": "inner", "name": "Inner Wall", "from": 19, "to": 22, "high": 2.9, "towers": 16, "gates": [90, 270], "stairs": [70] }
+  ],
+  "spurs": { "wide": 2.4, "high": 2.6, "gate": 5 },
+  "gate": 5.4,
+  "mound": { "r": 13.4, "high": 1.7, "ramp": 6, "long": 3.6 },
+  "river": { "from": 32.6, "to": 36.4, "between": [31, 149], "bridges": [58, 90, 122] },
+  "mile": 6,
+  "nights": {
+    "0": {},
+    "1": { "rings": { "outer": 0.1 }, "walls": { "outer": 0.35 }, "dead": { "outer": 9 }, "fires": 5 },
+    "10": { "rings": { "outer": 0.38 }, "walls": { "outer": 0.8 }, "gates": ["outer"], "dead": { "outer": 20 }, "fires": 14 },
+    "20": { "rings": { "outer": 0.72, "old": 0.12 }, "walls": { "outer": 1, "middle": 0.4 }, "gates": ["outer"], "dead": { "outer": 26, "middle": 10 }, "fires": 18 },
+    "35": { "rings": { "outer": 0.92, "old": 0.34 }, "walls": { "outer": 1, "middle": 0.85 }, "gates": ["outer"], "dead": { "outer": 30, "middle": 16 }, "dark": ["outer"], "fires": 12 },
+    "50": { "rings": { "outer": 0.96, "old": 0.84, "inner": 0.46, "palace": 0.3 }, "walls": { "outer": 1, "middle": 1, "divider": 0.9, "inner": 0.75 }, "gates": ["outer", "middle", "divider"], "dead": { "outer": 30, "middle": 24, "inner": 14 }, "dark": ["outer", "old"], "fires": 26 },
+    "60": { "rings": { "outer": 0.96, "old": 0.86, "inner": 0.52, "palace": 0.36 }, "walls": { "outer": 1, "middle": 1, "divider": 1, "inner": 0.85 }, "gates": ["outer", "middle", "divider"], "dead": { "outer": 30, "middle": 26, "inner": 18 }, "dark": ["outer", "old"], "fires": 14 }
+  }
+}

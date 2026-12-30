@@ -97,7 +97,7 @@ export function tree(kind: string, look: number): Plant {
     const o = { w: 46, h: 58, ox: 23, oy: 51 };
     return { ...bake(charred(look), { ...o, ppm: 19 }), glow: null, ox: o.ox, oy: o.oy };
   }
-  const ramp = LEAVES[kind]!;
+  const ramp = LEAVES[kind] ?? LEAVES.green!;
   if (kind === 'pine' || kind === 'snow') return pine(ramp, rng, look);
   const size = [1, 1.2, 0.84][look]!;
   const p = plant(Math.round(80 * size), Math.round(98 * size));

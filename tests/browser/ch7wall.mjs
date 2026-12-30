@@ -65,7 +65,7 @@ await g.wait(1800);
 await shot('drinks');
 await talk(0);
 check('Lucian says nothing', !said.some((x) => /^Lucian: /.test(x)));
-await page.waitForFunction(() => window.game.world?.map.data.id === 'midstad_gate', null, { timeout: 40000 }).then(() => check('on to Midstad', true), () => check('on to Midstad', false));
+await page.waitForFunction(() => window.game.world?.map.data.id === 'midstad', null, { timeout: 40000 }).then(() => check('on to Midstad', true), () => check('on to Midstad', false));
 check('no errors', !g.errors.length, g.errors.join(' | ').slice(0, 300));
 await g.browser.close();
 finish();

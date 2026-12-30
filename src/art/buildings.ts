@@ -10,7 +10,7 @@ import { blank, dot } from './tiles';
 /** Houses, temples and gates of Tripolis: Roman stone among steep northern roofs. Drawn from the front, a little from above. */
 export interface BuildingPlan {
   style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire' | 'clanhall' | 'deephall' | 'sunhouse' | 'glasshouse' | 'legate'
-    | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'terrace' | 'cathedral' | 'roundtower' | 'castle';
+    | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'terrace' | 'cathedral' | 'roundtower' | 'castle' | 'bastion' | 'gatetower';
   /** Width, depth and height of the walls, in metres. */
   w: number;
   d: number;
@@ -25,6 +25,8 @@ export interface BuildingPicture extends Picture {
   oy: number;
   /** Flames, in pixels from that point, with their size. */
   fires: { x: number; y: number; size: 'small' | 'medium' | 'large' }[];
+  /** Chimneys that smoke, in pixels from that point. */
+  smoke: { x: number; y: number }[];
 }
 
 const INK = 0x140c18;
@@ -44,7 +46,7 @@ export class Site {
     this.W = W = Math.ceil(W);
     this.H = H = Math.ceil(H);
     const b = blank(W, H);
-    this.p = { ...b, glow: new Uint8ClampedArray(W * H * 4), ox, oy: H - 2, fires: [] };
+    this.p = { ...b, glow: new Uint8ClampedArray(W * H * 4), ox, oy: H - 2, fires: [], smoke: [] };
     this.rng = new Rng(plan.look * 97 + 13);
   }
   /** x runs from the left end of the front, y upward from the ground. */

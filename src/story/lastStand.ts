@@ -43,11 +43,12 @@ export function* lastStand(s: Story, line: Actor[], fergus: Actor, cart: () => P
   screen.film(true);
   w.scene = true;
   screen.music('last_stand');
+  w.drops = [];
   // Room for what is going to happen beside him
   for (const a of line) {
     a.angle = NORTH;
     const dx = a.x - fergus.x;
-    if (Math.abs(dx) < 3.4) s.meanwhile(s.lead(a, [{ x: fergus.x + (dx < 0 ? -3.6 : 5.6), y: a.y }], 2));
+    if (Math.abs(dx) < 3.4) s.meanwhile(s.lead(a, [{ x: fergus.x + (dx < 0 ? -3.6 : 7), y: a.y }], 2));
   }
   fergus.brain = null;
   fergus.angle = NORTH;

@@ -30,6 +30,8 @@ function check(value: unknown): SaveData {
   if (!v || typeof v !== 'object' || typeof v.version !== 'number' || typeof v.area !== 'string' || !v.title) {
     throw new Error('This is not a Phostora save.');
   }
+  // The gate of Midstad was a place of its own before the city behind it was built
+  if (v.area === 'midstad_gate') [v.area, v.checkpoint] = ['midstad', 'start'];
   if (v.version > SAVE_VERSION) throw new Error('This save comes from a newer version of the game.');
   return v;
 }

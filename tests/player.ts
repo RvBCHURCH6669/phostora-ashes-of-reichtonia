@@ -64,7 +64,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
       over();
     },
-    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, zoom: () => undefined, roar: () => void out.flown.push('roar'), caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: (state, kind) => void out.flown.push(`${state} ${kind ?? 'all'}`), doors: () => undefined, alarm: (side) => void out.flown.push(`alarm ${side}`),
+    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, zoom: () => undefined, roar: () => void out.flown.push('roar'), ahead: () => undefined, place: (name) => void out.flown.push(`place ${name}`), caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: (state, kind) => void out.flown.push(`${state} ${kind ?? 'all'}`), doors: () => undefined, alarm: (side) => void out.flown.push(`alarm ${side}`),
     side: (id, over) => {
       // Reads all six offers before taking one, as the story invites them to
       out.sides.push(id);
@@ -118,7 +118,8 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       const s = passRoad.near(last).s;
       return passRoad.at(Math.max(1, s - 3));
     }
-    if (area === 'the_wall') return story.goal === t('goal.fergus') ? { x: 32.6, y: 24.5 } : story.goal === t('goal.wall') ? { x: 30, y: 24.4 } : null;
+    if (area === 'midstad') return story.goal === t('goal.midstad') ? { x: 120, y: Math.max(126.5, hero.y - 9) } : null;
+    if (area === 'the_wall') return story.goal === t('goal.fergus') ? { x: 32.2, y: 24.5 } : story.goal === t('goal.wall') ? { x: 30, y: 24.4 } : null;
     if (area === 'tripolis_street') {
       if (story.goal === t('goal.stand')) return { x: 63, y: 26.5 };
       if (story.goal !== t('goal.docks')) return null;

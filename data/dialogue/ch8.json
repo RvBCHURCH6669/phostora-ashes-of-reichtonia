@@ -1,0 +1,67 @@
+{
+  "midstad_see": [
+    {"who": "ewan", "mood": "sad", "text": "There. Over the heather. Do you see the lights?"},
+    {"who": "decimus", "mood": "calm", "text": "Wow. ...It's such a beautiful city."},
+    {"who": "decimus", "mood": "grim", "text": "I've hated it all my life, and nobody ever told me that part. If one of you repeats this, I'll deny it."},
+    {"who": "lucian", "mood": "calm", "text": "Too late. I'm having it carved over the gate."}
+  ],
+  "midstad_gate": [
+    {"who": "ewan", "mood": "angry", "text": "Open the gate! The King is home!"},
+    {"who": "lucian", "mood": "sad", "text": "The King is late, he's filthy, and he left the good flask empty. Open it anyway."},
+    {"who": "ewan", "mood": "sad", "text": "And find a cup for Fergus Mac Doran. Fill it, and let it stand."}
+  ],
+  "midstad_door": [
+    {"who": "lucian", "mood": "calm", "text": "You took your time. Did you get lost? Everybody gets lost. Six parts, then four, then three, then this. My great-grandfather hated visitors."},
+    {"who": "ewan", "mood": "warm", "text": "Nobody has ever come through all five walls. Nobody!"},
+    {"who": "lucian", "mood": "grim", "text": "Nobody had wings, Ewan."},
+    {"who": "decimus", "mood": "sad", "text": "How long have we got?"},
+    {"who": "lucian", "mood": "sad", "text": "Until they've finished with the pass. Fergus bought us days. I intend to complain about the price for the rest of my life."},
+    {"who": "lucian", "mood": "warm", "text": "Come in. There's soup, there's a roof, and there are sixty days of grain, if nobody is greedy. After that we'll see who is still being funny."}
+  ],
+  "mid_sergeant": [
+    {"who": "mid_sergeant", "mood": "grim", "text": "Half of them were bakers last week. Now they can hold a shield. By next week they'll know which side goes in front."},
+    {"who": "mid_sergeant", "mood": "warm", "if": "body=f", "text": "You've got a good stance, lass. Want to shout at them for a while? They've stopped hearing me."}
+  ],
+  "mid_smith": [
+    {"who": "mid_smith", "mood": "calm", "text": "Nine fires, day and night. Horseshoes are off. Ploughs are off. It's arrowheads, hinges and prayers, and I only make two of those."}
+  ],
+  "mid_stones": [
+    {"who": "mid_old", "mood": "warm", "text": "Thirteen stones. My grandmother counted twelve. Her grandmother counted fourteen. Nobody has ever moved one."},
+    {"who": "mid_old", "mood": "calm", "text": "They built the whole city around them, you know. It was easier than asking them to leave."}
+  ],
+  "mid_miller": [
+    {"who": "mid_lass", "mood": "calm", "text": "Six granaries, sixty days. I've counted it four times. It's always sixty, and I always wish that it weren't."}
+  ],
+  "mid_drover": [
+    {"who": "mid_drover", "mood": "warm", "text": "I brought two hundred head through that gate this morning. They were fine. I cried like a child."}
+  ],
+  "mid_nurse": [
+    {"who": "mid_nurse", "mood": "calm", "text": "Everybody who came with your carts gets a bed, a bowl and a name on a list. If somebody has no name, we lend them one."}
+  ],
+  "mid_clerk": [
+    {"who": "mid_clerk", "mood": "calm", "text": "Taxes are upstairs, thieves are downstairs. In a bad year we use the same room."},
+    {"who": "mid_clerk", "mood": "sad", "text": "The clock is four minutes slow. The King's father liked it that way. He said it gave people a second chance."}
+  ],
+  "mid_tam": [
+    {"who": "mid_tam", "mood": "warm", "text": "Eight floors, and I live on the top one. By the time I'm up there, it's time to go to work."}
+  ],
+  "mid_healer": [
+    {"who": "mid_monk", "mood": "calm", "text": "We have forty beds and nine who are hurt. I like that number. I won't like it for long."}
+  ],
+  "mid_sexton": [
+    {"who": "mid_monk", "mood": "warm", "text": "From up in the spire you see all the walls at once. Strangers say it looks like a maze. It does. It was meant to."}
+  ],
+  "mid_lady": [
+    {"who": "mid_lady", "mood": "calm", "text": "My husband came home at night once, and went into the wrong house. He stayed for dinner. The next day I had our door painted purple, and then the whole street began."}
+  ],
+  "mid_boy": [
+    {"who": "mid_boy", "mood": "warm", "text": "If you drop something in here, it comes out by the kirk. If you fall in, YOU come out by the kirk. I tried it."}
+  ],
+  "sign_0": [{"who": "", "text": "THE GREAT GATE. Straight ahead: the King's Mile, to the castle. Left of the road: Hammerfold. Right of it: Wayfarers' Field."}],
+  "sign_1": [{"who": "", "text": "GATEWATCH. North: Mercat Cross and the Old Town. West: the smiths, then the Stones. East: Wayfarers' Field, then Drovers' Green."}],
+  "sign_2": [{"who": "", "text": "MERCAT CROSS. North: the Quays and the castle. West: Lantern Closes. East: Chandlers' Row. The stairs beside each gate lead up to the wall."}],
+  "sign_3": [{"who": "", "text": "THE QUAYS. North, over the bridge: the castle. West: Minster Green, under the great spire. East: Fairdoor Square."}],
+  "sign_4": [{"who": "", "text": "HAMMERFOLD. North: the Stones. East: Gatewatch and the great gate. Mind the sparks."}],
+  "sign_5": [{"who": "", "text": "WAYFARERS' FIELD. North: Drovers' Green. West: Gatewatch and the great gate. Beds and soup for everybody."}],
+  "sign_6": [{"who": "", "text": "BARLEYMOW. South, through the two north gates: Kirk Wynd and its healers. West: the Stones. East: Drovers' Green."}]
+}

@@ -636,14 +636,14 @@ export class World {
   /** Up and down steps. Whatever is higher than a knee has to be walked around. */
   private climb(a: Actor, x: number, y: number): void {
     const { map } = this;
-    const from = map.rise(x, y);
-    const steep = (px: number, py: number): boolean => Math.abs(map.rise(px, py) - from) > 0.62;
+    const from = map.rise(x, y, a.z);
+    const steep = (px: number, py: number): boolean => Math.abs(map.rise(px, py, a.z) - from) > 0.62;
     if (steep(a.x, a.y)) {
       if (!steep(a.x, y)) a.y = y;
       else if (!steep(x, a.y)) a.x = x;
       else [a.x, a.y] = [x, y];
     }
-    if (!a.gliding) a.z += (map.rise(a.x, a.y) - a.z) * 0.3;
+    if (!a.gliding) a.z += (map.rise(a.x, a.y, a.z) - a.z) * 0.3;
   }
 
   private move(): void {
@@ -655,7 +655,7 @@ export class World {
       const [x, y] = [a.x, a.y];
       a.x += (a.wx * pace + a.kx) * TICK;
       a.y += (a.wy * pace + a.ky) * TICK;
-      if (this.map.council && !a.riding) this.climb(a, x, y);
+      if (this.map.uneven && !a.riding) this.climb(a, x, y);
       const drag = Math.exp(-9 * TICK);
       a.kx *= drag;
       a.ky *= drag;

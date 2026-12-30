@@ -15,14 +15,5 @@
   ],
   "flask_after": [
     {"who": "", "text": "He drinks once. Then he passes it on, without a word."}
-  ],
-  "midstad_see": [
-    {"who": "ewan", "mood": "sad", "text": "There. Over the hill. Do you see the lights?"},
-    {"who": "decimus", "mood": "calm", "text": "I've hated that city all my life. I never knew it was beautiful. Nobody told me that part."}
-  ],
-  "midstad_gate": [
-    {"who": "ewan", "mood": "angry", "text": "Open the gate! The King is home!"},
-    {"who": "lucian", "mood": "sad", "text": "The King is late, he's filthy, and he left the good flask empty. Open it anyway."},
-    {"who": "ewan", "mood": "sad", "text": "And find a cup for Fergus Mac Doran. Fill it, and let it stand."}
   ]
 }

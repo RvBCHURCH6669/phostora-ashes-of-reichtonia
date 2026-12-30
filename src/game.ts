@@ -4,6 +4,7 @@ import { makeEffects, type EffectArt } from './art/effects';
 import { LATE } from './art/defs';
 import { FIGURES, makeFigure, type Figure } from './art/figures';
 import { measure, portrait } from './art/hero';
+import { bakeAhead, bakeMap } from './art/bakery';
 import { studio } from './art/studio';
 import { Music } from './audio/music';
 import { WEAPON_IDS, weaponPicture } from './art/people';
@@ -20,6 +21,7 @@ import { Passage } from './core/passage';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
 import { onSettings, settings } from './core/settings';
 import { SIDES } from './core/sides';
+import { midstad } from './core/midstadData';
 import { story } from './core/storyData';
 import { t } from './core/strings';
 import { Hero } from './entities/hero';
@@ -33,6 +35,7 @@ import { Director } from './story/director';
 import { Story, type Screen } from './story/story';
 import type { Flags } from './story/talk';
 import { debug, DebugMenu } from './ui/debug';
+import { Sections } from './ui/sections';
 import { bagPage, gearKind, rarityColour } from './ui/bag';
 import { controlsPage, glyph } from './ui/controls';
 import { Creator } from './ui/creator';
@@ -64,6 +67,9 @@ const PLACES = [
 
 ];
 
+/** The nights of the siege after which Midstad looks different. */
+const NIGHTS = Object.keys(midstad.nights).map(Number).filter((n) => n > 0);
+
 /** Holds everything together: the title, the menus and the place the player is in. */
 export class Game {
   readonly saves = new Saves(localStorage);
@@ -81,6 +87,8 @@ export class Game {
   private readonly touch: TouchControls;
   private readonly menus: Menus;
   private readonly debugMenu: DebugMenu;
+  /** The test picture of the parts of Midstad, while it is shown. */
+  private parts: Sections | null = null;
   private readonly loop: Loop;
   private readonly hud: Hud;
   private readonly corner: HTMLElement;
@@ -169,8 +177,17 @@ export class Game {
       givePotions: (n) => this.world && (this.world.hero.potions += n),
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
-      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true }))],
-      goTo: (id) => this.go(this.fresh(this.world?.hero.who ?? plainCharacter(), id)),
+      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true }))],
+      goTo: (id) => {
+        const [area, night] = id.split('/');
+        const d = this.fresh(this.world?.hero.who ?? plainCharacter(), area!);
+        if (night !== undefined) {
+          // Midstad as it stands after some nights of the siege, straight inside the gate
+          d.checkpoint = 'city';
+          if (Number(night)) Object.assign(d.flags, { siege: Number(night), day: 0.8 });
+        }
+        this.go(d);
+      },
       say: (text) => toast(this.root, text),
     });
     this.loop = new Loop(() => this.tick(), (a, dt) => this.draw(a, dt), showError);
@@ -313,6 +330,18 @@ export class Game {
   }
 
   /** Loads the pictures a place needs, builds it, and puts the hero there. */
+  /** Draws the people and the houses of the next place in the background. Whatever is not ready in time is drawn on the way. */
+  private async ahead(area: string): Promise<void> {
+    const { turn } = this;
+    bakeAhead(mapData(area));
+    for (const id of new Set([...(CHAPTERS[area]?.cast ?? []), ...(CHAPTERS[area]?.crowd?.() ?? [])])) {
+      if (this.figures[id]) continue;
+      const f = await makeFigure(id);
+      if (turn !== this.turn) return;
+      this.figures[id] ??= f;
+    }
+  }
+
   private async enter(d: SaveData, turn: number): Promise<void> {
     this.menus.closeAll();
     for (const old of this.root.querySelectorAll('.loading')) old.remove();
@@ -327,7 +356,8 @@ export class Game {
       const worn = (d.player.worn ?? {}) as Record<string, string>;
       jobs.push(['hero', () => makeFigure(dressed(who, worn))]);
       const chapter = CHAPTERS[d.area];
-      const things = new Set(mapData(d.area).objects.map((o) => o.type).filter((t) => LATE.includes(t)));
+      const land = mapData(d.area, Number(d.flags.siege ?? 0));
+      const things = new Set(land.objects.map((o) => o.type).filter((t) => LATE.includes(t)));
       for (const id of new Set([...things, ...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? [])])) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare([...(chapter?.speakers ?? []), ...(chapter?.more?.[d.checkpoint]?.speakers ?? [])], LINES);
       let ready = 0;
@@ -346,7 +376,14 @@ export class Game {
       this.lootArt ??= makeLoot();
       if (d.area === 'the_ship') prepareOutro();
 
-      const map = new GameMap(mapData(d.area));
+      const large = !!land.city;
+      const baked = large ? await bakeMap(land, (n, all) => {
+        fill.style.transform = `scaleX(${n / all})`;
+        this.passage.moved();
+      }) : null;
+      if (turn !== this.turn) return;
+      if (baked) this.passage.step(`${baked.houses.size} houses, ${baked.walls.length} pieces of wall, ${baked.ground.length} of ground`);
+      const map = new GameMap(land);
       const hero = new Hero(who);
       const p = d.player;
       hero.xp = Number(p.xp) || 0;
@@ -367,7 +404,8 @@ export class Game {
       this.titleScene = null;
       this.stage.zoom(1);
       this.stage.clear();
-      const scenery = new Scenery(this.stage, map, this.effects, this.figures, 3);
+      this.view?.scenery.dispose();
+      const scenery = new Scenery(this.stage, map, this.effects, this.figures, 3, baked);
       this.world = new World(map, d.seed, hero);
       this.view = new View(this.stage, scenery, this.effects, this.figures, this.weaponArt, this.lootArt);
       if (chapter?.day !== undefined && d.checkpoint === 'start') this.view.sky.day = chapter.day;
@@ -468,6 +506,8 @@ export class Game {
         this.hud.alarm(side);
         this.music.horn();
       },
+      place: (name) => this.hud.where(name),
+      ahead: (area) => void this.ahead(area),
       roar: () => this.music.roar(),
       doors: (id, shut) => this.view?.scenery.doors(id, shut),
       hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
@@ -728,6 +768,12 @@ export class Game {
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);
       this.hud.update(this.world, this.director?.goal ?? '', dt, this.director instanceof Story ? this.director.tally : [], this.director instanceof Story ? this.director.gauges : []);
     } else this.titleScene?.draw(dt);
+    const plan = this.world?.map.data.city;
+    if (debug.sections && plan && this.mode !== 'loading') (this.parts ??= new Sections(this.root, plan)).at(this.world!.hero.x, this.world!.hero.y);
+    else if (this.parts) {
+      this.parts.remove();
+      this.parts = null;
+    }
     this.fps.textContent = debug.fps ? `${Math.round(this.loop.fps)} fps  ${settings.quality}  x${this.stage.scale}  ${this.world?.actors.length ?? 0} alive` : '';
     this.stage.render();
   }

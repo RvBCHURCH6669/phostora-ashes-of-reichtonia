@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { midstad } from '../src/core/midstadData';
+import { census, city, cityMap, type CityPlan } from '../src/world/city';
+import { GameMap } from '../src/world/map';
+
+const plan = midstad as unknown as CityPlan;
+
+describe('Midstad', () => {
+  const c = city(plan, 0);
+  it('has six, four, three and one part', () => {
+    expect(census(c)).toEqual({ outer: 6, old: 4, inner: 3, palace: 1 });
+    expect(c.fort.walls.map((w) => w.id)).toEqual(['outer', 'middle', 'divider', 'inner']);
+    // The divider is the low one
+    expect(Math.min(...c.fort.walls.map((w) => w.high))).toBe(c.fort.walls[2]!.high);
+  });
+  it('can be walked through, from the gate into every part and up to the castle', () => {
+    const m = new GameMap(cityMap(plan, 0));
+    // Whoever is one metre wide gets through
+    const free = new Uint8Array(m.w * m.h);
+    for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) {
+      const p = { x: x + 0.5, y: y + 0.5, z: m.rise(x + 0.5, y + 0.5) };
+      m.collide(p, 0.35);
+      free[y * m.w + x] = !m.blocks(x + 0.5, y + 0.5) && Math.hypot(p.x - x - 0.5, p.y - y - 0.5) < 0.3 ? 1 : 0;
+    }
+    const start = Math.floor(c.fort.cy + 95) * m.w + c.fort.cx;
+    const seen = new Set([start]);
+    for (const q of seen) for (const d of [1, -1, m.w, -m.w]) if (free[q + d] && !seen.has(q + d)) seen.add(q + d);
+    const found = new Set<string>();
+    for (const q of seen) {
+      const s = c.fort.section((q % m.w) + 0.5, Math.floor(q / m.w) + 0.5);
+      if (s) found.add(s.section.id);
+    }
+    expect([...found].sort()).toEqual(c.fort.rings.flatMap((r) => r.sections.map((s) => s.id)).sort());
+    expect([4, 5, 6, 7, 8].filter((d) => seen.has(Math.floor(c.fort.cy + d) * m.w + c.fort.cx))).toEqual([4, 5, 6, 7, 8]);
+  });
+  it('looks worse after every night, ring by ring', () => {
+    const at = [1, 10, 20, 35, 50, 60].map((n) => city(plan, n));
+    const sum = (n: number, id: string): number => at[n]!.objects.filter((o) => o.type === 'building' && Number(o.burn ?? 0) > 0 && c.fort.section(o.x + Number(o.w) / 2, o.y + 0.6)?.ring.id === id).length;
+    expect(sum(1, 'outer')).toBeGreaterThan(10);
+    expect(sum(3, 'outer')).toBeGreaterThan(sum(1, 'outer'));
+    expect(sum(1, 'old')).toBe(0);
+    expect(sum(4, 'old')).toBeGreaterThan(sum(3, 'old'));
+    expect(sum(2, 'inner')).toBe(0);
+    expect(sum(4, 'inner')).toBeGreaterThan(0);
+  });
+});

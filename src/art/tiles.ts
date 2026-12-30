@@ -147,6 +147,13 @@ export const THEMES: Record<string, Theme> = {
     wallHeight: 58,
     open: true, wild: true, cliff: true, snow: true,
   },
+  /** The capital of Brandaria: dark stone, wet slates and a thousand lamps. The ground is painted in cityGround.ts. */
+  midstad: {
+    slabs: [0xa8a29e, 0xb4aea6, 0x9c969a], joint: 0x6a6468, brick: 0x8c8a96, wall: 0x8c8a96, ledge: 0xb4aca0, top: 0x5a586a,
+    ambient: [0.84, 0.82, 0.9],
+    wallHeight: 0,
+    open: true,
+  },
   /** The farmland of Reichtonia, after the Legion went through it. */
   burnt: {
     slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,

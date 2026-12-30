@@ -1,11 +1,14 @@
-import { Graphics, Rectangle, Sprite, Texture, TilingSprite } from 'pixi.js';
-import { single } from '../art/atlas';
+import { Graphics, Rectangle, Sprite, Texture, TilingSprite, type Container } from 'pixi.js';
+import { packAll, single } from '../art/atlas';
+import { planKey, planOf, type Baked } from '../art/bakery';
+import { gateDoors } from '../art/cityWalls';
+import { Cull } from './cull';
 import type { EffectArt } from '../art/effects';
 import type { Figure } from '../art/figures';
 import { blueFire, burning, FLAME_ROOM, hanging, narrow, type FlagKind } from '../art/flags';
 import { council } from '../art/council';
-import { citadel, rampart, type RampartPlan } from '../art/rampart';
-import { building, type BuildingPlan } from '../art/buildings';
+import { rampart, type RampartPlan } from '../art/rampart';
+import { building, type BuildingPicture, type BuildingPlan } from '../art/buildings';
 import { farCity } from '../art/city';
 import { flying } from '../art/flags';
 import { coastland } from '../art/land';
@@ -52,7 +55,19 @@ export class Scenery {
   readonly theme: Theme;
   readonly lights: Light[] = [];
   private readonly fires: { x: number; y: number; z: number; size: 'small' | 'medium' | 'large'; seed: number }[] = [];
-  private readonly standing: { s: Sprite; x: number; y: number; w: number; h: number; tall: boolean }[] = [];
+  private readonly standing: { s: Sprite; x: number; y: number; w: number; h: number; tall: boolean; /** The lowest pixel, when that is not where it stands. */ low?: number; /** Taken off the stage by the net, not by hand. */ netted?: boolean }[] = [];
+  /** In a large city only what is near the camera is on the stage. */
+  private readonly net: Cull | null;
+  /** Puts something that never moves on the stage, or into the net. */
+  private place(s: Sprite, layer: Container): void {
+    if (!this.net) return void layer.addChild(s);
+    const [w, h] = [s.texture.orig.width * Math.abs(s.scale.x), s.texture.orig.height * Math.abs(s.scale.y)];
+    const [x, y] = [s.position.x - s.anchor.x * w, s.position.y - s.anchor.y * h];
+    this.net.add(s, layer, x, y, x + w, y + h);
+  }
+  dispose(): void {
+    this.net?.clear();
+  }
   private mist: TilingSprite | null = null;
   private readonly flags = new Map<FlagKind, Texture>();
   private fleet: ReturnType<typeof shipArt> | null = null;
@@ -149,7 +164,14 @@ export class Scenery {
   private readonly trails: { x: number; y: number; z: number }[] = [];
   /** A place that only smokes. */
   someTrail(): { x: number; y: number; z: number } | null {
-    return this.trails[Math.floor(Math.random() * this.trails.length)] ?? null;
+    // In a large city most chimneys are far away: look for one that can be seen
+    for (let n = 0; n < (this.net ? 40 : 1); n++) {
+      const t = this.trails[Math.floor(Math.random() * this.trails.length)];
+      if (!t) return null;
+      const p = toPicture(t.x, t.y, t.z);
+      if (!this.net || this.stage.sees(p.x, p.y, 20)) return t;
+    }
+    return null;
   }
   /** Some fire that can be seen right now, for the smoke. */
   someFire(): { x: number; y: number; z: number } | null {
@@ -177,10 +199,15 @@ export class Scenery {
     private readonly art: EffectArt,
     props: Record<string, Figure>,
     seed: number,
+    /** Pictures that were drawn before the place opened. */
+    private readonly baked: Baked | null = null,
   ) {
+    this.net = map.data.city ? new Cull() : null;
     this.theme = THEMES[map.data.theme] ?? THEMES.dungeon!;
     stage.ambient = this.theme.ambient;
+    if (baked) this.unpack(baked);
     if (map.data.grow) this.meadow();
+    else if (map.data.city) this.city2();
     else {
       this.floor(seed);
       this.pools();
@@ -189,6 +216,78 @@ export class Scenery {
     this.iron();
     this.objects(props);
     if (!map.data.grow) this.plants();
+  }
+  private readonly ready = new Map<string, { p: BuildingPicture; body: Texture; hot: Texture }>();
+  private unpack(b: Baked): void {
+    const list = [...b.houses];
+    const t = packAll(list.flatMap(([, p]) => [p, { w: p.w, h: p.h, px: p.glow! }]));
+    list.forEach(([key, p], i) => this.ready.set(key, { p, body: t[i * 2]!, hot: t[i * 2 + 1]! }));
+  }
+  /** A picture of a house: drawn before, or now if nobody asked for it earlier. */
+  private picture(plan: BuildingPlan): { p: BuildingPicture; body: Texture; hot: Texture } {
+    const key = planKey(plan);
+    let r = this.ready.get(key);
+    if (!r) {
+      const p = building(plan);
+      this.ready.set(key, (r = { p, body: single(p), hot: single({ w: p.w, h: p.h, px: p.glow! }) }));
+    }
+    return r;
+  }
+  /** The ground and the walls of Midstad. */
+  private city2(): void {
+    const { baked, stage } = this;
+    if (!baked) return;
+    for (const g of baked.ground) {
+      const s = new Sprite(single({ w: g.w, h: g.h, px: g.px }));
+      s.position.set(g.x, g.y);
+      s.scale.set(baked.coarse);
+      this.place(s, stage.ground);
+    }
+    const t = packAll(baked.walls);
+    baked.walls.forEach((p, i) => {
+      const put = (layer: Container, tint: number): Sprite => {
+        const s = new Sprite(t[i]!);
+        s.position.set(p.x, p.y);
+        s.zIndex = p.z;
+        s.tint = tint;
+        this.place(s, layer);
+        return s;
+      };
+      const s = put(stage.sorted, 0xffffff);
+      if (!p.rail) put(stage.glow, 0);
+      // A stretch of wall in front of the hero turns to glass, a little wider than the hero
+      this.standing.push({ s, x: p.x + p.w / 2, y: p.z, w: 74, h: p.z - p.y, tall: true, low: p.y + p.h, netted: true });
+    });
+    const g = gateDoors(this.map.data.city!);
+    const wood = single(g);
+    const shut = [stage.sorted, stage.glow].map((layer, i) => {
+      const s = new Sprite(wood);
+      s.position.set(g.x, g.y);
+      s.zIndex = g.z;
+      s.tint = i ? 0 : 0xffffff;
+      s.visible = false;
+      layer.addChild(s);
+      return s;
+    });
+    this.gates.set('outer', shut);
+    this.water();
+  }
+  /** Light that runs along the river. */
+  private readonly glints: { s: Sprite; x: number; y: number; seed: number }[] = [];
+  private water(): void {
+    const c = this.map.data.city!;
+    for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) {
+      if (c.rows[y]![x] !== 'w' || hash2(x, y, 3) > 0.42) continue;
+      const s = new Sprite(this.art.dot);
+      s.anchor.set(0.5);
+      s.blendMode = 'add';
+      s.tint = 0x9ac0f0;
+      s.scale.set(1.6, 0.4);
+      const at = { x: (x + hash2(x, y, 4)) * TW, y: (y + hash2(x, y, 5)) * TH };
+      s.position.set(at.x, at.y);
+      this.place(s, this.stage.ground);
+      this.glints.push({ s, x: at.x, y: at.y, seed: hash2(x, y, 6) * 9 });
+    }
   }
   /** Flags on poles, moving in the wind. */
   private readonly poles: { x: number; y: number; kind: FlagKind; seed: number }[] = [];
@@ -237,8 +336,9 @@ export class Scenery {
       s.scale.x = flip;
       s.position.set(Math.round(p.x), Math.round(p.y));
       s.zIndex = p.y;
-      this.stage.sorted.addChild(s);
-      this.standing.push({ s, x: p.x, y: p.y, w: pic.w / 2, h: pic.h, tall: o.type === 'tree' });
+      this.place(s, this.stage.sorted);
+      if (this.net && o.type !== 'tree') continue;
+      this.standing.push({ s, x: p.x, y: p.y, w: pic.w / 2, h: pic.h, tall: o.type === 'tree', netted: !!this.net });
     }
   }
   private haze(): void {
@@ -386,27 +486,6 @@ export class Scenery {
       this.lights.push({ x: l.x, y: l.y + 0.6, z: l.z, r: 6.5, colour: 0xffc080, power: 0.8, flicker: 0.8 });
     }
   }
-  /** Midstad on its hill, behind everything else. */
-  private city(o: MapObject): void {
-    const wide = Math.min(this.map.w * TW, 780);
-    const c = citadel(wide);
-    const put = (t: Texture, layer = this.stage.sorted, tint = 0xffffff): Sprite => {
-      const s = new Sprite(t);
-      s.anchor.set(c.ox / c.w, c.oy / c.h);
-      s.position.set(Math.round(o.x * TW), Math.round(o.y * TH));
-      s.zIndex = -1e3;
-      s.tint = tint;
-      layer.addChild(s);
-      return s;
-    };
-    const body = single(c);
-    put(body);
-    put(body, this.stage.glow, 0);
-    put(single({ w: c.w, h: c.h, px: c.glow! }), this.stage.glow).blendMode = 'add';
-    for (let i = 0; i < 7; i++) this.lights.push({ x: o.x - 15 + i * 5, y: o.y, z: 4 + (3 - Math.abs(i - 3)) * 3, r: 9, colour: 0xc8b8d0, power: 0.5, flicker: 0 });
-    for (const [dx, z] of [[-9, 9], [6, 6], [14, 3], [-16, 2.4]] as const) this.trails.push({ x: o.x + dx, y: o.y, z });
-  }
-
   private walls(seed: number): void {
     const pieces = paintWalls(this.map, this.theme, seed);
     const textures = pack(pieces);
@@ -501,27 +580,33 @@ export class Scenery {
     for (const f of p.fires) this.burn(n.o.x + f.x / TW, n.o.y + 0.02, f.y / TW, f.size);
   }
   private house(o: MapObject): void {
-    const p = building({ style: o.style as BuildingPlan['style'], w: Number(o.w), d: Number(o.d), h: Number(o.h), look: Number(o.look ?? 0), burn: Number(o.burn ?? 0) });
+    const { p, body, hot: fire } = this.picture(planOf(o));
     const [x, y] = [Math.round(o.x * TW), Math.round(o.y * TH)];
+    // The castle stands on its rock
+    const up = Math.round(this.map.rise(o.x + Number(o.w) / 2, o.y) * TW) * (o.type === 'building' ? 1 : 0);
     const put = (t: Texture, tint = 0xffffff): Sprite => {
       const s = new Sprite(t);
       s.anchor.set(p.ox / p.w, p.oy / p.h);
-      s.position.set(x, y);
+      s.position.set(x, y - up);
       s.zIndex = y;
       s.tint = tint;
       return s;
     };
-    const body = single(p);
     const s = put(body);
-    this.stage.sorted.addChild(s);
+    this.place(s, this.stage.sorted);
     const dark = put(body, 0);
-    this.stage.glow.addChild(dark);
-    const hot = put(single({ w: p.w, h: p.h, px: p.glow! }));
+    this.place(dark, this.stage.glow);
+    const hot = put(fire);
     hot.blendMode = 'add';
     hot.zIndex = y + 0.5;
-    this.stage.glow.addChild(hot);
+    this.place(hot, this.stage.glow);
     if (o.id) this.named.set(String(o.id), { o, parts: [s, dark, hot] });
-    this.standing.push({ s, x: x + p.w / 2 - p.ox, y, w: p.w / 2, h: p.h, tall: true });
+    this.standing.push({ s, x: x + p.w / 2 - p.ox, y: y - up, w: p.w / 2, h: p.h, tall: true, netted: !!this.net });
+    for (const m of o.burn ? [] : p.smoke) this.trails.push({ x: (x + m.x) / TW, y: o.y, z: (m.y + up) / TW });
+    if (o.type === 'tower') {
+      for (const f of p.fires) this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: f.size, seed: this.fires.length * 3 });
+      return;
+    }
     if (o.style === 'gate') {
       // Under the arch it is dark, and behind it the city glows
       const g = new Graphics();
@@ -533,7 +618,7 @@ export class Scenery {
     const burning = Number(o.burn ?? 0) === 1;
     for (const f of p.fires) this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: f.size, seed: this.fires.length * 3 });
     if (burning) for (let i = 1; i <= Math.ceil(Number(o.w) / 5); i++) this.lights.push({ x: o.x + (Number(o.w) * i) / (Math.ceil(Number(o.w) / 5) + 1), y: o.y + 1.4, z: 0.4, r: 8.5, colour: 0xff6a34, power: 0.72, flicker: 0.8 }, { x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) + 1.6, r: 9, colour: 0xff5a30, power: 0.6, flicker: 0.6 });
-    else this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) * 0.7, r: Number(o.w) * 0.8, colour: 0xc8a0b0, power: 0.35, flicker: 0 });
+    else this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) * 0.7, r: Math.min(9, Number(o.w) * 0.8), colour: 0xc8a0b0, power: 0.35, flicker: 0 });
   }
 
   /** Things that move by themselves, such as water. */
@@ -549,7 +634,9 @@ export class Scenery {
         s.anchor.set(f.def.ox / f.def.w, f.def.oy / f.def.h);
         s.position.set(Math.round(p.x), Math.round(p.y));
         s.zIndex = p.y + 3;
-        this.stage.sorted.addChild(s);
+        // What lies on a wall is sorted by the wall, not by how high it is drawn
+        if (this.map.fort) s.zIndex = o.y * TH + 3;
+        this.place(s, this.stage.sorted);
         if (f.def.clips.idle!.frames > 1) this.lively.push({ s, f, seed: o.x });
         if (frame.glow) {
           const g = new Sprite(frame.glow);
@@ -557,13 +644,13 @@ export class Scenery {
           g.position.copyFrom(s.position);
           g.blendMode = 'add';
           g.zIndex = p.y + 3;
-          this.stage.glow.addChild(g);
+          this.place(g, this.stage.glow);
         }
         const shade = new Sprite(this.art.shadow);
         shade.anchor.set(0.5);
         shade.position.set(Math.round(p.x), Math.round(p.y));
         shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, spring: 3.6, stall: 2, rubble: 2.2 }[id] ?? 1.5);
-        this.stage.shadows.addChild(shade);
+        this.place(shade, this.stage.shadows);
       };
       if (o.type === 'council') {
         this.chamber(o);
@@ -571,10 +658,6 @@ export class Scenery {
       }
       if (o.type === 'rampart') {
         this.great(o);
-        continue;
-      }
-      if (o.type === 'citadel') {
-        this.city(o);
         continue;
       }
       if (o.type === 'ship' || o.type === 'boat') {
@@ -649,7 +732,7 @@ export class Scenery {
         this.stage.sorted.addChild(g);
         continue;
       }
-      if (o.type === 'building') {
+      if (o.type === 'building' || o.type === 'tower') {
         this.house(o);
         continue;
       }
@@ -864,17 +947,30 @@ export class Scenery {
       w.light.power = (0.5 + 0.5 * this.torn) * beat;
       w.light.r = 3.6 + 2.4 * this.torn;
     }
+    if (this.net) {
+      const { cam, viewW, viewH } = this.stage;
+      this.net.look(cam.x - viewW / 2 - 24, cam.y - viewH / 2 - 24, cam.x + viewW / 2 + 24, cam.y + viewH / 2 + 24);
+      for (const g of this.glints) if (g.s.parent) {
+        const k = Math.sin(time * 1.3 + g.seed);
+        g.s.alpha = Math.max(0, k) * 0.55;
+        g.s.position.x = g.x + Math.sin(time * 0.4 + g.seed) * 5;
+      }
+    }
     const h = toPicture(hero.x, hero.y);
     for (const l of this.lively) {
       const next = l.f.at('idle', 0, time + l.seed).body;
       if (l.s.texture !== next) l.s.texture = next;
     }
     for (const t of this.standing) {
-      const seen = this.stage.sees(t.x, t.y - t.h / 2, Math.max(t.w, t.h / 2) + 8);
-      if (t.s.visible !== seen) t.s.visible = seen;
-      if (!seen || !t.tall) continue;
+      if (t.netted) {
+        if (!t.s.parent) continue;
+      } else {
+        const seen = this.stage.sees(t.x, t.y - t.h / 2, Math.max(t.w, t.h / 2) + 8);
+        if (t.s.visible !== seen) t.s.visible = seen;
+        if (!seen || !t.tall) continue;
+      }
       // A crown that would hide the hero turns glassy
-      const covers = t.y > h.y && Math.abs(t.x - h.x) < t.w * 0.8 && h.y - 12 > t.y - t.h;
+      const covers = t.y > h.y && Math.abs(t.x - h.x) < t.w * 0.8 && h.y - 12 > t.y - t.h && (t.low === undefined || h.y - 26 < t.low);
       const want = covers ? 0.38 : 1;
       if (t.s.alpha !== want) t.s.alpha = Math.abs(t.s.alpha - want) < 0.05 ? want : t.s.alpha + (want - t.s.alpha) * 0.16;
     }

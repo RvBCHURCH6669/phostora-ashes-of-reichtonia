@@ -255,6 +255,7 @@ export function* theWall(s: Story): Script {
   screen.film(false);
   w.scene = false;
   const eye = (): void => s.look({ x: last.x, y: last.y - 1.5 });
+  screen.ahead('midstad');
   s.aim('goal.flask');
   let given = false;
   w.uses.push({ x: 0, y: 0, r: 3, label: 'use.flask', on: lucian, act: () => (given = true) });
@@ -284,7 +285,7 @@ export function* theWall(s: Story): Script {
   yield* s.wait(1.4, eye);
   screen.black('');
   yield* s.wait(1.6);
-  screen.go('midstad_gate', 'start');
+  screen.go('midstad', 'start');
   yield* s.wait(99);
   void ewan;
 }

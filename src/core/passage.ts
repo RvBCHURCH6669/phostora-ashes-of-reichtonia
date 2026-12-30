@@ -32,6 +32,10 @@ export class Passage {
     this.steps.push(`${name} ${Math.round(now - this.last)} ms`);
     this.last = now;
   }
+  /** Something large is being drawn, piece by piece. That is slow, but it is not stuck. */
+  moved(): void {
+    if (this.dark < SLOW) this.dark = Math.max(0, this.dark - 1);
+  }
   /** With every picture that is drawn. */
   tick(dt: number): void {
     if (!this.running) return;

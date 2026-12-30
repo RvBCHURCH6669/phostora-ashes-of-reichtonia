@@ -107,6 +107,7 @@ function gable(s: Site, x0: number, wide: number, wall: number, pitch: number, d
 }
 /** A chimney with a row of clay pots, and a little smoke stain. */
 function stack(s: Site, x: number, y: number, w: number, h: number, pots: number, stone: Paint): void {
+  if (!s.p.smoke.length) s.p.smoke.push({ x: x + w / 2, y: y + h + 5 });
   s.box(x, y, w, h, (i, j) => (j > h - 3 ? dim(PALE, j > h - 2 ? 1.05 : 0.7) : dim(stone(i + x, j + y), i < w * 0.5 ? 1 : 0.7)));
   for (let k = 0; k < pots; k++) {
     const px = Math.round(x + ((k + 0.5) / pots) * w - 1.5);
@@ -762,6 +763,71 @@ interface House {
   /** How tall the picture has to be, in pixels. */
   tall(p: BuildingPlan): number;
 }
+/** The stone and the slates of each wall: 0 the outer one, 1 the middle one, 2 the divider, 3 the wall of the palace. */
+const COURSE = (look: number): Paint => [mossy(rubble(0x8c8a96, 7, 13, 8), 90, 9, 0.9), ashlar(0x968c84, 5, 13, 8, 0.6), ashlar(0xb0a698, 8, 12, 7, 0.36), ashlar(0xa8a098, 11, 14, 8, 0.3)][look % 4]!;
+function drum(s: Site, cx: number, r: number, top: number, look: number, y0 = 0): void {
+  const stone = COURSE(look);
+  const { burn } = s.plan;
+  for (let y = y0; y < top; y++) for (let x = -r; x <= r; x++) {
+    const q = x / r;
+    if (y < (1 - Math.sqrt(Math.max(0, 1 - q * q))) * r * 0.62) continue;
+    // A tower that was hit has lost its shoulder
+    if (burn && y > top - 26 - clouds(x * 0.12, 3, s.plan.look, 2) * 30 + (x / r) * 16) continue;
+    const u = Math.asin(Math.max(-1, Math.min(1, q))) * r + 300;
+    s.put(cx + x, y, dim(stone(u, y), (0.5 + 0.7 * Math.max(0, Math.cos((q + 0.42) * 1.3))) * (0.8 + 0.24 * (y / top))));
+  }
+}
+/** The open top of a tower: a ring of battlements around a floor of slabs. */
+function crown(s: Site, cx: number, r: number, top: number, look: number): void {
+  const stone = COURSE(look);
+  const R = r + 3;
+  const flat2 = r * 0.62;
+  for (let y = 0; y < 9; y++) for (let x = -R; x <= R; x++) {
+    const bend = Math.sqrt(Math.max(0, 1 - (x / R) ** 2));
+    s.put(cx + x, top + y - bend * flat2 * 1.04 + flat2 * 0.05, dim(y > 6 ? PALE : y < 4 && (x + 60) % 8 > 4 ? 0x3a363e : stone(x + 80, y), 0.56 + 0.62 * Math.max(0, Math.cos((x / R + 0.42) * 1.3))));
+  }
+  for (let y = -flat2; y <= flat2; y++) for (let x = -R; x <= R; x++) if (Math.hypot(x / R, y / flat2) <= 1) s.put(cx + x, top + 9 + y, dim(0x8e888a, 0.8 + hash2(x >> 2, y >> 1, 3) * 0.24));
+  const n = 14;
+  const order = Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2).sort((a, b) => Math.sin(b) - Math.sin(a));
+  for (const a of order) {
+    const [X, Y] = [cx + Math.cos(a) * (R - 1), top + 9 + Math.sin(a) * flat2];
+    for (let y = 0; y < 10; y++) for (let x = -3; x <= 3; x++) s.put(X + x, Y + y, y > 7 ? dim(PALE, 1.08) : dim(stone(X + x, y + 40), (x > 1 ? 0.66 : 1) * (Math.sin(a) > 0 ? 0.74 : 1.02)));
+  }
+}
+/** A round tower on a city wall. Every other one has a roof. */
+function bastion(s: Site): void {
+  const { w, h, look, burn } = s.plan;
+  const r = w * 8;
+  const top = Math.round(h * 16);
+  const wall = look % 4;
+  drum(s, r, r, top, wall);
+  if (burn) return;
+  if (look >= 8) {
+    for (let x = -r - 3; x <= r + 3; x++) for (let y = 0; y < 6; y++) s.put(r + x, top + y - Math.sqrt(Math.max(0, 1 - (x / (r + 3)) ** 2)) * r * 0.5, dim(PALE, (y > 3 ? 1.04 : 0.7) * (0.6 + 0.56 * Math.max(0, Math.cos((x / r + 0.42) * 1.2)))));
+    spire(s, r, top + 4 - r * 0.24, r + 5, Math.round(r * 1.9), slate(SLATES[wall]!, look), 0.96);
+  } else crown(s, r, r, top - 6, wall);
+  for (const [x, k] of [[-0.34, 0.42], [0.3, 0.62]] as const) pane(s, Math.round(r + x * r), Math.round(top * k), 3, 9, PALE, false);
+}
+/** One of the two towers that stand beside a gate, with a banner and a high roof. */
+function gatetower(s: Site): void {
+  const { w, h, look, burn } = s.plan;
+  const r = w * 8;
+  const top = Math.round(h * 16);
+  const wall = look % 4;
+  drum(s, r, r, top, wall);
+  if (!burn) {
+    crown(s, r, r, top - 6, wall);
+    // A smaller turret on top of the big one, with a roof like a hat
+    const t = Math.round(r * 0.62);
+    const stone = COURSE(wall);
+    for (let y = 0; y < 24; y++) for (let x = -t; x <= t; x++) s.put(r + x, top + 4 + y - Math.sqrt(Math.max(0, 1 - (x / t) ** 2)) * 5, dim(stone(x * 1.2 + 70, y + 20), 0.54 + 0.64 * Math.max(0, Math.cos((x / t + 0.42) * 1.3))));
+    pane(s, r - 2, top + 9, 4, 9, PALE, false);
+    spire(s, r, top + 26, t + 5, Math.round(t * 2.4), slate(SLATES[wall]!, look), 0.94);
+  }
+  for (const [x, k] of [[-0.4, 0.4], [0.32, 0.58]] as const) pane(s, Math.round(r + x * r), Math.round(top * k), 3, 9, PALE, false);
+  if (burn !== 2) drape(s, r, Math.round(top * 0.8), 'knot', wall === 1 || wall === 3);
+}
+
 const plain = (make: (s: Site) => void, tall: (p: BuildingPlan) => number): House => ({
   tall,
   make: (s) => {
@@ -774,5 +840,5 @@ const pointed = (pitch: number, more: number) => (p: BuildingPlan): number => p.
 export const MIDSTAD: Partial<Record<BuildingPlan['style'], House>> = {
   blackhouse: plain(blackhouse, low), croft: plain(croft, pointed(1.02, 24)), towerhouse: plain(towerhouse, pointed(1, 44)), broch: plain(broch, (p) => p.h * 16 + p.w * 3 + 10), barracks: plain(barracks, low), granary: plain(granary, pointed(0.86, 18)),
   smithy: plain(smithy, low), kirk: plain(kirk, pointed(1.12, 44)), store: plain(store, low), tenement: plain(tenement, pointed(1.14, 66)), tolbooth: plain(tolbooth, (p) => p.h * 16 + 190), terrace: plain(terrace, low),
-  cathedral: plain(cathedral, (p) => p.h * 16 + p.w * 4.6 + p.d * 5 + 210), roundtower: plain(roundtower, (p) => p.h * 16 + p.w * 16 + 20), castle: plain(castle, (p) => p.h * 16 * 1.9 + p.d * 8 + 90),
+  cathedral: plain(cathedral, (p) => p.h * 16 + p.w * 4.6 + p.d * 5 + 210), roundtower: plain(roundtower, (p) => p.h * 16 + p.w * 16 + 20), bastion: plain(bastion, (p) => p.h * 16 + p.w * 17 + 24), gatetower: plain(gatetower, (p) => p.h * 16 + p.w * 15 + 56), castle: plain(castle, (p) => p.h * 16 * 1.9 + p.d * 8 + 90),
 };

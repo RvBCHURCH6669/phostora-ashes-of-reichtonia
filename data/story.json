@@ -169,8 +169,20 @@
     "high": 2.1, "close": 0.52, "rise": 6.5, "see": 1.6, "dive": 0.75, "raise": 2.4, "flood": 1.7, "horde": 130, "flow": 5.5
   },
   "midstad": {
-    "head": 14, "pace": 2.2, "see": 40, "up": 5.6, "hold": 4.2, "city": [42, 24],
-    "road": [[96, 73], [84, 71], [66, 68], [52, 62], [43.4, 55], [42, 48], [42, 22]]
+    "head": 74, "pace": 2.2, "see": 99, "near": 1.5, "rise": 6, "over": 17, "hold": 2.6, "high": 2.7, "last": 1.9, "stop": 127, "beacon": 150,
+    "road": [[239.5, 273], [206, 270], [164, 262], [134, 250], [122, 236], [120, 229], [120, 214], [120, 176]],
+    "guards": { "low": 22, "medium": 40, "high": 60 },
+    "people": { "low": 20, "medium": 34, "high": 52 },
+    "welcome": "Home. Smell that? Peat, rain and somebody else's dinner. HOME!",
+    "drill": ["ONE! And step! And ONE!", "Tam! That's your left foot!", "Again! The demons won't wait for you!", "Shields UP! My gran is faster!"],
+    "words": [
+      "He's back! The King is back!", "Did you see who was on that cart?", "They say the old wall is gone.", "Sixty days of grain. That's what I heard.", "Mind the puddle. It's deeper than it looks.", "Fergus Mac Doran? No. Not Fergus.",
+      "Rain by evening. My knee says so.", "Fresh oatcakes! Two for a copper!", "My brother was on that wall.", "Five walls. Nobody gets through five walls.", "Is it true, about the wings?", "Keep to the left on the stairs!", "They're ringing the tolbooth bell again.", "You're not from here. You're too dry."
+    ],
+    "talkers": [
+      ["mid_sergeant", "mid_sergeant", "barracks", 3, 1.4], ["mid_smith", "mid_smith", "smithies", 4.4, 1.6], ["mid_stones", "mid_old", "stones", 3.4, 0.6], ["mid_miller", "mid_lass", "granaries", 4.2, 0.8], ["mid_drover", "mid_drover", "market", -2, 1.4], ["mid_nurse", "mid_nurse", "beds", 4, 1.2],
+      ["mid_clerk", "mid_clerk", "tolbooth", -2.6, 1.4], ["mid_tam", "mid_tam", "tavern", 3.6, 1.4], ["mid_healer", "mid_monk", "healers", 1.4, 1.4], ["mid_sexton", "mid_monk", "cathedral", 3.4, 1.8], ["mid_lady", "mid_lady", "square", -2.2, 0.8], ["mid_boy", "mid_boy", "quays", 1.8, 1.2]
+    ]
   },
   "arrival": { "sea": 3.4, "pan": 13, "sail": 3.1 },
   "menu": { "soldiers": { "low": 9, "medium": 13, "high": 18 }, "demons": { "low": 4, "medium": 8, "high": 13 }, "demonLife": [7, 12], "burnt": 0.75 }
