@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+# The reference video and its stills belong to someone else, so they stay on this computer.
+reference/
+tests/browser/shots/

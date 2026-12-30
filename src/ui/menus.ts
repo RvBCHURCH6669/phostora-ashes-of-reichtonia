@@ -1,0 +1,323 @@
+import { ACTIONS, keysFor, type Action } from '../core/input';
+import type { Saves, SaveData, Slot } from '../core/save';
+import { SLOTS } from '../core/save';
+import { changeSettings, settings, type Settings } from '../core/settings';
+import { t } from '../core/strings';
+import { button, h, moveFocus, toast } from './dom';
+
+/** What the menus can ask the game to do. */
+export interface MenuHost {
+  readonly root: HTMLElement;
+  readonly saves: Saves;
+  newGame(): void;
+  load(data: SaveData): void;
+  /** Saves to a slot. Returns the reason if saving is not allowed right now. */
+  save(slot: Slot): string | null;
+  resume(): void;
+  quit(): void;
+  toggleDebug(): void;
+  editTouch(done: () => void): void;
+}
+
+/** Shows one menu at a time on top of the game, and remembers the way back. */
+export class Menus {
+  private stack: HTMLElement[] = [];
+
+  constructor(private readonly host: MenuHost) {
+    addEventListener('keydown', (e) => {
+      const top = this.stack.at(-1);
+      if (!top) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const slider = tag === 'INPUT' && (e.target as HTMLInputElement).type === 'range';
+      const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+      if (dir && tag !== 'TEXTAREA' && !(slider && dir[0] !== 0)) {
+        e.preventDefault();
+        moveFocus(top, dir[0]!, dir[1]!);
+      }
+    });
+  }
+
+  get open(): boolean {
+    return this.stack.length > 0;
+  }
+
+  private push(el: HTMLElement): void {
+    this.stack.at(-1)?.style.setProperty('display', 'none');
+    this.stack.push(el);
+    this.host.root.append(el);
+  }
+
+  /** Goes back one menu. Returns false when there was nothing to go back to. */
+  back(): boolean {
+    if (this.stack.length < 2) return false;
+    this.stack.pop()!.remove();
+    this.stack.at(-1)!.style.removeProperty('display');
+    return true;
+  }
+
+  closeAll(): void {
+    for (const el of this.stack) el.remove();
+    this.stack = [];
+  }
+
+  private panel(title: string, cls: string, ...body: HTMLElement[]): HTMLElement {
+    const el = h(
+      'div',
+      { class: 'screen shade' },
+      h('div', { class: `panel ${cls}` }, h('h2', {}, title), ...body, h('div', { class: 'row' }, button(t('back'), () => this.back()))),
+    );
+    this.push(el);
+    return el;
+  }
+
+  title(): void {
+    this.closeAll();
+    const latest = this.host.saves.latest();
+    const heading = h('h1', {}, h('span', { class: 'top' }, t('title.top')), h('span', { class: 'sub' }, t('title.sub')));
+    // Holding a finger on the title opens the hidden debug menu on phones.
+    let hold = 0;
+    heading.addEventListener('pointerdown', () => {
+      hold = window.setTimeout(() => this.host.toggleDebug(), 800);
+    });
+    for (const end of ['pointerup', 'pointerleave', 'pointercancel'] as const) heading.addEventListener(end, () => clearTimeout(hold));
+    const menu = h(
+      'div',
+      { class: document.fullscreenEnabled ? 'menu four' : 'menu' },
+      latest ? button(t('title.continue'), () => this.host.load(this.host.saves.read(latest)!), 'wide') : null,
+      button(t('title.new'), () => this.host.newGame(), 'wide'),
+      button(t('title.load'), () => this.slots('load')),
+      button(t('title.settings'), () => this.settings()),
+      button(t('title.credits'), () => this.credits()),
+      document.fullscreenEnabled ? button(t('title.fullscreen'), () => void goFullscreen()) : null,
+    );
+    this.push(h('div', { class: 'screen title' }, heading, menu, h('p', { class: 'motto' }, t('title.motto'))));
+  }
+
+  pause(): void {
+    this.closeAll();
+    this.push(
+      h(
+        'div',
+        { class: 'screen shade' },
+        h(
+          'div',
+          { class: 'panel', style: 'min-width:260px' },
+          h('h2', {}, t('pause.title')),
+          h(
+            'div',
+            { class: 'col scroll' },
+            button(t('pause.resume'), () => this.host.resume()),
+            button(t('pause.save'), () => this.slots('save')),
+            button(t('pause.load'), () => this.slots('load')),
+            button(t('pause.settings'), () => this.settings()),
+            button(t('pause.quit'), () => this.host.quit(), 'danger'),
+          ),
+        ),
+      ),
+    );
+  }
+
+  credits(): void {
+    const lines = t('credits.body').split('\n').map((l) => h('p', { style: 'margin:4px 0;font-size:1.2em' }, l));
+    this.panel(t('title.credits'), '', h('div', { style: 'text-align:center;padding:6px 16px' }, ...lines, h('p', { style: 'color:var(--dim);font-size:.85em' }, t('credits.font'))));
+  }
+
+  private slots(mode: 'save' | 'load'): void {
+    const list = h('div', { class: 'slots scroll' });
+    const draw = (): void => {
+      list.replaceChildren();
+      for (const slot of SLOTS) {
+        if (mode === 'save' && slot === 'auto') continue;
+        const save = this.host.saves.read(slot);
+        const name = slot === 'auto' ? t('slot.auto') : t('slot.n', { n: slot });
+        const main = h(
+          'button',
+          {
+            class: 'btn main',
+            type: 'button',
+            onclick: () => {
+              if (mode === 'load') {
+                if (save) this.host.load(save);
+                else this.importInto(slot, draw);
+                return;
+              }
+              const problem = this.host.save(slot);
+              toast(this.host.root, problem ?? t('save.done'));
+              draw();
+            },
+          },
+          h('span', {}, name),
+          h('span', {}, save ? `${save.title.name}, ${t('slot.level', { level: save.title.level })}` : t(mode === 'load' && slot !== 'auto' ? 'save.import' : 'slot.empty')),
+          h('small', {}, save ? `${save.title.place} · ${new Date(save.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` : ''),
+        );
+        list.append(h('div', { class: 'slot' }, main, save ? button(t('save.export'), () => this.exportSlot(slot)) : null));
+      }
+    };
+    draw();
+    this.panel(t(mode === 'save' ? 'save.title' : 'load.title'), '', list);
+  }
+
+  private exportSlot(slot: Slot): void {
+    const text = this.host.saves.exportText(slot);
+    const area = h('textarea', { readOnly: true });
+    area.value = text;
+    this.panel(
+      t('save.export'),
+      '',
+      h('p', { style: 'margin:0;max-width:600px' }, t('save.exportNote')),
+      area,
+      h(
+        'div',
+        { class: 'row' },
+        button(t('save.copy'), () => {
+          area.select();
+          void navigator.clipboard?.writeText(text).catch(() => document.execCommand('copy'));
+          toast(this.host.root, t('save.copied'));
+        }),
+        button(t('save.download'), () => {
+          const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+          h('a', { href: url, download: `phostora-save-${slot}.txt` }).click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }),
+      ),
+    );
+  }
+
+  private importInto(slot: Slot, after: () => void): void {
+    if (slot === 'auto') return;
+    const area = h('textarea', { spellcheck: 'false' });
+    const file = h('input', { type: 'file', accept: '.txt,text/plain', style: 'display:none' });
+    file.onchange = () => void file.files?.[0]?.text().then((text) => (area.value = text));
+    this.panel(
+      t('save.import'),
+      '',
+      h('p', { style: 'margin:0' }, t('save.importNote')),
+      area,
+      file,
+      h(
+        'div',
+        { class: 'row' },
+        button(t('save.chooseFile'), () => file.click()),
+        button(t('save.importGo'), () => {
+          try {
+            this.host.saves.importText(slot, area.value);
+            this.back();
+            after();
+            toast(this.host.root, t('save.imported', { slot: t('slot.n', { n: slot }) }));
+          } catch (e) {
+            toast(this.host.root, e instanceof Error ? e.message : String(e));
+          }
+        }),
+      ),
+    );
+  }
+
+  settings(): void {
+    const body = h('div', { class: 'scroll' });
+    const slider = (key: 'master' | 'music' | 'effects' | 'buttonSize' | 'hudScale' | 'textScale', min: number, max: number): HTMLElement => {
+      const input = h('input', { type: 'range', min: String(min), max: String(max), step: '0.05', 'aria-label': t(`settings.${key}`) });
+      input.value = String(settings[key]);
+      input.oninput = () => changeSettings({ [key]: Number(input.value) });
+      return h('div', { class: 'setting' }, h('span', {}, t(`settings.${key}`)), input);
+    };
+    const choice = <K extends keyof Settings>(key: K, values: Settings[K][], label: (v: Settings[K]) => string, help = false): HTMLElement => {
+      const note = h('span', { class: 'help' });
+      const row = h('div', { class: 'choices' });
+      const draw = (): void => {
+        row.replaceChildren(
+          ...values.map((v) =>
+            button(
+              label(v),
+              () => {
+                changeSettings({ [key]: v } as unknown as Partial<Settings>);
+                draw();
+              },
+              settings[key] === v ? 'on' : '',
+            ),
+          ),
+        );
+        if (help) note.textContent = t(`help.${String(settings[key])}`);
+      };
+      draw();
+      return h('div', { class: 'setting' }, h('span', {}, t(`settings.${key}`)), row, help ? note : null);
+    };
+    const opt = (v: unknown): string => t(`opt.${String(v)}`);
+    body.append(
+      h('h3', {}, t('settings.play')),
+      choice('difficulty', ['story', 'normal', 'grim'], opt, true),
+      h('h3', {}, t('settings.touch')),
+      choice('aimMode', ['auto', 'manual'], opt, true),
+      slider('buttonSize', 0.7, 1.6),
+      h('div', { class: 'setting' }, h('span', {}), button(t('settings.layout'), () => this.editLayout())),
+      h('h3', {}, t('settings.picture')),
+      choice('quality', ['low', 'medium', 'high'], opt),
+      choice('camera', ['near', 'normal', 'far'], opt),
+      choice('shake', [true, false], (v) => t(v ? 'opt.on' : 'opt.off')),
+      slider('hudScale', 0.7, 1.5),
+      slider('textScale', 0.85, 1.4),
+      h('h3', {}, t('settings.sound')),
+      slider('master', 0, 1),
+      slider('music', 0, 1),
+      slider('effects', 0, 1),
+      h('h3', {}, t('settings.keys')),
+      this.keyList(),
+    );
+    this.panel(t('settings.title'), 'settings', body);
+  }
+
+  private editLayout(): void {
+    const top = this.stack.at(-1)!;
+    top.style.display = 'none';
+    this.host.editTouch(() => top.style.removeProperty('display'));
+  }
+
+  private keyList(): HTMLElement {
+    const list = h('div', { class: 'keys' });
+    const nice = (code: string): string => code.replace(/^Key|^Digit/, '').replace(/([a-z])([A-Z])/g, '$1 $2');
+    const draw = (): void => {
+      list.replaceChildren(
+        ...ACTIONS.map((a) => {
+          const b = button(keysFor(a).map(nice).join(' / '), () => {
+            b.textContent = t('settings.press');
+            const listen = (e: KeyboardEvent): void => {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              if (e.code !== 'Escape') this.bind(a, e.code);
+              draw();
+            };
+            addEventListener('keydown', listen, { capture: true, once: true });
+          });
+          return h('div', { class: 'key' }, h('span', {}, t(`key.${a}`)), b);
+        }),
+        button(t('settings.keysReset'), () => {
+          changeSettings({ keys: {} });
+          draw();
+        }),
+      );
+    };
+    draw();
+    return list;
+  }
+
+  /** Gives a key to an action. If another action already had it, the two swap. */
+  private bind(action: Action, code: string): void {
+    const keys = { ...settings.keys };
+    const other = ACTIONS.find((a) => a !== action && keysFor(a).includes(code));
+    if (other) keys[other] = keysFor(action)[0]!;
+    keys[action] = code;
+    changeSettings({ keys });
+  }
+}
+
+async function goFullscreen(): Promise<void> {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+      if (settings && matchMedia('(pointer: coarse)').matches && innerWidth < 1000) await o.lock?.('landscape');
+    }
+  } catch {
+    // Some phones do not allow it. The game works fine without it.
+  }
+}

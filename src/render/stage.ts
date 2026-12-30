@@ -1,0 +1,161 @@
+import { autoDetectRenderer, Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
+import { settings, type Point, type Quality } from '../core/settings';
+
+/** Pixels per metre. The hero is about 30 pixels tall. */
+export const PPM = 16;
+/** The camera looks down at an angle, so ground that goes "up" the screen looks shorter. */
+export const SQUASH = 0.75;
+
+/** Turns a place on the ground (metres) into a place in the picture (art pixels). */
+export const toPicture = (x: number, y: number, z = 0): Point => ({ x: x * PPM, y: y * PPM * SQUASH - z * PPM });
+
+export interface QualityLevel {
+  bloom: number;
+  particles: number;
+  lightScale: number;
+}
+export const QUALITY: Record<Quality, QualityLevel> = {
+  low: { bloom: 0, particles: 0.35, lightScale: 0.25 },
+  medium: { bloom: 0.8, particles: 0.7, lightScale: 0.5 },
+  high: { bloom: 1, particles: 1, lightScale: 0.5 },
+};
+
+/**
+ * Draws the world small, at true pixel size, then blows it up with sharp edges.
+ * The passes are: world, light (darkens it), glow (brightens it), then a soft bloom on top.
+ */
+export class Stage {
+  renderer!: Renderer;
+  /** Art pixels to real screen pixels. */
+  scale = 3;
+  viewW = 480;
+  viewH = 270;
+  /** Centre of the view, in art pixels. */
+  readonly cam = { x: 0, y: 0 };
+  readonly shake = { x: 0, y: 0 };
+  /** Colour of the dark, from 0 to 1 for red, green and blue. */
+  ambient: [number, number, number] = [1, 1, 1];
+
+  readonly world = new Container();
+  readonly ground = new Container();
+  readonly decals = new Container();
+  readonly warnings = new Container();
+  readonly shadows = new Container();
+  readonly sorted = new Container({ sortableChildren: true });
+  readonly above = new Container();
+  readonly lights = new Container();
+  readonly glow = new Container();
+  /** Sharp text and markers that light does not touch. */
+  readonly labels = new Container();
+
+  private readonly screen = new Container();
+  private readonly lightHolder = new Container();
+  private readonly worldSprite = new Sprite();
+  private readonly lightSprite = new Sprite();
+  private readonly bloomSprite = new Sprite();
+  private worldRT!: RenderTexture;
+  private lightRT!: RenderTexture;
+  private bloomRT!: RenderTexture;
+
+  async init(canvas: HTMLCanvasElement): Promise<void> {
+    this.renderer = await autoDetectRenderer({
+      canvas,
+      preference: 'webgl',
+      antialias: false,
+      autoDensity: false,
+      resolution: 1,
+      backgroundColor: 0x0b0612,
+      powerPreference: 'high-performance',
+    });
+    this.world.addChild(this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above);
+    this.lightHolder.addChild(this.lightSprite);
+    this.lightSprite.blendMode = 'multiply';
+    this.bloomSprite.blendMode = 'add';
+    this.screen.addChild(this.worldSprite, this.bloomSprite, this.labels);
+    this.resize();
+    addEventListener('resize', () => this.resize());
+  }
+
+  /** Picks a whole-number pixel size so the art stays crisp on any screen. */
+  resize(): void {
+    const dpr = Math.min(4, window.devicePixelRatio || 1);
+    const w = Math.max(320, Math.round(innerWidth * dpr));
+    const h = Math.max(200, Math.round(innerHeight * dpr));
+    this.renderer.resize(w, h);
+    const target = { near: 350, normal: 430, far: 540 }[settings.camera];
+    const byArea = Math.round(Math.sqrt(w * h) / target);
+    const byHeight = Math.ceil(h / 420);
+    this.scale = Math.max(1, byArea, settings.camera === 'far' ? 1 : byHeight);
+    // Two spare pixels each way let the camera slide smoothly between whole pixels.
+    this.viewW = Math.ceil(w / this.scale) + 4;
+    this.viewH = Math.ceil(h / this.scale) + 4;
+    const q = QUALITY[settings.quality];
+    for (const rt of [this.worldRT, this.lightRT, this.bloomRT]) rt?.destroy(true);
+    this.worldRT = RenderTexture.create({ width: this.viewW, height: this.viewH, scaleMode: 'nearest', antialias: false });
+    this.lightRT = RenderTexture.create({ width: Math.ceil(this.viewW * q.lightScale), height: Math.ceil(this.viewH * q.lightScale), scaleMode: 'linear' });
+    this.bloomRT = RenderTexture.create({ width: Math.ceil(this.viewW / 4), height: Math.ceil(this.viewH / 4), scaleMode: 'linear' });
+    this.worldSprite.texture = this.worldRT;
+    this.lightSprite.texture = this.lightRT;
+    this.bloomSprite.texture = this.bloomRT;
+  }
+
+  /** Where a ground position is on the web page, in page pixels. Used to aim with the mouse. */
+  toPage(x: number, y: number, z = 0): Point {
+    const p = toPicture(x, y, z);
+    const k = this.scale / Math.min(4, window.devicePixelRatio || 1);
+    return { x: innerWidth / 2 + (p.x - this.cam.x) * k, y: innerHeight / 2 + (p.y - this.cam.y) * k };
+  }
+
+  /** True when something at this picture position could be on screen. */
+  sees(px: number, py: number, margin: number): boolean {
+    return Math.abs(px - this.cam.x) < this.viewW / 2 + margin && Math.abs(py - this.cam.y) < this.viewH / 2 + margin;
+  }
+
+  render(): void {
+    const r = this.renderer;
+    const left = this.cam.x + this.shake.x - this.viewW / 2;
+    const top = this.cam.y + this.shake.y - this.viewH / 2;
+    const ox = Math.floor(left);
+    const oy = Math.floor(top);
+    const q = QUALITY[settings.quality];
+    const ls = q.lightScale;
+
+    this.world.position.set(-ox, -oy);
+    r.render({ container: this.world, target: this.worldRT, clear: true, clearColor: [0.02, 0.01, 0.035, 1] });
+
+    this.lights.scale.set(ls);
+    this.lights.position.set(-ox * ls, -oy * ls);
+    r.render({ container: this.lights, target: this.lightRT, clear: true, clearColor: [...this.ambient, 1] });
+    this.lightSprite.scale.set(1 / ls);
+    r.render({ container: this.lightHolder, target: this.worldRT, clear: false });
+
+    this.glow.scale.set(1);
+    this.glow.position.set(-ox, -oy);
+    r.render({ container: this.glow, target: this.worldRT, clear: false });
+    this.bloomSprite.visible = q.bloom > 0;
+    if (q.bloom > 0) {
+      this.glow.scale.set(0.25);
+      this.glow.position.set(-ox / 4, -oy / 4);
+      r.render({ container: this.glow, target: this.bloomRT, clear: true, clearColor: [0, 0, 0, 1] });
+    }
+
+    const s = this.scale;
+    const fx = Math.round((ox - left - 0) * s) + (this.renderer.width - this.viewW * s) / 2;
+    const fy = Math.round((oy - top - 0) * s) + (this.renderer.height - this.viewH * s) / 2;
+    this.worldSprite.scale.set(s);
+    this.worldSprite.position.set(Math.round(fx), Math.round(fy));
+    this.bloomSprite.scale.set(s * 4);
+    this.bloomSprite.position.set(Math.round(fx), Math.round(fy));
+    this.bloomSprite.alpha = q.bloom * 0.55;
+    this.labels.scale.set(s);
+    this.labels.position.set(Math.round(fx) - ox * s, Math.round(fy) - oy * s);
+    r.render({ container: this.screen, clear: true });
+  }
+
+  /** Empties every layer when the player goes somewhere new. */
+  clear(): void {
+    for (const c of [this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above, this.lights, this.glow, this.labels]) {
+      for (const child of c.removeChildren()) child.destroy({ children: true });
+    }
+  }
+}
