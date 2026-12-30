@@ -5,3 +5,6 @@ dist/
 # The reference video and its stills belong to someone else, so they stay on this computer.
 reference/
 tests/browser/shots/
+
+# Music that belongs to somebody else, or might. It plays in the local copy only.
+music/private/

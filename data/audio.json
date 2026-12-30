@@ -1,0 +1,12 @@
+{
+  "fade": 3,
+  "tracks": {
+    "menu": { "files": ["private/menu.m4a", "chant.m4a"], "volume": 0.9 },
+    "places": { "files": ["private/places.m4a", "march.m4a"], "volume": 0.65 }
+  },
+  "scenes": {
+    "title": "menu",
+    "proving_ground": "places",
+    "old_road": "places"
+  }
+}

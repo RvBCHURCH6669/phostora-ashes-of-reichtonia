@@ -3,6 +3,7 @@ import type { Bytes } from './art/atlas';
 import { makeEffects, type EffectArt } from './art/effects';
 import { FIGURES, makeFigure, type Figure } from './art/figures';
 import { measure, portrait } from './art/hero';
+import { Music } from './audio/music';
 import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
@@ -49,6 +50,7 @@ export class Game {
   readonly saves = new Saves(localStorage);
   readonly input = new Input();
   readonly stage = new Stage();
+  readonly music = new Music();
   readonly root = document.getElementById('ui')!;
   mode: Mode = 'title';
   world: World | null = null;
@@ -131,6 +133,7 @@ export class Game {
 
   private setMode(mode: Mode): void {
     this.mode = mode;
+    this.music.muffle(mode === 'paused' || mode === 'fallen');
     this.input.release();
     this.input.enabled = mode === 'playing';
     this.touch.setActive(mode === 'playing');
@@ -143,6 +146,7 @@ export class Game {
     this.stage.clear();
     this.titleScene = new TitleScene(this.stage, this.effects);
     this.setMode('title');
+    this.music.scene('title');
     this.menus.title();
   }
 
@@ -244,6 +248,7 @@ export class Game {
       this.view.gripUp = Math.round((13 * measure(who, false).grip) / 0.95);
       this.hud.drawMapBase(map);
       this.setMode('playing');
+      this.music.scene(map.data.id);
       this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
     } finally {
       cover.remove();

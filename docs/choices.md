@@ -77,6 +77,14 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - Brandaria: golden eagle with sun rays on green, instead of the knot.
 - The sword on the main menu is Joseph's: rubies, a flared golden guard and gold laid into the blade.
 
+## Music
+- Your track is really two pieces of six minutes. The first plays on the menu and in the creator, the second in every
+  place you can visit.
+- Your track stays on your own computer (`music/private/`), because GitHub is public and I do not know who made it.
+  Everybody else hears a chant I wrote in the same mood: men's voices, drone, bell, war drums, rain and thunder.
+- Music starts with the first tap, because browsers do not allow it earlier. It fades over 3 seconds between places,
+  sounds muffled behind the pause menu, and stops when you leave the app or turn it down to nothing.
+
 ## Your defaults, kept as you wrote them
 Level cap 6. Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 stamina. Potions heal 40% over 2 s, 8 s apart,
 3 to start. Story is ×0.7 damage, Grim is ×1.4 with half the potions.

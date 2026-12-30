@@ -13,8 +13,8 @@ export const SIZES = {
 };
 
 /** Opens the game at one screen size and hands back helpers. Every console error is collected. */
-export async function open(size) {
-  const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+export async function open(size, { channel } = {}) {
+  const browser = await chromium.launch({ channel, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const context = await browser.newContext({ ...SIZES[size], acceptDownloads: true });
   const page = await context.newPage();
   page.setDefaultTimeout(12000); // A missing button should fail quickly
