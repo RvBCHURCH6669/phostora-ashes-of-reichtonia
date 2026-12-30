@@ -9,9 +9,13 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `maps/` | One file per place. Each letter in `rows` is one square metre: `.` stone floor, `b` brick floor, `#` wall, `~` lava, space is nothing. `objects` lists what stands there (x is across, y is down, in metres). |
 | `tuning.json` | The main rules: running speed, dodge, block, potions, difficulty. |
 | `classes.csv` | Health, armour and starting scores of each class. |
-| `items.csv` | Weapons: damage, speed, reach. `cooldown` is the seconds between attacks. |
+| `items.csv` | Weapons: damage, speed, reach. `cooldown` is the seconds between attacks. `blast` is how wide a fireball bursts, in metres (0 for none). |
+| `gear.csv` | Everything that can drop and be worn. `slot` is weapon, armour, ring or trinket. `fits` is `any`, `sword`, `bow` or `staff`. The number columns are bonuses: health, mana and stamina in points, the rest in percent. `line` is the short text shown in the bag. |
+| `loot.json` | What each demon leaves behind. A number under 1 is a chance (0.1 is one in ten). `gearOdds` says how often a piece is uncommon, rare or epic. `always` is a promised piece. |
+| `levels.csv` | How much experience each level needs in total. |
+| `sky.json` | Day and night outdoors: how many real minutes a day lasts, and the light at each time (0 is midnight, 0.5 is noon). |
 | `enemies.csv` | Demons: health, damage, speed. `windup` is the warning time before a blow, in seconds. |
-| `bosses.json` | Boss phases and attacks. `warning` is how long the red mark shows. `below` 0.66 means "under 66% health". |
+| `bosses.json` | Boss phases and attacks. `warning` is how long the red mark shows. `below` 0.66 means "under 66% health". `guard` is a helper pack that shields the boss until it is dead. `fury` turns the light red. `stunBonus` 0.5 means half as much damage again while stunned. `lines` is what the boss says. |
 | `encounters.json` | Which demons come in which wave, and where. |
 | `barks.json` | Short shouts over a demon's head, and the hints after a defeat. |
 | `art.json` | Swap a code-drawn figure for your own picture file. Empty for now. |

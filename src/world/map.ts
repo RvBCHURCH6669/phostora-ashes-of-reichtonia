@@ -26,7 +26,7 @@ const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket']);
 const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket']);
 
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
-const SOLID_OBJECTS: Record<string, number> = { brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5 };
+const SOLID_OBJECTS: Record<string, number> = { brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5, board: 0.75, hay: 0.5, pots: 0.4, trader: 0.4 };
 
 export interface Obstacle extends Point {
   r: number;

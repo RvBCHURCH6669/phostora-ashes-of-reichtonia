@@ -104,6 +104,13 @@ export class Scenery {
     }
   }
 
+  /** Thicker mist at dawn, thinner at noon. */
+  setMist(amount: number, tint: number): void {
+    if (!this.mist) return;
+    this.mist.alpha = 0.62 * amount;
+    this.mist.tint = tint;
+  }
+
   private pools(): void {
     const { map } = this;
     const picture = paintLava();
@@ -180,7 +187,7 @@ export class Scenery {
         const shade = new Sprite(this.art.shadow);
         shade.anchor.set(0.5);
         shade.position.set(Math.round(p.x), Math.round(p.y));
-        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1 }[id] ?? 1.5);
+        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9 }[id] ?? 1.5);
         this.stage.shadows.addChild(shade);
       };
       if (o.type === 'brazier') {
@@ -200,7 +207,7 @@ export class Scenery {
       } else if (o.type === 'waystone') {
         put('waystone');
         this.lights.push({ x: o.x, y: o.y, z: 0.9, r: 2.6, colour: 0xb48cff, power: 0.6, flicker: 0.1 });
-      } else if (o.type === 'log' || o.type === 'statue') put(o.type);
+      } else if (['log', 'statue', 'board', 'hay', 'pots'].includes(o.type)) put(o.type);
       else if (o.type === 'rune') {
         const t = single(paintRune(Number(o.r)));
         const s = new Sprite(t);
@@ -307,14 +314,17 @@ export class Scenery {
     for (const l of this.lights) this.drawLight(l, time, lights);
   }
 
+  /** Outdoors, fires and lamps reach further once it is dark. 0 by day, 1 at night. */
+  dark = 0;
+
   drawLight(l: Light, time: number, lights: Batch): void {
     const p = toPicture(l.x, l.y, l.z);
-    const reach = l.r * TW;
+    const reach = l.r * TW * (1 + this.dark * 0.3);
     if (!this.stage.sees(p.x, p.y, reach)) return;
     const seed = l.x * 3.1 + l.y * 7.7;
     const f = l.flicker * (settings.quality === 'low' ? 0.5 : 1);
     const wave = 1 - f * 0.1 + f * 0.1 * (Math.sin(time * 9.1 + seed) * 0.6 + Math.sin(time * 23.7 + seed * 2) * 0.4);
     const size = (reach * 2 * wave) / 96;
-    lights.draw(this.art.light, p.x, p.y, { sx: size, sy: size * 0.82, tint: l.colour, alpha: Math.min(1, l.power * wave) });
+    lights.draw(this.art.light, p.x, p.y, { sx: size, sy: size * 0.82, tint: l.colour, alpha: Math.min(1, l.power * wave * (1 + this.dark * 0.5)) });
   }
 }

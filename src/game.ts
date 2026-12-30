@@ -7,7 +7,8 @@ import { HERO_LOOK, person, WEAPON_IDS, weaponPicture, type PersonLook } from '.
 import { personPose } from './art/skeleton';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
-import { barks, enemies } from './core/data';
+import { barks, bosses, enemies, gear, type GearSlot } from './core/data';
+import { coin, gearPicture, vial } from './art/loot';
 import { showError } from './core/errors';
 import { Input, type Action } from './core/input';
 import { Loop } from './core/loop';
@@ -18,9 +19,10 @@ import { Hero } from './entities/hero';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
-import { View, type WeaponArt } from './render/view';
+import { View, type LootArt, type WeaponArt } from './render/view';
 import { Director } from './story/director';
 import { debug, DebugMenu } from './ui/debug';
+import { bagPage, gearKind, rarityColour } from './ui/bag';
 import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
@@ -34,8 +36,8 @@ type Mode = 'title' | 'loading' | 'playing' | 'paused' | 'fallen';
 /** The three practice heroes, until the character creator arrives. */
 const LOOKS: Record<string, PersonLook> = {
   fighter: HERO_LOOK,
-  ranger: { ...HERO_LOOK, body: 'f', hair: 0xc25a2e, hairStyle: 'long', cloak: 0x1fb58a, cloth: 0x4a4a38, armour: 0x6d4a34, metal: false, weight: 'light' },
-  wizard: { ...HERO_LOOK, skin: 0xb57a55, hair: 0x2a2036, beard: true, cloth: 0x2c4f8f, trim: 0xf0c45c, cloak: 0x28c4d8, metal: false, weight: 'robe' },
+  ranger: { ...HERO_LOOK, body: 'f', hair: 0xd0622c, hairStyle: 'long', cloak: null, coat: 0x1f8a5c, scarf: 0xe8dcc0, cloth: 0x4a4038, armour: 0x6d4a34, metal: false, weight: 'light' },
+  wizard: { ...HERO_LOOK, skin: 0xe8b48c, hair: 0xf4f0ff, hairStyle: 'long', cloth: 0x2e2348, trim: 0xf4c04e, cloak: null, coat: 0xa01c3c, hood: 0xb42044, scarf: 0x3f62f0, metal: false, weight: 'light' },
 };
 
 /** Places that can be visited from the title screen and the debug menu. */
@@ -66,14 +68,16 @@ export class Game {
   private titleScene: TitleScene | null = null;
   private effects!: EffectArt;
   private weaponArt: Record<string, WeaponArt> = {};
+  private lootArt: LootArt | null = null;
   private readonly figures: Record<string, Figure> = {};
   private checkpoint: SaveData | null = null;
   private fallenIn = 0;
+  private bossDied = '';
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.touch = new TouchControls(this.input);
     this.hud = new Hud(this.input, this.touch);
-    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')));
+    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openBag() }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')));
     this.root.append(this.hud.el, this.touch.el, this.corner, this.fps, h('div', { class: 'rotate' }, t('rotate')));
     this.menus = new Menus({
       root: this.root,
@@ -83,6 +87,7 @@ export class Game {
       load: (d) => this.go(d),
       save: (slot) => this.save(slot),
       resume: () => this.resume(),
+      bag: () => bagPage(this.world!.hero),
       quit: () => this.toTitle(),
       toggleDebug: () => this.debugMenu.toggle(),
       editTouch: (done) => this.touch.edit(done),
@@ -143,6 +148,13 @@ export class Game {
     this.menus.title();
   }
 
+  private openBag(): void {
+    if (this.mode !== 'playing') return;
+    this.setMode('paused');
+    this.menus.closeAll();
+    this.menus.bag();
+  }
+
   /** A stand-in for the character creator: three ready-made heroes. */
   private chooseWeapon(place: string): void {
     const card = (job: string): HTMLElement => {
@@ -183,10 +195,16 @@ export class Game {
         fill.style.transform = `scaleX(${(i + 1) / jobs.length})`;
       }
       if (!Object.keys(this.weaponArt).length) this.weaponArt = makeWeapons();
+      this.lootArt ??= makeLoot();
 
       const map = new GameMap(mapData(d.area));
       const hero = Hero.make(job, d.title.name);
       const p = d.player;
+      hero.xp = Number(p.xp) || 0;
+      hero.coins = Number(p.coins) || 0;
+      // Gear that no longer exists in the data folder is left behind quietly
+      hero.bag = (Array.isArray(p.bag) ? p.bag.map(String) : []).filter((id) => gear.has(id));
+      for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[slot as GearSlot] = id;
       hero.setLevel(d.title.level);
       if (typeof p.hp === 'number') hero.hp = Math.min(hero.maxHp, Math.max(1, p.hp));
       if (typeof p.potions === 'number') hero.potions = p.potions;
@@ -196,12 +214,14 @@ export class Game {
       this.stage.clear();
       const scenery = new Scenery(this.stage, map, this.effects, this.figures, 3);
       this.world = new World(map, d.seed, hero);
-      this.view = new View(this.stage, scenery, this.effects, this.figures, this.weaponArt);
+      this.view = new View(this.stage, scenery, this.effects, this.figures, this.weaponArt, this.lootArt);
+      this.view.sky.day = typeof d.flags.day === 'number' ? d.flags.day : this.view.sky.day;
       this.director = new Director(d.area, Number(d.checkpoint) || 0);
       this.director.onWave = (n) => this.reach(n);
       this.director.onDone = (text) => {
         this.reach(0);
-        toast(this.root, text);
+        this.hud.moment('news', this.bossDied || t('fight.over'), text);
+        this.bossDied = '';
       };
       this.checkpoint = d;
       this.fallenIn = 0;
@@ -225,8 +245,8 @@ export class Game {
       area: this.world!.map.data.id,
       checkpoint: String(wave),
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions },
-      flags: {},
+      player: { job: hero.job.id, x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
+      flags: { day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
     };
   }
 
@@ -257,6 +277,10 @@ export class Game {
 
   private onPress(a: Action): void {
     if (a === 'debug') this.debugMenu.toggle();
+    if (a === 'inventory') {
+      if (this.mode === 'playing') this.openBag();
+      else if (this.mode === 'paused' && this.root.querySelector('.bagpanel')) this.menus.back() || this.resume();
+    }
     if (a !== 'pause') return;
     if (this.mode === 'playing') this.pause();
     else if (!this.menus.back() && this.mode === 'paused') this.resume();
@@ -294,6 +318,13 @@ export class Game {
     for (const e of w.events) {
       this.view?.react(e);
       if (e.type === 'note') this.hud.say(t(e.key));
+      if (e.type === 'level') this.hud.moment('level', t('level.title', { n: e.level }), t('level.gain', { n: e.health }));
+      if (e.type === 'take' && e.kind === 'potion') this.hud.card(null, t('take.potion'), `x${w.hero.potions}`, '#ff8fa0');
+      if (e.type === 'take' && e.gear && !e.coins) {
+        const kind = gearKind(e.gear);
+        this.hud.card(e.gear, e.gear.name, t(e.worn ? 'take.worn' : e.better ? 'take.better' : 'take.bag', { kind }), rarityColour(e.gear));
+      }
+      if (e.type === 'fallen') this.bossDied = t('fight.defeated', { name: bosses[e.actor.kind]?.title ?? e.actor.name });
     }
     w.events.length = 0;
     if (!w.hero.alive && this.mode === 'playing') {
@@ -317,9 +348,11 @@ export class Game {
 
 const HERO_WEAPON: Record<string, string> = { fighter: 'sword', ranger: 'bow', wizard: 'staff' };
 
-/** Packs the weapon pictures and remembers where the hand holds each one. */
+/** Packs the weapon pictures, plain and special, and remembers where the hand holds each one. */
 function makeWeapons(): Record<string, WeaponArt> {
-  const pics = WEAPON_IDS.map((id) => weaponPicture(id, 17));
+  const special = [...gear.values()].filter((g) => g.slot === 'weapon');
+  const ids = [...WEAPON_IDS, ...special.map((g) => g.id)];
+  const pics = [...WEAPON_IDS.map((id) => weaponPicture(id, 17)), ...special.map((g) => weaponPicture(g.picture, 17, g.colour))];
   const list: Bytes[] = [];
   const at: { body: number; glow: number | null }[] = [];
   for (const p of pics) {
@@ -328,9 +361,17 @@ function makeWeapons(): Record<string, WeaponArt> {
   }
   const textures = pack(list);
   return Object.fromEntries(
-    WEAPON_IDS.map((id, i) => {
+    ids.map((id, i) => {
       const g = at[i]!.glow;
       return [id, { picture: textures[at[i]!.body]!, glow: g === null ? null : textures[g]!, ax: pics[i]!.ox / pics[i]!.w, ay: pics[i]!.oy / pics[i]!.h }];
     }),
   );
+}
+
+function makeLoot(): LootArt {
+  const items = [...gear.values()];
+  const spin = [0, 0.5, 1.05, 1.45, 2.09, 2.64];
+  const t = pack([...spin.map(coin), vial(false), vial(true), ...items.map(gearPicture)]);
+  const n = spin.length;
+  return { coin: t.slice(0, n), vial: t[n]!, potion: t[n + 1]!, gear: Object.fromEntries(items.map((g, i) => [g.id, t[n + 2 + i]!])) };
 }

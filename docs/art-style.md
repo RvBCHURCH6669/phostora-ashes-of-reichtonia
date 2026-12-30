@@ -51,3 +51,27 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
   a number in the corner, a small blue gem underneath.
 - Speech: small pale pink-white boxes with dark pixel letters over the speaker's head.
 - Small minimap in the top right corner. Health top left.
+
+# What the later videos added
+
+## Menus and the open world (second video)
+- Menus are dark blue panels with a gold frame, a red ribbon with the title, and blue buttons.
+- The land is one painted picture: grass, winding red-brown roads, ponds, stones. No visible square tiles.
+
+## Plants, light and people (third video)
+- Trees are round crowns on a clear trunk, made of separate leaf clumps with a dark underside and dark gaps.
+- One stretch of wood shares one colour: green, orange-red or pink.
+- Tall grass stands in clumps with pale, straw-coloured tips. Blue and violet flower spires grow in groups.
+- A low sun throws long, slanted, blue-purple shadows from everything.
+- Dawn is pink and misty, dusk is orange with sunbeams, night is deep blue with fireflies and warm pools of lamplight.
+- People: a large head, one bright main colour, a second bright colour at the neck, and gold trim on every hem.
+- The staff is a dark forked stick with a tall live flame on top. It is the brightest thing on the hero.
+
+## Boss fight, levels and loot (fourth video)
+- Each boss stage changes the whole screen: a shield with a grey bar and a goal, then a red room.
+- A new level is a pillar of golden light with large words. Only one large message shows at a time.
+- Loot bursts out in a ring. The colour of its light column and name shows how rare it is: green, blue, purple.
+
+## Demons
+- Raw flesh, bone and black hide, wet highlights, exposed ribs and too many teeth. Fire only where it means danger.
+- They bleed: pools, sprays and pieces stay on the floor for a while. Low graphics keeps fewer of them.

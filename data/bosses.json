@@ -3,19 +3,158 @@
     "title": "Gravemaw, Mother of the Pack",
     "roar": 1.6,
     "phases": [
-      { "below": 1, "pause": 1.3, "speed": 1, "attacks": ["bite", "charge", "rain", "charge", "breath"] },
-      { "below": 0.66, "pause": 1.05, "speed": 1.12, "attacks": ["ring", "charge", "wall", "bite", "rain", "breath", "howl"] },
-      { "below": 0.33, "pause": 0.75, "speed": 1.28, "attacks": ["doubleRing", "charge", "charge", "rain", "wall", "breath", "bite"] }
+      {
+        "below": 1,
+        "pause": 1.3,
+        "speed": 1,
+        "attacks": [
+          "bite",
+          "charge",
+          "rain",
+          "charge",
+          "breath"
+        ]
+      },
+      {
+        "below": 0.66,
+        "pause": 1.05,
+        "speed": 1.12,
+        "guard": {
+          "goal": "Break her pack",
+          "summon": [
+            {
+              "id": "hellhound",
+              "count": 3
+            }
+          ],
+          "pause": 1.5,
+          "attacks": [
+            "rain",
+            "breath",
+            "rain",
+            "wall"
+          ]
+        },
+        "attacks": [
+          "ring",
+          "charge",
+          "beam",
+          "wall",
+          "bite",
+          "rain",
+          "charge",
+          "breath"
+        ]
+      },
+      {
+        "below": 0.33,
+        "pause": 0.75,
+        "speed": 1.28,
+        "fury": true,
+        "attacks": [
+          "doubleRing",
+          "charge",
+          "beam",
+          "charge",
+          "rain",
+          "wall",
+          "breath",
+          "bite"
+        ]
+      }
     ],
     "attacks": {
-      "bite": { "warning": 0.6, "reach": 4.6, "spreadDegrees": 100, "damage": 20, "knock": 9 },
-      "charge": { "warning": 1.0, "length": 19, "width": 3.4, "speed": 19, "damage": 30, "knock": 14, "dazed": 1.7 },
-      "rain": { "warning": 1.05, "count": 7, "radius": 1.35, "every": 0.22, "damage": 18, "burnFor": 5, "burnDamage": 6 },
-      "breath": { "warning": 1.0, "length": 9.5, "spreadDegrees": 62, "damage": 8, "lasts": 1.5, "every": 0.22 },
-      "ring": { "warning": 0.8, "speed": 6.5, "reach": 15, "damage": 16, "stomp": 3.4, "count": 1 },
-      "doubleRing": { "warning": 0.8, "speed": 6.5, "reach": 15, "damage": 16, "stomp": 3.4, "count": 2, "gap": 0.75 },
-      "wall": { "warning": 0.9, "speed": 6, "reach": 24, "length": 11, "damage": 18 },
-      "howl": { "warning": 1.0, "summon": [{ "id": "hell_thrall", "count": 4 }, { "id": "imp", "count": 2 }] }
+      "bite": {
+        "warning": 0.6,
+        "reach": 4.6,
+        "spreadDegrees": 100,
+        "damage": 20,
+        "knock": 9
+      },
+      "charge": {
+        "warning": 1.0,
+        "length": 19,
+        "width": 3.4,
+        "speed": 19,
+        "damage": 30,
+        "knock": 14,
+        "dazed": 2.4
+      },
+      "rain": {
+        "warning": 1.05,
+        "count": 7,
+        "radius": 1.35,
+        "every": 0.22,
+        "damage": 18,
+        "burnFor": 5,
+        "burnDamage": 6
+      },
+      "breath": {
+        "warning": 1.0,
+        "length": 9.5,
+        "spreadDegrees": 62,
+        "damage": 8,
+        "lasts": 1.5,
+        "every": 0.22
+      },
+      "ring": {
+        "warning": 0.8,
+        "speed": 6.5,
+        "reach": 15,
+        "damage": 16,
+        "stomp": 3.4,
+        "count": 1
+      },
+      "doubleRing": {
+        "warning": 0.8,
+        "speed": 6.5,
+        "reach": 15,
+        "damage": 16,
+        "stomp": 3.4,
+        "count": 2,
+        "gap": 0.75
+      },
+      "wall": {
+        "warning": 0.9,
+        "speed": 6,
+        "reach": 24,
+        "length": 11,
+        "damage": 18
+      },
+      "beam": {
+        "warning": 1.05,
+        "length": 26,
+        "width": 1.7,
+        "lasts": 1.2,
+        "every": 0.2,
+        "damage": 9
+      }
+    },
+    "stunBonus": 0.5,
+    "lines": {
+      "charge": [
+        "Run, little meat.",
+        "I hear your heart."
+      ],
+      "guard": [
+        "Children! FEED!"
+      ],
+      "guardBroken": [
+        "My pups... you killed my PUPS!"
+      ],
+      "stunned": [
+        "My skull...",
+        "Who... rang the bells..."
+      ],
+      "fury": [
+        "I will wear your FACE!"
+      ],
+      "rain": [
+        "Burn. All of you."
+      ],
+      "death": [
+        "My... little ones..."
+      ]
     }
   }
 }

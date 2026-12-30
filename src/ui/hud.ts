@@ -1,7 +1,9 @@
 import { bake, type Picture } from '../art/bake';
 import { person, type PersonLook } from '../art/people';
 import { personPose } from '../art/skeleton';
-import { bosses } from '../core/data';
+import { bosses, levels, type GearData } from '../core/data';
+import { gearPicture } from '../art/loot';
+import { t } from '../core/strings';
 import { keysFor, type Input } from '../core/input';
 
 import type { World } from '../combat/world';
@@ -41,6 +43,15 @@ export class Hud {
   private readonly goal = h('div', { class: 'goal' });
   private readonly note = h('div', { class: 'note' });
   private readonly bannerEl = h('div', { class: 'banner', role: 'status' });
+  private readonly xp = h('i', {});
+  private readonly purse = h('span', {});
+  private readonly levelEl = h('div', { class: 'levelup', role: 'status' });
+  private readonly cards = h('div', { class: 'cardstack' });
+  private readonly lag = h('u', {});
+  private readonly waiting: { kind: string; title: string; line: string }[] = [];
+  private momentLeft = 0;
+  private xpText = '';
+  private bossState = '';
   private goalText = '';
   private readonly potionCount = h('span', { class: 'count' });
   private readonly touchCount = h('span', { class: 'count' });
@@ -65,7 +76,7 @@ export class Hud {
     };
     this.bars = { health: bar('health'), stamina: bar('stamina'), mana: bar('mana') };
     this.boss = bar('boss');
-    this.boss.el.prepend(this.bossName);
+    this.boss.el.prepend(this.bossName, this.lag);
     for (const [id, action] of [['attack', null], ['dodge', 'dodge'], ['potion', 'potion']] as const) {
       const key = h('b', {});
       const el = h('div', { class: `slot-box ${id}` }, icon(id), key, h('em', {}), id === 'potion' ? this.potionCount : null);
@@ -76,13 +87,15 @@ export class Hud {
     this.touch.buttonElement('potion')?.append(this.touchCount);
     this.el.append(
       this.vignette,
-      h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el)),
+      h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el, h('div', { class: 'xp' }, this.xp), h('div', { class: 'coins' }, icon('coin'), this.purse))),
       this.boss.el,
-      h('div', { class: 'side' }, h('div', { class: 'mapbox' }, h('div', {}, this.map)), this.goal),
+      h('div', { class: 'side' }, h('div', { class: 'mapbox' }, h('div', {}, this.map)), this.goal, this.cards),
       this.bannerEl,
+      this.levelEl,
       this.note,
       this.hotbar,
     );
+    this.boss.el.style.display = 'none';
     this.show(false);
   }
 
@@ -110,10 +123,38 @@ export class Hud {
   banner(name: string, ...lines: string[]): void {
     this.place = name;
     this.goalText = '';
+    this.waiting.length = 0;
+    this.cards.replaceChildren();
+    this.levelEl.classList.remove('show');
     this.bannerEl.replaceChildren(h('strong', {}, name), h('i', {}), ...lines.map((l) => h('span', {}, l)));
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth; // Starts the fade again from the beginning
     this.bannerEl.classList.add('show');
+  }
+
+  /** Big messages wait their turn, so two never cover each other. */
+  moment(kind: 'level' | 'news', title: string, line = ''): void {
+    this.waiting.push({ kind, title, line });
+  }
+
+  private nextMoment(dt: number): void {
+    if ((this.momentLeft -= dt) > 0) return;
+    const m = this.waiting.shift();
+    if (!m) return;
+    this.momentLeft = m.kind === 'level' ? 3 : 3.8;
+    this.levelEl.replaceChildren(h('strong', {}, m.title), h('i', {}), h('span', {}, m.line));
+    this.levelEl.className = `levelup ${m.kind}`;
+    void this.levelEl.offsetWidth;
+    this.levelEl.classList.add('show');
+  }
+
+  /** A card that slides in for something worth reading: gear, or a potion. */
+  card(g: GearData | null, name: string, line: string, colour: string): void {
+    const el = h('div', { class: 'gotcard' }, g ? pictureCanvas(gearPicture(g)) : icon('potion'), h('div', {}, h('b', {}, name), h('small', {}, line)));
+    el.style.setProperty('--rare', colour);
+    this.cards.append(el);
+    while (this.cards.children.length > 3) this.cards.firstChild!.remove();
+    setTimeout(() => el.remove(), 5200);
   }
 
   say(text: string): void {
@@ -143,10 +184,23 @@ export class Hud {
     }
     const count = String(hero.potions);
     if (this.potionCount.textContent !== count) this.potionCount.textContent = this.touchCount.textContent = count;
-    const boss = world.boss();
-    this.boss.el.style.display = boss ? '' : 'none';
+    const from = levels[hero.level - 1]!;
+    const to = levels[hero.level] ?? from;
+    const xp = `scaleX(${to > from ? Math.min(1, (hero.xp - from) / (to - from)).toFixed(3) : 1})`;
+    if (xp !== this.xpText) this.xp.style.transform = this.xpText = xp;
+    const coins = String(hero.coins);
+    if (this.purse.textContent !== coins) this.purse.textContent = coins;
+    const boss = world.boss() ?? world.finale?.actor ?? null;
+    const state = !boss ? '' : boss.ward ? 'ward' : world.fury ? 'fury' : 'open';
+    if (state !== this.bossState) {
+      this.bossState = state;
+      this.boss.el.className = `bar boss ${state}`;
+      this.boss.el.style.display = boss ? '' : 'none';
+    }
     if (boss) {
-      this.set(this.boss, boss.hp, boss.maxHp, `${Math.ceil(boss.hp)} / ${boss.maxHp}`);
+      this.set(this.boss, boss.hp, boss.maxHp, boss.ward ? t('fight.left', { goal: boss.ward.goal, n: boss.ward.left }) : `${Math.ceil(boss.hp)} / ${boss.maxHp}`);
+      const lag = this.boss.fill.style.transform;
+      if (this.lag.style.transform !== lag) this.lag.style.transform = lag;
       const name = bosses[boss.kind]?.title ?? boss.name;
       if (this.bossName.textContent !== name) this.bossName.textContent = name;
     }
@@ -160,6 +214,7 @@ export class Hud {
     this.hotbar.style.display = this.input.device === 'touch' ? 'none' : '';
     const low = hero.alive ? Math.max(0, 1 - hero.hp / hero.maxHp / 0.35) : 1;
     this.vignette.style.setProperty('--low', low.toFixed(2));
+    this.nextMoment(dt);
     this.noteLeft -= dt;
     this.note.style.opacity = this.noteLeft > 0 ? String(Math.min(1, this.noteLeft * 3)) : '0';
     if ((this.mapNext -= dt) <= 0) {

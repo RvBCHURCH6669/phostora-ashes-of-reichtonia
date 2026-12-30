@@ -51,10 +51,10 @@
             ]
           }
         ],
-        "potions": 2
+        "potions": 1
       }
     ],
-    "done": "The Proving Ground is yours. Rest, or ring the pause bell and start again."
+    "done": "The Proving Ground is yours."
   },
   "old_road": {
     "checkpointEveryWave": true,

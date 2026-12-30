@@ -1,0 +1,72 @@
+{
+  "rarities": {
+    "common": {
+      "name": "Common",
+      "colour": "#e8e0f4"
+    },
+    "uncommon": {
+      "name": "Uncommon",
+      "colour": "#6fe07a"
+    },
+    "rare": {
+      "name": "Rare",
+      "colour": "#62a8ff"
+    },
+    "epic": {
+      "name": "Epic",
+      "colour": "#c77bff"
+    },
+    "legendary": {
+      "name": "Legendary",
+      "colour": "#ffc24a"
+    }
+  },
+  "vialHeal": 0.06,
+  "duplicateCoins": 25,
+  "drops": {
+    "imp": {
+      "coins": [
+        1,
+        3
+      ],
+      "vial": 0.14,
+      "potion": 0.01,
+      "gear": 0.02
+    },
+    "hell_thrall": {
+      "coins": [
+        1,
+        4
+      ],
+      "vial": 0.16,
+      "potion": 0.015,
+      "gear": 0.03
+    },
+    "hellhound": {
+      "coins": [
+        3,
+        7
+      ],
+      "vial": 0.35,
+      "potion": 0.04,
+      "gear": 0.1
+    },
+    "gravemaw": {
+      "coins": [
+        60,
+        80
+      ],
+      "vial": 14,
+      "potion": 1,
+      "gear": 3,
+      "always": [
+        "maw_fang"
+      ]
+    }
+  },
+  "gearOdds": {
+    "uncommon": 0.68,
+    "rare": 0.27,
+    "epic": 0.05
+  }
+}

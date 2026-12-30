@@ -1,115 +1,190 @@
-import { add, GLOW, glowing, lerp3, mat, pitch, place, tilt, turnAxes, type Material, type Shape, type V3 } from './bake';
-import { cracks, noise3 } from './noise';
+import { add, GLOW, glowing, lerp3, mat, pitch, place, tilt, turnAxes, type Shape, type V3 } from './bake';
+import { bone, deadArm, deadSkin, GORE, GUT, guts, INNER, IRON, muscle, openRibs, PIT, skull as humanSkull, teeth } from './flesh';
+import { noise3 } from './noise';
 import { personPose, skeleton, wholeBody, type Build, type Clip, type Pose } from './skeleton';
 
-const EMBER = 0xff8a2a;
-const hide = (colour: number, seed: number, density: number, wide: number): Material =>
-  mat(colour, {
-    glowColour: EMBER,
-    pattern: (u, v, w) => {
-      const x = (u + w * 0.6) * density;
-      const y = (v - w * 0.4) * density;
-      if (cracks(x, y, seed) < wide && noise3(u * density * 0.6, v * density * 0.6, w * density * 0.6, seed) > 0.4) return GLOW + 0.95;
-      return (noise3(u * density * 4, v * density * 4, w * density * 4, seed) - 0.5) * 0.42;
-    },
-  });
-const BONE = mat(0xe6d3b0, { shine: 0.2, pattern: (u, v) => (noise3(u * 12, v * 12, 3) - 0.5) * 0.25 });
-const PIT = mat(0x12060c);
-const HORN = mat(0x3a2733, { shine: 0.35 });
-const FIRE = [glowing(0xff7a2a), glowing(0xffd27a)] as const;
+const HORN = mat(0x2a1a24, { shine: 0.4 });
 
 const IMP: Build = {
-  hip: 0.3, hipWide: 0.09, thigh: 0.16, shin: 0.15, torso: 0.17, neck: 0.1, head: 0.17,
-  shoulderWide: 0.15, shoulderUp: 0.04, upperArm: 0.17, foreArm: 0.18, hunch: 0.42,
+  hip: 0.27, hipWide: 0.08, thigh: 0.15, shin: 0.14, torso: 0.17, neck: 0.1, head: 0.18,
+  shoulderWide: 0.15, shoulderUp: 0.05, upperArm: 0.2, foreArm: 0.22, hunch: 0.5,
 };
 
-/** Small, nasty and fast: big ears, bat wings, a whip of a tail. */
+/** A flayed little thing with a skull too big for it, a grin with too many teeth, and wings of somebody's skin. */
 export function imp(q: Pose): Shape[] {
-  const j = skeleton(IMP, q);
-  const skin = mat(0xb8323a, { pattern: (u, v, w) => (noise3(u * 18, v * 18, w * 18, 2) - 0.5) * 0.35 });
-  const belly = mat(0xd8764a);
-  const web = mat(0x6d1c34, { pattern: (u) => Math.sin(u * 30) * 0.12 });
+  // They look up at whoever they are about to eat
+  const j = skeleton(IMP, { ...q, nod: (q.nod ?? 0) - 0.5 });
+  const raw = muscle(0xa81a2c, 4, 6, 0, false);
+  const mask = bone(6, 0.1, 3);
+  const web = deadSkin(0x8c5a58, 12, 0.34, 5);
   const eye = glowing(0xffe14a);
   const s: Shape[] = [];
   const on = (p: V3): V3 => add(j.head, j.face(p));
   const at = (p: V3): V3 => add(j.chest, j.body(p));
+  const flap = 0.12 * Math.sin((q.frame ?? 0) * 1.9);
   for (const i of [0, 1] as const) {
-    s.push({ k: 'tube', a: j.hip[i], b: j.knee[i], ra: 0.07, rb: 0.05, m: skin, part: 10 + i });
-    s.push({ k: 'tube', a: j.knee[i], b: j.foot[i], ra: 0.05, rb: 0.035, m: skin, part: 10 + i });
-    s.push({ k: 'egg', c: add(j.foot[i], [0, 0.05, 0]), r: [0.05, 0.09, 0.035], m: HORN, part: 12 + i });
-    s.push({ k: 'tube', a: j.shoulder[i], b: j.elbow[i], ra: 0.05, rb: 0.042, m: skin, part: 20 + i });
-    s.push({ k: 'tube', a: j.elbow[i], b: j.hand[i], ra: 0.042, rb: 0.045, m: skin, part: 20 + i });
-    for (const c of [-0.05, 0, 0.05]) s.push({ k: 'tube', a: j.hand[i], b: add(j.hand[i], [c, 0.09, -0.05]), ra: 0.022, rb: 0.008, m: BONE, part: 22 + i });
     const side = i === 0 ? 1 : -1;
-    const flap = 0.12 * Math.sin((q.frame ?? 0) * 1.9);
-    const root = at([side * 0.05, -0.11, 0.06]);
-    const tip = at([side * 0.42, -0.24, 0.3 + flap]);
-    s.push({ k: 'tube', a: root, b: tip, ra: 0.03, rb: 0.012, m: HORN, part: 24 });
-    for (const k of [0.35, 0.65, 0.95]) {
-      const p = lerp3(root, tip, k);
-      s.push({ k: 'tube', a: p, b: add(p, [side * 0.05, -0.02, -0.2 - 0.1 * (1 - k)]), ra: 0.055, rb: 0.018, m: web, part: 25 });
+    s.push({ k: 'tube', a: j.hip[i], b: j.knee[i], ra: 0.058, rb: 0.036, m: raw, part: 10 + i });
+    s.push({ k: 'tube', a: j.knee[i], b: j.foot[i], ra: 0.034, rb: 0.028, m: bone(8 + i, 0.35), part: 12 + i });
+    for (const c of [-0.04, 0.04]) s.push({ k: 'tube', a: j.foot[i], b: add(j.foot[i], [c, 0.12, -0.01]), ra: 0.028, rb: 0.012, m: HORN, part: 12 + i });
+    s.push({ k: 'tube', a: j.shoulder[i], b: j.elbow[i], ra: 0.048, rb: 0.034, m: raw, part: 20 + i });
+    // The forearms are down to the bone, with long knife fingers
+    s.push({ k: 'tube', a: j.elbow[i], b: j.hand[i], ra: 0.032, rb: 0.034, m: bone(5 + i, 0.4), part: 22 + i });
+    for (const c of [-0.06, 0, 0.06]) s.push({ k: 'tube', a: j.hand[i], b: add(j.hand[i], [c, 0.1, -0.1]), ra: 0.02, rb: 0.008, m: HORN, part: 24 + i });
+    // Torn wings: bone spars, with skin left on only part of them
+    const root = at([side * 0.05, -0.1, 0.05]);
+    const wrist = at([side * 0.3, -0.24, 0.36 + flap]);
+    const tip = at([side * 0.5, -0.26, 0.2 + flap * 1.4]);
+    s.push({ k: 'tube', a: root, b: wrist, ra: 0.03, rb: 0.022, m: bone(2, 0.3), part: 26 });
+    s.push({ k: 'tube', a: wrist, b: tip, ra: 0.022, rb: 0.008, m: bone(2, 0.3), part: 26 });
+    for (const [k, long] of [[0.3, 0.16], [0.75, 0.3], [1, 0.2]] as const) {
+      const p = lerp3(root, wrist, k);
+      s.push({ k: 'tube', a: p, b: add(p, [side * 0.07, -0.02, -long]), ra: 0.052, rb: 0.012, m: web, part: 27 });
     }
-    s.push({ k: 'tube', a: on([side * 0.14, 0, 0]), b: on([side * 0.33, -0.06, 0.1]), ra: 0.06, rb: 0.012, m: skin, part: 31 });
-    s.push({ k: 'tube', a: on([side * 0.07, 0.05, 0.12]), b: on([side * 0.12, -0.02, 0.27]), ra: 0.035, rb: 0.01, m: BONE, part: 32 });
-    s.push({ k: 'dab', c: on([side * 0.07, 0.15, 0.01]), r: 0.036, m: eye });
+    // Sockets with a pinprick of light far inside
+    s.push({ k: 'dab', c: on([side * 0.085, 0.17, 0.02]), r: 0.062, m: PIT });
+    s.push({ k: 'dab', c: on([side * 0.08, 0.2, 0.012]), r: 0.03, m: eye });
+    // One good horn and one snapped stump
+    s.push({ k: 'tube', a: on([side * 0.1, -0.02, 0.13]), b: on([side * (i ? 0.17 : 0.24), -0.05, i ? 0.21 : 0.34]), ra: 0.045, rb: i ? 0.03 : 0.01, m: HORN, part: 32 });
   }
-  s.push({ k: 'egg', c: j.pelvis, r: [0.11, 0.09, 0.09], m: skin, part: 15 });
-  s.push({ k: 'egg', c: at([0, 0, -0.03]), r: [0.135, 0.11, 0.14], axes: j.bodyAxes, m: skin, part: 16 });
-  s.push({ k: 'egg', c: at([0, 0.05, -0.05]), r: [0.09, 0.08, 0.1], axes: j.bodyAxes, m: belly, part: 16 });
+  s.push({ k: 'egg', c: j.pelvis, r: [0.1, 0.085, 0.08], m: raw, part: 15 });
+  s.push({ k: 'egg', c: at([0, 0, -0.02]), r: [0.13, 0.1, 0.14], axes: j.bodyAxes, m: raw, part: 16 });
+  // A swollen belly, slit and leaking
+  s.push({ k: 'egg', c: at([0, 0.07, -0.1]), r: [0.115, 0.1, 0.1], axes: j.bodyAxes, m: deadSkin(0xb48a74, 3, 0.3, 4), part: 17 });
+  s.push({ k: 'tube', a: at([-0.05, 0.16, -0.04]), b: at([0.05, 0.165, -0.15]), ra: 0.02, rb: 0.02, m: PIT, part: 17 });
   const sway = Math.sin((q.frame ?? 0) * 1.3) * 0.08;
-  s.push({ k: 'tube', a: add(j.pelvis, [0, -0.06, 0]), b: add(j.pelvis, [sway, -0.28, 0.02]), ra: 0.035, rb: 0.022, m: skin, part: 17 });
-  s.push({ k: 'tube', a: add(j.pelvis, [sway, -0.28, 0.02]), b: add(j.pelvis, [sway * 2.4, -0.38, 0.22]), ra: 0.022, rb: 0.016, m: skin, part: 17 });
-  s.push({ k: 'tube', a: add(j.pelvis, [sway * 2.4, -0.38, 0.2]), b: add(j.pelvis, [sway * 2.4, -0.4, 0.31]), ra: 0.045, rb: 0.008, m: HORN, part: 18 });
-  s.push({ k: 'egg', c: j.head, r: [0.155, 0.145, 0.14], axes: j.faceAxes, m: skin, part: 30 });
-  s.push({ k: 'tube', a: on([0, 0.1, -0.03]), b: on([0, 0.23, -0.05]), ra: 0.045, rb: 0.018, m: skin, part: 30 });
-  s.push({ k: 'egg', c: on([0, 0.12, -0.085]), r: [0.095, 0.045, 0.022], axes: j.faceAxes, m: BONE, part: 33 });
+  s.push(...guts(at([0.03, 0.15, -0.14]), 1, 0.035, sway, 18));
+  for (let i = 0; i < 4; i++) s.push({ k: 'tube', a: at([0, -0.08, -0.1 + i * 0.075]), b: at([0, -0.15, -0.07 + i * 0.075]), ra: 0.026, rb: 0.01, m: bone(1, 0.2), part: 19 });
+  // A tail of bare spine
+  let p = add(j.pelvis, [0, -0.06, 0]);
+  for (let i = 1; i <= 5; i++) {
+    const n = add(j.pelvis, [sway * i * 0.5, -0.06 - i * 0.075, i < 3 ? -0.02 * i : 0.05 * (i - 2.6)]);
+    s.push({ k: 'tube', a: p, b: n, ra: 0.034 - i * 0.004, rb: 0.02 - i * 0.002, m: bone(4, 0.3), part: 28 });
+    p = n;
+  }
+  // The skull, grinning from ear to ear
+  s.push({ k: 'egg', c: on([0, 0, 0.03]), r: [0.185, 0.175, 0.165], axes: j.faceAxes, m: mask, part: 30 });
+  s.push({ k: 'egg', c: on([0, 0.07, -0.09]), r: [0.135, 0.115, 0.075], axes: j.faceAxes, m: mask, part: 30 });
+  s.push({ k: 'dab', c: on([0, 0.19, -0.035]), r: 0.028, m: PIT });
+  const gape = q.armR && q.armR[0] > 1 ? 0.07 : 0.03;
+  s.push({ k: 'egg', c: on([0, 0.1, -0.13 - gape * 0.4]), r: [0.15, 0.1, 0.035 + gape * 0.5], axes: j.faceAxes, m: PIT, part: 33 });
+  s.push({ k: 'egg', c: on([0, 0.07, -0.19 - gape]), r: [0.12, 0.1, 0.045], axes: j.faceAxes, m: raw, part: 34 });
+  s.push(...teeth(on([-0.12, 0.13, -0.105]), on([0.12, 0.13, -0.105]), 5, j.face([0, 0.03, -0.055]), 0.02, 35));
+  s.push(...teeth(on([-0.09, 0.14, -0.175 - gape]), on([0.09, 0.14, -0.175 - gape]), 4, j.face([0, 0.02, 0.05]), 0.018, 36));
   return wholeBody(s, q, 0.36);
 }
 
 const THRALL: Build = {
-  hip: 0.64, hipWide: 0.11, thigh: 0.33, shin: 0.32, torso: 0.3, neck: 0.16, head: 0.17,
-  shoulderWide: 0.23, shoulderUp: 0.08, upperArm: 0.32, foreArm: 0.36, hunch: 0.5,
+  hip: 0.62, hipWide: 0.1, thigh: 0.32, shin: 0.31, torso: 0.31, neck: 0.15, head: 0.21,
+  shoulderWide: 0.24, shoulderUp: 0.09, upperArm: 0.33, foreArm: 0.36, hunch: 0.52,
 };
 
-/** A starved husk with coals where its heart was. Alone it is weak. It is never alone. */
+/**
+ * What is left of a person after the fires. Alone it is weak. It is never alone.
+ * 0: the jaw torn loose and the belly open. 1: the head split down the middle into a second mouth.
+ * 2: iron spikes through skull and back, eyes sewn shut, and a face screaming out of the stomach.
+ */
 export function hellThrall(q: Pose, variant = 0): Shape[] {
-  const j = skeleton(THRALL, q);
-  const tone = [0x7d5a5e, 0x6b4a5c, 0x8a6450][variant % 3]!;
-  const skin = hide(tone, 3 + variant, 7.5, 0.09);
-  const rag = mat(0x3b2530, { pattern: (u, v, w) => (noise3(u * 16, v * 16, w * 16, 8) - 0.5) * 0.4 });
-  const iron = mat(0x5e5a70, { shine: 0.5 });
-  const eye = glowing(0xff6a2a);
+  const j = skeleton(THRALL, { ...q, nod: (q.nod ?? 0) - 0.62 });
+  const kind = variant % 3;
+  const skin = deadSkin([0xb8aa94, 0xa08c94, 0x98a088][kind]!, 3 + kind * 7, [0.27, 0.3, 0.27][kind]!, 4);
+  const raw = muscle(0x9a1626, 9 + kind, 6, 0, false);
+  const rag = mat(0x2c1c26, { pattern: (u, v, w) => (noise3(u * 16, v * 16, w * 16, 8) - 0.5) * 0.4 });
+  const ribs = bone(kind, 0.14, 4);
   const s: Shape[] = [];
   const on = (p: V3): V3 => add(j.head, j.face(p));
   const at = (p: V3): V3 => add(j.chest, j.body(p));
+  const sway = Math.sin((q.frame ?? 0) * 1.4) * 0.05;
   for (const i of [0, 1] as const) {
     const side = i === 0 ? 1 : -1;
-    s.push({ k: 'tube', a: j.hip[i], b: j.knee[i], ra: 0.085, rb: 0.055, m: skin, part: 10 + i });
-    s.push({ k: 'tube', a: j.knee[i], b: j.foot[i], ra: 0.055, rb: 0.042, m: skin, part: 10 + i });
-    s.push({ k: 'egg', c: add(j.foot[i], [0, 0.07, 0]), r: [0.06, 0.12, 0.045], m: skin, part: 10 + i });
-    s.push({ k: 'egg', c: j.shoulder[i], r: [0.095, 0.095, 0.095], m: skin, part: 20 + i });
-    s.push({ k: 'tube', a: j.shoulder[i], b: j.elbow[i], ra: 0.062, rb: 0.048, m: skin, part: 20 + i });
-    s.push({ k: 'tube', a: j.elbow[i], b: j.hand[i], ra: 0.05, rb: 0.05, m: skin, part: 20 + i });
-    s.push({ k: 'drum', c: lerp3(j.elbow[i], j.hand[i], 0.78), r: 0.068, h: 0.03, m: iron, part: 21 + i });
-    for (const c of [-0.06, -0.01, 0.045]) s.push({ k: 'tube', a: j.hand[i], b: add(j.hand[i], [c, 0.07, -0.13]), ra: 0.028, rb: 0.008, m: BONE, part: 23 + i });
-    s.push({ k: 'dab', c: on([side * 0.065, 0.15, 0.015]), r: 0.034, m: eye });
-    // Broken horns, one shorter than the other
-    s.push({ k: 'tube', a: on([side * 0.1, 0.02, 0.1]), b: on([side * 0.2, 0.03, i === variant % 2 ? 0.17 : 0.29]), ra: 0.04, rb: 0.014, m: HORN, part: 32 });
+    // One leg flayed, one arm flayed, never on the same side
+    const leg = i === kind % 2 ? raw : skin;
+    const arm = i === kind % 2 ? skin : raw;
+    s.push({ k: 'tube', a: j.hip[i], b: j.knee[i], ra: 0.08, rb: 0.048, m: leg, part: 10 + i });
+    s.push({ k: 'egg', c: j.knee[i], r: [0.055, 0.06, 0.055], m: ribs, part: 10 + i });
+    s.push({ k: 'tube', a: j.knee[i], b: j.foot[i], ra: 0.046, rb: 0.036, m: leg, part: 10 + i });
+    s.push({ k: 'egg', c: add(j.foot[i], [0, 0.07, 0]), r: [0.055, 0.12, 0.042], m: skin, part: 10 + i });
+    s.push({ k: 'egg', c: j.shoulder[i], r: [0.09, 0.09, 0.09], m: arm, part: 20 + i });
+    s.push({ k: 'tube', a: j.shoulder[i], b: j.elbow[i], ra: 0.06, rb: 0.042, m: arm, part: 20 + i });
+    if (kind === 2 && i === 1) {
+      // The right hand is gone. The bone was sharpened instead.
+      s.push({ k: 'tube', a: j.elbow[i], b: add(j.hand[i], [0, 0.08, -0.14]), ra: 0.05, rb: 0.008, m: ribs, part: 22 });
+      s.push({ k: 'egg', c: j.elbow[i], r: [0.07, 0.07, 0.07], m: GORE, part: 23 });
+    } else {
+      s.push({ k: 'tube', a: j.elbow[i], b: j.hand[i], ra: 0.044, rb: 0.04, m: arm, part: 20 + i });
+      for (const c of [-0.07, 0, 0.06]) s.push({ k: 'tube', a: j.hand[i], b: add(j.hand[i], [c, 0.08, -0.16]), ra: 0.026, rb: 0.007, m: ribs, part: 23 + i });
+      // A broken shackle, still trailing its chain
+      if (i === 0) {
+        s.push({ k: 'drum', c: lerp3(j.elbow[i], j.hand[i], 0.75), r: 0.066, h: 0.028, m: IRON, part: 25 });
+        s.push({ k: 'tube', a: j.hand[i], b: add(j.hand[i], [side * 0.05 + sway, -0.04, -0.24]), ra: 0.018, rb: 0.016, m: IRON, part: 26 });
+      }
+    }
   }
-  s.push({ k: 'egg', c: j.pelvis, r: [0.15, 0.11, 0.12], m: rag, part: 15 });
-  s.push({ k: 'tube', a: add(j.pelvis, [0, 0.06, -0.02]), b: add(j.pelvis, [0.03, 0.09, -0.26]), ra: 0.09, rb: 0.05, m: rag, part: 15 });
-  s.push({ k: 'tube', a: add(j.pelvis, [0, -0.06, -0.02]), b: add(j.pelvis, [-0.03, -0.12, -0.24]), ra: 0.09, rb: 0.05, m: rag, part: 15 });
-  s.push({ k: 'egg', c: at([0, 0, -0.02]), r: [0.205, 0.145, 0.22], axes: j.bodyAxes, m: skin, part: 16 });
-  // Coals showing between the ribs
-  s.push({ k: 'dab', c: at([0, 0.17, 0.02]), r: 0.05, m: glowing(0xffa03a) });
-  for (const z of [-0.06, 0.03, 0.11]) {
-    for (const x of [-1, 1]) s.push({ k: 'tube', a: at([x * 0.03, 0.15, z]), b: at([x * 0.18, 0.06, z + 0.03]), ra: 0.018, rb: 0.015, m: BONE, part: 17 });
+  // Hips in rags, soaked black
+  s.push({ k: 'egg', c: j.pelvis, r: [0.13, 0.1, 0.1], m: rag, part: 15 });
+  s.push({ k: 'tube', a: add(j.pelvis, [0.04, 0.05, -0.02]), b: add(j.pelvis, [0.06, 0.08, -0.24]), ra: 0.07, rb: 0.03, m: rag, part: 15 });
+  s.push({ k: 'tube', a: add(j.pelvis, [0, -0.06, -0.02]), b: add(j.pelvis, [-0.04, -0.12, -0.26]), ra: 0.085, rb: 0.04, m: rag, part: 15 });
+  // A waist you could close a hand around, then the chest
+  s.push({ k: 'tube', a: j.pelvis, b: at([0, 0, -0.1]), ra: 0.09, rb: 0.12, m: raw, part: 16 });
+  s.push({ k: 'egg', c: at([0, -0.01, 0.02]), r: [0.2, 0.13, 0.19], axes: j.bodyAxes, m: skin, part: 17 });
+  for (let i = 0; i < 5; i++) s.push({ k: 'tube', a: at([0, -0.1, -0.14 + i * 0.085]), b: at([0, -0.21, -0.1 + i * 0.085]), ra: 0.036, rb: 0.012, m: ribs, part: 18 });
+  s.push({ k: 'tube', a: j.neck, b: j.head, ra: 0.055, rb: 0.055, m: raw, part: 29 });
+
+  if (kind === 2) {
+    // The face in the stomach, screaming
+    s.push({ k: 'egg', c: at([0, 0.07, -0.06]), r: [0.15, 0.1, 0.17], axes: j.bodyAxes, m: deadSkin(0xb39c8a, 31, 0.25, 7), part: 40 });
+    s.push({ k: 'egg', c: at([0, 0.16, -0.12]), r: [0.075, 0.04, 0.085], axes: j.bodyAxes, m: PIT, part: 41 });
+    s.push({ k: 'dab', c: at([0, 0.21, -0.14]), r: 0.04, m: INNER });
+    s.push(...teeth(at([-0.05, 0.19, -0.05]), at([0.05, 0.19, -0.05]), 3, j.body([0, 0, -0.045]), 0.018, 42));
+    for (const x of [-1, 1]) s.push({ k: 'dab', c: at([x * 0.07, 0.17, 0.03]), r: 0.036, m: PIT });
+  } else {
+    s.push(...openRibs((p) => at(p), 0.19, 0.12, 0.16, 4, ribs, 40));
+    s.push(...guts(at([-0.03, 0.12, -0.19]), kind === 0 ? 3 : 2, 0.05, sway, 44));
   }
-  for (let i = 0; i < 4; i++) s.push({ k: 'tube', a: at([0, -0.12, -0.12 + i * 0.09]), b: at([0, -0.21, -0.08 + i * 0.09]), ra: 0.03, rb: 0.01, m: BONE, part: 18 });
-  s.push({ k: 'tube', a: j.neck, b: j.head, ra: 0.06, rb: 0.06, m: skin, part: 30 });
-  s.push({ k: 'egg', c: j.head, r: [0.14, 0.15, 0.15], axes: j.faceAxes, m: skin, part: 30 });
-  s.push({ k: 'egg', c: on([0, 0.09, -0.11]), r: [0.09, 0.09, 0.07], axes: j.faceAxes, m: skin, part: 31 });
-  s.push({ k: 'dab', c: on([0, 0.18, -0.11]), r: 0.04, m: mat(0x240a14, {}, 3) });
+
+  if (kind === 1) {
+    // Split from crown to throat. Both halves have grown teeth.
+    for (const x of [-1, 1]) {
+      const half = (p: V3): V3 => on([x * (0.075 + p[0]) + x * (p[2] + 0.12) * 0.34, p[1], p[2]]);
+      s.push({ k: 'egg', c: half([0.02, 0, 0.02]), r: [0.095, 0.165, 0.18], axes: j.faceAxes, m: skin, part: 30 + (x > 0 ? 1 : 0) });
+      s.push({ k: 'dab', c: half([0.045, 0.15, 0.04]), r: 0.036, m: mat(0xf2ead2) });
+      s.push(...teeth(half([-0.045, 0.14, 0.13]), half([-0.045, 0.14, -0.12]), 5, [-x * 0.075, 0.03, 0], 0.02, 33));
+    }
+    s.push({ k: 'egg', c: on([0, -0.02, -0.02]), r: [0.08, 0.13, 0.15], axes: j.faceAxes, m: GORE, part: 32 });
+    s.push({ k: 'tube', a: on([0, 0.09, -0.1]), b: on([0, 0.1, 0.1]), ra: 0.035, rb: 0.03, m: INNER, part: 34 });
+    // A long tongue, tasting the air
+    s.push({ k: 'tube', a: on([0, 0.1, -0.08]), b: on([sway, 0.27, -0.16]), ra: 0.034, rb: 0.026, m: GUT, part: 35 });
+    s.push({ k: 'tube', a: on([sway, 0.27, -0.16]), b: on([sway * 2.4, 0.32, -0.3]), ra: 0.026, rb: 0.01, m: GUT, part: 35 });
+  } else {
+    s.push({ k: 'egg', c: on([0, 0, 0.04]), r: [0.19, 0.19, 0.185], axes: j.faceAxes, m: skin, part: 30 });
+    s.push({ k: 'egg', c: on([0, 0.09, -0.07]), r: [0.125, 0.1, 0.075], axes: j.faceAxes, m: skin, part: 30 });
+    s.push({ k: 'dab', c: on([0, 0.2, -0.03]), r: 0.03, m: PIT });
+    if (kind === 0) {
+      for (const x of [-1, 1]) {
+        s.push({ k: 'dab', c: on([x * 0.088, 0.18, 0.03]), r: 0.066, m: PIT });
+        s.push({ k: 'dab', c: on([x * 0.082, 0.21, 0.02]), r: 0.03, m: glowing(0xff6a26) });
+      }
+      // Half the scalp is gone
+      s.push({ k: 'egg', c: on([0.07, -0.01, 0.1]), r: [0.125, 0.15, 0.125], axes: j.faceAxes, m: GORE, part: 31 });
+      // The jaw swings from one hinge, with the tongue hanging through
+      s.push({ k: 'egg', c: on([0, 0.12, -0.15]), r: [0.12, 0.09, 0.085], axes: j.faceAxes, m: PIT, part: 32 });
+      s.push(...teeth(on([-0.08, 0.15, -0.1]), on([0.08, 0.15, -0.1]), 4, j.face([0, 0.01, -0.06]), 0.02, 33));
+      s.push({ k: 'tube', a: on([-0.12, 0.03, -0.12]), b: on([-0.03 + sway, 0.13, -0.31]), ra: 0.04, rb: 0.038, m: ribs, part: 34 });
+      s.push({ k: 'tube', a: on([-0.03 + sway, 0.13, -0.31]), b: on([0.08 + sway, 0.1, -0.26]), ra: 0.038, rb: 0.03, m: ribs, part: 34 });
+      s.push({ k: 'tube', a: on([0.02, 0.1, -0.14]), b: on([0.04 + sway, 0.14, -0.36]), ra: 0.036, rb: 0.014, m: GUT, part: 35 });
+    } else {
+      // Sewn eyes, weeping
+      for (const x of [-1, 1]) {
+        s.push({ k: 'tube', a: on([x * 0.03, 0.165, 0.03]), b: on([x * 0.12, 0.14, 0.035]), ra: 0.024, rb: 0.024, m: PIT, part: 31 });
+        s.push({ k: 'tube', a: on([x * 0.07, 0.17, 0.0]), b: on([x * 0.08, 0.16, -0.12]), ra: 0.018, rb: 0.012, m: GORE, part: 32 });
+      }
+      s.push(...teeth(on([-0.07, 0.16, -0.09]), on([0.07, 0.16, -0.09]), 4, j.face([0, 0.01, -0.05]), 0.02, 33));
+      // Iron driven in from every side
+      const spikes: [V3, V3][] = [[[0.05, 0.02, 0.14], [0.1, 0.05, 0.4]], [[-0.08, -0.02, 0.12], [-0.21, -0.04, 0.34]], [[0.13, 0, 0.05], [0.34, 0.03, 0.12]], [[-0.02, -0.12, 0.08], [-0.03, -0.32, 0.22]]];
+      for (const [a, b] of spikes) s.push({ k: 'tube', a: on(a), b: on(b), ra: 0.03, rb: 0.018, m: IRON, part: 36 });
+      for (const [a, b] of [[[0.12, -0.05, 0.12], [0.2, -0.2, 0.36]], [[-0.14, -0.06, 0.08], [-0.26, -0.24, 0.28]]] as [V3, V3][]) s.push({ k: 'tube', a: at(a), b: at(b), ra: 0.034, rb: 0.018, m: IRON, part: 37 });
+    }
+  }
   return wholeBody(s, q, 0.7);
 }
 
@@ -125,16 +200,18 @@ export const HOUND_CLIPS: Record<string, Clip> = {
 };
 
 /**
- * Hellhounds, from the pack beasts to Gravemaw, the mother of the pack: crimson hide split by embers, a mask of
- * bare bone, a mane of spikes and a tail that burns.
+ * Hellhounds, from the pack beasts to Gravemaw, the mother of the pack: skinned alive and still running. Bare
+ * muscle, a skull for a face, ribs with fire behind them. The mother carries her kills on her back.
  */
 export function hound(clip: string, t: number, frame: number, big: boolean): Shape[] {
   const TAU = Math.PI * 2;
   const s: Shape[] = [];
-  const skin = hide(big ? 0xa03444 : 0x8a3040, 21, big ? 3.6 : 4.5, big ? 0.085 : 0.1);
-  const dark = hide(big ? 0x6a2238 : 0x5a2034, 27, big ? 3.6 : 4.5, 0.05);
-  const eye = glowing(0xfff07a);
-  const spike = mat(0xf07a30, { shine: 0.3 });
+  const skin = muscle(big ? 0x961a2a : 0xa01c2c, 21, big ? 7 : 5, big ? 0.07 : 0, big);
+  const dark = muscle(big ? 0x561020 : 0x641626, 27, big ? 7 : 5, 0, big);
+  const pale = bone(11, big ? 0.24 : 0.12, big ? 5 : 3);
+  const corpse = deadSkin(0xb4a494, 17, 0.32, 5);
+  const eye = glowing(big ? 0xfff07a : 0xffd24a);
+  const spike = mat(0x2c1a24, { shine: 0.45 });
   const breath = Math.sin(t * TAU) * 0.018;
   const fat = big ? 1.32 : 1;
   let bodyUp = breath;
@@ -192,16 +269,50 @@ export function hound(clip: string, t: number, frame: number, big: boolean): Sha
   s.push({ k: 'egg', c: B([0, 0.36, 0.76]), r: [0.29 * fat, 0.37, 0.32 * (big ? 1.2 : 1)], axes, m: skin, part: 1 });
   s.push({ k: 'egg', c: B([0, -0.06, 0.74]), r: [0.21 * fat, 0.42, 0.235 * (big ? 1.15 : 1)], axes, m: skin, part: 1 });
   s.push({ k: 'egg', c: B([0, -0.46, 0.74]), r: [0.25 * fat, 0.29, 0.28 * (big ? 1.12 : 1)], axes, m: skin, part: 1 });
+  // The hide is gone from the flanks: ribs, and the fire they hold in
+  for (const x of [-1, 1]) {
+    s.push({ k: 'egg', c: B([x * 0.13 * fat, 0.08, 0.75]), r: [0.12 * fat, 0.23, 0.155 * (big ? 1.12 : 1)], axes, m: PIT, part: 7 });
+    s.push({ k: 'egg', c: B([x * 0.17 * fat, 0.06, 0.72]), r: [0.085 * fat, 0.13, 0.07], axes, m: INNER, part: 7 });
+    const n = big ? 6 : 4;
+    for (let i = 0; i < n; i++) {
+      const y = 0.27 - i * (0.42 / (n - 1));
+      const side = B([x * 0.255 * fat, y, 0.76]);
+      s.push({ k: 'tube', a: B([x * 0.1 * fat, y + 0.03, 0.96]), b: side, ra: big ? 0.026 : 0.032, rb: big ? 0.026 : 0.03, m: pale, part: 8 });
+      s.push({ k: 'tube', a: side, b: B([x * 0.15 * fat, y - 0.02, 0.56]), ra: big ? 0.026 : 0.03, rb: 0.014, m: pale, part: 8 });
+    }
+    // Strips of hide still hanging on
+    for (const [y, z, l] of [[0.34, 0.62, 0.22], [-0.36, 0.6, 0.26]] as const) s.push({ k: 'tube', a: B([x * 0.22 * fat, y, z]), b: B([x * 0.24 * fat, y - 0.05, z - l]), ra: 0.05, rb: 0.012, m: corpse, part: 9 });
+  }
   // Shoulder and hip armour of bare bone, and a great scar of embers down the chest
   if (big) {
     for (const x of [-1, 1]) {
-      s.push({ k: 'egg', c: B([x * 0.32, 0.38, 0.93]), r: [0.1, 0.18, 0.13], axes, m: BONE, part: 2 });
+      s.push({ k: 'egg', c: B([x * 0.32, 0.38, 0.93]), r: [0.1, 0.18, 0.13], axes, m: pale, part: 2 });
       s.push({ k: 'tube', a: B([x * 0.36, 0.42, 1.02]), b: B([x * 0.53, 0.26, 1.13]), ra: 0.055, rb: 0.01, m: HORN, part: 3 });
       s.push({ k: 'tube', a: B([x * 0.36, 0.26, 1.0]), b: B([x * 0.5, 0.08, 1.1]), ra: 0.045, rb: 0.008, m: HORN, part: 3 });
-      s.push({ k: 'egg', c: B([x * 0.27, -0.5, 0.92]), r: [0.1, 0.17, 0.14], axes, m: BONE, part: 4 });
-      s.push({ k: 'tube', a: B([x * 0.3, -0.5, 0.98]), b: B([x * 0.45, -0.64, 1.14]), ra: 0.05, rb: 0.008, m: BONE, part: 5 });
+      s.push({ k: 'egg', c: B([x * 0.27, -0.5, 0.92]), r: [0.1, 0.17, 0.14], axes, m: pale, part: 4 });
+      s.push({ k: 'tube', a: B([x * 0.3, -0.5, 0.98]), b: B([x * 0.45, -0.64, 1.14]), ra: 0.05, rb: 0.008, m: pale, part: 5 });
     }
-    for (let i = 0; i < 5; i++) s.push({ k: 'tube', a: B([0.05 * (i % 2 ? 1 : -1), 0.72 - i * 0.012, 0.92 - i * 0.09]), b: B([0.05 * (i % 2 ? -1 : 1), 0.72 - (i + 1) * 0.012, 0.83 - i * 0.09]), ra: 0.03, rb: 0.02, m: FIRE[1], part: 6 });
+    // Her belly hangs open. The ones she swallowed are still trying to climb out.
+    s.push({ k: 'egg', c: B([0, 0.02, 0.5]), r: [0.24, 0.42, 0.17], axes, m: deadSkin(0x9c6a62, 23, 0.45, 5), part: 70 });
+    const reach = Math.sin(t * TAU);
+    for (const [x, y, z, ox, oy, oz, bend] of [[0.27, 0.1, 0.6, 0.85, 0.2, -0.35, 0.9], [-0.27, -0.02, 0.62, -0.85, 0.15, -0.3, 1], [0.25, -0.22, 0.56, 0.8, -0.2, -0.45, 0.7], [-0.25, 0.2, 0.55, -0.75, 0.35, -0.5, 0.8]] as const) {
+      s.push(...deadArm(B([x, y, z]), [ox, oy, oz], 0.36, bend + reach * 0.25 * (x > 0 ? 1 : -1), corpse, 71 + (x > 0 ? 0 : 3)));
+    }
+    s.push(...guts(B([0.05, 0.16, 0.42]), 3, 0.045, reach * 0.05, 78));
+    s.push(...guts(B([-0.08, -0.14, 0.4]), 2, 0.05, -reach * 0.05, 80));
+    // Skulls of the dead, hung from hooks along her flanks
+    for (const x of [-1, 1]) {
+      for (const [y, z] of [[0.18, 0.86], [-0.2, 0.88]] as const) s.push(...humanSkull(B([x * 0.33, y, z]), 0.15, (p) => [x * p[1] + p[0] * 0.2, p[0] * -x, p[2]], 82 + (y > 0 ? 0 : 1)));
+    }
+    // A knight she never bothered to shake off, run through on the spikes of her spine
+    const knight = B([0.02, -0.2, 1.17]);
+    s.push({ k: 'tube', a: add(knight, [-0.17, 0.04, 0]), b: add(knight, [0.15, -0.02, 0.02]), ra: 0.105, rb: 0.085, m: mat(0x8a90a8, { shine: 0.6 }), part: 86 });
+    s.push({ k: 'egg', c: add(knight, [0.3, -0.02, -0.07]), r: [0.085, 0.085, 0.09], m: corpse, part: 87 });
+    s.push({ k: 'tube', a: add(knight, [0.13, 0.03, 0]), b: add(knight, [0.33, 0.13, -0.24]), ra: 0.045, rb: 0.03, m: corpse, part: 88 });
+    s.push({ k: 'tube', a: add(knight, [-0.16, 0.03, 0]), b: add(knight, [-0.34, 0.1, -0.24]), ra: 0.055, rb: 0.04, m: mat(0x5a5068), part: 88 });
+    s.push({ k: 'tube', a: add(knight, [-0.14, -0.06, 0]), b: add(knight, [-0.36, -0.1, -0.2]), ra: 0.055, rb: 0.04, m: mat(0x5a5068), part: 88 });
+    s.push({ k: 'tube', a: add(knight, [0, 0, -0.1]), b: add(knight, [0.03, -0.06, 0.3]), ra: 0.055, rb: 0.01, m: pale, part: 89 });
+    s.push({ k: 'dab', c: add(knight, [0.02, 0.06, 0.08]), r: 0.07, m: GORE });
   }
   // Legs
   const legs: [V3, V3, V3, V3, number][] = [
@@ -225,8 +336,8 @@ export function hound(clip: string, t: number, frame: number, big: boolean): Sha
     s.push({ k: 'tube', a: knee, b: heel, ra: r * 0.68, rb: r * 0.5, m: dark, part: id });
     s.push({ k: 'tube', a: heel, b: paw, ra: r * 0.52, rb: r * 0.62, m: dark, part: id });
     s.push({ k: 'egg', c: add(paw, [0, 0.03, 0]), r: [r * 0.85, r * 1.05, r * 0.52], m: dark, part: id });
-    for (const x of [-0.6, 0, 0.6]) s.push({ k: 'tube', a: add(paw, [x * r, 0.1, 0.01]), b: add(paw, [x * r * 1.25, 0.2, -0.03]), ra: 0.026, rb: 0.006, m: BONE, part: 20 + i });
-    if (big) s.push({ k: 'tube', a: add(knee, [0, i < 2 ? -0.05 : 0.04, 0]), b: add(knee, [0, i < 2 ? -0.2 : 0.17, 0.06]), ra: 0.035, rb: 0.006, m: BONE, part: 24 + i });
+    for (const x of [-0.6, 0, 0.6]) s.push({ k: 'tube', a: add(paw, [x * r, 0.1, 0.01]), b: add(paw, [x * r * 1.25, 0.2, -0.03]), ra: 0.026, rb: 0.006, m: pale, part: 20 + i });
+    if (big) s.push({ k: 'tube', a: add(knee, [0, i < 2 ? -0.05 : 0.04, 0]), b: add(knee, [0, i < 2 ? -0.2 : 0.17, 0.06]), ra: 0.035, rb: 0.006, m: pale, part: 24 + i });
   });
   // Neck and head
   const skull = add(B([0, big ? 0.94 : 0.98, 1.12]), [0, headOut, headUp]);
@@ -238,28 +349,28 @@ export function hound(clip: string, t: number, frame: number, big: boolean): Sha
   const faceAxes = turnAxes((p) => pitch(p, nod));
   s.push({ k: 'egg', c: H([0, 0.02, 0.01]), r: [0.165, 0.19, 0.15], axes: faceAxes, m: skin, part: 40 });
   // Bone mask over the brow and snout
-  s.push({ k: 'egg', c: H([0, 0.08, 0.055]), r: [0.13, 0.16, 0.115], axes: faceAxes, m: BONE, part: 41 });
-  s.push({ k: 'tube', a: H([0, 0.14, 0.01]), b: H([0, 0.43, -0.045]), ra: 0.105, rb: 0.056, m: BONE, part: 41 });
+  s.push({ k: 'egg', c: H([0, 0.08, 0.055]), r: [0.13, 0.16, 0.115], axes: faceAxes, m: pale, part: 41 });
+  s.push({ k: 'tube', a: H([0, 0.14, 0.01]), b: H([0, 0.43, -0.045]), ra: 0.105, rb: 0.056, m: pale, part: 41 });
   // Two nostrils, a cracked brow ridge, and a split down the bone
   for (const x of [-1, 1]) {
     s.push({ k: 'dab', c: H([x * 0.034, 0.48, -0.025]), r: 0.022, m: PIT });
-    s.push({ k: 'tube', a: H([x * 0.03, 0.2, 0.115]), b: H([x * 0.15, 0.1, 0.135]), ra: 0.034, rb: 0.02, m: BONE, part: 48 });
+    s.push({ k: 'tube', a: H([x * 0.03, 0.2, 0.115]), b: H([x * 0.15, 0.1, 0.135]), ra: 0.034, rb: 0.02, m: pale, part: 48 });
   }
   if (big) s.push({ k: 'tube', a: H([0.012, 0.17, 0.115]), b: H([-0.01, 0.4, 0.03]), ra: 0.012, rb: 0.006, m: PIT, part: 41 });
   const drop = jaw * 0.26;
   s.push({ k: 'tube', a: H([0, 0.08, -0.09]), b: H([0, 0.36, -0.12 - drop]), ra: 0.085, rb: 0.05, m: dark, part: 42 });
-  if (jaw > 0.3) s.push({ k: 'tube', a: H([0, 0.1, -0.06 - drop * 0.3]), b: H([0, 0.34, -0.08 - drop * 0.6]), ra: 0.055, rb: 0.03, m: FIRE[clip === 'cast' ? 1 : 0], part: 43 });
+  if (jaw > 0.3) s.push({ k: 'tube', a: H([0, 0.1, -0.06 - drop * 0.3]), b: H([0, 0.34, -0.08 - drop * 0.6]), ra: 0.055, rb: 0.03, m: clip === 'cast' ? glowing(0xffd27a) : INNER, part: 43 });
   for (const x of [-1, 1]) {
     for (let i = 0; i < (big ? 4 : 2); i++) {
       const y = 0.2 + i * (big ? 0.07 : 0.13);
-      s.push({ k: 'tube', a: H([x * 0.07, y, -0.05]), b: H([x * 0.075, y + 0.01, -0.12 - (i === (big ? 3 : 1) ? 0.04 : 0)]), ra: 0.018, rb: 0.005, m: BONE, part: 44 });
-      s.push({ k: 'tube', a: H([x * 0.055, y - 0.02, -0.1 - drop * 0.8]), b: H([x * 0.06, y - 0.02, -0.03 - drop * 0.8]), ra: 0.016, rb: 0.005, m: BONE, part: 45 });
+      s.push({ k: 'tube', a: H([x * 0.07, y, -0.05]), b: H([x * 0.075, y + 0.01, -0.12 - (i === (big ? 3 : 1) ? 0.04 : 0)]), ra: 0.018, rb: 0.005, m: pale, part: 44 });
+      s.push({ k: 'tube', a: H([x * 0.055, y - 0.02, -0.1 - drop * 0.8]), b: H([x * 0.06, y - 0.02, -0.03 - drop * 0.8]), ra: 0.016, rb: 0.005, m: pale, part: 45 });
     }
     // Eyes sunk in the mask
     s.push({ k: 'dab', c: H([x * 0.105, 0.17, 0.05]), r: big ? 0.066 : 0.055, m: PIT });
     s.push({ k: 'dab', c: H([x * 0.1, 0.2, 0.045]), r: big ? 0.034 : 0.034, m: eye });
     // Two long fangs at the front, so the jaw reads from every side
-    s.push({ k: 'tube', a: H([x * 0.05, 0.42, -0.07]), b: H([x * 0.066, 0.45, big ? -0.21 : -0.16]), ra: 0.022, rb: 0.005, m: BONE, part: 49 });
+    s.push({ k: 'tube', a: H([x * 0.05, 0.42, -0.07]), b: H([x * 0.066, 0.45, big ? -0.21 : -0.16]), ra: 0.022, rb: 0.005, m: pale, part: 49 });
     // Ears and swept horns
     s.push({ k: 'tube', a: H([x * 0.13, -0.04, 0.1]), b: H([x * 0.24, -0.16, 0.2]), ra: 0.055, rb: 0.012, m: dark, part: 46 });
     const h1 = H([x * 0.09, 0.0, 0.13]);
@@ -267,6 +378,13 @@ export function hound(clip: string, t: number, frame: number, big: boolean): Sha
     s.push({ k: 'tube', a: h1, b: h2, ra: 0.05, rb: 0.036, m: HORN, part: 47 });
     s.push({ k: 'tube', a: h2, b: H([x * 0.17, 0.06, big ? 0.5 : 0.42]), ra: 0.036, rb: 0.006, m: HORN, part: 47 });
   }
+  // The jaw is split at the chin, and everything drips
+  for (const x of [-1, 1]) {
+    s.push({ k: 'tube', a: H([x * 0.04, 0.24, -0.12 - drop * 0.7]), b: H([x * (0.09 + jaw * 0.06), 0.4, -0.14 - drop]), ra: 0.045, rb: 0.02, m: dark, part: 42 });
+    s.push({ k: 'tube', a: H([x * 0.06, 0.34, -0.13 - drop]), b: H([x * 0.065, 0.34, -0.3 - drop - (x > 0 ? 0.07 : 0)]), ra: 0.016, rb: 0.006, m: GORE, part: 43 });
+  }
+  s.push({ k: 'tube', a: H([0.01, 0.16, -0.08 - drop * 0.5]), b: H([0.05, 0.44, -0.16 - drop * 0.9]), ra: 0.045, rb: 0.022, m: GUT, part: 43 });
+  if (big && clip !== 'cast' && clip !== 'attack') s.push(...deadArm(H([0.1, 0.33, -0.09]), [0.5, 0.1, -0.85], 0.3, -0.5, corpse, 90));
   // Everything on the head grows with it
   for (let i = headStart; i < s.length; i++) {
     const p = s[i]!;
@@ -281,7 +399,7 @@ export function hound(clip: string, t: number, frame: number, big: boolean): Sha
       const out: V3 = [Math.cos(a), 0, Math.sin(a)];
       const root = add(skull, [out[0] * 0.17, -0.16, out[2] * 0.15 - 0.02]);
       const long = (0.24 + (i % 2) * 0.1) * (0.5 + 0.5 * Math.max(0, out[2]));
-      s.push({ k: 'tube', a: root, b: add(root, [out[0] * long, -0.13, out[2] * long]), ra: 0.055, rb: 0.007, m: i % 2 ? spike : mat(0xc4402c, { shine: 0.2 }), part: 54 + (i % 2) });
+      s.push({ k: 'tube', a: root, b: add(root, [out[0] * long, -0.13, out[2] * long]), ra: 0.055, rb: 0.007, m: i % 2 ? spike : mat(0x8c1c24, { shine: 0.4 }), part: 54 + (i % 2) });
     }
   }
   // Mane and back spikes
@@ -291,7 +409,7 @@ export function hound(clip: string, t: number, frame: number, big: boolean): Sha
     const base = k < 0.35 ? lerp3(add(skull, [0, -0.1, 0.08]), B([0, 0.4, 1.06]), k / 0.35) : lerp3(B([0, 0.4, 1.06]), B([0, -0.62, 0.96]), (k - 0.35) / 0.65);
     const tall = (k < 0.4 ? 0.26 : 0.19) * (1 - k * 0.35);
     for (const x of big && k < 0.45 ? [-0.55, 0, 0.55] : [0]) {
-      s.push({ k: 'tube', a: add(base, [x * 0.2, 0, -Math.abs(x) * 0.07]), b: add(base, [x * 0.52, -0.13, tall - Math.abs(x) * 0.12]), ra: 0.05, rb: 0.007, m: i % 3 === 2 ? BONE : spike, part: 50 + (i % 2) });
+      s.push({ k: 'tube', a: add(base, [x * 0.2, 0, -Math.abs(x) * 0.07]), b: add(base, [x * 0.52, -0.13, tall - Math.abs(x) * 0.12]), ra: 0.05, rb: 0.007, m: i % 3 === 2 ? pale : spike, part: 50 + (i % 2) });
     }
   }
   // Tail with a living flame

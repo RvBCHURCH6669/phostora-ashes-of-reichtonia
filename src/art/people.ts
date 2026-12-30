@@ -1,7 +1,7 @@
-import { add, bake, glowing, mat, type Picture, type Shape, type V3 } from './bake';
+import { add, bake, glowing, mat, STAIN, type Material, type Picture, type Shape, type V3 } from './bake';
 import { mix } from './colour';
 import { noise3 } from './noise';
-import { skeleton, wholeBody, type Build, type Pose } from './skeleton';
+import { skeleton, wholeBody, type Build, type Joints, type Pose } from './skeleton';
 
 /** What a person looks like. The character creator (Milestone 4) will fill this in. */
 export interface PersonLook {
@@ -17,11 +17,15 @@ export interface PersonLook {
   metal: boolean;
   cloak: number | null;
   weight: 'heavy' | 'light' | 'robe';
+  /** A pointed hood, a thick scarf, and a long coat with a trimmed hem. */
+  hood?: number;
+  scarf?: number;
+  coat?: number;
 }
 
 export const HERO_LOOK: PersonLook = {
   body: 'm', skin: 0xe0a882, hair: 0xd9d3e6, hairStyle: 'short', beard: false,
-  cloth: 0x3b4266, trim: 0xe0b04c, armour: 0x9aa6c4, metal: true, cloak: 0x1fb5a4, weight: 'heavy',
+  cloth: 0x2c3a72, trim: 0xf0bd4e, armour: 0xaab4d0, metal: true, cloak: 0x2a63e0, weight: 'heavy', scarf: 0xd8a83c,
 };
 
 const PERSON: Build = {
@@ -31,7 +35,13 @@ const PERSON: Build = {
 
 const weave = (u: number, v: number, w: number): number => (noise3(u * 14, v * 14, w * 14) - 0.5) * 0.18;
 
-export function person(look: PersonLook, q: Pose): Shape[] {
+/** Cloth whose last few centimetres are trimmed in another colour. `long` is the length of the piece. */
+const hemmed = (colour: number, trim: number, long: number, width = 0.075): Material =>
+  mat(colour, { stain: mat(trim).ramp, pattern: (u, v) => (u > long - width ? STAIN + 0.05 : Math.sin(v * 5) * 0.09 - 0.1 * (u / long)) });
+const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+/** `more` adds things only one person has, such as a hat or a pack, on the same joints. */
+export function person(look: PersonLook, q: Pose, more?: (j: Joints) => Shape[]): Shape[] {
   const f = look.body === 'f';
   const b: Build = f ? { ...PERSON, shoulderWide: 0.215, hipWide: 0.11, hip: 0.6 } : PERSON;
   const j = skeleton(b, q);
@@ -76,15 +86,33 @@ export function person(look: PersonLook, q: Pose): Shape[] {
   }
   // Cloak
   if (look.cloak !== null) {
-    const cloak = mat(look.cloak, { pattern: (_, v) => Math.sin(v * 5) * 0.09 });
+    const collar = mat(look.cloak);
     const sway = q.cloak ?? 0;
     for (const x of [-1, -0.35, 0.35, 1]) {
       const top = at([x * 0.17, -0.13, 0.15]);
       const hem: V3 = [j.chest[0] + x * 0.27, j.chest[1] - 0.24 - sway - 0.04 * (1 - Math.abs(x)), 0.2 + sway * 0.4];
-      s.push({ k: 'tube', a: top, b: hem, ra: 0.075, rb: 0.115, m: cloak, part: 40 });
+      s.push({ k: 'tube', a: top, b: hem, ra: 0.075, rb: 0.115, m: hemmed(look.cloak, look.trim, far(top, hem), 0.05), part: 40 });
     }
-    s.push({ k: 'tube', a: at([-0.2, 0.02, 0.19]), b: at([0.2, 0.02, 0.19]), ra: 0.075, rb: 0.075, m: cloak, part: 41 });
+    s.push({ k: 'tube', a: at([-0.2, 0.02, 0.19]), b: at([0.2, 0.02, 0.19]), ra: 0.075, rb: 0.075, m: collar, part: 41 });
     s.push({ k: 'dab', c: at([0.09, 0.2, 0.15]), r: 0.035, m: trim });
+  }
+  if (look.coat !== undefined) {
+    // Split at the front, so the legs show when walking
+    const sway = q.cloak ?? 0;
+    for (const [x, y] of [[-0.21, 0.08], [0.21, 0.08], [-0.2, -0.1], [0.2, -0.1], [0, -0.17], [-0.12, 0.16], [0.12, 0.16]] as const) {
+      const top = add(j.pelvis, j.body([x * 0.62, y * 0.7, 0.14]));
+      const hem: V3 = [j.pelvis[0] + x * 1.25, j.pelvis[1] + y * 1.35 - sway * 0.8, 0.24 + sway * 0.2];
+      s.push({ k: 'tube', a: top, b: hem, ra: 0.1, rb: 0.1, m: hemmed(look.coat, look.trim, far(top, hem), 0.02), part: 42 });
+    }
+    s.push({ k: 'egg', c: at([0, 0, -0.02]), r: [0.235, 0.18, 0.235], axes: j.bodyAxes, m: mat(look.coat, { pattern: weave }), part: 43 });
+    s.push({ k: 'tube', a: at([0.02, 0.19, 0.16]), b: add(j.pelvis, j.body([0.02, 0.19, 0.06])), ra: 0.022, rb: 0.022, m: trim, part: 44 });
+    s.push({ k: 'drum', c: add(j.pelvis, j.body([0, 0, 0.12])), r: 0.215, h: 0.032, axes: j.bodyAxes, m: trim, part: 45 });
+    for (const i of [0, 1] as const) s.push({ k: 'tube', a: j.shoulder[i], b: j.elbow[i], ra: 0.085, rb: 0.08, m: mat(look.coat), part: 30 + i });
+  }
+  if (look.scarf !== undefined) {
+    const wool = mat(look.scarf, { pattern: (u, v, w) => (noise3(u * 12, v * 12, w * 12, 6) - 0.5) * 0.25 });
+    s.push({ k: 'egg', c: at([0, 0.02, 0.2]), r: [0.2, 0.185, 0.085], axes: j.bodyAxes, m: wool, part: 46 });
+    if (look.hood !== undefined) s.push({ k: 'tube', a: at([0.1, 0.17, 0.16]), b: at([0.13, 0.21, -0.1]), ra: 0.05, rb: 0.045, m: wool, part: 46 });
   }
   // Head
   s.push({ k: 'tube', a: j.neck, b: j.head, ra: 0.08, rb: 0.08, m: skin, part: 50 });
@@ -107,6 +135,15 @@ export function person(look: PersonLook, q: Pose): Shape[] {
   if (look.beard) {
     s.push({ k: 'egg', c: on([0, 0.13, -0.16]), r: [0.13, 0.1, 0.13], axes: j.faceAxes, m: hair, part: 52 });
   }
+  if (look.hood !== undefined) {
+    const felt = mat(look.hood, { stain: mat(look.trim).ramp, pattern: (u, v, w) => (v > 0.115 && w < 0.2 ? STAIN : (noise3(u * 11, v * 11, w * 11, 4) - 0.5) * 0.2) });
+    s.push({ k: 'egg', c: on([0, -0.07, 0.07]), r: [0.295, 0.27, 0.285], axes: j.faceAxes, m: felt, part: 53 });
+    const crown = on([0, -0.08, 0.26]);
+    const bend = on([0.02, -0.22, 0.43]);
+    s.push({ k: 'tube', a: crown, b: bend, ra: 0.19, rb: 0.09, m: mat(look.hood), part: 53 });
+    s.push({ k: 'tube', a: bend, b: on([0.05, -0.4 - (q.cloak ?? 0) * 0.3, 0.42]), ra: 0.09, rb: 0.03, m: mat(look.hood), part: 53 });
+  }
+  if (more) s.push(...more(j));
   return wholeBody(s, q, 0.72);
 }
 
@@ -114,7 +151,7 @@ const STEEL = mat(0xaab6d4, { shine: 0.9 });
 const GOLD = mat(0xe0b04c, { shine: 0.6 });
 const WOOD = mat(0x7a4a30, { pattern: (u, v) => (noise3(u * 3, v * 30, 0) - 0.5) * 0.3 });
 const GRIP = mat(0x4a2a24);
-const GEM = glowing(0x59e3ff);
+const COAL = glowing(0xff8a2a);
 
 /** Weapons point to the right. The game turns them toward the aim. `grip` is where the hand holds them. */
 const WEAPONS: Record<string, Shape[]> = {
@@ -125,11 +162,17 @@ const WEAPONS: Record<string, Shape[]> = {
     { k: 'tube', a: [-0.06, 0, 0], b: [0.13, 0, 0], ra: 0.03, rb: 0.03, m: GRIP },
     { k: 'egg', c: [-0.09, 0, 0], r: [0.045, 0.045, 0.045], m: GOLD },
   ],
+  // The flame between the prongs is drawn by the game, so it can move
   staff: [
-    { k: 'tube', a: [-0.55, 0, 0], b: [0.72, 0, 0], ra: 0.035, rb: 0.035, m: WOOD },
-    { k: 'tube', a: [0.7, 0, -0.02], b: [0.86, 0, -0.11], ra: 0.04, rb: 0.025, m: GOLD },
-    { k: 'tube', a: [0.7, 0, 0.02], b: [0.86, 0, 0.11], ra: 0.04, rb: 0.025, m: GOLD },
-    { k: 'egg', c: [0.85, 0, 0], r: [0.075, 0.075, 0.075], m: GEM },
+    { k: 'tube', a: [-0.6, 0, 0.015], b: [0.1, 0, -0.01], ra: 0.036, rb: 0.034, m: WOOD },
+    { k: 'tube', a: [0.1, 0, -0.01], b: [0.74, 0, 0.01], ra: 0.034, rb: 0.042, m: WOOD },
+    { k: 'tube', a: [0.72, 0, 0], b: [0.86, 0, -0.13], ra: 0.042, rb: 0.03, m: WOOD },
+    { k: 'tube', a: [0.72, 0, 0], b: [0.86, 0, 0.13], ra: 0.042, rb: 0.03, m: WOOD },
+    { k: 'tube', a: [0.86, 0, -0.13], b: [1.0, 0, -0.09], ra: 0.03, rb: 0.015, m: WOOD },
+    { k: 'tube', a: [0.86, 0, 0.13], b: [1.0, 0, 0.09], ra: 0.03, rb: 0.015, m: WOOD },
+    { k: 'box', c: [0.62, 0, 0], r: [0.035, 0.05, 0.055], m: GOLD },
+    { k: 'box', c: [-0.5, 0, 0], r: [0.03, 0.05, 0.05], m: GOLD },
+    { k: 'egg', c: [0.84, 0, 0], r: [0.07, 0.07, 0.07], m: COAL },
   ],
   bow: [
     { k: 'tube', a: [0.2, 0, 0.0], b: [0.16, 0, 0.26], ra: 0.035, rb: 0.03, m: WOOD },
@@ -141,9 +184,12 @@ const WEAPONS: Record<string, Shape[]> = {
   ],
 };
 
-export function weaponPicture(id: string, ppm: number): Picture & { ox: number; oy: number } {
-  const shapes = WEAPONS[id];
-  if (!shapes) throw new Error(`There is no weapon picture called "${id}".`);
+/** `colour` repaints the blade of a sword or the wood of a bow or staff. */
+export function weaponPicture(id: string, ppm: number, colour?: number): Picture & { ox: number; oy: number } {
+  const plain = WEAPONS[id];
+  if (!plain) throw new Error(`There is no weapon picture called "${id}".`);
+  const paint = colour === undefined ? null : mat(colour, id === 'sword' ? { shine: 0.9 } : {});
+  const shapes = paint ? plain.map((s) => ('m' in s && (s.m === STEEL || s.m === WOOD) ? { ...s, m: paint } : s)) : plain;
   const w = Math.ceil(ppm * 2) + 4;
   const h = Math.ceil(ppm * 1.2) + 4;
   const ox = Math.round(ppm * 0.7);

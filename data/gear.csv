@@ -1,0 +1,19 @@
+id,name,slot,rarity,fits,picture,colour,health,armour,damage,crit,speed,mana,stamina,line
+legion_blade,Notched Legion Blade,weapon,uncommon,sword,sword,aab6d4,0,0,8,0,0,0,0,It has outlived three owners.
+phoenix_blade,Phoenix Blade,weapon,rare,sword,sword,ffd27a,0,0,14,3,0,0,0,The edge is warm. Always.
+highland_bow,Highland Longbow,weapon,uncommon,bow,bow,8a5a34,0,0,8,0,0,0,0,Strung with something that was not a deer.
+crescent_bow,Crescent Bow,weapon,rare,bow,bow,c8d4f0,0,0,12,5,0,0,0,Made in Aeriador. It hums before it kills.
+cinder_staff,Cinder Staff,weapon,uncommon,staff,staff,8a4a34,0,0,8,0,0,10,0,The flame on it has never been lit by anyone.
+dawn_staff,Staff of the Last Dawn,weapon,rare,staff,staff,e8c878,0,0,14,0,0,20,0,It burns brighter the worse things get.
+legion_plate,Legion Breastplate,armour,uncommon,sword,plate,9aa6c4,12,4,0,0,0,0,0,The dent is from a horse. Or so they said.
+highland_mail,Highland Mail,armour,rare,sword,plate,6f8a9c,20,5,0,0,0,0,10,Woven by a grandmother who knew where you would be hit.
+hunters_coat,Hunter's Coat,armour,uncommon,bow,coat,6d4a34,10,3,0,0,2,0,0,Smells of rain and other people's blood.
+vine_leathers,Living-Vine Leathers,armour,rare,bow,coat,3c7a4a,16,4,0,0,4,0,0,Silvacin work. It mends itself when you sleep.
+ember_robe,Emberwoven Robe,armour,uncommon,staff,robe,8e2438,10,2,0,0,0,15,0,Sparks do not burn it. They ask first.
+star_robe,Robe of Quiet Stars,armour,rare,staff,robe,34509c,16,3,0,0,0,30,0,Somebody stitched the sky of a lost city into the lining.
+iron_oath,Iron Oath Ring,ring,uncommon,any,ring,a9a4c0,0,2,0,0,0,0,10,Given to those who stayed.
+phoenix_ring,Phoenix Signet,ring,rare,any,ring,f4c667,18,0,4,0,0,0,0,It has been through the fire more than once.
+blood_ring,Ring of the Open Vein,ring,epic,any,ring,d3264b,-10,0,16,4,0,0,0,It takes a little every day.
+lantern_charm,Lantern Charm,trinket,uncommon,any,charm,ffc05a,8,0,0,0,2,0,0,Someone lit one for you. Light one for the next.
+sun_medal,Sun Warrior's Medallion,trinket,rare,any,charm,ffd24a,22,0,0,0,0,0,15,Heavy as a promise.
+maw_fang,Gravemaw's Fang,trinket,epic,any,fang,e8dcc0,10,0,12,6,0,0,0,There is still a scrap of somebody on it.

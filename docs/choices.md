@@ -9,6 +9,9 @@ Small things I invented or decided so the game could move forward. Tell me if an
   on her tail. She is the practice boss. She fits your Hellhounds and could return as one of the later bosses.
 - Short shouts for imps and thralls (`data/barks.json`), and the hints shown after a defeat.
 - Weapon names: Legion Sword, Hunting Bow, Ash Staff.
+- **The Old Road**: a stretch of countryside with a camp, to try the outdoors.
+- **The lantern-lighter**: a goblin pedlar at that camp. For now they only talk. Selling comes with the shops.
+- The names and short lines of the 18 pieces of gear (`data/gear.csv`), and what Gravemaw says.
 
 ## Fighting
 - The third swing of a sword hits harder and wider.
@@ -20,7 +23,23 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - After a defeat you get up at the last checkpoint with at least 75% health.
 - Small demons make decisions 30 times a second instead of 60, so big crowds stay smooth.
 
+- Every third cast of a staff is a great ball of fire: more damage and a wider burst. Fire also burns everyone close
+  to the one it hits, for half as much.
+- Gravemaw has three stages. At 66% health she calls three hounds and cannot be hurt until they are dead, then she is
+  stunned and takes half as much damage again. At 33% she goes furious, the light turns red and she is faster.
+- When a boss dies, everything that followed it dies too, and the treasure falls after a few seconds of bursts.
+
+## Levels and loot
+- **Levels**: your story gives levels at certain moments. Until those chapters exist, experience from demons gives
+  them (60, 240, 600, 1200 and 2200 in total). The story moments will take over later.
+- A new level closes every wound.
+- Coins and small red vials (6% health) fly to you. Gear stays on the floor until you walk over it.
+- An empty place on your body is filled at once. If you already wear something there, you choose in the bag.
+- A piece you already own becomes 25 coins.
+- Coins cannot be spent yet.
+
 ## Look
+- A full day lasts 6 real minutes outdoors, and the time of day is saved.
 - One metre is 16 art pixels wide and 12 tall, so circles look like flattened ovals.
 - Text uses the free fonts Pixelify Sans and Jersey 15 (numbers). Both are stored inside the game.
 - Walking uses 6 frames instead of 4, because it looked smoother.

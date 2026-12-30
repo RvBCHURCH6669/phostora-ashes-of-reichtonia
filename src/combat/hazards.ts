@@ -41,11 +41,12 @@ export function inside(w: Warning, x: number, y: number, r: number): boolean {
   return d < r + 0.4 || Math.abs(turnTo(w.angle, Math.atan2(dy, dx))) < w.spread / 2 + Math.asin(clamp((r * 0.6) / d, 0, 1));
 }
 
-/** Fire that moves or stays: a widening ring, a marching wall, or a burning patch. */
+/** Fire that moves or stays: a widening ring, a marching wall, a burning patch, or a beam of hellfire. */
 export type Hazard =
   | { kind: 'ring'; x: number; y: number; r: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
   | { kind: 'wall'; x: number; y: number; angle: number; length: number; went: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
-  | { kind: 'patch'; x: number; y: number; r: number; left: number; damage: number; next: number; seed: number };
+  | { kind: 'patch'; x: number; y: number; r: number; left: number; damage: number; next: number; seed: number }
+  | { kind: 'beam'; x: number; y: number; angle: number; length: number; width: number; left: number; damage: number; every: number; next: number; seed: number };
 
 export type NewWarning = Partial<Warning> & Pick<Warning, 'shape' | 'x' | 'y' | 'windup' | 'damage'>;
 export function warning(w: NewWarning): Warning {
@@ -80,6 +81,15 @@ export function tickHazards(world: World, dt: number): void {
       }
       continue;
     }
+    if (h.kind === 'beam') {
+      h.left -= dt;
+      h.next -= dt;
+      if (h.next > 0) continue;
+      h.next = h.every;
+      const lane = warning({ shape: 'lane', x: h.x, y: h.y, angle: h.angle, length: h.length, width: h.width, windup: 0, damage: 0 });
+      for (const a of world.actors) if (a.team === 'hero' && a.alive && inside(lane, a.x, a.y, a.r)) world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 1.2, by: null });
+      continue;
+    }
     const step = h.speed * dt;
     if (h.kind === 'ring') h.r += step;
     else {
@@ -108,5 +118,5 @@ export function tickHazards(world: World, dt: number): void {
       world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 3, by: null });
     }
   }
-  world.hazards = world.hazards.filter((h) => (h.kind === 'patch' ? h.left > 0 : h.kind === 'ring' ? h.r < h.reach : h.went < h.reach));
+  world.hazards = world.hazards.filter((h) => (h.kind === 'patch' || h.kind === 'beam' ? h.left > 0 : h.kind === 'ring' ? h.r < h.reach : h.went < h.reach));
 }

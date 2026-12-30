@@ -41,14 +41,16 @@ function stamp(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
   }
 }
 
-export type Tone = 'gold' | 'crit' | 'white' | 'red' | 'green' | 'blue';
+export type Tone = 'gold' | 'crit' | 'white' | 'red' | 'green' | 'blue' | 'purple' | 'orange';
 const TONES: Record<Tone, [number, number]> = {
   gold: [0xffe08a, 0xf0b04a],
   crit: [0xfff6d0, 0xff8a3a],
   white: [0xffffff, 0xd8cef0],
   red: [0xff8c94, 0xf0314f],
   green: [0xc8ffb0, 0x5fd86a],
-  blue: [0xc4efff, 0x58c4f0],
+  blue: [0xc4e4ff, 0x62a8ff],
+  purple: [0xeccaff, 0xc77bff],
+  orange: [0xffe2a0, 0xffa83a],
 };
 const cache = new Map<string, Texture>();
 

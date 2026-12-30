@@ -62,10 +62,11 @@ export function grow(data: MapData): MapData {
     objects.push({ type, x, y, ...extra });
   };
   const kind = (x: number, y: number): string => {
-    const m = mood(x, y, plan.seed) + rng.range(-0.22, 0.22);
-    if (rng.chance(0.2)) return 'pine';
-    if (m > 0.55) return rng.chance(0.86) ? 'rose' : 'crimson';
-    return rng.pick(['green', 'green', 'amber', 'crimson', 'amber']);
+    // Whole stretches of wood share one colour. Now and then a stranger stands among them.
+    const place = rng.chance(0.08) ? rng.next() : clouds(x * 0.075 + 20, y * 0.085, plan.seed + 70, 2);
+    if (mood(x, y, plan.seed) > 0.5) return rng.chance(0.9) ? 'rose' : 'crimson';
+    if (rng.chance(0.1)) return 'pine';
+    return place < 0.46 ? 'green' : place < 0.56 ? 'amber' : 'crimson';
   };
   // Dense woods first, then single trees across the meadow
   for (let y = 0; y < plan.h; y += 1.35) {
@@ -86,12 +87,13 @@ export function grow(data: MapData): MapData {
     else put('mushroom', x, y, 1, { look: rng.int(0, 2) });
   }
   // Tall grass, thickest where the noise says so
-  for (let i = 0; i < plan.w * plan.h * 0.5; i++) {
+  for (let i = 0; i < plan.w * plan.h * 0.62; i++) {
     const x = rng.range(1, plan.w - 1);
     const y = rng.range(1, plan.h - 1);
     if (roadEdge(plan, x, y) < 0.35 || pondEdge(plan, x, y) < 1.05 || openness(plan, { x, y }) < -2) continue;
     if (clouds(x * 0.3, y * 0.3, plan.seed + 5, 2) < 0.52) continue;
-    objects.push({ type: 'tuft', x, y, kind: mood(x, y, plan.seed) > 0.5 ? 'rose' : hash2(Math.floor(x), Math.floor(y), 3) > 0.45 ? 'green' : 'gold', look: rng.int(0, 3) });
+    const flowers = clouds(x * 0.22 + 9, y * 0.22, plan.seed + 90, 2) > 0.62 && rng.chance(0.5);
+    objects.push({ type: 'tuft', x, y, kind: flowers ? 'lupin' : mood(x, y, plan.seed) > 0.5 ? 'rose' : hash2(Math.floor(x), Math.floor(y), 3) > 0.45 ? 'green' : 'gold', look: rng.int(0, 3) });
   }
   return { ...data, rows, objects };
 }

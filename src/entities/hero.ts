@@ -1,8 +1,9 @@
-import { classes, need, tuning, type ClassData, type Scores, type WeaponData } from '../core/data';
+import { BONUSES, classes, gear, GEAR_SLOTS, levels, loot, need, tuning, type Bonus, type ClassData, type GearData, type GearSlot, type Scores, type WeaponData } from '../core/data';
 import type { Intent } from '../core/input';
 import { TICK } from '../core/loop';
 import { clamp, SQUASH, turnTo } from '../core/space';
-import { maxHealth, maxMana, maxStamina, weapon, weaponDamage } from '../combat/stats';
+import type { Drop } from '../combat/loot';
+import { levelFor, maxHealth, maxMana, maxStamina, weapon, weaponDamage, worth } from '../combat/stats';
 import type { World } from '../combat/world';
 import { Actor } from './actor';
 
@@ -18,6 +19,12 @@ export class Hero extends Actor {
   mana: number;
   maxMana: number;
   weapon: WeaponData;
+  coins = 0;
+  /** Everything carried, by id. What is worn stays in the bag too. */
+  bag: string[] = [];
+  worn: Partial<Record<GearSlot, string>> = {};
+  /** The sum of everything worn. */
+  bonus = Object.fromEntries(BONUSES.map((b) => [b, 0])) as Record<Bonus, number>;
   potions: number = tuning.potion.start;
   potionCooldown = 0;
   dodgeCooldown = 0;
@@ -55,9 +62,75 @@ export class Hero extends Actor {
   }
 
   setLevel(n: number): void {
-    this.level = clamp(Math.round(n), 1, 6);
-    this.maxHp = maxHealth(this.job, this.level, this.scores);
+    this.level = clamp(Math.round(n), 1, levels.length);
+    this.xp = Math.max(this.xp, levels[this.level - 1]!);
+    if (levelFor(this.xp) !== this.level) this.xp = levels[this.level - 1]!;
+    this.refresh();
     this.hp = this.maxHp;
+  }
+
+  /** Works out the numbers again after a new level or new gear. */
+  refresh(): void {
+    for (const b of BONUSES) this.bonus[b] = GEAR_SLOTS.reduce((n, s) => n + (this.worn[s] ? need(gear, this.worn[s]!, 'gear.csv').bonus[b] : 0), 0);
+    this.maxHp = Math.max(1, maxHealth(this.job, this.level, this.scores) + this.bonus.health);
+    this.maxStamina = maxStamina(this.scores) + this.bonus.stamina;
+    this.maxMana = this.job.castingStat ? maxMana(this.job, this.scores) + this.bonus.mana : 0;
+    this.armour = this.job.armour + this.bonus.armour / 100;
+    this.hp = Math.min(this.hp, this.maxHp);
+    this.stamina = Math.min(this.stamina, this.maxStamina);
+    this.mana = Math.min(this.mana, this.maxMana);
+  }
+
+  /** Experience. Enough of it and the hero grows stronger on the spot, wounds and all. */
+  learn(world: World, xp: number): void {
+    this.xp += xp;
+    while (this.level < levels.length && this.xp >= levels[this.level]!) {
+      const before = this.maxHp;
+      this.level++;
+      this.refresh();
+      this.refill();
+      world.emit({ type: 'level', level: this.level, health: this.maxHp - before });
+    }
+  }
+
+  canWear(g: GearData): boolean {
+    return g.fits === 'any' || g.fits === this.weapon.id;
+  }
+  wear(id: string | null, slot: GearSlot): void {
+    if (id) this.worn[slot] = id;
+    else delete this.worn[slot];
+    this.refresh();
+  }
+  /** True when this piece beats the one worn now. */
+  betters(g: GearData): boolean {
+    const now = this.worn[g.slot];
+    return !now || worth(g) > worth(need(gear, now, 'gear.csv'));
+  }
+
+  /** Picks something up off the ground. */
+  take(world: World, d: Drop): void {
+    let worn = false;
+    let better = false;
+    let coins = 0;
+    if (d.kind === 'coin') coins = 1;
+    else if (d.kind === 'potion') this.potions++;
+    else if (d.kind === 'vial') {
+      const amount = Math.max(1, Math.round(this.maxHp * loot.vialHeal));
+      this.hp = Math.min(this.maxHp, this.hp + amount);
+    } else if (d.gear) {
+      if (this.bag.includes(d.gear.id)) coins = loot.duplicateCoins;
+      else {
+        better = this.betters(d.gear);
+        this.bag.push(d.gear.id);
+        // An empty place on the body is filled at once. Swapping is the player's choice.
+        if (!this.worn[d.gear.slot]) {
+          this.wear(d.gear.id, d.gear.slot);
+          worn = true;
+        }
+      }
+    }
+    this.coins += coins;
+    world.emit({ type: 'take', kind: d.kind, gear: d.gear, worn, better, coins });
   }
 
   refill(): void {
@@ -115,7 +188,7 @@ export class Hero extends Actor {
     if (intent.attack && !this.blocking && this.attackCooldown <= 0) this.attack(world);
 
     const busy = this.swing > 0 || this.attackCooldown > 0.1;
-    const speed = T.hero.speed * push * (this.blocking ? T.block.moveSpeed : busy ? T.hero.attackMoveSpeed : 1);
+    const speed = T.hero.speed * (1 + this.bonus.speed / 100) * push * (this.blocking ? T.block.moveSpeed : busy ? T.hero.attackMoveSpeed : 1);
     if (push > 0.1) {
       this.wx = Math.cos(moveAngle) * speed;
       this.wy = Math.sin(moveAngle) * speed;
@@ -201,17 +274,28 @@ export class Hero extends Actor {
       this.strikeIn = 0.06;
       world.emit({ type: 'swing', actor: this, angle: this.angle, dir: this.swingDir, reach: w.reach, heavy });
     } else {
-      this.swingTime = 0.18;
+      // Every third cast of a staff is a great ball of fire
+      const fire = w.kind === 'fire';
+      this.combo = (this.combo % 3) + 1;
+      this.comboLeft = w.cooldown + 0.6;
+      const big = fire && this.combo === 3;
+      if (big) this.attackCooldown *= 1.4;
+      this.swingTime = big ? 0.3 : 0.2;
       const a = this.angle;
-      const x = this.x + Math.cos(a) * 0.6;
-      const y = this.y + Math.sin(a) * 0.6;
+      const x = this.x + Math.cos(a) * (fire ? 0.9 : 0.6);
+      const y = this.y + Math.sin(a) * (fire ? 0.9 : 0.6);
       world.shots.push({
-        kind: w.kind, x, y, px: x, py: y, vx: Math.cos(a) * w.shotSpeed, vy: Math.sin(a) * w.shotSpeed, left: w.reach / w.shotSpeed, damage: weaponDamage(w, this.scores), knock: w.knock, by: this, team: 'hero',
+        kind: w.kind, x, y, px: x, py: y, vx: Math.cos(a) * w.shotSpeed, vy: Math.sin(a) * w.shotSpeed, left: w.reach / w.shotSpeed, damage: this.power * (big ? 1.6 : 1), knock: w.knock * (big ? 1.8 : 1), by: this, team: 'hero', blast: w.blast * (big ? 1.7 : 1), big,
       });
       world.emit({ type: 'shoot', x, y, angle: a, kind: w.kind });
     }
     this.swing = 1;
     this.play('attack', 1, true);
+  }
+
+  /** Weapon damage with everything worn counted in. */
+  get power(): number {
+    return weaponDamage(this.weapon, this.scores) * (1 + this.bonus.damage / 100);
   }
 
   /** The blade reaches everyone inside the arc in front of the hero. */
@@ -226,14 +310,14 @@ export class Hero extends Actor {
       const inArc = off < w.arc / 2 + Math.asin(clamp(a.r / Math.max(a.r, Math.hypot(a.x - this.x, a.y - this.y)), 0, 1)) + (a.length > 0 ? 0.5 : 0);
       if (!inArc && gap > 0.1) continue;
       if (!world.map.clearPath(this, a)) continue;
-      this.land(world, a, weaponDamage(w, this.scores) * (heavy ? 1.6 : 1), w.knock * (heavy ? 2 : 1), this.x, this.y);
+      this.land(world, a, this.power * (heavy ? 1.6 : 1), w.knock * (heavy ? 2 : 1), this.x, this.y);
       if (heavy) world.emit({ type: 'shake', power: 1.4 });
     }
   }
 
   /** A blow from the hero: adds critical hits and the bonus for striking the unaware. */
   land(world: World, target: Actor, damage: number, knock: number, x: number, y: number): void {
-    const crit = world.rng.chance(tuning.hero.critChance);
+    const crit = world.rng.chance(tuning.hero.critChance + this.bonus.crit / 100);
     const sneak = target.alert ? 1 : 1 + tuning.hero.sneakBonus;
     world.strike(target, { amount: damage * sneak * (crit ? tuning.hero.critDamage : 1), x, y, knock, by: this, crit });
   }

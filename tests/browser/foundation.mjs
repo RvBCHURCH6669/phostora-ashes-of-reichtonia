@@ -52,6 +52,17 @@ const before = await hero();
 await g.press(g.page.getByLabel('Paused'));
 await g.wait(100);
 await g.shot('pause');
+// Loot, coins, experience and the time of day must come back too
+const carried = () => g.page.evaluate(() => { const h = window.game.world.hero; return JSON.stringify({ bag: h.bag, worn: h.worn, coins: h.coins, xp: h.xp, level: h.level, max: h.maxHp }); });
+await g.page.evaluate(() => {
+  const w = window.game.world;
+  const h = w.hero;
+  h.learn(w, 300);
+  h.coins = 37;
+  h.bag = ['iron_oath', 'phoenix_ring', 'maw_fang'];
+  h.wear('phoenix_ring', 'ring');
+});
+const owned = await carried();
 await g.click('Save');
 await g.press(g.page.locator('.slot .btn.main').first());
 await g.wait(150);
@@ -61,6 +72,8 @@ await g.page.waitForSelector('.title .logo canvas');
 await g.press(g.page.getByRole('button', { name: /^Continue/ }).first());
 await playing();
 const after = await hero();
+const back = await carried();
+check('loot, coins and level come back too', back === owned, back);
 check('save, reload, load puts the hero back', Math.hypot(after.x - before.x, after.y - before.y) < 0.05);
 check('no console errors', g.errors.length === 0, g.errors.join(' | '));
 await g.browser.close();

@@ -1,4 +1,4 @@
-import { need, enemies, tuning, barks } from '../core/data';
+import { barks, bosses, enemies, need, tuning, type GearData } from '../core/data';
 import type { Intent } from '../core/input';
 import { TICK } from '../core/loop';
 import { Rng } from '../core/rng';
@@ -10,6 +10,7 @@ import { Hero } from '../entities/hero';
 import type { GameMap } from '../world/map';
 import { Flow } from '../world/flow';
 import { afterArmour } from './stats';
+import { spill, tickDrops, type Drop } from './loot';
 import { tickHazards, warning, type Hazard, type NewWarning, type Warning } from './hazards';
 
 export interface Hit {
@@ -25,7 +26,10 @@ export interface Hit {
 }
 
 export interface Shot {
-  kind: 'arrow' | 'bolt';
+  kind: 'arrow' | 'bolt' | 'fire';
+  /** Fire bursts where it lands and burns everyone this close. */
+  blast: number;
+  big: boolean;
   x: number;
   y: number;
   px: number;
@@ -44,6 +48,11 @@ export type WorldEvent =
   | { type: 'hit'; target: Actor; amount: number; crit: boolean; quiet: boolean; x: number; y: number; angle: number }
   | { type: 'swing'; actor: Actor; angle: number; dir: number; reach: number; heavy: boolean }
   | { type: 'shoot'; x: number; y: number; angle: number; kind: Shot['kind'] }
+  | { type: 'blast'; x: number; y: number; r: number; big: boolean }
+  | { type: 'ward'; actor: Actor }
+  | { type: 'fallen'; actor: Actor }
+  | { type: 'level'; level: number; health: number }
+  | { type: 'take'; kind: Drop['kind']; gear: GearData | null; worn: boolean; better: boolean; coins: number }
   | { type: 'shotEnd'; x: number; y: number; angle: number; kind: Shot['kind'] }
   | { type: 'death'; actor: Actor }
   | { type: 'roll'; actor: Actor }
@@ -53,9 +62,20 @@ export type WorldEvent =
   | { type: 'stomp'; x: number; y: number; r: number }
   | { type: 'burst'; x: number; y: number; r: number }
   | { type: 'flames'; x: number; y: number; angle: number }
-  | { type: 'words'; text: string; x: number; y: number; tone: 'gold' | 'blue' | 'white' }
+  | { type: 'words'; text: string; x: number; y: number; tone: 'gold' | 'blue' | 'white' | 'red' }
   | { type: 'note'; key: string }
   | { type: 'roar'; actor: Actor };
+
+/** Someone who lives here and does not fight. They talk when you come near. */
+export interface Folk {
+  kind: string;
+  x: number;
+  y: number;
+  angle: number;
+  bark: { text: string; left: number } | null;
+  quiet: number;
+  said: number;
+}
 
 /** Everything alive in one place, and the rules between them. Knows nothing about drawing. */
 export class World {
@@ -63,6 +83,12 @@ export class World {
   readonly shots: Shot[] = [];
   warnings: Warning[] = [];
   hazards: Hazard[] = [];
+  drops: Drop[] = [];
+  readonly folk: Folk[];
+  /** True while a boss is raging. The light turns red. */
+  fury = false;
+  /** A dead boss blows apart over a few seconds before it lets go of its treasure. */
+  finale: { actor: Actor; left: number; next: number } | null = null;
   readonly events: WorldEvent[] = [];
   readonly hero: Hero;
   readonly flow: Flow;
@@ -90,6 +116,7 @@ export class World {
     hero.id = this.nextId++;
     this.actors.push(hero);
     this.flow = new Flow(map);
+    this.folk = map.data.objects.filter((o) => o.type === 'trader').map((o) => ({ kind: o.type, x: o.x, y: o.y, angle: Math.PI / 2, bark: null, quiet: 0, said: 0 }));
   }
 
   get inCombat(): boolean {
@@ -147,9 +174,14 @@ export class World {
     if (!target.alive) return 0;
     const isHero = target === this.hero;
     if (target.untouchable) return 0;
+    if (target.ward) {
+      if (!hit.quiet) this.emit({ type: 'ward', actor: target });
+      return 0;
+    }
     const angle = Math.atan2(target.y - hit.y, target.x - hit.x);
     let amount = hit.amount * this.rng.range(0.9, 1.1);
     if (target.team === 'hero') amount *= this.level.enemyDamage;
+    if (target.stunned > 0) amount *= 1 + (bosses[target.kind]?.stunBonus ?? 0.5);
     let knock = hit.knock;
     if (isHero && !hit.quiet && this.hero.tryBlock(this, angle + Math.PI)) {
       amount *= 1 - tuning.block.reduction;
@@ -181,13 +213,23 @@ export class World {
     a.flush = 0;
     a.bark = null;
     a.play('death', 1, true);
-    this.emit({ type: 'death', actor: a });
-    if (a.boss) {
-      this.emit({ type: 'shake', power: 7 });
-      this.hazards = [];
-      this.warnings = [];
-      this.stop = 12;
+    a.ward = null;
+    if (a.team === 'demon' && a.data && this.hero.alive) this.hero.learn(this, a.data.xp);
+    if (!a.boss) {
+      this.emit({ type: 'death', actor: a });
+      if (a.team === 'demon') spill(this, a);
+      return;
     }
+    this.emit({ type: 'fallen', actor: a });
+    this.emit({ type: 'shake', power: 7 });
+    a.say(this.rng.pick(bosses[a.kind]?.lines.death ?? ['...']), 2.6);
+    this.hazards = [];
+    this.warnings = [];
+    this.stop = 12;
+    this.fury = false;
+    this.finale = { actor: a, left: 2.6, next: 0.4 };
+    // Whatever followed it dies with it
+    for (const b of this.foes()) this.kill(b);
   }
 
   tick(intent: Intent, touch: boolean): void {
@@ -205,6 +247,7 @@ export class World {
       a.py = a.y;
       a.clipT += TICK * a.clipSpeed;
       a.flash = Math.max(0, a.flash - TICK);
+      a.stunned = Math.max(0, a.stunned - TICK);
       if (a.bark && (a.bark.left -= TICK) <= 0) a.bark = null;
       if (!a.alive) a.dead += TICK;
     }
@@ -222,9 +265,34 @@ export class World {
     this.move();
     this.fly();
     tickHazards(this, TICK);
+    tickDrops(this);
+    this.finish();
     this.watch();
+    this.chat();
     // The dead lie there for a while, then sink away.
     for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i] !== this.hero && this.actors[i]!.dead > 6) this.actors.splice(i, 1);
+  }
+
+  /** Bursts run over the body of a dead boss, faster and faster, until it comes apart. */
+  private finish(): void {
+    const f = this.finale;
+    if (!f) return;
+    const a = f.actor;
+    f.left -= TICK;
+    f.next -= TICK;
+    if (f.next <= 0 && f.left > 0.3) {
+      f.next = 0.12 + f.left * 0.12;
+      a.flash = 0.12;
+      this.emit({ type: 'blast', x: a.x + this.rng.range(-2, 2), y: a.y + this.rng.range(-1.6, 1.6), r: this.rng.range(1.2, 2), big: false });
+      this.emit({ type: 'shake', power: 3 });
+    }
+    if (f.left > 0) return;
+    this.finale = null;
+    a.dead = 99;
+    this.emit({ type: 'blast', x: a.x, y: a.y, r: 5, big: true });
+    this.emit({ type: 'death', actor: a });
+    this.emit({ type: 'shake', power: 9 });
+    spill(this, a);
   }
 
   private lineUp(): void {
@@ -301,6 +369,7 @@ export class World {
       s.py = s.y;
       s.left -= TICK;
       let gone = s.left <= 0;
+      let struck: Actor | null = null;
       // Two small steps, so a fast arrow cannot jump over someone.
       for (let step = 0; step < 2 && !gone; step++) {
         s.x += (s.vx * TICK) / 2;
@@ -309,13 +378,25 @@ export class World {
         for (const a of this.actors) {
           if (gone || !a.alive || a.team === s.team || a.gap(s.x, s.y) > 0.16) continue;
           this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy);
+          struck = a;
           gone = true;
         }
       }
       if (gone) {
-        this.emit({ type: 'shotEnd', x: s.x, y: s.y, angle: Math.atan2(s.vy, s.vx), kind: s.kind });
+        if (s.blast > 0) this.blast(s, struck);
+        else this.emit({ type: 'shotEnd', x: s.x, y: s.y, angle: Math.atan2(s.vy, s.vx), kind: s.kind });
         this.shots.splice(i, 1);
       }
+    }
+  }
+
+  /** Fire spreads where it lands. Everyone near the one who was hit burns for half as much. */
+  private blast(s: Shot, struck: Actor | null): void {
+    this.emit({ type: 'blast', x: s.x, y: s.y, r: s.blast, big: s.big });
+    if (s.big) this.emit({ type: 'shake', power: 2.2 });
+    for (const a of this.actors) {
+      if (a === struck || !a.alive || a.team === s.team || a.gap(s.x, s.y) > s.blast) continue;
+      this.strike(a, { amount: s.damage * 0.5, x: s.x, y: s.y, knock: s.knock * (s.big ? 1.6 : 0.7), by: s.by });
     }
   }
 
@@ -323,6 +404,19 @@ export class World {
   private watch(): void {
     const near = this.actors.some((a) => a.team === 'demon' && a.alive && (a.boss || (a.alert && Math.hypot(a.x - this.hero.x, a.y - this.hero.y) < 16)));
     this.calm = near ? 0 : this.calm + TICK;
+  }
+
+  private chat(): void {
+    for (const f of this.folk) {
+      f.quiet -= TICK;
+      if (f.bark && (f.bark.left -= TICK) <= 0) f.bark = null;
+      if (Math.hypot(f.x - this.hero.x, f.y - this.hero.y) > 4) continue;
+      f.angle = Math.atan2(this.hero.y - f.y, this.hero.x - f.x);
+      const lines = barks[f.kind];
+      if (f.quiet > 0 || !lines || this.calm < 2) continue;
+      f.bark = { text: lines[f.said++ % lines.length]!, left: 4 };
+      f.quiet = 9;
+    }
   }
 
   /** Demons notice the hero by sight or when a friend shouts. */

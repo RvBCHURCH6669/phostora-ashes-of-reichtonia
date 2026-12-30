@@ -1,7 +1,8 @@
-import { bosses, type BossAttack, type EnemyData } from '../core/data';
+import { bosses, type BossAttack, type BossPhase, type EnemyData } from '../core/data';
 import { TICK } from '../core/loop';
 import type { Rng } from '../core/rng';
 import type { Point } from '../core/settings';
+import { t as text } from '../core/strings';
 import { clamp, TAU, turnTo } from '../core/space';
 import type { Warning } from '../combat/hazards';
 import type { World } from '../combat/world';
@@ -293,6 +294,12 @@ class BossBrain implements Brain {
       if (phase !== this.phase) {
         this.phase = phase;
         this.next = 0;
+        if (p.guard) yield* this.hide(p.guard, self, world, t);
+        world.fury = !!p.fury;
+        if (p.fury) {
+          self.say(this.line('fury', world), 2.6);
+          world.emit({ type: 'words', text: text('fight.fury'), x: self.x, y: self.y, tone: 'gold' });
+        }
         self.play('cast', 1, true);
         world.emit({ type: 'roar', actor: self });
         yield* this.wait(1.1);
@@ -316,6 +323,53 @@ class BossBrain implements Brain {
     }
   }
 
+  private line(when: string, world: World): string | undefined {
+    const list = bosses[this.d.id]?.lines[when];
+    return list && world.rng.pick(list);
+  }
+
+  /** Calls helpers and cannot be hurt until they are dead. It still fights, but from further back. */
+  private *hide(g: NonNullable<BossPhase['guard']>, self: Actor, world: World, t: Actor): Script {
+    const data = bosses[this.d.id]!;
+    self.play('cast', 1, true);
+    self.say(this.line('guard', world), 2.6);
+    world.emit({ type: 'roar', actor: self });
+    const pack: Actor[] = [];
+    for (const s of g.summon) {
+      for (let i = 0; i < s.count; i++) {
+        const p = world.spotNear(self, 3.5, 7, 0.5);
+        world.emit({ type: 'burst', x: p.x, y: p.y, r: 1 });
+        const a = world.spawn(s.id, p.x, p.y);
+        a.alert = true;
+        pack.push(a);
+      }
+    }
+    const left = (): number => pack.filter((a) => a.alive).length;
+    self.ward = { goal: g.goal, left: left() };
+    let next = 0;
+    while (left() > 0) {
+      yield* this.wait(g.pause, () => {
+        self.ward!.left = left();
+        turn(self, toward(self, t), 2.6);
+        self.play('idle');
+      });
+      if (left() === 0) break;
+      const name = g.attacks[next++ % g.attacks.length]!;
+      yield* this.attack(name, data.attacks[name]!, self, world, t, 1);
+      self.flush = 0;
+    }
+    self.ward = null;
+    self.say(this.line('guardBroken', world), 2.4);
+    yield* this.stun(self, world, 1.6);
+  }
+
+  private *stun(self: Actor, world: World, seconds: number): Script {
+    self.stunned = seconds;
+    world.emit({ type: 'words', text: text('fight.stunned'), x: self.x, y: self.y, tone: 'gold' });
+    self.play('hurt');
+    yield* this.wait(seconds);
+  }
+
   private *attack(name: string, a: BossAttack, self: Actor, world: World, t: Actor, haste: number): Script {
     const n = (key: string): number => Number(a[key]);
     const windup = a.warning / haste;
@@ -337,6 +391,7 @@ class BossBrain implements Brain {
       case 'charge': {
         self.angle = toward(self, t);
         self.play('windup');
+        if (world.rng.chance(0.5)) self.say(this.line('charge', world), 1.4);
         const speed = n('speed') * haste;
         const run = n('length') / speed;
         world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: n('length'), width: n('width'), windup, damage: 0, owner: self, linger: run * 0.8 });
@@ -369,9 +424,8 @@ class BossBrain implements Brain {
         if (crashed) {
           world.emit({ type: 'shake', power: 6 });
           world.emit({ type: 'stomp', x: self.x, y: self.y, r: 2.6 });
-          world.emit({ type: 'words', text: `${self.name} is dazed!`, x: self.x, y: self.y, tone: 'blue' });
-          self.play('hurt');
-          yield* this.wait(n('dazed'));
+          self.say(this.line('stunned', world), 2);
+          yield* this.stun(self, world, n('dazed'));
         } else yield* this.wait(0.35);
         return;
       }
@@ -448,18 +502,23 @@ class BossBrain implements Brain {
         yield* this.wait(0.7);
         return;
       }
-      case 'howl': {
+      case 'beam': {
+        self.angle = toward(self, t);
         self.play('cast');
-        world.emit({ type: 'roar', actor: self });
+        const c = Math.cos(self.angle);
+        const k = Math.sin(self.angle);
+        const x = self.x + c * 2.7;
+        const y = self.y + k * 2.7;
+        // It burns as far as the first wall
+        let length = 1;
+        while (length < n('length') && !world.map.stopsShots(x + c * length, y + k * length)) length += 0.5;
+        world.warn({ shape: 'lane', x, y, angle: self.angle, length, width: n('width'), windup, damage: 0, owner: self, linger: n('lasts') });
         yield* this.wait(windup, flush);
-        for (const s of a.summon as { id: string; count: number }[]) {
-          for (let i = 0; i < s.count; i++) {
-            const p = world.spotNear(self, 3, 7, 0.4);
-            world.emit({ type: 'burst', x: p.x, y: p.y, r: 0.8 });
-            world.spawn(s.id, p.x, p.y).alert = true;
-          }
-        }
-        yield* this.wait(0.4);
+        self.flush = 0;
+        world.emit({ type: 'shake', power: 4 });
+        world.hazards.push({ kind: 'beam', x, y, angle: self.angle, length, width: n('width'), left: n('lasts'), damage: n('damage'), every: n('every'), next: 0, seed: world.rng.int(0, 999) });
+        yield* this.wait(n('lasts'), () => world.rng.chance(0.25) && world.emit({ type: 'shake', power: 1.8 }));
+        yield* this.wait(0.35);
         return;
       }
       default:

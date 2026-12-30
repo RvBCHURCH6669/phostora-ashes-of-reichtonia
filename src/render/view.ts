@@ -4,15 +4,20 @@ import { DOWN, SIDE, UP, type Figure, type Side } from '../art/figures';
 import { speech, words, type Tone } from '../art/font';
 import { hash2 } from '../core/rng';
 import { settings, type Point } from '../core/settings';
-import { clamp, pictureAngle, PPM, SQUASH, TAU, toPicture } from '../core/space';
+import { clamp, pictureAngle, PPM, SQUASH, TAU, toPicture, turnTo } from '../core/space';
+import { t } from '../core/strings';
 import type { Warning } from '../combat/hazards';
 import type { World, WorldEvent } from '../combat/world';
 import type { Actor } from '../entities/actor';
 import type { Hero } from '../entities/hero';
+import type { Drop } from '../combat/loot';
+import { FADES } from '../combat/loot';
+import { loot, type Rarity } from '../core/data';
 import { debug } from '../ui/debug';
 import { Batch } from './batch';
 import { Particles } from './particles';
 import type { Light, Scenery } from './scenery';
+import { Sky } from './sky';
 import type { Stage } from './stage';
 
 export interface WeaponArt {
@@ -21,6 +26,16 @@ export interface WeaponArt {
   ax: number;
   ay: number;
 }
+
+/** Pictures of things on the ground: spinning coins, vials, and gear by id. */
+export interface LootArt {
+  coin: Texture[];
+  vial: Texture;
+  potion: Texture;
+  gear: Record<string, Texture>;
+}
+
+const RARITY_TONE: Record<Rarity, Tone> = { common: 'white', uncommon: 'green', rare: 'blue', epic: 'purple', legendary: 'orange' };
 
 interface FloatingWord {
   text: string;
@@ -38,6 +53,7 @@ interface FloatingWord {
 const FLOOR_GLOW = -1e4;
 const AIR_GLOW = 1e5;
 
+const BLOOD = { tint: 0xc8142c, tint2: 0x4e0614, fall: 11, life: 0.55, size: 1 };
 const EMBERS = { tint: 0xffd98a, tint2: 0xd8321a, glow: true, fall: -1.2, drag: 1.4, vz: 1.8, life: 1 };
 const DUST = { tint: 0xb9a9cc, tint2: 0x5a4c70, drag: 4, vz: 0.7, life: 0.55, alpha: 0.55, grow: -0.6, size: 1.6 };
 
@@ -59,13 +75,17 @@ export class View {
   private readonly stains: { x: number; y: number; picture: Texture; size: number; age: number; life: number; alpha: number }[] = [];
   private readonly slashes: { actor: Actor; angle: number; dir: number; reach: number; age: number; heavy: boolean }[] = [];
   private readonly flashes: (Light & { left: number; life: number })[] = [];
-  private readonly rings: { x: number; y: number; r: number; age: number; life: number; tint: number }[] = [];
+  private readonly rings: { x: number; y: number; r: number; age: number; life: number; tint: number; broken: boolean }[] = [];
+  /** Columns of golden light around someone who grew stronger. */
+  private readonly pillars: { actor: Actor; age: number }[] = [];
+  readonly sky: Sky;
   private readonly cam = { x: 0, y: 0, ready: false };
   private shake = 0;
   private painted = false;
   private big: { x: number; y: number; z: number; w: number; h: number }[] = [];
   private time = 0;
   private step = 0;
+  private hero: Hero | null = null;
 
   constructor(
     private readonly stage: Stage,
@@ -73,8 +93,10 @@ export class View {
     private readonly art: EffectArt,
     private readonly figures: Record<string, Figure>,
     private readonly weapons: Record<string, WeaponArt>,
+    private readonly loot: LootArt,
   ) {
     this.particles = new Particles(art.dot);
+    this.sky = new Sky(stage, scenery, this.particles);
     this.shadows = new Batch(stage.shadows);
     this.floor = new Batch(stage.decals);
     this.sorted = new Batch(stage.sorted);
@@ -100,25 +122,60 @@ export class View {
         if (e.amount > 0) this.say(`${e.amount}${e.crit ? '!' : ''}`, tone, e.x + (Math.random() - 0.5) * 0.7, e.y, high + Math.random() * 0.4, e.crit ? 2 : isHero || e.amount >= 20 ? 1.5 : 1);
         if (e.quiet) return;
         const demon = !isHero;
-        P.burst(demon ? 7 : 8, e.x, e.y, 0.8, 4.2, demon ? { tint: 0xffb45a, tint2: 0x8a1a1a, glow: true, fall: 9, vz: 2.4, life: 0.4 } : { tint: 0xd02040, tint2: 0x5a0a20, fall: 11, vz: 2.6, life: 0.5, size: 1 }, e.angle, 1.7);
+        P.burst(demon ? 11 : 8, e.x, e.y, 0.8, 4.6, { ...BLOOD, vz: 2.6, size: demon && e.amount >= 20 ? 1.6 : 1 }, e.angle, 1.5);
+        if (demon) P.burst(3, e.x, e.y, 0.8, 3.4, { tint: 0xffb45a, tint2: 0x8a1a1a, glow: true, fall: 9, vz: 2.4, life: 0.35 }, e.angle, 1.7);
         P.add({ x: e.x, y: e.y, z: 0.9, picture: this.art.spark, glow: true, tint: 0xffffff, life: 0.09, size: e.crit ? 2 : 1.3, turn: Math.random() });
-        if (!e.target.boss && Math.random() < 0.6) this.stain(this.art.blood[Math.floor(Math.random() * 4)]!, e.x + Math.cos(e.angle) * 0.5, e.y + Math.sin(e.angle) * 0.4, 0.8 + Math.random() * 0.4, 14, 0.75);
+        if (!e.target.boss && Math.random() < 0.6) this.stain(this.art.blood[Math.floor(Math.random() * 4)]!, e.x + Math.cos(e.angle) * 0.5, e.y + Math.sin(e.angle) * 0.4, 0.45 + Math.random() * 0.35, 26, 0.85);
         return;
       }
       case 'swing':
         if (e.actor.team === 'hero') this.slashes.push({ actor: e.actor, angle: e.angle, dir: e.dir, reach: e.reach * (e.heavy ? 1.18 : 1), age: 0, heavy: e.heavy });
         return;
       case 'shoot':
-        this.flashes.push({ x: e.x, y: e.y, z: 0.7, r: e.kind === 'bolt' ? 3 : 1.4, colour: e.kind === 'bolt' ? 0x7fd0ff : 0xfff0d0, power: 0.7, flicker: 0, left: 0.1, life: 0.1 });
+        this.flashes.push({ x: e.x, y: e.y, z: 0.7, r: e.kind === 'arrow' ? 1.4 : 3, colour: e.kind === 'bolt' ? 0x7fd0ff : e.kind === 'fire' ? 0xff9a3a : 0xfff0d0, power: 0.7, flicker: 0, left: 0.1, life: 0.1 });
+        if (e.kind === 'fire') P.burst(6, e.x, e.y, 0.9, 3.5, { ...EMBERS, life: 0.4, drag: 2 }, e.angle, 0.9);
         return;
       case 'shotEnd':
         P.burst(e.kind === 'bolt' ? 9 : 4, e.x, e.y, 0.7, 3, e.kind === 'bolt' ? { tint: 0xe8f8ff, tint2: 0x3a7ae0, glow: true, life: 0.35, drag: 3 } : { tint: 0xe8e0f4, tint2: 0x7a6a90, fall: 6, vz: 1.4, life: 0.35 }, e.angle + Math.PI, 2.6);
         return;
-      case 'death':
-        if (e.actor.team === 'hero') return;
-        P.burst(e.actor.boss ? 90 : 12, e.actor.x, e.actor.y, 0.6, e.actor.boss ? 6 : 2.4, { ...EMBERS, life: e.actor.boss ? 2 : 0.9 });
-        this.stain(this.art.scorch[e.actor.id % 3]!, e.actor.x, e.actor.y, e.actor.boss ? 3.4 : 0.8, 20, 0.6);
+      case 'blast':
+        this.blast(e.x, e.y, e.r, e.big);
         return;
+      case 'ward':
+        P.burst(7, e.actor.x, e.actor.y, 1.2, 4, { tint: 0xe8e4ff, tint2: 0x5a5490, glow: true, fall: 6, vz: 2, life: 0.35 });
+        if (Math.random() < 0.3) this.say(t('fight.ward'), 'white', e.actor.x + (Math.random() - 0.5) * 2, e.actor.y, 3, 1);
+        return;
+      case 'fallen':
+        P.burst(40, e.actor.x, e.actor.y, 1, 6, { ...BLOOD, vz: 5, life: 0.9, size: 2 });
+        return;
+      case 'level': {
+        const h = this.hero;
+        if (!h) return;
+        this.pillars.push({ actor: h, age: 0 });
+        this.rings.push({ x: h.x, y: h.y, r: 4.5, age: 0, life: 0.7, tint: 0xffe08a, broken: true });
+        P.burst(46, h.x, h.y, 0.2, 2.6, { tint: 0xfff2b8, tint2: 0xe08a2a, glow: true, vz: 3.4, fall: -0.8, drag: 1.2, life: 1.4 });
+        this.flashes.push({ x: h.x, y: h.y, z: 0.6, r: 8, colour: 0xffd890, power: 1, flicker: 0, left: 1.2, life: 1.2 });
+        return;
+      }
+      case 'take': {
+        const h = this.hero;
+        if (!h) return;
+        const tint = e.kind === 'vial' ? 0xff6a7e : e.gear ? parseInt(loot.rarities[e.gear.rarity].colour.slice(1), 16) : 0xffe08a;
+        P.burst(e.gear ? 16 : 4, h.x, h.y, 0.9, 1.6, { tint, tint2: tint, glow: true, vz: 1.6, fall: -0.5, drag: 2, life: 0.5 });
+        if (e.gear) this.rings.push({ x: h.x, y: h.y, r: 1.6, age: 0, life: 0.4, tint, broken: false });
+        return;
+      }
+      case 'death': {
+        if (e.actor.team === 'hero') return;
+        const { x, y, boss, r } = e.actor;
+        P.burst(boss ? 60 : 5, x, y, 0.6, boss ? 6 : 2.4, { ...EMBERS, life: boss ? 2 : 0.9 });
+        // They come apart: a fountain of blood, then the heavier pieces
+        P.burst(boss ? 120 : 20, x, y, 0.7, boss ? 8 : 3.6, { ...BLOOD, vz: boss ? 7 : 3.8, life: 0.9, size: boss ? 2 : 1.2 });
+        for (const tint of [0x9a1626, 0xb8586a, 0xd8c6a0]) P.burst(boss ? 16 : 3, x, y, 0.8, boss ? 7 : 3, { tint, tint2: tint, fall: 13, vz: boss ? 8 : 4.6, life: 1.4, size: boss ? 3 : 2, turn: 1 });
+        this.stain(boss ? this.art.bloodBig : this.art.blood[e.actor.id % 4]!, x, y, boss ? 1.1 : 1.05 + r, boss ? 90 : 45, 0.95);
+        for (let i = 0; i < (boss ? 14 : 3); i++) this.stain(this.art.blood[(e.actor.id + i) % 4]!, x + (Math.random() - 0.5) * (boss ? 8 : 2.2), y + (Math.random() - 0.5) * (boss ? 8 : 2.2), 0.3 + Math.random() * (boss ? 0.9 : 0.4), 45, 0.85);
+        return;
+      }
       case 'roll':
         P.burst(7, e.actor.x, e.actor.y, 0.1, 1.8, DUST);
         return;
@@ -133,13 +190,13 @@ export class View {
         this.shake = Math.min(9, Math.max(this.shake, e.power));
         return;
       case 'stomp':
-        this.rings.push({ x: e.x, y: e.y, r: e.r * 1.25, age: 0, life: 0.45, tint: 0xf4dcc0 });
+        this.rings.push({ x: e.x, y: e.y, r: e.r * 1.25, age: 0, life: 0.45, tint: 0xf4dcc0, broken: false });
         P.burst(Math.round(8 + e.r * 7), e.x, e.y, 0.1, 2.2 + e.r * 1.6, { ...DUST, life: 0.7 });
         if (e.r > 2) this.stain(this.art.crack, e.x, e.y, e.r / 2.4, 5, 0.9);
         return;
       case 'burst':
         this.flashes.push({ x: e.x, y: e.y, z: 0.4, r: 5, colour: 0xff8a3a, power: 1, flicker: 0, left: 0.35, life: 0.35 });
-        this.rings.push({ x: e.x, y: e.y, r: e.r * 1.2, age: 0, life: 0.3, tint: 0xffb060 });
+        this.rings.push({ x: e.x, y: e.y, r: e.r * 1.2, age: 0, life: 0.3, tint: 0xffb060, broken: false });
         P.burst(18, e.x, e.y, 0.2, 3.4, { ...EMBERS, vz: 3, life: 0.8 });
         this.stain(this.art.scorch[Math.floor(Math.random() * 3)]!, e.x, e.y, e.r * 0.85, 9, 0.8);
         return;
@@ -149,11 +206,11 @@ export class View {
         return;
       }
       case 'words':
-        this.say(e.text, e.tone, e.x, e.y, 3.6, 1.6, 1.6);
+        this.say(e.text, e.tone, e.x, e.y + 2.2, 0.4, 2, 1.8);
         return;
       case 'roar':
         this.shake = Math.max(this.shake, 3);
-        this.rings.push({ x: e.actor.x, y: e.actor.y, r: 7, age: 0, life: 0.8, tint: 0xff7a5a });
+        this.rings.push({ x: e.actor.x, y: e.actor.y, r: 7, age: 0, life: 0.8, tint: 0xff7a5a, broken: false });
         return;
       default:
         return;
@@ -165,15 +222,43 @@ export class View {
     if (this.floating.length > 60) this.floating.shift();
   }
 
+  /** Fire bursts: a white heart, tumbling flame, a broken ring, and a hole in the ground. */
+  private blast(x: number, y: number, r: number, big: boolean): void {
+    const P = this.particles;
+    this.flashes.push({ x, y, z: 0.5, r: r * 3.2 + 1.5, colour: 0xff9a48, power: 1, flicker: 0, left: big ? 0.4 : 0.22, life: big ? 0.4 : 0.22 });
+    this.rings.push({ x, y, r: r * 1.25, age: 0, life: big ? 0.5 : 0.34, tint: 0xffe2b0, broken: true });
+    if (big) this.rings.push({ x, y, r: r * 0.85, age: 0, life: 0.36, tint: 0xffb060, broken: true });
+    const n = Math.round(5 + r * 4);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU;
+      const v = r * (1.4 + Math.random() * 1.8);
+      P.add({ x: x + Math.cos(a) * r * 0.25, y: y + Math.sin(a) * r * 0.25, z: 0.4 + Math.random() * 0.5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0.8 + Math.random(), drag: 5, life: 0.28 + Math.random() * 0.25, size: 0.6 + r * 0.3, grow: 1.2, tint: i % 3 ? 0xffa63e : 0xffe08a, tint2: 0xa8201a, glow: true, alpha: 0.55, picture: this.art.smoke[i % 3]!, turn: Math.random() * TAU });
+    }
+    P.add({ x, y, z: 0.6, picture: this.art.spark, glow: true, tint: 0xffffff, life: 0.12, size: 1.6 + r, turn: 0.4 });
+    P.burst(Math.round(10 + r * 6), x, y, 0.4, 2.6 + r * 1.5, { ...EMBERS, vz: 3.4, fall: 5, life: 0.7 });
+    if (big || r > 1.4) P.burst(Math.round(r * 4), x, y, 0.2, 2 + r, { tint: 0x8a6a78, tint2: 0x3a2434, fall: 11, vz: 4, life: 0.7, size: 1.6 });
+    if (r > 3) this.stain(this.art.craterBig, x, y, (r * PPM) / 80, 40, 0.95);
+    else if (big) this.stain(this.art.crater[Math.floor(x) % 3]!, x, y, 1, 9, 0.85);
+    else if (Math.random() < 0.5) this.stain(this.art.scorch[Math.floor(x) % 3]!, x, y, 0.7, 5, 0.5);
+  }
+
   private stain(picture: Texture, x: number, y: number, size: number, life: number, alpha: number): void {
+    // The same hole twice in one spot only makes the first one last longer
+    const same = this.stains.find((s) => s.picture === picture && Math.hypot(s.x - x, s.y - y) < (size * picture.width) / PPM / 3);
+    if (same) {
+      same.age = Math.min(same.age, life * 0.2);
+      return;
+    }
     this.stains.push({ x, y, picture, size, age: 0, life, alpha });
-    if (this.stains.length > 60) this.stains.shift();
+    if (this.stains.length > (settings.quality === 'low' ? 70 : 150)) this.stains.shift();
   }
 
   /** `alpha` is how far we are between two game updates. */
   draw(world: World, alpha: number, dt: number): void {
     this.time += dt;
+    this.hero = world.hero;
     this.particles.update(dt);
+    this.sky.draw(this.time, dt, world.fury);
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.begin();
     this.camera(world, alpha, dt);
     this.scenery.draw(this.time, this.sorted, this.glow, this.lights, world.hero);
@@ -184,7 +269,10 @@ export class View {
       return { x: p.x, y: p.y, z: p.y, w: (a.r + a.length / 2) * PPM, h: a.r * PPM * 3 };
     });
     for (const a of world.actors) this.drawActor(a, a === world.hero ? world.hero : null, alpha);
+    this.drawFolk(world);
+    this.drawDrops(world, alpha);
     this.drawShots(world, alpha);
+    this.drawPillars(dt);
     this.drawSlashes(dt, alpha);
     this.particles.draw(this.above, this.glow);
     this.ambientEmbers();
@@ -202,7 +290,7 @@ export class View {
       // Lean toward the boss, so both stay in view.
       const dx = boss.x - x;
       const dy = boss.y - y;
-      const k = Math.min(0.32, 4.5 / Math.max(1, Math.hypot(dx, dy)));
+      const k = Math.min(0.44, 6.5 / Math.max(1, Math.hypot(dx, dy)));
       x += dx * k;
       y += dy * k;
     }
@@ -260,7 +348,21 @@ export class View {
       }
       const p = toPicture(r.x, r.y);
       const size = r.r * Math.sqrt(k) * PPM;
-      g.ellipse(p.x, p.y, size, size * SQUASH).stroke({ width: 3 * (1 - k) + 0.6, color: r.tint, alpha: (1 - k) * 0.85 });
+      if (r.broken) {
+        // Pieces of a circle that fly apart
+        for (let i = 0; i < 5; i++) {
+          const from = i * 1.257 + r.x * 3 + k * 0.7;
+          const to = from + 0.5 + 0.55 * hash2(i, Math.floor(r.x * 7));
+          for (let j = 0; j <= 7; j++) {
+            const a = from + ((to - from) * j) / 7;
+            const X = p.x + Math.cos(a) * size;
+            const Y = p.y + Math.sin(a) * size * SQUASH;
+            if (j) g.lineTo(X, Y);
+            else g.moveTo(X, Y);
+          }
+        }
+        g.stroke({ width: 3.4 * (1 - k) + 0.8, color: r.tint, alpha: 1 - k * k });
+      } else g.ellipse(p.x, p.y, size, size * SQUASH).stroke({ width: 3 * (1 - k) + 0.6, color: r.tint, alpha: (1 - k) * 0.85 });
       l.ellipse(p.x, p.y, size, size * SQUASH).stroke({ width: 5, color: 0xffffff, alpha: 1 - k });
     }
   }
@@ -361,6 +463,10 @@ export class View {
         if (Math.random() < 0.05) this.particles.add({ ...EMBERS, x: h.x + (Math.random() - 0.5) * h.r, y: h.y, z: 0.4 });
         continue;
       }
+      if (h.kind === 'beam') {
+        this.drawBeam(h);
+        continue;
+      }
       // Rings and walls are made of many small separate flames.
       const spots: Point[] = [];
       if (h.kind === 'ring') {
@@ -384,6 +490,107 @@ export class View {
     }
   }
 
+  /** A lance of hellfire along the ground, white in the middle. */
+  private drawBeam(h: { x: number; y: number; angle: number; length: number; width: number; left: number }): void {
+    const a = toPicture(h.x, h.y, 0.9);
+    const b = toPicture(h.x + Math.cos(h.angle) * h.length, h.y + Math.sin(h.angle) * h.length, 0.6);
+    const turn = Math.atan2(b.y - a.y, b.x - a.x);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const thin = Math.min(1, h.left * 5) * (0.88 + 0.12 * Math.sin(this.time * 50));
+    const wide = h.width * PPM * 0.8 * thin;
+    for (const [w, tint, alpha] of [[1.35, 0xb01030, 0.5], [0.85, 0xff4a2a, 0.75], [0.5, 0xffb04a, 0.9], [0.22, 0xffffff, 1]] as const) {
+      this.glow.draw(this.art.dot, a.x, a.y, { ax: 0, turn, sx: len / 2, sy: (wide * w) / 2, tint, alpha, z: AIR_GLOW });
+    }
+    this.above.draw(this.art.dot, a.x, a.y, { ax: 0, turn, sx: len / 2, sy: (wide * 0.6) / 2, tint: 0xffd08a, alpha: 0.6 });
+    for (let d = 0; d < h.length; d += 2.6) this.scenery.drawLight({ x: h.x + Math.cos(h.angle) * d, y: h.y + Math.sin(h.angle) * d, z: 0.4, r: 4, colour: 0xff5a3a, power: 0.7, flicker: 0.4 }, this.time, this.lights);
+    for (let i = 0; i < 4; i++) {
+      const d = Math.random() * h.length;
+      this.particles.add({ ...EMBERS, x: h.x + Math.cos(h.angle) * d, y: h.y + Math.sin(h.angle) * d, z: 0.8, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, vz: 1 + Math.random() * 2, life: 0.6 });
+    }
+  }
+
+  private drawFolk(world: World): void {
+    for (const f of world.folk) {
+      const figure = this.figures[f.kind]!;
+      const p = toPicture(f.x, f.y);
+      if (!this.stage.sees(p.x, p.y, 60)) continue;
+      const c = Math.cos(f.angle);
+      const s = Math.sin(f.angle) * SQUASH;
+      const side: Side = Math.abs(c) > Math.abs(s) * 1.4 ? SIDE : s > 0 ? DOWN : UP;
+      const frame = figure.at('idle', side, this.time);
+      const o = { ax: figure.def.ox / figure.def.w, ay: figure.def.oy / figure.def.h, sx: side === SIDE && c < 0 ? -1 : 1, sy: 1, z: p.y };
+      const X = Math.round(p.x);
+      const Y = Math.round(p.y);
+      this.shadows.draw(this.art.shadow, X, Y, { sx: 0.8, sy: 0.6 });
+      this.sorted.draw(frame.body, X, Y, o);
+      if (frame.glow) this.glow.draw(frame.glow, X, Y, { ...o, alpha: 0.85, z: p.y + 0.1 });
+      this.scenery.drawLight({ x: f.x, y: f.y, z: 0.9, r: 4.4, colour: 0xffc070, power: 0.75, flicker: 0.3 }, this.time, this.lights);
+      if (f.bark) this.labels.draw(speech(f.bark.text), X, Y - 46, { ay: 1, alpha: Math.min(1, f.bark.left * 4) });
+    }
+  }
+
+  private drawDrops(world: World, alpha: number): void {
+    for (const d of world.drops) {
+      const x = d.px + (d.x - d.px) * alpha;
+      const y = d.py + (d.y - d.py) * alpha;
+      const z = d.pz + (d.z - d.pz) * alpha;
+      const floor = toPicture(x, y);
+      if (!this.stage.sees(floor.x, floor.y, 70)) continue;
+      const small = d.kind === 'coin' || d.kind === 'vial';
+      // Nearly gone: it blinks
+      if (small && d.age > FADES - 5 && Math.floor(this.time * 8) % 2) continue;
+      const bob = d.z <= 0 && d.kind !== 'coin' ? 1.5 + Math.sin(this.time * 3 + x) : 0;
+      const X = Math.round(floor.x);
+      const Y = Math.round(floor.y - z * PPM - bob);
+      const picture = this.pictureOf(d);
+      this.shadows.draw(this.art.shadow, X, Math.round(floor.y) + 1, { sx: d.kind === 'gear' ? 0.55 : 0.26, sy: d.kind === 'gear' ? 0.4 : 0.22 });
+      this.sorted.draw(picture, X, Y, { ay: 0.8, z: floor.y });
+      if (!d.gear) {
+        if (d.kind === 'coin') {
+          if (hash2(Math.floor(this.time * 3), Math.floor(d.px * 50)) > 0.93) this.glow.draw(this.art.spark, X + 1, Y - 4, { sx: 0.7, tint: 0xfff0b0, z: floor.y + 1 });
+        } else this.glow.draw(picture, X, Y, { ay: 0.8, alpha: 0.35 + 0.15 * Math.sin(this.time * 5 + x), z: floor.y + 1 });
+        continue;
+      }
+      if (d.z > 0) continue;
+      // Gear stands in a column of drifting sparks, in the colour of its rarity
+      const tint = parseInt(loot.rarities[d.gear.rarity].colour.slice(1), 16);
+      const tall = { common: 20, uncommon: 34, rare: 46, epic: 60, legendary: 74 }[d.gear.rarity];
+      this.glow.draw(picture, X, Y, { ay: 0.8, alpha: 0.3, z: floor.y + 1 });
+      this.glow.draw(this.art.dot, X, Math.round(floor.y), { ay: 1, sx: 3.5, sy: tall / 2, tint, alpha: 0.26, z: floor.y + 1 });
+      this.glow.draw(this.art.dot, X, Math.round(floor.y), { ay: 1, sx: 1, sy: tall * 0.55, tint, alpha: 0.35, z: floor.y + 1 });
+      for (let i = 0; i < tall; i += 2) {
+        const up = (i + this.time * 9) % tall;
+        const k = 1 - up / tall;
+        if (hash2(i, 3) > 0.35 + k * 0.6) continue;
+        for (const side of [-3, 0, 3]) if (hash2(i, side + 9) < 0.3 + k * 0.5) this.glow.draw(this.art.dot, X + side, Math.round(floor.y - up), { sx: 0.5, tint, alpha: 0.35 + 0.65 * k, z: floor.y + 1 });
+      }
+      this.scenery.drawLight({ x, y, z: 0.3, r: 2.6, colour: tint, power: 0.7, flicker: 0.1 }, this.time, this.lights);
+      this.labels.draw(words(d.gear.name, RARITY_TONE[d.gear.rarity]), X, Math.round(floor.y) - 26, {});
+    }
+  }
+
+  private pictureOf(d: Drop): Texture {
+    if (d.kind === 'coin') return this.loot.coin[Math.floor(this.time * 8 + d.vx * 3 + 40) % this.loot.coin.length]!;
+    if (d.gear) return this.loot.gear[d.gear.id]!;
+    return d.kind === 'vial' ? this.loot.vial : this.loot.potion;
+  }
+
+  private drawPillars(dt: number): void {
+    for (let i = this.pillars.length - 1; i >= 0; i--) {
+      const q = this.pillars[i]!;
+      q.age += dt;
+      const k = q.age / 1.6;
+      if (k >= 1) {
+        this.pillars.splice(i, 1);
+        continue;
+      }
+      const p = toPicture(q.actor.x, q.actor.y);
+      const wide = 15 * (1 - k) ** 0.6 * Math.min(1, q.age * 9);
+      for (const [w, tint, alpha] of [[1, 0xe88a2a, 0.28], [0.62, 0xffd070, 0.42], [0.26, 0xffffff, 0.75]] as const) this.glow.draw(this.art.dot, p.x, p.y + 2, { ay: 1, sx: wide * w, sy: 110, tint, alpha: alpha * (1 - k), z: AIR_GLOW });
+      if (Math.random() < 0.7) this.particles.add({ x: q.actor.x + (Math.random() - 0.5) * 1.6, y: q.actor.y + (Math.random() - 0.5), z: 0.1, vz: 4 + Math.random() * 3, tint: 0xfff2b8, tint2: 0xffa83a, glow: true, life: 0.8 });
+    }
+  }
+
   private drawActor(a: Actor, hero: Hero | null, alpha: number): void {
     const f = this.figures[a.figure];
     if (!f) throw new Error(`There is no picture for "${a.figure}".`);
@@ -404,6 +611,9 @@ export class View {
     const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: flip, sy: 1, alpha: fade };
     const wide = a.length > 0 && side === SIDE ? a.r + a.length * 0.42 : a.r * 1.15;
     this.shadows.draw(this.art.shadow, X, Y, { sx: (wide * 2 * PPM) / 32, sy: (a.r * 2.2 * PPM * SQUASH) / 24, alpha: fade });
+    // Outdoors the sun throws a long one as well
+    const long = settings.quality === 'low' ? 0 : this.sky.shadow * fade;
+    if (long > 0.05) this.shadows.draw(this.art.shadow, X + a.r * 30, Y + a.r * 7, { sx: a.r * 3.4 + a.length * 0.5, sy: a.r * 0.85, turn: 0.22, alpha: long });
     this.sorted.draw(frame.body, X, Y, { ...o, z });
     // A dark shape hides the glow of whatever stands behind this body.
     // Only big ones need it: on small ones nobody sees the difference, and a crowd of them is slow.
@@ -413,6 +623,21 @@ export class View {
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xffb6c4, alpha: 1, z: z + 0.1 });
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff90a0, alpha: 0.9, z: z + 0.1 });
     } else if (a.flush > 0) this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff1a3a, alpha: a.flush * (0.75 + 0.25 * Math.sin(this.time * 30)), z: z + 0.1 });
+    if (a.ward) {
+      // Nothing gets through: a cold shell around the body
+      this.glow.draw(frame.body, X, Y, { ...o, tint: 0x9a94d8, alpha: 0.4 + 0.15 * Math.sin(this.time * 4), z: z + 0.1 });
+      for (let i = 0; i < 14; i++) {
+        const q = (i / 14) * TAU + this.time * 0.9;
+        const s2 = toPicture(x + Math.cos(q) * (a.r + a.length * 0.62), y + Math.sin(q) * (a.r + a.length * 0.62), 0.15 + 0.12 * Math.sin(this.time * 3 + i * 2));
+        this.glow.draw(this.art.spark, s2.x, s2.y, { sx: i % 2 ? 0.8 : 1.3, tint: 0xc8c2ff, alpha: 0.85, z: s2.y });
+      }
+    }
+    if (a.stunned > 0) {
+      for (let i = 0; i < 4; i++) {
+        const q = (i / 4) * TAU + this.time * 5;
+        this.above.draw(this.art.spark, X + Math.cos(q) * (a.boss ? 24 : 9), Y - (a.boss ? 88 : 36) + Math.sin(q) * (a.boss ? 8 : 3), { sx: a.boss ? 1.4 : 0.9, tint: 0xffe08a });
+      }
+    }
     if (a.data && a.alive && (a.boss || settings.quality !== 'low')) this.scenery.drawLight({ x, y, z: 0.6, r: a.boss ? 7 : 2, colour: 0xff7040, power: a.boss ? 0.62 : 0.3, flicker: 0.5 }, this.time, this.lights);
     if (hero && a.alive) {
       // When something huge stands in front of you, your outline still shows through.
@@ -436,7 +661,7 @@ export class View {
   }
 
   private drawWeapon(h: Hero, X: number, Y: number, z: number): void {
-    const art = this.weapons[h.weapon.picture];
+    const art = this.weapons[h.worn.weapon ?? h.weapon.picture];
     if (!art) return;
     let a = pictureAngle(h.angle);
     const up = Math.sin(a) < -0.45;
@@ -447,6 +672,25 @@ export class View {
       const sweep = h.swing > 0 ? 1 - (1 - k) ** 3 : 1;
       a += h.blocking ? 1.2 : h.swingDir * (-1.35 + 2.4 * sweep) * (h.swing > 0 ? 1 : 0.62);
       out = h.swing > 0 ? 8 : 5;
+    } else if (h.weapon.kind === 'fire') {
+      // The staff stands upright in the hand, then dips toward whoever is about to burn
+      const lean = Math.cos(a) < 0 ? -1 : 1;
+      const rest = -Math.PI / 2 + lean * 0.32;
+      a = h.swing > 0 ? rest + turnTo(rest, a) * 0.72 * Math.sin(Math.min(1, h.swing * 1.4) * Math.PI * 0.5) : rest + Math.sin(this.time * 2) * 0.03;
+      const X2 = X + lean * 7;
+      this.sorted.draw(art.picture, X2, Y - 12, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + (up ? -0.5 : 0.5) });
+      const tip = 15.5;
+      const fx = X2 + Math.cos(a) * tip;
+      const fy = Y - 12 + Math.sin(a) * tip;
+      if (art.glow) this.glow.draw(art.glow, X2, Y - 12, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + 0.6 });
+      const size = h.swing > 0 ? 'medium' : 'small';
+      const flame = this.art.flames[size][Math.floor(this.time * 12) % 8]!;
+      const f = { ay: 0.86, z: z + (up ? -0.4 : 0.6), sx: size === 'small' ? 1.15 : 0.85, sy: size === 'small' ? 1.35 : 0.85 };
+      this.sorted.draw(flame, Math.round(fx), Math.round(fy), f);
+      this.glow.draw(flame, Math.round(fx), Math.round(fy), { ...f, alpha: 0.85 });
+      this.scenery.drawLight({ x: h.x + lean * 0.4, y: h.y, z: 1.6, r: 6.5, colour: 0xff9a4a, power: 0.8, flicker: 0.8 }, this.time, this.lights);
+      if (Math.random() < 0.16) this.particles.add({ ...EMBERS, x: fx / PPM, y: h.y, z: (h.y * PPM * SQUASH - fy) / PPM, vx: (Math.random() - 0.5) * 0.8, vz: 1.2, life: 0.8 });
+      return;
     } else if (h.swing > 0) out = 5 - Math.round(h.swing * 3);
     const flip = Math.cos(a) < 0 ? -1 : 1;
     const wx = X + Math.round(Math.cos(a) * out);
@@ -480,7 +724,15 @@ export class View {
       const y = s.py + (s.y - s.py) * alpha;
       const p = toPicture(x, y, 0.75);
       const turn = pictureAngle(Math.atan2(s.vy, s.vx));
-      if (s.kind === 'bolt') {
+      if (s.kind === 'fire') {
+        const ball = this.art.fireball[Math.floor(this.time * 16 + s.x) % 4]!;
+        const size = s.big ? 1.7 : 1;
+        this.above.draw(ball, p.x, p.y, { ax: 0.73, turn, sx: size });
+        this.glow.draw(ball, p.x, p.y, { ax: 0.73, turn, sx: size, z: AIR_GLOW });
+        this.glow.draw(this.art.light, p.x, p.y, { sx: 0.42 * size, tint: 0xff7a24, alpha: 0.5, z: AIR_GLOW });
+        this.scenery.drawLight({ x, y, z: 0.7, r: s.big ? 6 : 4.2, colour: 0xff8a3a, power: 0.95, flicker: 0.6 }, this.time, this.lights);
+        for (let i = 0; i < (s.big ? 3 : 1); i++) this.particles.add({ ...EMBERS, x: x - s.vx * 0.03, y: y - s.vy * 0.03, z: 0.75, vx: s.vx * 0.12 + (Math.random() - 0.5) * 1.6, vy: s.vy * 0.12 + (Math.random() - 0.5) * 1.6, vz: 0.6 + Math.random(), life: 0.5 });
+      } else if (s.kind === 'bolt') {
         this.glow.draw(this.art.bolt, p.x, p.y, { turn, tint: 0x7fd4ff, z: AIR_GLOW });
         this.glow.draw(this.art.bolt, p.x, p.y, { turn, sx: 0.6, z: AIR_GLOW });
         this.scenery.drawLight({ x, y, z: 0.7, r: 3.4, colour: 0x5ab4ff, power: 0.7, flicker: 0 }, this.time, this.lights);

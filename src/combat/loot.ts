@@ -1,0 +1,107 @@
+import { gear, loot, need, type GearData, type Rarity } from '../core/data';
+import { TICK } from '../core/loop';
+import type { Actor } from '../entities/actor';
+import type { World } from './world';
+
+/** Something lying on the ground, waiting to be picked up. */
+export interface Drop {
+  kind: 'coin' | 'vial' | 'potion' | 'gear';
+  gear: GearData | null;
+  x: number;
+  y: number;
+  z: number;
+  px: number;
+  py: number;
+  pz: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  age: number;
+}
+
+/** Small things fly to the hero from this far away, in metres. */
+const PULL = 2.6;
+const PULL_AFTER = 0.55;
+/** Coins and vials nobody wants fade after this many seconds. Gear and potions stay. */
+export const FADES = 45;
+
+function toss(world: World, kind: Drop['kind'], x: number, y: number, wide: number, item: GearData | null = null, angle?: number): void {
+  const a = angle ?? world.rng.range(0, Math.PI * 2);
+  const v = angle === undefined ? world.rng.range(0.4, 1) * wide : wide;
+  world.drops.push({ kind, gear: item, x, y, z: 0.7, px: x, py: y, pz: 0.7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: world.rng.range(3.5, 6), age: 0 });
+}
+
+/** Picks gear this hero can use and does not have yet. */
+function pickGear(world: World): GearData | null {
+  let roll = world.rng.next();
+  let rarity: Rarity = 'uncommon';
+  for (const [name, share] of Object.entries(loot.gearOdds)) {
+    rarity = name as Rarity;
+    if ((roll -= share) < 0) break;
+  }
+  const lying = new Set(world.drops.map((d) => d.gear?.id));
+  const fresh = [...gear.values()].filter((g) => world.hero.canWear(g) && !world.hero.bag.includes(g.id) && !lying.has(g.id));
+  const pool = fresh.filter((g) => g.rarity === rarity);
+  const list = pool.length ? pool : fresh.filter((g) => g.rarity !== 'epic');
+  return list.length ? world.rng.pick(list) : null;
+}
+
+/** Throws out what a dead demon carried. */
+export function spill(world: World, from: Actor): void {
+  const row = loot.drops[from.kind];
+  if (!row) return;
+  const { rng } = world;
+  const wide = from.boss ? 9 : 2.4;
+  const count = (n: number): number => (n >= 1 ? Math.round(n) : rng.chance(n) ? 1 : 0);
+  for (let i = rng.int(row.coins[0], row.coins[1]); i > 0; i--) toss(world, 'coin', from.x, from.y, wide);
+  for (let i = count(row.vial); i > 0; i--) toss(world, 'vial', from.x, from.y, wide);
+  for (let i = count(row.potion); i > 0; i--) toss(world, 'potion', from.x, from.y, wide * 0.7);
+  const items = (row.always ?? []).filter((id) => !world.hero.bag.includes(id)).map((id) => need(gear, id, 'gear.csv'));
+  // Pieces are thrown in different directions, so their names can be read
+  const total = items.length + count(row.gear);
+  const start = rng.range(0, Math.PI * 2);
+  for (let i = 0; i < total; i++) {
+    const g = items[i] ?? pickGear(world);
+    if (g) toss(world, 'gear', from.x, from.y, from.boss ? 4.6 : 1.6, g, start + (i / total) * Math.PI * 2);
+  }
+}
+
+export function tickDrops(world: World): void {
+  const h = world.hero;
+  for (const d of world.drops) {
+    d.px = d.x;
+    d.py = d.y;
+    d.pz = d.z;
+    d.age += TICK;
+    if (d.z > 0 || d.vz > 0) {
+      d.vz -= 16 * TICK;
+      d.z += d.vz * TICK;
+      const x = d.x + d.vx * TICK;
+      const y = d.y + d.vy * TICK;
+      if (world.map.blocks(x, y)) d.vx = d.vy = 0;
+      else {
+        d.x = x;
+        d.y = y;
+      }
+      if (d.z <= 0) {
+        d.z = 0;
+        d.vz = d.vz < -2.5 ? -d.vz * 0.35 : 0;
+        d.vx *= 0.45;
+        d.vy *= 0.45;
+      }
+    }
+    if (d.age < PULL_AFTER || !h.alive) continue;
+    const far = Math.hypot(h.x - d.x, h.y - d.y);
+    const wants = d.kind !== 'vial' || h.hp < h.maxHp;
+    if (wants && d.kind !== 'gear' && far < PULL && far > 0.01) {
+      const v = Math.min(far, (3 + (PULL - far) * 5) * TICK);
+      d.x += ((h.x - d.x) / far) * v;
+      d.y += ((h.y - d.y) / far) * v;
+    }
+    if (wants && far < (d.kind === 'gear' ? 0.8 : 0.45)) {
+      d.age = 1e6;
+      h.take(world, d);
+    }
+  }
+  world.drops = world.drops.filter((d) => d.age < FADES || (d.age < 1e6 && (d.kind === 'gear' || d.kind === 'potion')));
+}

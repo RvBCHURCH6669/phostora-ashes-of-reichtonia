@@ -1,4 +1,4 @@
-import { campfire, cart, lamp, log, tent, waystone } from './camp';
+import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import overrides from '../../data/art.json';
 import { glowOf, pack, type Bytes } from './atlas';
@@ -124,11 +124,11 @@ export function personDef(id: string, look: PersonLook): FigureDef {
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
-  imp: { id: 'imp', w: 44, h: 44, ox: 22, oy: 34, ppm: 18, clips: PERSON_CLIPS, shapes: (c, t, f) => imp(personPose(c, t, f)) },
-  hell_thrall: { id: 'hell_thrall', w: 56, h: 56, ox: 28, oy: 46, ppm: 17.5, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 0) },
-  hell_thrall_2: { id: 'hell_thrall_2', w: 56, h: 56, ox: 28, oy: 46, ppm: 16.5, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 1) },
-  hell_thrall_3: { id: 'hell_thrall_3', w: 56, h: 56, ox: 28, oy: 46, ppm: 18.5, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 2) },
-  hellhound: { id: 'hellhound', w: 76, h: 70, ox: 38, oy: 50, ppm: 17, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, false) },
+  imp: { id: 'imp', w: 58, h: 56, ox: 29, oy: 43, ppm: 22.5, clips: PERSON_CLIPS, shapes: (c, t, f) => imp(personPose(c, t, f)) },
+  hell_thrall: { id: 'hell_thrall', w: 68, h: 66, ox: 34, oy: 54, ppm: 21, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 0) },
+  hell_thrall_2: { id: 'hell_thrall_2', w: 68, h: 66, ox: 34, oy: 54, ppm: 20, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 1) },
+  hell_thrall_3: { id: 'hell_thrall_3', w: 68, h: 66, ox: 34, oy: 54, ppm: 22, clips: PERSON_CLIPS, shapes: (c, t, f) => hellThrall(personPose(c, t, f), 2) },
+  hellhound: { id: 'hellhound', w: 90, h: 80, ox: 45, oy: 58, ppm: 20, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, false) },
   gravemaw: { id: 'gravemaw', w: 210, h: 200, ox: 105, oy: 150, ppm: 52, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, true) },
   statue: { id: 'statue', w: 52, h: 76, ox: 26, oy: 64, ppm: 16, clips: STILL, sides: [DOWN], shapes: () => knightStatue() },
   tent: { id: 'tent', w: 60, h: 48, ox: 30, oy: 32, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => tent() },
@@ -136,6 +136,10 @@ export const FIGURES: Record<string, FigureDef> = {
   lamp: { id: 'lamp', w: 24, h: 40, ox: 10, oy: 34, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => lamp() },
   waystone: { id: 'waystone', w: 24, h: 44, ox: 12, oy: 36, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => waystone() },
   campfire: { id: 'campfire', w: 28, h: 24, ox: 14, oy: 14, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => campfire() },
+  board: { id: 'board', w: 48, h: 52, ox: 24, oy: 40, ppm: 19, clips: STILL, sides: [DOWN], shapes: () => board() },
+  hay: { id: 'hay', w: 36, h: 28, ox: 18, oy: 20, ppm: 19, clips: STILL, sides: [DOWN], shapes: () => hay() },
+  pots: { id: 'pots', w: 32, h: 30, ox: 16, oy: 20, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => pots() },
+  trader: { id: 'trader', w: 58, h: 60, ox: 29, oy: 48, ppm: 17, clips: { idle: { frames: 4, fps: 4, loop: true } }, shapes: (_, t, f) => trader(t, f) },
   log: { id: 'log', w: 36, h: 18, ox: 18, oy: 12, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => log() },
   brazier: { id: 'brazier', w: 32, h: 32, ox: 16, oy: 26, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => brazier() },
 };

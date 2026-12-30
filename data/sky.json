@@ -1,0 +1,127 @@
+{
+ "dayMinutes": 6,
+ "start": 0.3,
+ "times": [
+  {
+   "at": 0.0,
+   "name": "night",
+   "light": [
+    0.27,
+    0.33,
+    0.62
+   ],
+   "beams": 0.0,
+   "beamColour": "#8fb4ff",
+   "mist": 0.5,
+   "mistColour": "#8fa8e8",
+   "fireflies": 1
+  },
+  {
+   "at": 0.17,
+   "name": "night",
+   "light": [
+    0.29,
+    0.34,
+    0.62
+   ],
+   "beams": 0.0,
+   "beamColour": "#8fb4ff",
+   "mist": 0.7,
+   "mistColour": "#9fb0e8",
+   "fireflies": 0.8
+  },
+  {
+   "at": 0.25,
+   "name": "dawn",
+   "light": [
+    0.8,
+    0.64,
+    0.78
+   ],
+   "beams": 0.5,
+   "beamColour": "#ffc0d0",
+   "mist": 1.0,
+   "mistColour": "#ffd0dc",
+   "fireflies": 0
+  },
+  {
+   "at": 0.34,
+   "name": "day",
+   "light": [
+    0.98,
+    0.93,
+    0.88
+   ],
+   "beams": 0.42,
+   "beamColour": "#fff0c0",
+   "mist": 0.35,
+   "mistColour": "#f0e8ff",
+   "fireflies": 0
+  },
+  {
+   "at": 0.62,
+   "name": "day",
+   "light": [
+    1.0,
+    0.92,
+    0.84
+   ],
+   "beams": 0.36,
+   "beamColour": "#ffe8b0",
+   "mist": 0.3,
+   "mistColour": "#f0e0ff",
+   "fireflies": 0
+  },
+  {
+   "at": 0.72,
+   "name": "dusk",
+   "light": [
+    1.0,
+    0.7,
+    0.58
+   ],
+   "beams": 0.85,
+   "beamColour": "#ffb060",
+   "mist": 0.5,
+   "mistColour": "#ffc8a0",
+   "fireflies": 0
+  },
+  {
+   "at": 0.8,
+   "name": "twilight",
+   "light": [
+    0.62,
+    0.44,
+    0.76
+   ],
+   "beams": 0.25,
+   "beamColour": "#d890ff",
+   "mist": 0.6,
+   "mistColour": "#c8a0f0",
+   "fireflies": 0.4
+  },
+  {
+   "at": 0.88,
+   "name": "night",
+   "light": [
+    0.28,
+    0.33,
+    0.62
+   ],
+   "beams": 0.0,
+   "beamColour": "#8fb4ff",
+   "mist": 0.5,
+   "mistColour": "#8fa8e8",
+   "fireflies": 1
+  }
+ ],
+ "fury": {
+  "light": [
+   1.0,
+   0.24,
+   0.36
+  ],
+  "beams": 1.0,
+  "beamColour": "#ff3a5a"
+ }
+}

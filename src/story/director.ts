@@ -26,7 +26,7 @@ export class Director {
     if (this.finished || !this.plan) return;
     const w = this.plan.waves[this.wave]!;
     if (this.fighting) {
-      if (world.foes().length > 0) return;
+      if (world.foes().length > 0 || world.finale) return;
       this.fighting = false;
       this.wave++;
       this.goal = '';

@@ -3,7 +3,10 @@ import bossesJson from '../../data/bosses.json';
 import classesCsv from '../../data/classes.csv?raw';
 import encountersJson from '../../data/encounters.json';
 import enemiesCsv from '../../data/enemies.csv?raw';
+import gearCsv from '../../data/gear.csv?raw';
 import itemsCsv from '../../data/items.csv?raw';
+import levelsCsv from '../../data/levels.csv?raw';
+import lootJson from '../../data/loot.json';
 import tuningJson from '../../data/tuning.json';
 import { num, parseCsv, type Row } from './csv';
 
@@ -23,7 +26,7 @@ export interface ClassData {
 export interface WeaponData {
   id: string;
   name: string;
-  kind: 'melee' | 'arrow' | 'bolt';
+  kind: 'melee' | 'arrow' | 'bolt' | 'fire';
   base: number;
   stat: Stat;
   cooldown: number;
@@ -32,7 +35,35 @@ export interface WeaponData {
   knock: number;
   shotSpeed: number;
   mana: number;
+  /** How far the fire spreads where the shot lands, in metres. */
+  blast: number;
   picture: string;
+}
+export type GearSlot = 'weapon' | 'armour' | 'ring' | 'trinket';
+export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'armour', 'ring', 'trinket'];
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+/** What a piece of gear gives. Armour, damage, crit and speed are in percent. */
+export const BONUSES = ['health', 'armour', 'damage', 'crit', 'speed', 'mana', 'stamina'] as const;
+export type Bonus = (typeof BONUSES)[number];
+export interface GearData {
+  id: string;
+  name: string;
+  slot: GearSlot;
+  rarity: Rarity;
+  /** "any", or the weapon its owner must use. */
+  fits: string;
+  picture: string;
+  colour: number;
+  bonus: Record<Bonus, number>;
+  line: string;
+}
+export interface LootRow {
+  coins: [number, number];
+  /** Chances from 0 to 1. For a boss these are how many. */
+  vial: number;
+  potion: number;
+  gear: number;
+  always?: string[];
 }
 export interface EnemyData {
   id: string;
@@ -57,10 +88,23 @@ export interface BossAttack {
   warning: number;
   [key: string]: unknown;
 }
+export interface BossPhase {
+  below: number;
+  pause: number;
+  speed: number;
+  attacks: string[];
+  /** The boss cannot be hurt until these helpers are dead. */
+  guard?: { goal: string; pause: number; attacks: string[]; summon: { id: string; count: number }[] };
+  /** The place turns red and the boss stops holding back. */
+  fury?: boolean;
+}
 export interface BossData {
   title: string;
   roar: number;
-  phases: { below: number; pause: number; speed: number; attacks: string[] }[];
+  /** Extra damage it takes while stunned, as a share. */
+  stunBonus: number;
+  lines: Record<string, string[]>;
+  phases: BossPhase[];
   attacks: Record<string, BossAttack>;
 }
 export interface Wave {
@@ -106,8 +150,30 @@ export const weapons = table<WeaponData>('items.csv', itemsCsv, (r, n) => ({
   knock: n('knock'),
   shotSpeed: n('shot_speed'),
   mana: n('mana'),
+  blast: n('blast'),
   picture: r.picture!,
 }));
+
+export const gear = table<GearData>('gear.csv', gearCsv, (r, n) => ({
+  id: r.id!,
+  name: r.name!,
+  slot: r.slot as GearSlot,
+  rarity: r.rarity as Rarity,
+  fits: r.fits!,
+  picture: r.picture!,
+  colour: parseInt(r.colour!, 16),
+  bonus: Object.fromEntries(BONUSES.map((b) => [b, n(b)])) as Record<Bonus, number>,
+  line: r.line!,
+}));
+/** Experience needed to reach each level. The first entry is level 1. */
+export const levels: readonly number[] = parseCsv(levelsCsv).map((r) => num(r, 'xp', 'levels.csv'));
+export const loot = lootJson as unknown as {
+  rarities: Record<Rarity, { name: string; colour: string }>;
+  vialHeal: number;
+  duplicateCoins: number;
+  drops: Record<string, LootRow>;
+  gearOdds: Partial<Record<Rarity, number>>;
+};
 
 export const enemies = table<EnemyData>('enemies.csv', enemiesCsv, (r, n) => ({
   id: r.id!,

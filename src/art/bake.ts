@@ -15,11 +15,14 @@ export interface Material {
   glow?: number;
   /** Shiny metal gets a sharp highlight. */
   shine?: number;
+  /** A second set of colours, used where the pattern returns STAIN plus a brightness: blood on skin, sinew on muscle. */
+  stain?: readonly number[];
   /** Changes the brightness by place on the surface: fur, cracks, cloth. Returning GLOW lights that pixel. */
   pattern?: (u: number, v: number, w: number) => number;
   glowColour?: number;
 }
 export const GLOW = 99;
+export const STAIN = 50;
 
 export function mat(colour: number, extra: Omit<Material, 'ramp'> = {}, steps = 7): Material {
   return { ramp: ramp(colour, steps), ...extra };
@@ -123,7 +126,7 @@ export function bake(shapes: readonly Shape[], o: BakeOptions): Picture {
     if (z <= depth[i]!) return;
     depth[i] = z;
     part[i] = id;
-    const steps = m.ramp.length;
+    let colours = m.ramp;
     let light = 0.3 + 0.62 * Math.max(0, nx * key[0] + ny * key[1] + nz * key[2]) + 0.14 * Math.max(0, nx * FILL[0] + ny * FILL[1] + nz * FILL[2]);
     if (m.shine) {
       const s = Math.max(0, nx * key[0] * 0.75 + ny * key[1] * 0.75 + nz * 0.8);
@@ -133,11 +136,15 @@ export function bake(shapes: readonly Shape[], o: BakeOptions): Picture {
     if (m.pattern) {
       const p = m.pattern(u, v, t);
       if (p >= GLOW) shining = p - GLOW || 1;
-      else light += p;
+      else if (p > STAIN / 2) {
+        colours = m.stain ?? colours;
+        light += p - STAIN;
+      } else light += p;
     }
+    const steps = colours.length;
     let index = Math.floor(light * steps + BAYER[(x & 3) + ((y & 3) << 2)]! * 0.55);
     index = index < 0 ? 0 : index >= steps ? steps - 1 : index;
-    let c = m.ramp[index]!;
+    let c = colours[index]!;
     if (shining && m.glowColour !== undefined) c = m.glowColour;
     const j = i * 4;
     px[j] = c >> 16;

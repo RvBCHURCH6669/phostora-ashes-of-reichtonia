@@ -17,6 +17,8 @@ export interface MenuHost {
   /** Saves to a slot. Returns the reason if saving is not allowed right now. */
   save(slot: Slot): string | null;
   resume(): void;
+  /** Everything the hero carries. */
+  bag(): HTMLElement;
   quit(): void;
   toggleDebug(): void;
   editTouch(done: () => void): void;
@@ -67,7 +69,7 @@ export class Menus {
     const el = h(
       'div',
       { class: 'screen shade' },
-      h('div', { class: `panel ${cls}` }, h('h2', {}, title), ...body, h('div', { class: 'row' }, button(t('back'), () => this.back()))),
+      h('div', { class: `panel ${cls}` }, h('h2', {}, title), ...body, h('div', { class: 'row' }, button(t('back'), () => void (this.back() || this.host.resume())))),
     );
     this.push(el);
     return el;
@@ -116,6 +118,7 @@ export class Menus {
             'div',
             { class: 'col scroll' },
             button(t('pause.resume'), () => this.host.resume(), 'crimson'),
+            button(t('pause.bag'), () => this.bag()),
             button(t('pause.save'), () => this.slots('save')),
             button(t('pause.load'), () => this.slots('load')),
             button(t('pause.settings'), () => this.settings()),
@@ -219,6 +222,10 @@ export class Menus {
         }),
       ),
     );
+  }
+
+  bag(): void {
+    this.panel(t('bag.title'), 'bagpanel', this.host.bag());
   }
 
   /** A menu page built by the game itself. */

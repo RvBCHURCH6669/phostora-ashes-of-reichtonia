@@ -1,6 +1,18 @@
 {
-  "imp": ["Fresh meat!", "Dibs on the ears!", "It has a FACE!", "Mine! Mine!", "Do you scream?", "Smells brave."],
-  "hell_thrall": ["Hungry...", "Join us...", "It burns...", "Lie down..."],
+  "imp": [
+    "Fresh meat!",
+    "Dibs on the ears!",
+    "It has a FACE!",
+    "Mine! Mine!",
+    "Do you scream?",
+    "Smells brave."
+  ],
+  "hell_thrall": [
+    "Hungry...",
+    "Join us...",
+    "It burns...",
+    "Lie down..."
+  ],
   "death_hints": [
     "Dodge when the red circle fills.",
     "You cannot be hurt in the middle of a roll. Roll through the fire, not away from it.",
@@ -8,5 +20,13 @@
     "Attack while it is dazed.",
     "You can run one way and strike the other.",
     "Drink before you are dying, not while."
+  ],
+  "trader": [
+    "I light them. Something puts them out. We both keep busy.",
+    "Mind the fire. It bites back.",
+    "You smell of smoke. Good. The dead smell worse.",
+    "Coin later, friend. First, live.",
+    "Three lanterns left. Had thirty.",
+    "Do not follow the ones that move."
   ]
 }

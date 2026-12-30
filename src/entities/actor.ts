@@ -40,6 +40,10 @@ export class Actor {
   /** White flash after a hit, and red flush while winding up a big attack. */
   flash = 0;
   flush = 0;
+  /** Seconds left of standing dazed. Everything hurts more. */
+  stunned = 0;
+  /** While helpers live, nothing can hurt it. */
+  ward: { goal: string; left: number } | null = null;
   /** Seconds since it died, or -1 while alive. */
   dead = -1;
   alert = false;
@@ -97,7 +101,8 @@ export class Actor {
     return toSegment(x, y, this.x - ux, this.y - uy, this.x + ux, this.y + uy) - this.r;
   }
 
-  say(text: string, seconds = 2): void {
+  say(text: string | undefined, seconds = 2): void {
+    if (!text) return;
     this.bark = { text, left: seconds };
   }
 }
