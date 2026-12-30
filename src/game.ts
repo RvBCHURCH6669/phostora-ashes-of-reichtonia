@@ -4,6 +4,7 @@ import { makeEffects, type EffectArt } from './art/effects';
 import { LATE } from './art/defs';
 import { FIGURES, makeFigure, type Figure } from './art/figures';
 import { measure, portrait } from './art/hero';
+import { studio } from './art/studio';
 import { Music } from './audio/music';
 import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
@@ -11,10 +12,11 @@ import { weapon } from './combat/stats';
 import { copyCharacter, dressed, plainCharacter, readCharacter, weaponOf, type Character } from './core/character';
 import { barks, bosses, enemies, gear, spells, weapons, type GearSlot } from './core/data';
 import { coin, gearPicture, scrollPicture, vial } from './art/loot';
-import { showError } from './core/errors';
+import { showError, startAgain, wantsAgain } from './core/errors';
 import { Pad } from './core/gamepad';
 import { Input, type Action } from './core/input';
 import { Loop } from './core/loop';
+import { Passage } from './core/passage';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
 import { onSettings, settings } from './core/settings';
 import { SIDES } from './core/sides';
@@ -103,6 +105,13 @@ export class Game {
   private creator: Creator | null = null;
   private fallenIn = 0;
   private bossDied = '';
+  /** Watches every way from one part of the story to the next. */
+  private readonly passage = new Passage(() => this.curtain.late(() => this.retry()));
+  /** Counts the journeys. Whatever belongs to an older one is thrown away when it finally arrives. */
+  private turn = 0;
+  private retried = 0;
+  /** The journey for which the old place is being left right now. */
+  private leaving = -1;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.touch = new TouchControls(this.input);
@@ -110,7 +119,7 @@ export class Game {
       root: this.root,
       talk: this.talk,
       picker: this.picker,
-      playing: () => this.mode === 'playing' && !this.root.querySelector('.debug') && !this.rewards.open,
+      playing: () => this.mode === 'playing' && !this.root.querySelector('.debug') && !this.rewards.open && !this.curtain.slow,
       back: () => {
         if (this.rewards.open) return this.rewards.back();
         if (this.mode === 'title' || this.mode === 'paused') this.menus.back() || (this.mode === 'paused' && this.resume());
@@ -180,8 +189,15 @@ export class Game {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'playing') this.pause();
     });
+    // A phone that runs out of memory takes the picture away. Then a fresh start is the only way back.
+    this.canvas.addEventListener('webglcontextlost', () => {
+      console.warn('[picture] The graphics were taken away by the device.');
+      setTimeout(() => (this.stage.renderer as { context?: { isLost: boolean } }).context?.isLost && this.curtain.late(startAgain), 2500);
+    });
+    const newest = wantsAgain() ? this.saves.latest() : null;
     this.toTitle();
     this.loop.start();
+    if (newest) this.go(this.saves.read(newest)!);
   }
 
   private setMode(mode: Mode): void {
@@ -196,6 +212,9 @@ export class Game {
   }
 
   private toTitle(): void {
+    this.turn++;
+    this.passage.stop();
+    this.curtain.late(null);
     this.outro = this.stopOutro = null;
     this.world = this.view = null;
     this.director = null;
@@ -267,12 +286,33 @@ export class Game {
   }
 
   private go(d: SaveData): void {
-    this.enter(d).catch(showError);
+    this.turn++;
+    if (!this.passage.running) this.passage.begin(`to ${d.area}/${d.checkpoint}`);
+    const turn = this.turn;
+    this.enter(d, turn).catch((error) => {
+      // An old journey may fail as it likes: the player is somewhere else by now
+      if (turn === this.turn) showError(error);
+      else console.warn(error);
+    });
+  }
+  /** Nothing came. The newest autosave is loaded once more, with new workers. If that is not enough, the whole page starts again. */
+  private retry(): void {
+    console.warn('[passage] Trying again from the last autosave.');
+    this.curtain.late(null);
+    if (this.retried++ > 0) return startAgain();
+    studio.restart();
+    this.stopOutro = null;
+    this.outro = null;
+    this.passage.stop();
+    const save = this.saves.read('auto') ?? this.checkpoint;
+    if (save) this.go(save);
+    else this.toTitle();
   }
 
   /** Loads the pictures a place needs, builds it, and puts the hero there. */
-  private async enter(d: SaveData): Promise<void> {
+  private async enter(d: SaveData, turn: number): Promise<void> {
     this.menus.closeAll();
+    for (const old of this.root.querySelectorAll('.loading')) old.remove();
     this.setMode('loading');
     const fill = h('i', {});
     const cover = h('div', { class: 'loading' }, h('p', {}, t('loading.title')), h('div', { class: 'track' }, fill), h('p', { style: 'color:var(--gold)' }, `“${t('loading.line')}”`));
@@ -289,10 +329,15 @@ export class Game {
       let ready = 0;
       await Promise.all(
         jobs.map(async ([id, make]) => {
-          this.figures[id] = await make();
+          const f = await make();
+          // The hero of a journey that was given up must not replace the one who is here now
+          if (turn !== this.turn && id === 'hero') return;
+          this.figures[id] = f;
           fill.style.transform = `scaleX(${++ready / jobs.length})`;
         }),
       );
+      if (turn !== this.turn) return;
+      this.passage.step(`${jobs.length} figures`);
       if (!Object.keys(this.weaponArt).length) this.weaponArt = makeWeapons();
       this.lootArt ??= makeLoot();
       if (d.area === 'the_ship') prepareOutro();
@@ -346,6 +391,7 @@ export class Game {
       this.setMode('playing');
       this.music.scene(map.data.id);
       if (chapter && d.checkpoint === 'start') this.curtain.shut();
+      this.passage.step('map');
       if (!chapter) this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
     } finally {
       cover.remove();
@@ -376,12 +422,20 @@ export class Game {
         const { hero } = this.world!;
         this.input.release();
         this.touch.setActive(false);
-        this.talk.start(lines, { who: hero.who, scores: hero.scores, flags: this.flags }, () => {
+        this.talk.start(lines, { who: hero.who, scores: hero.scores, flags: this.flags }, (chose) => {
           this.touch.setActive(this.mode === 'playing');
           over();
+          // Whatever the player has answered is kept
+          if (chose && this.world?.hero.alive) this.reach(this.place());
         });
       },
-      black: (words) => this.curtain.black(words),
+      black: (words) => {
+        // The way out has begun: nothing in the old place may light the picture again
+        if (this.leaving === this.turn) return;
+        // A black picture inside a chapter must not last forever either
+        if (words !== null && !this.passage.running) this.passage.begin(`black in ${this.world?.map.data.id}`);
+        this.curtain.black(words);
+      },
       film: (on) => {
         if (this.director instanceof Story) this.director.skipped = false;
         this.curtain.film(on);
@@ -406,7 +460,7 @@ export class Game {
       banners: (state, kind) => this.view?.scenery.banners(state, kind),
       doors: (id, shut) => this.view?.scenery.doors(id, shut),
       hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
-      save: (place) => this.reach(place),
+      save: (place, area) => this.reach(place, area),
       go: (area, place) => {
         // Until the next chapter is written, the story pauses here
         if (!CHAPTERS[area]) {
@@ -415,12 +469,15 @@ export class Game {
           return;
         }
         this.curtain.black('');
-        const save = this.snapshot(place);
-        save.area = area;
-        save.title.place = t(`area.${area}`);
-        delete save.player.x;
-        delete save.player.y;
-        setTimeout(() => this.go(save), 950);
+        const save = this.reach(place, area);
+        this.passage.begin(`${this.world!.map.data.id} to ${area}/${place}`);
+        const turn = (this.leaving = ++this.turn);
+        setTimeout(() => {
+          // Back at the title in the meantime? Then that is where the player wants to be
+          if (turn !== this.turn) return;
+          this.passage.step('fade');
+          this.go(save);
+        }, 950);
       },
       end: () => {
         this.curtain.black(t('story.next'));
@@ -487,18 +544,25 @@ export class Game {
     };
   }
 
-  /** A checkpoint: saves by itself and becomes the place to get up after a defeat. */
-  private reach(place: string): void {
+  /** A checkpoint: saves by itself and becomes the place to get up after a defeat. With `area` it lies in the next part of the story. */
+  private reach(place: string, area?: string): SaveData {
     const save = this.snapshot(place);
+    if (area && area !== save.area) {
+      save.area = area;
+      save.title.place = t(`area.${area}`);
+      delete save.player.x;
+      delete save.player.y;
+    }
     // Waking up at a checkpoint should never mean waking up nearly dead.
     save.player.hp = Math.max(Number(save.player.hp), Math.round(this.world!.hero.maxHp * 0.75));
     this.checkpoint = save;
     try {
       this.saves.write('auto', save);
-      this.hud.say(t('save.auto'));
+      this.curtain.saved();
     } catch {
       this.hud.say(t('save.failed'));
     }
+    return save;
   }
 
   private save(slot: Slot): string | null {
@@ -631,6 +695,14 @@ export class Game {
 
   private draw(alpha: number, dt: number): void {
     this.pad.poll(dt);
+    if (this.passage.running) {
+      if (this.outro || (this.mode === 'playing' && !this.curtain.isDark)) {
+        this.passage.step('black');
+        this.passage.done();
+        this.curtain.late(null);
+        this.retried = 0;
+      } else if (this.mode !== 'paused') this.passage.tick(dt);
+    }
     if (this.outro) {
       this.outro.draw(this.mode === 'paused' ? 0 : dt);
       this.stage.render();

@@ -333,6 +333,14 @@ textarea {
 @keyframes tip { to { box-shadow: 0 0 0 2px #08040e, 0 0 26px rgb(120 200 255 / 70%); } }
 @media (pointer: coarse) { .tip { left: 39%; max-width: 44vw; bottom: auto; top: calc(84px + var(--safe-t)); } }
 
+/* A small sign in the corner whenever something was saved, also over a black picture */
+.saving { position: fixed; left: calc(14px + var(--safe-l)); bottom: calc(10px + var(--safe-b)); z-index: 24; display: flex; gap: 7px; align-items: center; color: #ffe6b0; font-size: 0.95em; text-shadow: 0 2px 0 #08040e; opacity: 0; pointer-events: none !important; }
+.saving svg { width: 26px; height: 26px; filter: drop-shadow(0 0 5px rgb(255 217 120 / 55%)); }
+.saving.on { animation: saving 1.9s; }
+@keyframes saving { 0%, 100% { opacity: 0; } 14%, 70% { opacity: 1; } 14% { translate: 0 -3px; } 26% { translate: 0; } }
+.slow { z-index: 30; }
+.slow p { margin: 0; max-width: 440px; text-align: center; }
+
 .filmskip { position: fixed; right: calc(14px + var(--safe-r)); bottom: calc(3px + var(--safe-b)); z-index: 16; min-width: 64px; min-height: 40px; background: none; border: 0; color: #b8a8d8; font-size: 1.05em; opacity: 0; visibility: hidden; transition: opacity 0.8s 0.8s; cursor: pointer; }
 .dark.on ~ .filmskip { opacity: 0 !important; visibility: hidden !important; transition: none; }
 .filmskip.on { opacity: 0.75; visibility: visible; }

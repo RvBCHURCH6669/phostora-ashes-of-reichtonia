@@ -49,7 +49,7 @@
   {
    "who": "lucian",
    "mood": "sad",
-   "text": "...",
+   "text": "They're singing the one without words again. I'm told that's an improvement.",
    "choices": [
     {
      "text": "(Hold out your waterskin to him.)",
@@ -58,8 +58,13 @@
      },
      "then": [
       {
+       "who": "lucian",
+       "mood": "calm",
+       "text": "Water. And here I was, hoping that you'd be a bad influence."
+      },
+      {
        "who": "",
-       "text": "He drinks. He gives it back, and lays one hand on your shoulder for a moment."
+       "text": "But he drinks. He gives it back, and lays one hand on your shoulder for a moment."
       }
      ]
     },
@@ -70,8 +75,9 @@
      },
      "then": [
       {
-       "who": "",
-       "text": "He looks at you as if he wants to believe it. That is something."
+       "who": "lucian",
+       "mood": "sad",
+       "text": "You say that as if it were just around the corner. ...Thank you. Now go and be hopeful somewhere else, it's catching."
       }
      ]
     }
@@ -81,8 +87,8 @@
  "cross_lucian_again": [
   {
    "who": "lucian",
-   "mood": "sad",
-   "text": "..."
+   "mood": "calm",
+   "text": "Yes, I'm still here. It's a ship. There's nowhere to storm off to."
   }
  ],
  "cross_piper": [
@@ -233,6 +239,11 @@
    "who": "ewan",
    "mood": "tears",
    "text": "That was Calum. He taught me to swim. Badly."
+  },
+  {
+   "who": "lucian",
+   "mood": "sad",
+   "text": "He owed me eleven crowns. ...Let him keep them."
   },
   {
    "who": "ewan",
@@ -468,7 +479,7 @@
   {
    "who": "lucian",
    "mood": "warm",
-   "text": "..."
+   "text": "Ruled them? We sent them tax collectors for forty years. It's a wonder that they never shot those."
   }
  ],
  "march_end": [

@@ -6,9 +6,9 @@
     {"who": "envoy", "mood": "calm", "text": "The glass cities are still hidden. But something burns our woods from the edge inward. It is not in a hurry."},
     {"who": "reich_elder", "mood": "tears", "text": "Reichtonia has no gates left to wall up. We came here in borrowed blankets."},
     {"who": "nolan", "mood": "sad", "text": "Nobody in this room is here to win an argument, Consul. Not today."},
-    {"who": "nolan", "mood": "sad", "text": "Lucian. You haven't said a word since the harbour."},
-    {"who": "lucian", "mood": "sad", "text": "..."},
-    {"who": "nolan", "mood": "warm", "text": "Then I'll talk for the three of us, the way I did when we were young and in trouble."}
+    {"who": "nolan", "mood": "sad", "text": "Lucian. Do you want to begin?"},
+    {"who": "lucian", "mood": "sad", "text": "I ruled half of the people in this room, Nolan. Ask them how that went. No, let somebody else ruin today."},
+    {"who": "nolan", "mood": "warm", "text": "All right, I guess I'll lead this."}
   ],
   "hall_nolan": [
     {"who": "nolan", "mood": "calm", "text": "You all want to know what Aeriador will do. Aeriador will stand with whatever Reichtonia decides."},
@@ -27,11 +27,13 @@
   ],
   "hall_lucian": [
     {"who": "", "text": "Every face in the hall turns to Lucian. The dwarves. The Sundarians. His own Highlanders, too."},
-    {"who": "lucian", "mood": "grim", "text": "..."},
-    {"who": "", "text": "He looks at the purple flags for a long time. Then at his own people, who are waiting. Slowly, as if it costs him something, he bows his head. Once."}
+    {"who": "lucian", "mood": "grim", "text": "Please. Don't all look at me at once. I'm shy."},
+    {"who": "", "text": "Nobody laughs. He looks at the purple flags for a long time. Then at his own people, who are waiting."},
+    {"who": "lucian", "mood": "sad", "text": "...Fine. Go. Be free. You were terrible subjects anyway, every last one of you."},
+    {"who": "", "text": "And slowly, as if it costs him something, he bows his head. Once."}
   ],
   "hall_together": [
-    {"who": "reich_elder", "mood": "tears", "text": "That was a king of Brandaria, and he said yes. Did you see it? He said yes."},
+    {"who": "reich_elder", "mood": "tears", "text": "That was a king of Brandaria, and he said yes. Did you hear it? He was rude about it. But he said yes."},
     {"who": "sunspeaker", "mood": "warm", "text": "Then listen, my friends! Six peoples in one room, and not one of us is sensible. The demons don't know what is coming for them."},
     {"who": "thane", "mood": "grim", "text": "None of us can hold alone. So none of us will. The dwarves will open one gate again. For allies."},
     {"who": "envoy", "mood": "calm", "text": "Silvacin will show you paths that are on no map. We ask only that you forget them afterwards."},
@@ -57,13 +59,13 @@
     {"who": "joseph_hurt", "mood": "calm", "text": "An hour ago I couldn't stand. Take your time. I know what a hard choice looks like."}
   ],
   "lead_lucian": [
-    {"who": "lucian", "mood": "sad", "text": "..."},
-    {"who": "ewan", "mood": "warm", "text": "He says good day. Well, no, he doesn't. But he would. I'm Ewan. I say things for him until he's ready to say them himself."},
-    {"who": "ewan", "if": "respect>=2", "mood": "sad", "text": "He remembers you from the ship. You stood with him at the rail and didn't ask for anything. Not many do that for a king."},
-    {"who": "ewan", "mood": "grim", "text": "The way home to Midstad goes over a beach, a burnt country and a mountain, with every demon in Reichtonia behind us. He won't ask you to come. So I'm asking.", "choices": [{"text": "I'm listening.", "then": []}, {"text": "So why did you change your flag?", "set": {"humour": 1}, "then": [{"who": "", "text": "Lucian leans over and whispers something in Ewan's ear. Ewan's beard starts to shake."}, {"who": "ewan", "mood": "warm", "text": "He says: \"Because I'm more creative than Nolan. And I don't just copy somebody else.\""}, {"who": "lucian", "mood": "calm", "text": "..."}, {"who": "ewan", "mood": "warm", "text": "HA! That's the first joke in a week. Don't tell Nolan. No. DO tell Nolan!"}]}]}
+    {"who": "lucian", "mood": "calm", "text": "Lucian. I used to be an emperor. The hours were awful, and nobody ever said thank you. I can't think why."},
+    {"who": "ewan", "mood": "warm", "text": "That's him being friendly. I'm Ewan. I stand in front of him when people throw things."},
+    {"who": "lucian", "if": "respect>=2", "mood": "sad", "text": "You were at that rail with me, and you didn't ask for anything. Do you know how rare that is? Even the gulls wanted something."},
+    {"who": "lucian", "mood": "grim", "text": "The way home to Midstad goes over a beach, a burnt country and a mountain, with every demon in Reichtonia behind us. It's a terrible plan, and it's mine. Are you coming, or do you have sense?", "choices": [{"text": "I'm listening.", "then": [{"who": "lucian", "mood": "calm", "text": "That's more than my council ever managed."}]}, {"text": "So why did you change your flag?", "set": {"humour": 1}, "then": [{"who": "lucian", "mood": "calm", "text": "Because I'm more creative than Nolan. And I don't just copy somebody else."}, {"who": "ewan", "mood": "warm", "text": "HA! Don't tell Nolan. No. DO tell Nolan!"}]}]}
   ],
   "lead_lucian_again": [
-    {"who": "ewan", "mood": "warm", "text": "Back again? Good. I told him you would be. He owes me a drink now.", "choices": [{"text": "Show me again.", "then": []}, {"text": "So why did you change your flag?", "set": {"humour": 1}, "then": [{"who": "", "text": "Lucian leans over and whispers something in Ewan's ear. Ewan's beard starts to shake."}, {"who": "ewan", "mood": "warm", "text": "He says: \"Because I'm more creative than Nolan. And I don't just copy somebody else.\""}, {"who": "lucian", "mood": "calm", "text": "..."}, {"who": "ewan", "mood": "warm", "text": "HA! That's the first joke in a week. Don't tell Nolan. No. DO tell Nolan!"}]}]}
+    {"who": "lucian", "mood": "calm", "text": "You came back. Ewan bet that you would, so now I owe him a drink. I hope you're proud of yourself.", "choices": [{"text": "Show me again.", "then": [{"who": "lucian", "mood": "calm", "text": "By all means. I've got nothing else on today. Only a war."}]}, {"text": "So why did you change your flag?", "set": {"humour": 1}, "then": [{"who": "lucian", "mood": "calm", "text": "Because I'm more creative than Nolan. And I don't just copy somebody else."}, {"who": "ewan", "mood": "warm", "text": "HA! Don't tell Nolan. No. DO tell Nolan!"}]}]}
   ],
   "lead_thane": [
     {"who": "thane", "if": "people=dwarf", "mood": "warm", "text": "A child of the Deep Halls, and I find you at a gate in Tripolis! Your grandmother would be furious. And she'd tell everybody."},
@@ -90,7 +92,8 @@
     {"who": "envoy", "mood": "calm", "text": "You came back. People don't, as a rule. We're hard to find a second time."}
   ],
   "hall_decimus": [
-    {"who": "decimus", "mood": "tears", "text": "I said it in a tavern. \"Reichtonia for Reichtonians.\" Sixty days, they gave me. And today an Emperor says it, and a king lights the candles for him."},
+    {"who": "decimus", "mood": "tears", "text": "I said it in a tavern. \"Reichtonia for Reichtonians.\" Sixty days, they gave me. Today Joseph said it in front of every crown there is."},
+    {"who": "decimus", "mood": "sad", "text": "I've called that man a lapdog for twenty years. ...I'll have to stop now. An Emperor of ours. Our own. Don't you dare tell him that I cried."},
     {"who": "decimus", "mood": "warm", "text": "Wherever you go, I'm going too. You're the only cellmate I've got left."}
   ],
   "hall_decimus_again": [
@@ -101,7 +104,7 @@
   ],
   "choose_brandaria": [
     {"who": "", "text": "Lucian looks at you. Then he takes the plaid from his own shoulder, and puts it around yours."},
-    {"who": "lucian", "mood": "warm", "text": "..."},
+    {"who": "lucian", "mood": "warm", "text": "There. It's warm, it itches, and it has outlived better people than us. Try not to be next."},
     {"who": "ewan", "mood": "warm", "text": "HA! I knew it! Ewan Mac Brannoch, at your side, from here to the end of the road. And I'm a big target, so stand behind me when it gets loud."},
     {"who": "decimus", "mood": "grim", "text": "A Brandari. I spent sixty days in a cell because of Brandari. ...Is he always this loud?"},
     {"who": "ewan", "mood": "warm", "text": "Only when I'm awake, old man."}
@@ -112,7 +115,7 @@
     {"who": "alexandria", "mood": "warm", "text": "Don't you \"Alexia\" me. We will talk about this. In private."}
   ],
   "hall_alexandria": [
-    {"who": "alexandria", "mood": "warm", "text": "Alexandria. Yes, that one. No, please don't bow, it only makes me shorter. I'm five feet and one inch, and people look over me until I say something."},
+    {"who": "alexandria", "mood": "warm", "text": "Alexandria. Yes, that one. No, please don't bow. If you bow any lower, I'll feel shorter than the King of Brandaria."},
     {"who": "alexandria", "mood": "calm", "text": "Everybody who came off those ships has a bed and a name on my list. If you know somebody who isn't on it, tell me now, not tomorrow.", "choices": [{"text": "There's a little girl called Liesl. She counts people.", "set": {"kindness": 1}, "then": [{"who": "alexandria", "mood": "warm", "text": "Liesl. She's number one on it. She corrected my counting."}]}, {"text": "Who looks after you, Your Majesty?", "set": {"kindness": 1, "respect": 1}, "then": [{"who": "alexandria", "mood": "warm", "text": "...Nobody has asked me that this week. He does, when he remembers to eat. Thank you."}]}, {"text": "Do they always do what you say?", "set": {"humour": 1}, "then": [{"who": "alexandria", "mood": "warm", "text": "Always. It saves a great deal of time."}]}]}
   ],
   "hall_alexandria_again": [
@@ -131,8 +134,9 @@
   "peoples_flag": [
     {"who": "ewan", "mood": "calm", "text": "That eagle flew over other people's houses for far too long. So he took it down himself. Nobody asked him to."},
     {"who": "ewan", "mood": "warm", "text": "The stag only ever flew over our own. My grandmother would weep. Then she'd ask who paid for the cloth."},
-    {"who": "lucian", "mood": "sad", "text": "..."},
-    {"who": "decimus", "mood": "sad", "text": "Sixty days in a cell for wishing that eagle gone. And there it goes."}
+    {"who": "lucian", "mood": "calm", "text": "I paid. With everything I save by not ruling anybody."},
+    {"who": "decimus", "mood": "sad", "text": "Sixty days in a cell for wishing that eagle gone. And there it goes."},
+    {"who": "lucian", "mood": "sad", "text": "You could have asked. ...No. You're right. You did."}
   ],
   "comp_lucan": [
     {"who": "lucan", "mood": "warm", "text": "I carry the flag. It's one day old, and I've already dropped it twice. Please don't tell the Emperor."}

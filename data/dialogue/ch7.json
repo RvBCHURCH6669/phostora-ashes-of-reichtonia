@@ -1,7 +1,7 @@
 {
   "fergus": [
     {"who": "fergus", "mood": "calm", "text": "So you're what all the shouting is about. Fergus Mac Doran. This is my wall. It's older than I am, and in better shape."},
-    {"who": "fergus", "mood": "warm", "text": "I knew his father. I knew the lad, too, when he was so high and never stopped talking. And you brought him home."},
+    {"who": "fergus", "mood": "warm", "text": "I knew his father. I knew the lad, too, when he was so high and never stopped talking. He still hasn't. And you brought him home."},
     {"who": "fergus", "mood": "warm", "text": "I counted {count} farmers coming through my gate just now. Farmers! Somebody told them they could make it. I like that somebody.", "if": "survivors>=10"},
     {"who": "fergus", "mood": "calm", "text": "What will you do now, eh?", "choices": [{"text": "Come with us.", "set": {"kindness": 1}, "then": [{"who": "fergus", "mood": "warm", "text": "Down all those stairs? With my knees? No. Somebody has to stay and shut the door."}]}, {"text": "I'm staying. I'll fight.", "set": {"respect": 1}, "then": [{"who": "fergus", "mood": "warm", "text": "I know you would. That's just why you can't."}]}, {"text": "How long can you hold?", "set": {"honesty": 1}, "then": [{"who": "fergus", "mood": "calm", "text": "Long enough. That's how long it always is."}]}]},
     {"who": "fergus", "mood": "warm", "text": "Thank you for your service. From me, and from everybody on this wall. But you are needed elsewhere."}
@@ -22,7 +22,7 @@
   ],
   "midstad_gate": [
     {"who": "ewan", "mood": "angry", "text": "Open the gate! The King is home!"},
-    {"who": "lucian", "mood": "sad", "text": "..."},
+    {"who": "lucian", "mood": "sad", "text": "The King is late, he's filthy, and he left the good flask empty. Open it anyway."},
     {"who": "ewan", "mood": "sad", "text": "And find a cup for Fergus Mac Doran. Fill it, and let it stand."}
   ]
 }

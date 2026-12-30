@@ -1,8 +1,8 @@
 {
   "docks": [
     { "who": "nolan", "mood": "afraid", "text": "Careful with him! This way, this way! Mind the step!" },
-    { "who": "decimus", "mood": "sad", "text": "That's our Emperor. Joseph Reinhkar. I stood behind him the day the wall came down and the line broke." },
-    { "who": "decimus", "mood": "tears", "text": "He held the breach alone. One man with half a shield, until the rest of us remembered what we were. That is the man they are carrying." },
+    { "who": "decimus", "mood": "grim", "text": "Joseph Reinhkar. The Brandari Emperor's man. His lapdog, with a sword. So that's who gets carried first." },
+    { "who": "decimus", "mood": "grim", "text": "...I'll give him one thing. When the wall came down he held the breach alone, with half a shield. Right man. Wrong master." },
     { "who": "nolan", "mood": "grim", "text": "Guards. That's enough. Everyone on the ship. That is an order." },
     { "who": "azure", "mood": "grim", "text": "No, sire." },
     { "who": "nolan", "mood": "sad", "text": "..." },

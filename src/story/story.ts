@@ -17,7 +17,8 @@ export interface Screen {
   /** Black bars above and below, as in a play. */
   film(on: boolean): void;
   hint(key: string | null): void;
-  save(place: string): void;
+  /** Saves by itself. With `area` the save goes on in the next part of the story. */
+  save(place: string, area?: string): void;
   /** On to the next part of the story. */
   go(area: string, place: string): void;
   end(): void;
@@ -90,11 +91,18 @@ export class Story {
 
   // ---- Waiting ----
 
+  /**
+   * Always gives the turn back at least once, also when a film is skipped. Without that, a scene that goes round and
+   * round in the background, such as a mason at a wall, would never let go again and the whole game would hang.
+   */
   *wait(seconds: number, each?: (left: number) => void): Script {
-    for (let left = seconds; left > 0 && !this.skipped; left -= TICK) {
-      each?.(left);
+    let left = seconds;
+    do {
+      each?.(this.skipped ? 0 : Math.max(0, left));
       yield;
-    }
+      left -= TICK;
+    } while (left > 0 && !this.skipped);
+    if (this.skipped) each?.(0);
   }
   *until(done: () => boolean): Script {
     while (!done()) yield;
@@ -215,6 +223,7 @@ export class Story {
         yield;
       }
     }
+    if (this.skipped) yield;
     if (this.leads.get(a) !== turn) return;
     this.minds.delete(a);
     a.led = false;

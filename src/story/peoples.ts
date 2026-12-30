@@ -138,6 +138,13 @@ function* stood(s: Story, chosen: string, v: House, nolan: Actor, { lucian, ewan
   w.scene = true;
   w.marks = [];
   s.flags.side = chosen;
+  s.flags.ewan = true;
+  // Everything that comes with the choice is there at once, and saved at once: from here on the way leads over the sea
+  give(s, chosen);
+  h.cap = 0;
+  h.learn(w, Math.max(0, levels[2]! - h.xp));
+  h.cap = 4;
+  screen.save('start', 'the_crossing');
   for (const a of [lucian, ewan, d, nolan]) a.brain = null;
   let patience = 5;
   s.meanwhile(s.lead(h, [{ x: v.x - 0.7, y: v.y + 1.9 }], 3));
@@ -151,15 +158,10 @@ function* stood(s: Story, chosen: string, v: House, nolan: Actor, { lucian, ewan
   face(ewan, h);
   face(d, ewan);
   yield* s.wait(0.6);
-  give(s, chosen);
   yield* s.talk('choose_brandaria');
   w.scene = true;
   h.team = 'hero';
-  h.cap = 0;
-  h.learn(w, Math.max(0, levels[2]! - h.xp));
-  h.cap = 4;
   screen.news(t('hall.stand'), t('hall.stand.line'));
-  s.flags.ewan = true;
   arm(ewan, h.level, 'ewan');
   ewan.brain = null;
   yield* s.wait(3.4);

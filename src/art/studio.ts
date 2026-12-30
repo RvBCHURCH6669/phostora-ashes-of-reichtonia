@@ -70,6 +70,17 @@ class Studio {
     return hands;
   }
 
+  /** Lets go of every worker and starts again with new ones. What they were drawing is drawn once more. */
+  restart(): void {
+    for (const hand of this.hands ?? []) {
+      hand.worker.onmessage = hand.worker.onerror = null;
+      hand.worker.terminate();
+      if (hand.busy) this.urgent.unshift(hand.busy);
+    }
+    this.hands = null;
+    if (this.urgent.length + this.later.length) this.next();
+  }
+
   private take(): Wait | null {
     for (;;) {
       const w = this.urgent.shift() ?? this.later.shift();

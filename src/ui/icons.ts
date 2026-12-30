@@ -83,6 +83,7 @@ Object.assign(ART, {
 });
 /** What the story hands over. */
 Object.assign(ART, {
+  save: ['kkkkkkkkkk..', 'kbkwwwwkbk..', 'kbkwwwwkbbk.', 'kbkwwwwkbbk.', 'kbbkkkkbbbk.', 'kbbbbbbbbbk.', 'kbyyyyyyybk.', 'kbywwwwwybk.', 'kbyggggyybk.', 'kbywwwwwybk.', 'kkkkkkkkkkk.'],
   flask: ['....kkk.....', '....knk.....', '...kkkkk....', '...kgwgk....', '..kgggggk...', '.kggwgggdk..', '.kgwggyydk..', '.kgggyyydk..', '.kgggyygdk..', '.kggggggdk..', '..kdddddk...', '...kkkkk....'],
   survivors: ['...ss.......', '..ssss..ss..', '..ssss.ssss.', '...ss..ssss.', '..nnnn..ss..', '.nnnnnnbbbb.', '.nnnnnbbbbbb', '.nnnn.bbbbbb', '..nn..bbbbb.', '..nn...bbb..', '..nn...bbb..', '..kk...kkk..'],
 });

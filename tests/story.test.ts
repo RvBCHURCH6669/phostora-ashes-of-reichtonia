@@ -11,12 +11,14 @@ import { AZURE } from '../src/story/people';
 import type { Intent } from '../src/core/input';
 import { Hero } from '../src/entities/hero';
 import { CHAPTERS, LINES } from '../src/story/chapters';
+import { Story } from '../src/story/story';
 import { Talk, able, holds, type Flags, type Line, type Listener } from '../src/story/talk';
 import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';
 import { SKILLS } from './bot';
 import { tell } from './player';
 
+const files = import.meta.glob<Record<string, Line[]>>('/data/dialogue/*.json', { eager: true, import: 'default' });
 const listener = (people = 'dwarf', body: 'm' | 'f' = 'f', flags: Flags = {}): Listener => {
   const who = plainCharacter('fighter', people, body);
   who.name = 'Tessa Vale';
@@ -160,7 +162,6 @@ describe('chapters', () => {
       const all = r.said.join('\n');
       expect(r.flown).toEqual(place === 'peoples' ? ['new crimson', 'burn eagle', 'new eagle'] : ['new crimson', 'new eagle']);
       expect(all).toContain('somebody put a cloak over me');
-      expect(r.said.filter((x) => x.startsWith('lucian:')).every((x) => x === 'lucian: ...')).toBe(true);
       expect(new Set(r.sides).size).toBe(6);
       expect(r.to).toBe('the_crossing');
       const { hero } = r.world;
@@ -169,7 +170,7 @@ describe('chapters', () => {
       expect(hero.worn.cloak).toBe('highland_warcloak');
       expect(hero.gift).toBe('same_land');
       expect(r.flags).toMatchObject({ side: 'brandaria', ewan: true });
-      expect(r.saves).toEqual(place === 'peoples' ? ['peoples', 'houses'] : []);
+      expect(r.saves).toEqual(place === 'peoples' ? ['peoples', 'houses', 'start'] : ['start']);
     }
   });
   const HOME = { side: 'brandaria', ewan: true };
@@ -186,7 +187,6 @@ describe('chapters', () => {
     expect(r.level).toBe(4);
     expect(r.flags.survivors).toBe(30);
     for (const v of ALL) expect(r.flags[v], v).toBe(1);
-    expect(r.said.filter((x) => x.startsWith('lucian:')).every((x) => x === 'lucian: ...')).toBe(true);
     // Whoever goes on from halfway still has them all
     const late = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 300, place: 'middle', flags: { ...HOME, survivors: 15, erlen: 1, kornau: 1, konrad: 1, pursuit: 20 } });
     expect(late.to).toBe('pass');
@@ -213,11 +213,13 @@ describe('chapters', () => {
     const r = tell('pass', 'fighter', SKILLS.normal!, { level: 4, limit: 200, flags: { ...HOME }, each: (w) => { if (w.hero.alive && w.hero.x > 60) w.hero.put(130, 42); w.hero.hp = Math.max(w.hero.hp, 1); } });
     expect(r.fell).toBe(true);
   });
-  it('lets Lucian answer for his flag without breaking his silence', () => {
+  it('lets Lucian answer for himself, everywhere but on the cart with the flask', () => {
+    for (const [id, list] of Object.entries(LINES)) for (const l of every(list)) if (l.who === 'lucian') expect(l.text, id).not.toBe('...');
+    for (const id of ['deck_lucian', 'deck_lucian_again', 'cross_lucian', 'cross_lucian_again', 'hall_open', 'hall_lucian', 'choose_brandaria']) expect(every(LINES[id]!).some((l) => l.who === 'lucian'), id).toBe(true);
+    for (const id of ['flask_give', 'flask_after']) expect(every(LINES[id]!).some((l) => l.who === 'lucian'), id).toBe(false);
     for (const id of ['lead_lucian', 'lead_lucian_again']) {
       const all = every(LINES[id]!);
-      expect(all.some((l) => l.who === 'ewan' && /more creative than Nolan/.test(l.text))).toBe(true);
-      expect(all.filter((l) => l.who === 'lucian').every((l) => l.text === '...')).toBe(true);
+      expect(all.some((l) => l.who === 'lucian' && /more creative than Nolan/.test(l.text))).toBe(true);
       expect(LINES[id]!.at(-1)!.choices!.some((c) => c.text === 'So why did you change your flag?')).toBe(true);
     }
   });
@@ -245,6 +247,20 @@ describe('chapters', () => {
     expect(kneeling).toBeLessThanOrEqual(4);
     expect(running).toBeGreaterThan(5);
     void r;
+  });
+  it('calls Joseph an emperor only from Athanor on, and Decimus does not like him before that', () => {
+    for (const n of [1, 2, 3, 4]) for (const [id, list] of Object.entries(files[`/data/dialogue/ch${n}.json`]!)) for (const l of every(list)) if (/\bemperor\b/i.test(l.text)) expect(l.text, id).toMatch(/Brandari Emperor's man/);
+    const docks = every(LINES.docks!).filter((l) => l.who === 'decimus');
+    expect(docks.map((l) => l.text).join(' ')).toMatch(/Right man. Wrong master./);
+    expect(docks.every((l) => l.mood === 'grim')).toBe(true);
+  });
+  it('gives the background loops of a skipped film their turn', () => {
+    // Without this the game hung for good when somebody pressed Skip in Athanor
+    const s = new Story(new World(new GameMap(mapData('proving_ground')), 1, new Hero(plainCharacter('fighter')).put(20, 17)), {} as never, {}, 'start', function* () { yield; }, {});
+    s.skipped = true;
+    expect(s.wait(5).next().done).toBe(false);
+    const a = new Actor('hero', 'guard', '', 'azure', 10, 0.4);
+    expect(s.lead(a, [{ x: 3, y: 3 }], 2).next().done).toBe(false);
   });
   it('never lets Decimus speak of the guard who died, or call the city a girl', () => {
     const his = Object.values(LINES).flatMap((l) => every(l)).filter((l) => l.who === 'decimus').map((l) => l.text).join(' ');

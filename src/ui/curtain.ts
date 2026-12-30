@@ -1,7 +1,8 @@
 import { t } from '../core/strings';
 import { settings } from '../core/settings';
 import { story } from '../core/storyData';
-import { h } from './dom';
+import { button, h } from './dom';
+import { icon } from './icons';
 import { logo } from './logo';
 
 /** Black screens, black bars and small hints that the story puts over the picture. */
@@ -14,21 +15,44 @@ export class Curtain {
   private readonly words = h('p', { class: 'caption', role: 'status' });
   private title: HTMLElement | null = null;
   private readonly skip: HTMLElement;
+  private readonly saving = h('div', { class: 'saving', 'aria-label': t('save.auto') }, icon('save'), h('span', {}, t('save.auto')));
+  /** The message that something takes too long, while it shows. */
+  slow: HTMLElement | null = null;
+  /** True while the picture is black. */
+  isDark = false;
 
-  constructor(root: HTMLElement, onSkip: () => void) {
+  constructor(private readonly root: HTMLElement, onSkip: () => void) {
     this.skip = h('button', { class: 'filmskip', type: 'button', onclick: onSkip }, t('story.skip'));
-    root.append(this.top, this.bottom, this.tip, this.dark, this.words, this.skip);
+    root.append(this.top, this.bottom, this.tip, this.dark, this.words, this.skip, this.saving);
   }
 
   black(words: string | null): void {
     if (words !== null) this.dark.querySelector('p')!.textContent = words;
     this.dark.classList.toggle('on', words !== null);
+    this.isDark = words !== null;
+  }
+  /** The small sign that something was saved. It shows over everything, also over black. */
+  saved(): void {
+    this.saving.classList.remove('on');
+    void this.saving.offsetWidth;
+    this.saving.classList.add('on');
+  }
+  /** The next part does not come. Or, with null, it came after all. */
+  late(retry: (() => void) | null): void {
+    this.slow?.remove();
+    this.slow = null;
+    if (!retry) return;
+    const again = button(t('slow.retry'), retry, 'crimson');
+    this.slow = h('div', { class: 'screen slow', role: 'alert' }, h('div', { class: 'panel' }, h('h2', {}, t('slow.title')), h('p', {}, t('slow.note')), h('div', { class: 'row' }, again)));
+    this.root.append(this.slow);
+    again.focus();
   }
   /** Black at once, without a fade. */
   shut(): void {
     this.dark.querySelector('p')!.textContent = '';
     this.dark.style.transition = 'none';
     this.dark.classList.add('on');
+    this.isDark = true;
     void this.dark.offsetWidth;
     this.dark.style.transition = '';
   }

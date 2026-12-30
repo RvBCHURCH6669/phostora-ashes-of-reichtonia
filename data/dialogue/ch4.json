@@ -202,7 +202,7 @@
  "deck_joseph": [
   {
    "who": "",
-   "text": "The Emperor sits against the mast. His eyes are open. He isn't looking at anything on this ship."
+   "text": "Joseph sits against the mast. His eyes are open. He isn't looking at anything on this ship."
   },
   {
    "who": "you",
@@ -236,7 +236,7 @@
      ]
     },
     {
-     "text": "Your people are still here, sire. Look at them.",
+     "text": "Your people are still here, Joseph. Look at them.",
      "set": {
       "honesty": 1,
       "respect": 1
@@ -280,7 +280,7 @@
   {
    "who": "lucian",
    "mood": "sad",
-   "text": "...",
+   "text": "If you've come to tell me that it's burning, I can see it. I have excellent eyes. It's my judgement that's terrible.",
    "choices": [
     {
      "text": "(Nod to him.)",
@@ -289,8 +289,9 @@
      },
      "then": [
       {
-       "who": "",
-       "text": "It takes a long time. Then he nods back."
+       "who": "lucian",
+       "mood": "calm",
+       "text": "A nod. That's the best speech anybody has given me tonight."
       }
      ]
     },
@@ -301,8 +302,9 @@
      },
      "then": [
       {
-       "who": "",
-       "text": "He opens his mouth. Nothing comes. He looks almost surprised."
+       "who": "lucian",
+       "mood": "grim",
+       "text": "Such as what? \"Sorry about your city, there's soup at eight\"? ...When I've got something worth saying, I'll say it. Don't wait up."
       }
      ]
     },
@@ -315,7 +317,12 @@
      "then": [
       {
        "who": "",
-       "text": "He moves his hands a little, to make room at the rail. That is all. It is not a small thing."
+       "text": "He moves his hands a little, to make room at the rail."
+      },
+      {
+       "who": "lucian",
+       "mood": "sad",
+       "text": "Mind your elbow. That's the royal half."
       }
      ]
     },
@@ -326,8 +333,13 @@
      },
      "then": [
       {
+       "who": "lucian",
+       "mood": "calm",
+       "text": "You were in a jail, and then there were demons. I'm not flattered."
+      },
+      {
        "who": "",
-       "text": "The corner of his mouth moves. It isn't a smile. It remembers being one."
+       "text": "But the corner of his mouth moves. It isn't a smile. It remembers being one."
       }
      ]
     }
@@ -338,14 +350,14 @@
   {
    "who": "lucian",
    "mood": "sad",
-   "text": "..."
+   "text": "Still burning. Still my fault. Come back in an hour, and I'll have it in verse."
   }
  ],
  "deck_guard": [
   {
    "who": "azure_woman",
    "mood": "sad",
-   "text": "I was in that line at the gate. Then somebody had to carry the Emperor, and I was the one standing closest."
+   "text": "I was in that line at the gate. Then somebody had to carry Joseph, and I was the one standing closest."
   },
   {
    "who": "azure_woman",

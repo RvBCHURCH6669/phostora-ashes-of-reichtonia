@@ -16,7 +16,9 @@ const TEAR = [0, 0.04, 0.1, 0.2, 0.34, 0.5, 0.68, 0.86, 1, 1, 1, 1];
 export class TalkBox {
   private el: HTMLElement | null = null;
   private talk: Talk | null = null;
-  private over: () => void = () => undefined;
+  private over: (chose: boolean) => void = () => undefined;
+  /** Has the player given an answer in this talk? */
+  private chose = false;
   private shown = 0;
   private full = '';
   private last = 0;
@@ -60,11 +62,13 @@ export class TalkBox {
   /** Runs when the answers appear, so a controller can mark the first one. */
   onReady: () => void = () => undefined;
 
-  start(lines: readonly Line[], l: Listener, over: () => void): void {
+  /** `over` is told whether the player gave an answer. */
+  start(lines: readonly Line[], l: Listener, over: (chose: boolean) => void): void {
     this.close();
     this.l = l;
+    this.chose = false;
     this.talk = new Talk(lines, l);
-    if (!this.talk.now) return over();
+    if (!this.talk.now) return over(false);
     this.over = over;
     this.born = performance.now();
     this.el = h('div', { class: 'talk' }, h('div', { class: 'tbox' }, this.face, h('div', { class: 'tmain' }, this.name, this.words, this.answers), this.more, button(t('talk.log'), () => this.showLog(), 'plain tlog')));
@@ -180,6 +184,7 @@ export class TalkBox {
     if (performance.now() - this.born < 200) return;
     const c = this.talk!.choices[i];
     if (!c?.works) return;
+    this.chose = true;
     if (!c.text.startsWith('(')) this.log.push({ name: t('talk.you'), text: c.text.replace('{name}', this.l.who.name.split(' ')[0]!) });
     if (this.talk!.choose(i)) this.say();
     else this.finish();
@@ -197,9 +202,9 @@ export class TalkBox {
   }
 
   private finish(): void {
-    const over = this.over;
+    const { over, chose } = this;
     this.close();
-    over();
+    over(chose);
   }
 
   private showLog(): void {
