@@ -28,8 +28,10 @@ await page.evaluate(() => {
   m.boom = (p) => { window.boomAt = performance.now(); boom(p); };
   setInterval(() => { x.getFloatTimeDomainData(t); let s = 0; for (const v of t) s += v * v; window.heard.push([performance.now(), 10 * Math.log10(s / 2048 + 1e-12)]); const h = document.querySelector('.slam.hit'); if (h && !window.hitAt) window.hitAt = performance.now(); }, 50);
 });
+// Up the deck to Nolan, who stands at the front
+await page.evaluate(() => { const { input } = window.game; const old = input.sample.bind(input); input.sample = () => { const i = old(); const w = window.game.world; const h = w?.hero; if (!h?.riding?.walk || w.scene) return i; const [x, y] = [h.riding.ship.x + 18.6 - h.x, h.riding.ship.y - 1.9 - h.y]; const d = Math.hypot(x, y) || 1; return { ...i, move: { x: x / d, y: (y / d) * 0.75 } }; }; });
 for (let i = 0; i < 4 && !(await page.evaluate(() => !!window.game.outro)); i++) {
-  await page.waitForFunction(() => window.game.outro || document.querySelector('.tbox'), null, { timeout: 15000 });
+  await page.waitForFunction(() => window.game.outro || document.querySelector('.tbox'), null, { timeout: 30000 });
   if (await page.locator('.tbox').count()) { await g.press(page.locator('.tbox .ttext')); await g.wait(500); }
 }
 await page.waitForFunction(() => window.game.outro, null, { timeout: 15000 });

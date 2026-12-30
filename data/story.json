@@ -160,7 +160,7 @@
       { "wait": 1, "ladders": [12.4, 25.4, 31.6, 45], "climb": { "hell_thrall": 7, "burning_legion": 3, "imp": 4 }, "fly": 2, "say": "Again! And mind the ones with wings!" },
       { "wait": 1, "ladders": [18, 24.6, 32.6, 39], "climb": { "burning_legion": 5, "hell_thrall": 7, "imp": 5 }, "fly": 3, "say": "They're all coming! Shoulder to shoulder!" }
     ],
-    "patience": 26, "left": 1, "between": 0.32,
+    "horde": { "low": 6, "medium": 11, "high": 18 }, "patience": 26, "left": 1, "between": 0.32,
     "head": 17.4, "pace": 2.1, "swig": 2.1, "fall": 1.15, "stare": 2.8, "back": 3.4, "fight": 4.6, "quiet": 4.2,
     "road": [[28, 34.6], [28, 43], [24, 49], [14, 54], [-6, 57], [-40, 60]]
   },

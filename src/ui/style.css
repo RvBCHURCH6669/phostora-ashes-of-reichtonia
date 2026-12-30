@@ -624,6 +624,8 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .gauges b { font-weight: 500; color: #ffe2a0; }
 .bar.gauge { width: min(30vw, 340px); height: 16px; overflow: visible; }
 .bar.gauge i { transition: transform 0.25s; }
+/* Long names of peoples still fit under their picture */
+@media (max-height: 520px) { .creator .cbody.race .pick span { font-size: 0.64em; letter-spacing: -0.02em; } }
 /* On a small screen the name goes under the bar, away from the health */
 @media (max-height: 520px) {
   .gauges { left: 53%; }

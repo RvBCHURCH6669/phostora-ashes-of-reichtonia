@@ -3,7 +3,8 @@ import { check, finish, open } from './driver.mjs';
 const [size = 'phone', quality = 'medium', slow = '4'] = process.argv.slice(2);
 const g = await open(size);
 const { page } = g;
-for (const [area, place, flags, seconds, name] of [['tripolis_street', 'plaza', {}, 13, 'the square'], ['tripolis_docks', 'start', { stirred: true, stood: true }, Number(process.argv[5] ?? 40), 'the last gate']].filter((x) => !process.argv[6] || x[4].includes(process.argv[6]))) {
+const HOME = { stirred: true, stood: true, side: 'brandaria', ewan: true };
+for (const [area, place, flags, seconds, name] of [['tripolis_street', 'plaza', {}, 13, 'the square'], ['tripolis_docks', 'start', { stirred: true, stood: true }, Number(process.argv[5] ?? 40), 'the last gate'], ['athanor', 'houses', HOME, 8, 'the city'], ['march', 'start', HOME, 24, 'the march'], ['pass', 'start', { ...HOME, survivors: 30, erlen: 1, kornau: 1, konrad: 1, stein: 1, hoch: 1 }, 48, 'the pass'], ['the_wall', 'start', HOME, 14, 'the old wall']].filter((x) => !process.argv[6] || x[4].includes(process.argv[6]))) {
   await page.evaluate(async ([area, place, flags, quality]) => {
     const { plainCharacter } = await import('/src/core/character.ts');
     const { settings } = await import('/src/core/settings.ts');

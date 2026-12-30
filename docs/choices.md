@@ -164,12 +164,37 @@ Small things I invented or decided so the game could move forward. Tell me if an
   after the other: points, scars, hair colours. The two triggers turn the figure. The rainbow button gives a random colour, because no
   browser opens its colour window for a controller.
 
+## From the council to Midstad (chapters 5 to 7)
+- **The council** sits in a round chamber. The words are yours where you wrote them. The rest of what the leaders say is mine.
+  The delegates' names are mine too: Thane Orrik Stonehand, Sun-Speaker Ngozi, Envoy Caelin Voss, Consul Amalia Brandt.
+  Magister Krunt Mudspar and Selyne Skyquill come from your own texts.
+- **The cheer:** "PRO REICHTONIA!" (for Reichtonia) and "VICTORIA REICHTONIAE!" (victory to Reichtonia). The words are in
+  `data/story.json` under `hall`, `cheers`. Every Reichtonian in the room joins in except Joseph, Decimus included.
+- **The city:** you asked whether to build a bigger city or more rooms in one building. I built the bigger city. Every people
+  has a house in its own style, with its leader, its companion and guards at the door. Nobody can go inside.
+- **The stag:** the new sign of Brandaria is a gold stag. His antlers end in spirals, and a Celtic knot of three stands between them. He
+  hangs everywhere from the moment you leave the chamber, also on your Highland gear. The people of Brandaria still carry the old
+  eagle on their shields and in the creator. That Lucian takes the eagle down himself, because it flew over other people's houses, is mine.
+- **Lucian's joke** about Nolan is whispered to Ewan, who says it out loud. Your text says that Lucian speaks his first words
+  since Tripolis much later, on the wall of Midstad.
+- **"Selix Kingdom"** I took to be Silvacin, the country of the tieflings.
+- **The numbers of the other five companions** are mine, until you can take them along.
+- **The cove** is a landing in rowing boats, with three waves of demons.
+- **The march:** the hunt fills in about two minutes if you stand still. When it is full there is a fight, never a defeat. The five
+  villages and their names are mine: Erlenbach (a family behind a door), Kornau (a burning barn), Lindenhof (Konrad, an old
+  legionary at a shrine), Steinfurt (a cellar) and Hochweiler (farmers who still hold out). Together that is 30 people.
+- **The pass:** each person you saved makes the column stronger, up to half. If its green bar is empty, you start again at the
+  last checkpoint. With all 30 it usually arrives with two thirds of its strength, with nobody saved it can be very close.
+- **The old wall:** the fight on top takes about a minute. The words Fergus says besides yours are mine, and so are the two letters under his
+  flask (F and D). The hero reaches level 5 here.
+- **Midstad** opens its gate, and there the story stops for now. The city itself comes next.
+
 ## Signs and armour (from your pictures)
 - Reichtonia under Brandaria: a golden sun over laurel in a ring, on crimson. It hangs in the
   jail of Tripolis and waits for the moment Nolan burns it.
 - Reichtonia: golden phoenix on purple, banded steel, bare forearms where the tattoo colour shows.
 - Aeriador: blue tabard over steel with the crescent, dagger and star, and a pointed shield with a ring of stars.
-- Brandaria: golden eagle with sun rays on green, instead of the knot.
+- Brandaria: golden eagle with sun rays on green, instead of the knot. After the council the gold stag takes its place.
 - The sword on the main menu is Joseph's: rubies, a flared golden guard and gold laid into the blade.
 
 ## Music

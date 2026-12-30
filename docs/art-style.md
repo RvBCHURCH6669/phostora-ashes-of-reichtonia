@@ -105,6 +105,14 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
 - **Ornament of Aeriador**: Anglo-Saxon, not Greek: plaits of ribbon of one width, over and under without an end, and
   stepped cells of garnet and blue glass between walls of gold (`src/art/knot.ts`). On the council hall, ships, houses, the
   flag, clothes, table and throne. The buildings themselves keep their Greek columns and round shapes.
+- **Brandaria's flags**: until the council the golden eagle. From then on a gold stag on the same green, after the art of the Celts
+  of Scotland and Ireland: antlers that end in spirals, and the knot of three between them.
+- **The houses of the peoples** in Athanor (`src/art/houses.ts`): Reichtonia, Roman columns under a steep purple roof with
+  timber in the gable. Brandaria, a grey tower house with stepped gables, a round turret and thatch. The dwarves, one block of dark rock
+  with copper bands and a glowing forge. The Sundarians, clay walls, a golden dome and striped awnings. Silvacin, green glass
+  leaves between black wood, held up by living trees. Aeriador has the council hall.
+- **The old wall and Midstad** (`src/art/rampart.ts`): heavy grey blocks with ice, two round towers, the stag beside the gate. Midstad
+  climbs its hill ring over ring, green hoods on every tower, the palace on top.
 - **Flags**: Sundarians, a black hand on dark yellow. Silvacin, a silver bow with leaves wound around it, on black. Both also hang
   as narrow banners on pillars, like all the others.
 - **Ships of Aeriador**: the trireme hull with the older sails, plain royal blue with a white crescent.

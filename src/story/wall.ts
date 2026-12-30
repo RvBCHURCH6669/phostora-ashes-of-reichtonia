@@ -63,13 +63,14 @@ export function* theWall(s: Story): Script {
   // ---- Beyond the wall
   let storm = 1;
   const waves: Actor[] = [];
+  const horde = manyOf(W.horde);
   s.meanwhile((function* (): Script {
     let next = 0;
     let flash = 0;
     while (true) {
       next -= TICK;
       flash -= TICK;
-      if (storm > 0 && next < 0 && waves.filter((a) => !a.gone).length < 16) {
+      if (storm > 0 && next < 0 && waves.filter((a) => !a.gone).length < horde) {
         next = 0.4 / storm;
         const a = w.join(w.rng.pick(['imp', 'hell_thrall', 'hell_thrall_2', 'burning_legion', 'hell_thrall_3']), '', 'folk', W.gate + w.rng.range(-17, 17), W.north - 9, 40);
         a.brain = null;
