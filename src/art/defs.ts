@@ -85,7 +85,7 @@ const thing = (id: string, w: number, h: number, up: number, shapes: () => Shape
 const THINGS: FigureDef[] = [
   thing('bunk', 44, 62, 12, F.bunk), thing('cot', 40, 26, 10, F.cot), thing('bucket', 18, 20, 6, F.bucket), thing('cards', 58, 42, 14, F.cards), thing('stool', 18, 20, 6, F.stool), thing('desk', 46, 44, 14, F.desk),
   thing('shelf', 40, 58, 8, F.shelf), thing('rack', 40, 52, 8, F.rack), thing('crate', 24, 30, 9, F.crate), thing('barrel', 20, 30, 7, F.barrel), thing('rubble', 56, 40, 14, F.rubble), thing('barricade', 60, 42, 10, F.barricade),
-  thing('column', 26, 82, 10, () => F.column()), thing('stump', 60, 50, 14, () => F.column(true)), thing('fountain', 70, 84, 26, F.fountain), thing('stall', 50, 56, 12, F.stall), thing('bollard', 34, 28, 13, F.bollard), thing('cargo', 60, 44, 10, F.cargo),
+  thing('column', 26, 82, 10, () => F.column()), thing('stump', 60, 50, 14, () => F.column(true)), thing('fountain', 70, 84, 26, F.fountain), thing('stall', 50, 56, 12, () => F.stall()), thing('stall_1', 50, 56, 12, () => F.stall(0x2c56b0, [0xe8e0d0, 0x8ab0e0, 0xd8b060])), thing('stall_2', 50, 56, 12, () => F.stall(0xc88a2c, [0xa04a8a, 0xe8d8a0, 0x6a4a8a])), thing('stall_3', 50, 56, 12, () => F.stall(0x3a7a54, [0xe8c0a0, 0xf0f0f4, 0xb06a48])), thing('bollard', 34, 28, 13, F.bollard), thing('cargo', 60, 44, 10, F.cargo),
   thing('torch', 14, 34, 6, F.torch), thing('chained', 34, 48, 14, F.chained),
   thing('round_table', 94, 86, 36, R.roundTable), thing('throne', 26, 52, 9, R.throne), thing('railing', 40, 24, 6, () => R.railing()), thing('railing_broken', 40, 24, 6, () => R.railing(true)), thing('well', 34, 46, 12, R.well), thing('shrine', 22, 42, 8, R.shrine), thing('scarecrow', 30, 38, 5, R.scarecrow),
   thing('wreck', 52, 46, 14, R.wreck), thing('ladder', 22, 44, 8, R.ladder), thing('nets', 42, 34, 6, R.nets), thing('beached', 60, 34, 12, R.beached), thing('charred_0', 40, 54, 6, () => R.charred(0)), thing('charred_1', 40, 58, 6, () => R.charred(1)), thing('charred_2', 36, 48, 6, () => R.charred(2)),
@@ -95,7 +95,7 @@ const THINGS: FigureDef[] = [
 ];
 
 /** Demons that only some places need. They are drawn when a chapter asks for them. */
-export const LATE: readonly string[] = ['menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
+export const LATE: readonly string[] = ['stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {

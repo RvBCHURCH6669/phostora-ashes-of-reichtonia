@@ -13,6 +13,17 @@ export interface MapObject {
 }
 
 /** A map file from data/maps. Each letter in `rows` is one square metre. */
+/** Something that is laid out on the ground. `x`, `y` is the upper left corner, or the middle if it is round. */
+export interface Decor {
+  kind: 'runner' | 'rosette' | 'pool' | 'parterre' | 'bed' | 'steps' | 'gravel';
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+  r?: number;
+  look?: number;
+  way?: number[][];
+}
 export interface MapData {
   id: string;
   theme: string;
@@ -25,6 +36,8 @@ export interface MapData {
   outdoors?: boolean;
   /** How many real minutes a day lasts here, when it is not the usual number. */
   dayMinutes?: number;
+  /** The ground of this place is painted, with pictures laid into it: mosaics, pools, flower beds. */
+  decor?: Decor[];
   /** Midstad is built from a plan as well. */
   city?: City;
   /** Countryside is grown from a plan instead of being drawn letter by letter. */
@@ -39,6 +52,7 @@ const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#
 const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket', 'bars', 'gate', 'fence', 'sea', 'building', 'abyss', 'rampart']);
 const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building', 'rampart']);
 
+const STALL = [[-0.7, 0, 0.5], [0, 0, 0.5], [0.7, 0, 0.5]] as const;
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
   menhir_0: 0.34, menhir_1: 0.34, menhir_2: 0.34, cairn: 0.55, high_cross: 0.45, mercat_cross: 1.45, dummy: 0.26, anvil: 0.3, peat: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], laundry_0: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], laundry_1: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], woodpile: [[-0.45, 0, 0.32], [0.45, 0, 0.32]], sacks: 0.45, signpost: 0.12, basket: 0.3,
@@ -46,7 +60,7 @@ const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number,
   bunk: [[-0.6, 0, 0.4], [0, 0, 0.4], [0.6, 0, 0.4]], cot: [[-0.5, 0, 0.34], [0, 0, 0.34], [0.5, 0, 0.34]], bucket: 0.2, cards: [[-0.95, 0, 0.55], [-0.3, 0, 0.55], [0.35, 0, 0.55], [0.95, 0, 0.55]], stool: 0.18,
   desk: [[-0.65, 0, 0.45], [0, 0, 0.45], [0.65, 0, 0.45]], shelf: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], rack: [[-0.5, 0, 0.25], [0, 0, 0.25], [0.5, 0, 0.25]], crate: 0.45, barrel: 0.34,
   rubble: [[-0.6, 0.1, 0.5], [0.1, 0, 0.6], [0.7, 0.1, 0.5]], barricade: [[-1.1, 0.1, 0.4], [-0.4, 0.1, 0.4], [0.4, 0.1, 0.4], [1.1, 0.1, 0.4]], column: 0.42, stump: [[0, 0, 0.42], [0.9, 0.3, 0.35]], fountain: 1.8,
-  stall: [[-0.7, 0, 0.5], [0, 0, 0.5], [0.7, 0, 0.5]], bollard: 0.25, cargo: [[-0.6, 0, 0.45], [0.2, 0, 0.45], [1.1, 0.1, 0.4]], brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5, board: 0.75, hay: 0.5, pots: 0.4, trader: 0.4 };
+  stall: STALL, stall_1: STALL, stall_2: STALL, stall_3: STALL, bollard: 0.25, cargo: [[-0.6, 0, 0.45], [0.2, 0, 0.45], [1.1, 0.1, 0.4]], brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5, board: 0.75, hay: 0.5, pots: 0.4, trader: 0.4 };
 
 export interface Obstacle extends Point {
   r: number;
@@ -119,7 +133,7 @@ export class GameMap {
       if (o.type === 'building') for (let y = Math.round(o.y - Number(o.d)); y < o.y; y++) for (let x = Math.round(o.x); x < o.x + Number(o.w); x++) {
         // Under the arch of a gate the road goes on
         const u = (x + 0.5 - o.x) / Number(o.w);
-        if (o.style !== 'gate' || u < 0.28 || u > 0.72) this.setCell(x, y, 'building');
+        if ((o.style !== 'gate' && o.style !== 'arch') || u < 0.28 || u > 0.72) this.setCell(x, y, 'building');
       }
     }
     for (const o of this.obstacles) this.remember(o);

@@ -13,9 +13,9 @@ import { ride } from './voyage';
 const NORTH = -Math.PI / 2;
 const A = story.arrival;
 /** Where the ship lies when it has arrived. */
-const BERTH = { x: 62.4, y: 69 };
+const BERTH = { x: 104.4, y: 113 };
 /** Where it is on the map. */
-const SEA = { x: 45, y: 92 };
+const SEA = { x: 87, y: 136 };
 
 /** The next morning: land, a white city, and a street that leads up to a hall. */
 export function* arrival(s: Story): Script {
@@ -30,18 +30,18 @@ export function* arrival(s: Story): Script {
     return a;
   };
   // ---- A city that is putting itself in order
-  const mason = stand('azure', 109.8, 35.4, NORTH);
+  const mason = stand('azure', 151.8, 79.4, NORTH);
   mend(s, mason);
-  mend(s, stand('azure', 91.4, 51.2, NORTH));
-  const gardener = stand('citizen_d', 47.4, 38.6, 0.4);
+  mend(s, stand('azure', 133.4, 95.2, NORTH));
+  const gardener = stand('citizen_d', 89.4, 82.6, 0.4);
   const council = s.place !== 'peoples' && s.place !== 'houses';
-  const guard = council ? stand('azure_woman', 58, 22.6, Math.PI / 2) : null;
-  stand('azure', 54.6, 21.8, Math.PI / 2);
-  stand('azure', 61.4, 21.8, Math.PI / 2);
-  stand('azure', 52, 59.2, Math.PI / 2);
-  stand('azure', 64, 59.2, Math.PI / 2);
+  const guard = council ? stand('azure_woman', 100, 66.6, Math.PI / 2) : null;
+  stand('azure', 96.6, 65.8, Math.PI / 2);
+  stand('azure', 103.4, 65.8, Math.PI / 2);
+  stand('azure', 94, 103.2, Math.PI / 2);
+  stand('azure', 106, 103.2, Math.PI / 2);
   // The people of Athanor: every race of Aeriador, and none of them the many
-  const carter = stand('ath_centaur_a', 66.6, 60.2, Math.PI * 0.8);
+  const carter = stand('ath_centaur_a', 108.6, 104.2, Math.PI * 0.8);
   carter.r = 0.5;
   populate(s, 'athanor');
   doorkeepers(s);
@@ -92,11 +92,12 @@ export function* arrival(s: Story): Script {
 
     // ---- The camera goes ahead of them, slowly, up the whole street
     const from = { x: ship.x + 13, y: ship.y - 4 };
+    screen.zoom(A.high, 6);
     const words = ['caption.standing', 'caption.gardens', 'caption.bells'];
     yield* s.wait(A.pan, (left) => {
       const k = 1 - left / A.pan;
       const e = k * k * (3 - 2 * k);
-      s.look({ x: from.x + (58 - from.x) * Math.min(1, e * 1.6), y: from.y + (19 - from.y) * e });
+      s.look({ x: from.x + (100 - from.x) * Math.min(1, e * 1.6), y: from.y + (A.top - from.y) * e });
       const n = Math.floor(k * 3.6 - 0.35);
       if (n >= 0 && words[0] && n >= 3 - words.length) screen.caption(words.shift()!);
     });
@@ -104,6 +105,7 @@ export function* arrival(s: Story): Script {
     yield* s.wait(1.6);
     screen.black('');
     yield* s.wait(1);
+    screen.zoom(1, 0);
     gone = 1;
     for (const a of w.actors) if (a.riding && a !== h) a.gone = true;
     h.riding = null;
@@ -112,7 +114,7 @@ export function* arrival(s: Story): Script {
 
   // ---- On land
   h.team = 'hero';
-  if (s.place !== 'hall') h.put(59.4, 61.2);
+  if (s.place !== 'hall') h.put(101.4, 105.2);
   h.angle = NORTH;
   screen.move('ship', BERTH.x - SEA.x, BERTH.y - SEA.y);
   screen.sails('ship', false);
@@ -123,11 +125,11 @@ export function* arrival(s: Story): Script {
   if (!later) {
     d.brain = null;
     d.angle = NORTH;
-    const nolan = s.call('nolan', 'nolan', 'folk', 58.6, 58.6, 90);
+    const nolan = s.call('nolan', 'nolan', 'folk', 100.6, 102.6, 90);
     // He walks off the ship on his own feet, with somebody close enough to catch him
-    const joseph = s.call('joseph', 'joseph_hurt', 'folk', 57, 58.2, 90);
-    const guide = s.call('guide', 'azure_woman', 'folk', 56.2, 58.4, 90);
-    const lucian = s.call('lucian', 'lucian', 'folk', 60.8, 58, 90);
+    const joseph = s.call('joseph', 'joseph_hurt', 'folk', 99, 102.2, 90);
+    const guide = s.call('guide', 'azure_woman', 'folk', 98.2, 102.4, 90);
+    const lucian = s.call('lucian', 'lucian', 'folk', 102.8, 102, 90);
     for (const a of [nolan, joseph, guide, lucian]) a.angle = Math.PI / 2;
     screen.film(false);
     yield* s.wait(0.4);
@@ -137,23 +139,23 @@ export function* arrival(s: Story): Script {
     yield* s.talk('athanor');
     d.brain = mind;
     // They go up ahead of us
-    for (const [a, x, speed] of [[nolan, 58.4, 2.1], [joseph, 57.3, 1.6], [guide, 56.6, 1.6], [lucian, 59.6, 2.2]] as const) s.meanwhile((function* (): Script {
-      yield* s.lead(a, [{ x, y: 48 }, { x: x < 58 ? 54.6 : 61.6, y: 33 }, { x, y: 21.6 }], speed, a === joseph ? 'limp' : 'walk');
+    for (const [a, x, speed] of [[nolan, 100.4, 2.1], [joseph, 99.3, 1.6], [guide, 98.6, 1.6], [lucian, 101.6, 2.2]] as const) s.meanwhile((function* (): Script {
+      yield* s.lead(a, [{ x, y: 92 }, { x: x < 100 ? 96.6 : 103.6, y: 77 }, { x, y: 65.6 }], speed, a === joseph ? 'limp' : 'walk');
       a.gone = true;
     })());
   } else {
-    if (s.place === 'hall') h.put(58, 25);
+    if (s.place === 'hall') h.put(100, 69);
     screen.black(null);
   }
   w.scene = false;
-  const old = stand('citizen_c', 63.4, 56.2, Math.PI);
+  const old = stand('citizen_c', 108.8, 101.2, Math.PI);
   s.chat(mason, 'mason');
   s.chat(gardener, 'gardener');
   s.chat(old, 'refugee');
   s.chat(carter, 'carter');
   s.aim('goal.hall');
-  w.beacon = { x: 58, y: 21.4 };
-  yield* s.until(() => s.near(58, 22.4, 2.4));
+  w.beacon = { x: 100, y: 65.4 };
+  yield* s.until(() => s.near(100, 66.4, 2.4));
   w.beacon = null;
   s.quiet();
   s.aim('');

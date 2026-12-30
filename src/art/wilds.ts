@@ -20,6 +20,7 @@ const LEAVES: Record<string, readonly number[]> = {
   green: [0x10241e, 0x1b3d2a, 0x2d5a34, 0x497b3e, 0x709f4c, 0x9fc264, 0xd2e48e],
   ash: [0x1a1418, 0x2c2226, 0x443438, 0x5c484a, 0x786060, 0x94807a, 0xb4a298],
   snow: [0x14222e, 0x1e3a44, 0x34525c, 0x6e8c9a, 0xb0c4d4, 0xdce8f2, 0xffffff],
+  olive: [0x1c2a24, 0x33463a, 0x52664c, 0x748a62, 0x98aa7c, 0xbcc89c, 0xdee4c4],
   pine: [0x0b1c26, 0x11303a, 0x1b484c, 0x2b645c, 0x45846e, 0x6fa688, 0xa6cda6],
 };
 /** What grows here after the fire. */
@@ -99,6 +100,7 @@ export function tree(kind: string, look: number): Plant {
   }
   const ramp = LEAVES[kind] ?? LEAVES.green!;
   if (kind === 'pine' || kind === 'snow') return pine(ramp, rng, look);
+  if (kind === 'cypress') return cypress(look);
   const size = [1, 1.2, 0.84][look]!;
   const p = plant(Math.round(80 * size), Math.round(98 * size));
   const tall = Math.round(30 * size);
@@ -117,6 +119,28 @@ export function tree(kind: string, look: number): Plant {
   for (let y = -17 * size; y <= 17 * size; y++) for (let x = -21 * size; x <= 21 * size; x++) if ((x / (21 * size)) ** 2 + (y / (17 * size)) ** 2 < 1) dot(p, Math.round(p.ox + x), Math.round(cy + y), hash2((x + 99) >> 1, (y + 99) >> 1, look) > 0.6 ? ramp[1]! : ramp[0]!);
   foliage(p, puffs, ramp, look * 7 + kind.length);
   outline(p, dim(ramp[0]!, 0.55));
+  return p;
+}
+
+/** A dark flame of a tree, as they stand along the roads of the south. */
+function cypress(look: number): Plant {
+  const size = [1, 1.2, 0.84][look]!;
+  const high = Math.round(82 * size);
+  const p = plant(Math.round(30 * size), high + 14);
+  trunk(p, Math.round(12 * size), 2.2 * size, look);
+  const ramp = [0x10261e, 0x1a3a2a, 0x27523a, 0x376a46, 0x4c8252];
+  for (let i = 0; i < high; i++) {
+    const k = i / high;
+    const half = 9.5 * size * Math.sin(Math.min(1, 0.16 + k * 1.02) ** 0.62 * Math.PI) ** 0.7 + (hash2(i >> 2, look, 3) - 0.5) * 1.4;
+    for (let x = -half; x <= half; x++) {
+      const u = x / (half || 1);
+      // Every branch grows straight up, close to the trunk
+      const strand = clouds(x * 0.42 + look * 9, i * 0.07, 5, 2);
+      const v = 0.52 - u * 0.4 + (strand - 0.5) * 1.1 + (k - 0.5) * 0.2;
+      dot(p, Math.round(p.ox + x), p.oy - Math.round(7 * size) - i, ramp[Math.max(0, Math.min(4, Math.round(v * 4)))]!);
+    }
+  }
+  outline(p, 0x0c1a18);
   return p;
 }
 

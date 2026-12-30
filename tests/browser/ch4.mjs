@@ -48,11 +48,11 @@ check('a town full of different people', crowd.n >= 20 && crowd.kinds >= 12, JSO
 await page.evaluate(() => { const h = window.game.world.hero; h.stamina = h.maxStamina; });
 check('peace: the weapon is put away and the buttons rest', (await S('(G, w, h) => w.peace && h.sheath === 1')) && (await page.evaluate(() => document.body.classList.contains('atpeace'))));
 check('Athanor was attacked too', said.some((x) => /They came here too/.test(x)));
-await route([{ x: 58, y: 50 }, { x: 58, y: 38 }]);
+await route([{ x: 100, y: 94 }, { x: 100, y: 82 }]);
 await fast(1);
 await shot('street');
 await fast(3);
-await route([{ x: 55, y: 32 }, { x: 54.8, y: 26 }, { x: 58, y: 23.6 }]);
+await route([{ x: 97, y: 76 }, { x: 96.8, y: 70 }, { x: 100, y: 67.6 }]);
 await talk(0);
 await page.waitForFunction(() => window.game.world?.map.data.id === 'athanor_hall', null, { timeout: 40000 });
 check('the door opens on the council', true);

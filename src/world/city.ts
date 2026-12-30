@@ -34,7 +34,7 @@ export type GroundKind = (typeof GROUNDS)[number];
 
 /** Places where people work, for the story to fill. */
 export interface Scene {
-  kind: 'drill' | 'sentry' | 'forge' | 'heal' | 'camp' | 'market' | 'play' | 'pipe' | 'sweep' | 'pray' | 'tavern';
+  kind: 'drill' | 'sentry' | 'garden' | 'forge' | 'heal' | 'camp' | 'market' | 'play' | 'pipe' | 'sweep' | 'pray' | 'tavern';
   x: number;
   y: number;
   /** Which way they face. */

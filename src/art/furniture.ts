@@ -169,11 +169,11 @@ export function fountain(): Shape[] {
   ];
 }
 /** A market stall somebody left in the middle of a sentence. */
-export function stall(): Shape[] {
+export function stall(cloth = 0xb0303c, goods = [0xd04040, 0xe0a040, 0x7aa04a]): Shape[] {
   const s: Shape[] = [box([0, 0, 0.45], [1.0, 0.42, 0.45], wood, 1), box([0, 0.02, 0.92], [1.06, 0.47, 0.04], pale, 2)];
   for (const x of [-0.98, 0.98]) s.push({ k: 'tube', a: [x, -0.36, 0], b: [x, -0.36, 2.0], ra: 0.045, rb: 0.045, m: dark, part: 3 }, { k: 'tube', a: [x, 0.42, 0], b: [x, 0.42, 1.72], ra: 0.045, rb: 0.045, m: dark, part: 3 });
-  s.push(box([0, 0.05, 1.88], [1.16, 0.56, 0.03], mat(0xb0303c, { pattern: (u) => (Math.floor((u + 8) * 3.4) % 2 ? 0.34 : -0.1) }), 4, turnAxes((p: V3): V3 => [p[0], p[1] * 0.96 + p[2] * 0.3, p[2] * 0.96 - p[1] * 0.3])));
-  for (const [x, y, c] of [[-0.7, 0.1, 0xd04040], [-0.55, 0.2, 0xd84a3a], [-0.62, -0.02, 0xc83a3a], [-0.15, 0.12, 0xe0a040], [0.02, 0.2, 0xd8983a], [-0.06, 0.0, 0xe8b050], [0.5, 0.1, 0x7aa04a], [0.68, 0.18, 0x6a9040]] as const) s.push({ k: 'egg', c: [x, y, 1.02], r: [0.1, 0.1, 0.09], m: mat(c, { shine: 0.4 }), part: 6 });
+  s.push(box([0, 0.05, 1.88], [1.16, 0.56, 0.03], mat(cloth, { pattern: (u) => (Math.floor((u + 8) * 3.4) % 2 ? 0.34 : -0.1) }), 4, turnAxes((p: V3): V3 => [p[0], p[1] * 0.96 + p[2] * 0.3, p[2] * 0.96 - p[1] * 0.3])));
+  for (const [x, y, c] of [[-0.7, 0.1, 0], [-0.55, 0.2, 0], [-0.62, -0.02, 0], [-0.15, 0.12, 1], [0.02, 0.2, 1], [-0.06, 0.0, 1], [0.5, 0.1, 2], [0.68, 0.18, 2]] as const) s.push({ k: 'egg', c: [x, y, 1.02], r: [0.1, 0.1, 0.09], m: mat(goods[c]!, { shine: 0.4 }), part: 6 });
   return s;
 }
 export function bollard(): Shape[] {

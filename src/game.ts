@@ -368,6 +368,7 @@ export class Game {
           if (turn !== this.turn && id === 'hero') return;
           this.figures[id] = f;
           fill.style.transform = `scaleX(${++ready / jobs.length})`;
+          this.passage.moved();
         }),
       );
       if (turn !== this.turn) return;
@@ -376,7 +377,7 @@ export class Game {
       this.lootArt ??= makeLoot();
       if (d.area === 'the_ship') prepareOutro();
 
-      const large = !!land.city;
+      const large = !!land.city || !!land.decor;
       const baked = large ? await bakeMap(land, (n, all) => {
         fill.style.transform = `scaleX(${n / all})`;
         this.passage.moved();

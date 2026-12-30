@@ -151,6 +151,17 @@ const COAL = glowing(0xff8a2a);
 
 /** Weapons point to the right. The game turns them toward the aim. `grip` is where the hand holds them. */
 const WEAPONS: Record<string, Shape[]> = {
+  // Not a weapon at all: two horns, a sounding shell and a few strings
+  lyre: [
+    { k: 'egg', c: [0.1, 0, 0], r: [0.11, 0.05, 0.15], m: WOOD },
+    { k: 'tube', a: [0.14, 0, 0.12], b: [0.36, 0, 0.19], ra: 0.03, rb: 0.024, m: GOLD },
+    { k: 'tube', a: [0.14, 0, -0.12], b: [0.36, 0, -0.19], ra: 0.03, rb: 0.024, m: GOLD },
+    { k: 'tube', a: [0.36, 0, 0.19], b: [0.52, 0, 0.13], ra: 0.024, rb: 0.02, m: GOLD },
+    { k: 'tube', a: [0.36, 0, -0.19], b: [0.52, 0, -0.13], ra: 0.024, rb: 0.02, m: GOLD },
+    { k: 'tube', a: [0.45, 0, -0.18], b: [0.45, 0, 0.18], ra: 0.022, rb: 0.022, m: WOOD },
+    { k: 'tube', a: [0.12, 0.03, 0.04], b: [0.45, 0.02, 0.05], ra: 0.008, rb: 0.008, m: mat(0xf4f0ff) },
+    { k: 'tube', a: [0.12, 0.03, -0.04], b: [0.45, 0.02, -0.05], ra: 0.008, rb: 0.008, m: mat(0xf4f0ff) },
+  ],
   sword: [
     { k: 'box', c: [0.55, 0, 0], r: [0.4, 0.012, 0.045], m: STEEL },
     { k: 'tube', a: [0.95, 0, 0], b: [1.06, 0, 0], ra: 0.04, rb: 0.01, m: STEEL },

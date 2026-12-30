@@ -31,11 +31,11 @@ export function* peoples(s: Story): Script {
   const h = w.hero;
   const face = (a: Actor, to: Point): void => void (a.angle = Math.atan2(to.y - a.y, to.x - a.x));
   h.team = 'folk';
-  h.put(58, 22.6);
+  h.put(100, 66.6);
   h.angle = SOUTH;
   screen.banners('new', 'crimson');
   if (s.place === 'houses') screen.banners('new', 'eagle');
-  const d = s.call('decimus', 'decimus_armed', 'hero', 56.9, 22.2, 100);
+  const d = s.call('decimus', 'decimus_armed', 'hero', 98.9, 66.2, 100);
   arm(d, h.level);
   const mind = d.brain;
   const stand = (who: string, x: number, y: number, angle = SOUTH): Actor => {
@@ -64,11 +64,11 @@ export function* peoples(s: Story): Script {
     lucian.put(home.v.x, home.v.y + 3.6);
     ewan.put(home.v.x + 1.9, home.v.y + 3.9);
     lucian.angle = ewan.angle = NORTH;
-    s.look({ x: 58, y: 25 });
+    s.look({ x: 100, y: 69 });
     yield* s.wait(0.6);
     screen.black(null);
-    s.meanwhile(s.lead(h, [{ x: 58, y: 25.4 }], 2.4));
-    s.meanwhile(s.lead(d, [{ x: 56.8, y: 25 }], 2.4));
+    s.meanwhile(s.lead(h, [{ x: 100, y: 69.4 }], 2.4));
+    s.meanwhile(s.lead(d, [{ x: 98.8, y: 69 }], 2.4));
     yield* s.wait(2.2);
     face(h, home.v);
     face(d, home.v);

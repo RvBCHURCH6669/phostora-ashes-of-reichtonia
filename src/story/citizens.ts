@@ -33,19 +33,30 @@ function patrol(s: Story, city: City, way: readonly Point[], who: string): Actor
   return a;
 }
 
+/** Who plays which part when people work. Every city has its own. */
+export interface Troupe {
+  drill: string[];
+  sergeant: string;
+  orders: readonly string[];
+  children: string[];
+  player: string;
+  listeners: string[];
+  gardener: string[];
+}
+const HERE: Troupe = { drill: ['highlander_a', 'highlander_f', 'highlander_b'], sergeant: 'mid_sergeant', orders: M.drill, children: ['mid_boy', 'mid_girl', 'mid_wean'], player: 'piper', listeners: ['mid_old', 'mid_lass', 'mid_wean'], gardener: ['mid_monk', 'mid_lass'] };
 /** One place where people work. They are only there while somebody is near enough to see them. */
-class Work {
+export class Work {
   private people: Actor[] = [];
   private on = false;
   private clock = 0;
-  constructor(private readonly s: Story, readonly at: Scene, private readonly city: City) {}
+  constructor(private readonly s: Story, readonly at: Scene, private readonly who: Troupe = HERE) {}
 
   private add(who: string, x: number, y: number, a: number, brain: Actor['brain'] = null, clip = 'idle', speed = 1): Actor {
     const { world: w } = this.s;
     const p = w.join(who, '', 'folk', x, y, 60, brain);
     p.brain = brain;
     p.angle = a;
-    p.z = this.city.fort.rise(x, y);
+    p.z = this.s.world.map.rise(x, y);
     p.play(clip, speed);
     this.people.push(p);
     return p;
@@ -57,8 +68,8 @@ class Work {
     const look = (px: number, py: number): number => Math.atan2(y - py, x - px);
     switch (kind) {
       case 'drill':
-        for (let i = 0; i < 6; i++) this.add(['highlander_a', 'highlander_f', 'highlander_b'][i % 3]!, x - Math.cos(a) * 1.4 + (i % 3) * 1.5 - 1.5, y + (i < 3 ? -1.1 : 1.2), a);
-        this.add('mid_sergeant', x + Math.cos(a) * 4.2, y, a + Math.PI);
+        for (let i = 0; i < 6; i++) this.add(this.who.drill[i % 3]!, x - Math.cos(a) * 1.4 + (i % 3) * 1.5 - 1.5, y + (i < 3 ? -1.1 : 1.2), a);
+        this.add(this.who.sergeant, x + Math.cos(a) * 4.2, y, a + Math.PI);
         return;
       case 'sentry':
         for (const e of [-1, 1]) this.add(e < 0 ? 'highlander_a' : 'highlander_f', x + e * 3.1, y, a);
@@ -92,12 +103,16 @@ class Work {
         return;
       case 'play': {
         const way = [{ x: x - 2, y: y - 1 }, { x: x + 2, y: y - 1.2 }, { x: x + 2.4, y: y + 1.2 }, { x: x - 1.8, y: y + 1.4 }, { x: x - 2, y: y - 1 }];
-        for (const [i, who] of ['mid_boy', 'mid_girl', 'mid_wean'].entries()) this.add(who, way[i]!.x, way[i]!.y, 0);
+        for (const [i, who] of this.who.children.entries()) this.add(who, way[i]!.x, way[i]!.y, 0);
         return;
       }
       case 'pipe':
-        this.add('piper', x, y, SOUTH, null, 'talk', 0.7);
-        for (const [i, who] of ['mid_old', 'mid_lass', 'mid_wean'].entries()) this.add(who, x + (i - 1) * 1.3, y + 1.9, -SOUTH, new Bystander({ x: x + (i - 1) * 1.3, y: y + 1.9 }, -SOUTH));
+        this.add(this.who.player, x, y, SOUTH, null, 'talk', 0.7);
+        for (const [i, who] of this.who.listeners.entries()) this.add(who, x + (i - 1) * 1.3, y + 1.9, -SOUTH, new Bystander({ x: x + (i - 1) * 1.3, y: y + 1.9 }, -SOUTH));
+        return;
+      case 'garden':
+        // On their knees in the flower beds
+        for (const [i, who] of this.who.gardener.entries()) this.add(who, x + i * 2.2, y, i ? Math.PI : 0, null, 'pray', 0.5);
         return;
       case 'pray':
         this.add('mid_monk', x, y, a, null, 'pray', 0.6);
@@ -131,7 +146,7 @@ class Work {
       if (beat < TICK) {
         const boss = this.people[6];
         const line = n + Math.round(x);
-        if (boss && !w.scene && line % 6 === 0 && far < 12) boss.say(M.drill[(line / 6) % M.drill.length]!, 2.2);
+        if (boss && !w.scene && line % 6 === 0 && far < 12) boss.say(this.who.orders[(line / 6) % this.who.orders.length]!, 2.2);
         for (const [i, p] of this.people.slice(0, 6).entries()) if ((n + (i < 3 ? 0 : 1)) % 3 !== 2) p.play('attack', 1, true);
       } else if (beat > 0.6 && beat < 0.6 + TICK) for (const p of this.people.slice(0, 6)) p.play('idle', 0.8);
     } else if (kind === 'forge') {
@@ -165,7 +180,7 @@ export function populate(s: Story, city: City, busy = true): Life {
   const guards = M.guards[Q];
   const ways = city.patrols.filter((p) => p.every((q) => city.fort.gap(q.x, q.y, true) < 0));
   for (let i = 0; i < guards; i++) patrol(s, city, ways[(i * 7) % ways.length]!, WATCH[i % WATCH.length]!);
-  const works = busy ? city.scenes.map((x) => new Work(s, x, city)) : [];
+  const works = busy ? city.scenes.map((x) => new Work(s, x)) : [];
 
   // ---- Down in the streets
   const crowd: Actor[] = [];

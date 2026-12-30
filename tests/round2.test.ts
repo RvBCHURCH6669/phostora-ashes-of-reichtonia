@@ -77,7 +77,7 @@ describe('peaceful places', () => {
   });
   it('keep the weapon away until a demon comes, and put it away again', () => {
     for (const job of ['fighter', 'wizard', 'ranger']) {
-      const w = new World(new GameMap(mapData('athanor')), 1, new Hero(plainCharacter(job)).put(42, 40));
+      const w = new World(new GameMap(mapData('athanor')), 1, new Hero(plainCharacter(job)).put(84, 84));
       const h = w.hero;
       h.powers.learned = 2;
       expect(h.sheath).toBe(1);
@@ -108,7 +108,7 @@ describe('peaceful places', () => {
 
 describe('the people of Athanor', () => {
   const town = (): World => {
-    const w = new World(new GameMap(mapData('athanor')), 5, new Hero(plainCharacter('fighter')).put(43, 61));
+    const w = new World(new GameMap(mapData('athanor')), 5, new Hero(plainCharacter('fighter')).put(85, 105));
     populate(new Story(w, {} as Screen, {}, 'pier', function* () { /* nothing happens */ }, LINES), 'athanor');
     return w;
   };

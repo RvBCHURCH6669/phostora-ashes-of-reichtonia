@@ -8,9 +8,9 @@ import { clouds } from './noise';
 
 const TW = 16;
 const TH = 12;
-const W = 192;
-const H = 144;
-type Dot = (x: number, y: number) => number;
+export const W = 192;
+export const H = 144;
+export type Dot = (x: number, y: number) => number;
 
 /** Noise that repeats at the edges of the tile. */
 const around = (f: (x: number, y: number) => number): Dot => (x, y) => {
@@ -18,9 +18,9 @@ const around = (f: (x: number, y: number) => number): Dot => (x, y) => {
   const v = y / H;
   return (f(x, y) * (1 - u) + f(x - W, y) * u) * (1 - v) + (f(x, y - H) * (1 - u) + f(x - W, y - H) * u) * v;
 };
-const soft = (fx: number, fy: number, seed: number, layers = 2): Dot => around((x, y) => clouds(x * fx + 50, y * fy + 50, seed, layers));
+export const soft = (fx: number, fy: number, seed: number, layers = 2): Dot => around((x, y) => clouds(x * fx + 50, y * fy + 50, seed, layers));
 /** Stones in rows, all of whole numbers so that the tile closes. */
-function paved(colours: readonly number[], bw: number, bh: number, joint: number, seed: number, round = 0): Dot {
+export function paved(colours: readonly number[], bw: number, bh: number, joint: number, seed: number, round = 0): Dot {
   const cols = W / bw;
   const rows = H / bh;
   const worn = soft(0.05, 0.07, seed + 3);
@@ -37,7 +37,7 @@ function paved(colours: readonly number[], bw: number, bh: number, joint: number
     return dim(c, (0.84 + r * 0.24) * (iy === 0 ? 1.12 : iy >= bh - 2 ? 0.84 : 1) * (0.86 + worn(x, y) * 0.28) * (0.96 + hash2(x, y, seed + 1) * 0.08));
   };
 }
-const blades = (low: number, high: number, bare: number, seed: number, stripes = 0): Dot => {
+export const blades = (low: number, high: number, bare: number, seed: number, stripes = 0): Dot => {
   const v = soft(0.05, 0.08, seed, 3);
   return (x, y) => {
     const k = v(x, y);

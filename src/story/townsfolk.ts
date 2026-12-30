@@ -4,6 +4,8 @@ import { TICK } from '../core/loop';
 import { settings } from '../core/settings';
 import type { Actor } from '../entities/actor';
 import { Chatter, Stroller } from '../entities/allies';
+import type { Scene } from '../world/city';
+import { Work, type Troupe } from './citizens';
 import type { Script, Story } from './story';
 
 interface Crowd {
@@ -16,13 +18,16 @@ interface Crowd {
   walks: { way: number[][]; wide: number }[];
   groups: { x: number; y: number; n: number }[];
   words: string[];
+  /** People at work, and who plays which part. */
+  acts?: { troupe: Troupe; scenes: Scene[] };
 }
 const CROWDS = crowds as Record<string, Crowd>;
 
 /** The people of a town who have to be drawn, as many different ones as this device can take. */
 export const townsfolk = (area: string): string[] => {
   const c = CROWDS[area];
-  return c ? c.figures.slice(0, c.kinds[settings.quality]) : [];
+  const t = c?.acts?.troupe;
+  return c ? [...c.figures.slice(0, c.kinds[settings.quality]), ...(t ? new Set([...t.drill, t.sergeant, ...t.children, t.player, ...t.listeners, ...t.gardener]) : [])] : [];
 };
 
 /** Fills a town with everybody who lives there: some walk about, some stand together and talk. */
@@ -31,7 +36,8 @@ export function populate(s: Story, area: string): void {
   if (!c) return;
   const { world: w } = s;
   const { rng } = w;
-  const kinds = townsfolk(area);
+  const kinds = c.figures.slice(0, c.kinds[settings.quality]);
+  const works = (c.acts?.scenes ?? []).map((x) => new Work(s, x, c.acts!.troupe));
   const most = c.people[settings.quality];
   // Everybody comes up once before anybody comes up twice, so no people is ever the many
   let bag: string[] = [];
@@ -80,6 +86,8 @@ export function populate(s: Story, area: string): void {
   s.meanwhile((function* (): Script {
     let quiet = 4;
     while (true) {
+      const eye = w.lookAt ?? w.hero;
+      for (const x of works) x.tick(eye);
       if (!w.scene && (quiet -= TICK) < 0) {
         const near = everybody.filter((a) => !a.gone && !a.bark && Math.hypot(a.x - w.hero.x, a.y - w.hero.y) < 5.5);
         if (near.length) {

@@ -89,7 +89,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
         if (!w.scene && w.use?.on !== a) hero.put(a.x - 0.5, a.y + 0.7);
         return null;
       }
-      return story.goal === t('goal.hall') ? (hero.y > 32.6 && hero.y < 36 ? { x: 55, y: 31 } : hero.y > 27 && hero.y <= 32.6 ? { x: 54.6, y: 25 } : { x: 58, y: 22 }) : null;
+      return story.goal === t('goal.hall') ? (hero.y > 76.6 && hero.y < 82 ? { x: 96.8, y: 75 } : hero.y > 71 && hero.y <= 76.6 ? { x: 96.6, y: 69 } : hero.y >= 82 ? { x: 100, y: hero.y - 6 } : { x: 100, y: 66 }) : null;
     }
     if (area === 'athanor_hall') return story.goal === t('goal.outside') ? { x: 20, y: 28.8 } : null;
     if (area === 'the_crossing') return story.goal === t('goal.crossing') ? { x: hero.riding!.ship.x + 18.6, y: hero.riding!.ship.y - 1.9 } : null;

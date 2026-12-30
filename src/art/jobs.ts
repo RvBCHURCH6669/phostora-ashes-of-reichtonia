@@ -5,7 +5,9 @@ import { hero, portrait, STAND } from './hero';
 import { building, type BuildingPicture, type BuildingPlan } from './buildings';
 import { midstad } from '../core/midstadData';
 import { city, type CityPlan } from '../world/city';
+import { mapData } from '../world/maps';
 import { paintGround } from './cityGround';
+import { paintPort } from './portGround';
 import { bridgePieces, rockPieces, stairPieces, wallStrip, type Piece } from './cityWalls';
 
 /** Something to draw, written down so it can be sent to a worker. */
@@ -16,7 +18,8 @@ export type Job =
   | { kind: 'house'; plan: BuildingPlan }
   /** Strips of the walls of Midstad, or, from -1, the stairs, the rock and the bridges. */
   | { kind: 'walls'; night: number; from: number; to: number }
-  | { kind: 'ground'; night: number; x: number; y: number; w: number; h: number; coarse: number };
+  /** Without a night it is the ground of the map with this name. */
+  | { kind: 'ground'; map?: string; night: number; x: number; y: number; w: number; h: number; coarse: number };
 export type Done = { house: BuildingPicture; walls: Piece[]; ground: Uint8ClampedArray; strip: ReturnType<typeof strip>; portrait: Pick<Picture, 'w' | 'h' | 'px'>; stand: Pick<Picture, 'w' | 'h' | 'px'> };
 
 export function doJob(job: Job): Done[Job['kind']] {
@@ -28,7 +31,7 @@ export function doJob(job: Job): Done[Job['kind']] {
     return Array.from({ length: job.to - job.from + 1 }, (_, i) => wallStrip(c, job.from + i)).flat();
   }
   if (job.kind === 'ground') {
-    const px = paintGround(city(midstad as unknown as CityPlan, job.night), job.x, job.y, job.w, job.h);
+    const px = job.map ? paintPort(mapData(job.map), job.x, job.y, job.w, job.h) : paintGround(city(midstad as unknown as CityPlan, job.night), job.x, job.y, job.w, job.h);
     if (job.coarse < 2) return px;
     const [w, h] = [job.w / 2, job.h / 2];
     const out = new Uint8ClampedArray(w * h * 4);

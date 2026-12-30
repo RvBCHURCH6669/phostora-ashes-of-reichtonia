@@ -202,12 +202,17 @@ export class Scenery {
     /** Pictures that were drawn before the place opened. */
     private readonly baked: Baked | null = null,
   ) {
-    this.net = map.data.city ? new Cull() : null;
+    this.net = map.data.city || map.data.decor ? new Cull() : null;
     this.theme = THEMES[map.data.theme] ?? THEMES.dungeon!;
     stage.ambient = this.theme.ambient;
     if (baked) this.unpack(baked);
     if (map.data.grow) this.meadow();
     else if (map.data.city) this.city2();
+    else if (baked && map.data.decor) {
+      this.pools();
+      this.paving();
+      this.water();
+    }
     else {
       this.floor(seed);
       this.pools();
@@ -234,15 +239,20 @@ export class Scenery {
     return r;
   }
   /** The ground and the walls of Midstad. */
+  private paving(): void {
+    const { baked, stage } = this;
+    for (const g of baked?.ground ?? []) {
+      const s = new Sprite(single({ w: g.w, h: g.h, px: g.px }));
+      s.position.set(g.x, g.y);
+      s.scale.set(baked!.coarse);
+      s.zIndex = 1;
+      this.place(s, stage.ground);
+    }
+  }
   private city2(): void {
     const { baked, stage } = this;
     if (!baked) return;
-    for (const g of baked.ground) {
-      const s = new Sprite(single({ w: g.w, h: g.h, px: g.px }));
-      s.position.set(g.x, g.y);
-      s.scale.set(baked.coarse);
-      this.place(s, stage.ground);
-    }
+    this.paving();
     const t = packAll(baked.walls);
     baked.walls.forEach((p, i) => {
       const put = (layer: Container, tint: number): Sprite => {
@@ -275,9 +285,9 @@ export class Scenery {
   /** Light that runs along the river. */
   private readonly glints: { s: Sprite; x: number; y: number; seed: number }[] = [];
   private water(): void {
-    const c = this.map.data.city!;
-    for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) {
-      if (c.rows[y]![x] !== 'w' || hash2(x, y, 3) > 0.42) continue;
+    const { map } = this;
+    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+      if (map.data.rows[y]![x] !== 'w' || hash2(x, y, 3) > 0.42) continue;
       const s = new Sprite(this.art.dot);
       s.anchor.set(0.5);
       s.blendMode = 'add';
@@ -979,8 +989,10 @@ export class Scenery {
       if (l.slow) {
         const x = Math.floor(time * 3);
         const y = Math.floor(Math.sin(time * 0.5) * 5 + time * 1.6);
-        l.base.tilePosition.set(x, y);
-        l.glow.tilePosition.set(x, y);
+        // Every part of the sea shows its own piece of the same waves
+        const [ox, oy] = [l.base.position.x, l.base.position.y];
+        l.base.tilePosition.set(x - ox, y - oy);
+        l.glow.tilePosition.set(x - ox, y - oy);
         l.glow.alpha = this.theme.pale ? 0.35 : 0.5;
         continue;
       }

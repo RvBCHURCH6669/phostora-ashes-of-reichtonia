@@ -68,9 +68,14 @@ async function bake(map: MapData, step: Step): Promise<Baked> {
     const last = Math.ceil(((fort.cx + fort.walls[0]!.to + 1) * 16) / 32);
     for (let s = first; s <= last; s += 5) add(studio.walls(night, s, Math.min(last, s + 4)), (p) => out.walls.push(...p));
     add(studio.walls(night, -1, -1), (p) => out.walls.push(...p));
-    for (let y = 0; y < c.h * 12; y += PART.h) for (let x = 0; x < c.w * 16; x += PART.w) {
-      const [w, h] = [Math.min(PART.w, c.w * 16 - x), Math.min(PART.h, c.h * 12 - y)];
-      add(studio.ground(night, x, y, w, h, out.coarse), (px) => out.ground.push({ x, y, w: w / out.coarse, h: h / out.coarse, px }));
+  }
+  if (c || map.decor) {
+    const [wide, high] = [map.rows[0]!.length * 16, map.rows.length * 12];
+    for (let y = 0; y < high; y += PART.h) for (let x = 0; x < wide; x += PART.w) {
+      const [w, h] = [Math.min(PART.w, wide - x), Math.min(PART.h, high - y)];
+      // Open sea is not painted
+      if (map.decor && map.rows.slice(Math.floor(y / 12), Math.ceil((y + h) / 12)).every((r) => /^S*$/.test(r.slice(x / 16, Math.ceil((x + w) / 16))))) continue;
+      add(studio.ground(c?.night ?? 0, x, y, w, h, out.coarse, c ? undefined : map.id), (px) => out.ground.push({ x, y, w: w / out.coarse, h: h / out.coarse, px }));
     }
   }
   await Promise.all(jobs);

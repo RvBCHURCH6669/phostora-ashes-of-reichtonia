@@ -39,8 +39,8 @@ class Studio {
   walls(night: number, from: number, to: number): Promise<Done['walls']> {
     return this.ask({ kind: 'walls', night, from, to }, () => true, false) as Promise<Done['walls']>;
   }
-  ground(night: number, x: number, y: number, w: number, h: number, coarse: number): Promise<Done['ground']> {
-    return this.ask({ kind: 'ground', night, x, y, w, h, coarse }, () => true, false) as Promise<Done['ground']>;
+  ground(night: number, x: number, y: number, w: number, h: number, coarse: number, map?: string): Promise<Done['ground']> {
+    return this.ask({ kind: 'ground', map, night, x, y, w, h, coarse }, () => true, false) as Promise<Done['ground']>;
   }
 
   private ask(job: Job, wanted: () => boolean, urgent: boolean): Promise<Done[Job['kind']] | null> {
