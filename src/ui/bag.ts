@@ -24,7 +24,7 @@ export function bagPage(hero: Hero): HTMLElement {
     const g = id ? need(gear, id, 'gear.csv') : null;
     const el = h(
       'button',
-      { class: `cell ${id && id === chosen ? 'on' : ''} ${g ? '' : 'none'}`, type: 'button', 'aria-label': g?.name ?? t('bag.nothing'), onclick: () => { if (id) { chosen = id; draw(); } } },
+      { class: `cell ${id && id === chosen ? 'on' : ''} ${g ? '' : 'none'}`, type: 'button', 'data-key': `${slot ?? 'bag'}-${id ?? 'none'}`, 'aria-label': g?.name ?? t('bag.nothing'), onclick: () => { if (id) { chosen = id; draw(); } } },
       g ? pictureCanvas(gearPicture(g)) : null,
       g && !slot && hero.worn[g.slot] === id ? h('i', {}, t('bag.worn')) : null,
       g && !slot && hero.worn[g.slot] !== id && hero.betters(g) ? h('i', { class: 'up' }, '▲') : null,
@@ -41,15 +41,17 @@ export function bagPage(hero: Hero): HTMLElement {
       const on = hero.worn[g.slot] === g.id;
       const name = h('b', {}, g.name);
       name.style.color = rarityColour(g);
+      const wear = button(t(on ? 'bag.off' : 'bag.wear'), () => {
+        hero.wear(on ? null : g.id, g.slot);
+        draw();
+      }, on ? '' : 'crimson');
+      wear.dataset.key = 'wear';
       info.append(
         name,
         h('small', {}, gearKind(g)),
         ...gearLines(g).map((l) => h('p', { class: l.startsWith('−') ? 'bad' : 'good' }, l)),
         h('em', {}, g.line),
-        button(t(on ? 'bag.off' : 'bag.wear'), () => {
-          hero.wear(on ? null : g.id, g.slot);
-          draw();
-        }, on ? '' : 'crimson'),
+        wear,
       );
     } else info.append(h('em', {}, t('bag.empty')));
     info.append(h('div', { class: 'purse' }, t('bag.coins', { n: hero.coins })));

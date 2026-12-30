@@ -145,24 +145,8 @@ export class CreatorRows implements Steer {
     this.root.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({ preventScroll: true });
   }
 
-  /** After a choice the highlight goes on to what somebody would choose next. Where nothing follows, it stays. */
+  /** After a choice the highlight stays on what was chosen. It never goes on by itself, and never back to the top. */
   picked(key: string): void {
-    const main = this.blocks(this.body, false);
-    const side = this.blocks(this.body, true);
-    const start = (b: Block | undefined): boolean => {
-      if (!b) return false;
-      for (const [i, row] of b.rows.entries()) if (chosen(row)) return this.go(chosen(row), `${b.id}/${i}`);
-      return this.go(b.rows[0]?.[0], `${b.id}/0`);
-    };
-    const stay = (): void => void this.go(this.root.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) ?? undefined, '');
-    if (key === 'race-human' || key.startsWith('job-')) {
-      if (!start(side[0])) stay();
-      return;
-    }
-    // Points, scars, places and natural hair colours are things people try one after the other
-    if (/^(race|home|path|scar|hc|hf|name)-?/.test(key) || this.tab() === 'stats') return stay();
-    const at = main.findIndex((b) => b.rows.some((r) => r.some((e) => e.dataset.key === key)));
-    const skip = key === 'mark-' ? 2 : 1;
-    if (at < 0 || !start(main[at + skip])) stay();
+    this.go(this.root.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) ?? undefined, '');
   }
 }

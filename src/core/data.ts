@@ -256,6 +256,8 @@ export const looks = looksJson as unknown as {
   eyes: string[];
   paint: string[];
   ancestry: { id: string; name: string; text: string; skins: string[]; glow: string }[];
+  /** Peoples of the story that nobody can play. */
+  npc: Record<string, { about: string; like: string; skins: string[]; wear: Partial<Record<'main' | 'second' | 'trim' | 'metal' | 'leather' | 'light', string>>; features: Record<string, number> }>;
   peoples: Record<string, PeopleLooks>;
 };
 

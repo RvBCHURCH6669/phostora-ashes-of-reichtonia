@@ -36,8 +36,10 @@ export interface Screen {
   caption(key: string | null): void;
   /** Pulls back over the burning city, then brings the title. Calls back when all of it is over. */
   outro(over: () => void): void;
-  /** Brings down a building that has a name in the map file. */
-  wreck(id: string): void;
+  /** Brings down a building that has a name in the map file, or sets it on fire (`burn` 1). */
+  wreck(id: string, burn?: number): void;
+  /** The camera rises until it sees `far` times as much. 1 is the usual height. */
+  zoom(far: number, seconds: number): void;
   /** Shows what a people offers. Calls back with true when the hero stands with them. */
   side(id: string, over: (chosen: boolean) => void): void;
   /** Draws the hero again, in what they wear now. */
@@ -46,6 +48,8 @@ export interface Screen {
   banners(state: 'burn' | 'new', kind?: string): void;
   /** A horn, a red edge and a few words: they come from this side of the screen. */
   alarm(side: 'left' | 'right' | 'up' | 'down'): void;
+  /** Hundreds of throats at once. */
+  roar(): void;
   /** Opens or shuts the gate of a great wall. */
   doors(id: string, shut: boolean): void;
 }

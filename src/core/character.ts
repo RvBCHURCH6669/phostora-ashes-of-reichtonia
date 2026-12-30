@@ -68,6 +68,8 @@ export interface Dress {
   slung?: string;
   /** A laurel wreath. */
   wreath?: boolean;
+  /** Somebody took it. */
+  headless?: boolean;
   /** Curved black horns, as tieflings have. */
   horns?: boolean;
   /** A skin that no people of the creator has. */

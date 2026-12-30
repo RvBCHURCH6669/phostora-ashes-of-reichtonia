@@ -70,6 +70,13 @@ export class Music {
 
   /** Which place the player is in. Unknown places are silent. */
   scene(id: string): void {
+    if (id === 'cut') {
+      // Not a fade: one moment there is music, the next there is none
+      this.place = null;
+      this.track = null;
+      for (const d of this.decks) this.leave(d, 0.06);
+      return;
+    }
     this.place = SCENES[id] ?? null;
     this.fighting = false;
     this.change();
@@ -186,6 +193,59 @@ export class Music {
     };
     blow(0, 0.42, 146.8);
     blow(0.4, 1.15, 220);
+  }
+
+  /** A horde that has just been let loose: a wall of voices and feet that swells and rolls over everything. */
+  roar(power = 0.9): void {
+    const c = this.ctx;
+    if (!c || this.asleep) return;
+    const now = c.currentTime;
+    const long = 5.5;
+    const out = c.createGain();
+    out.gain.setValueAtTime(0.0001, now);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.001, settings.master * settings.effects * power), now + 0.35);
+    out.gain.setValueAtTime(Math.max(0.001, settings.master * settings.effects * power), now + 2.4);
+    out.gain.exponentialRampToValueAtTime(0.0001, now + long);
+    const press = c.createDynamicsCompressor();
+    out.connect(press).connect(c.destination);
+    // Throats: rough saws that slide and shake, each a little different
+    for (let i = 0; i < 9; i++) {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      const f = c.createBiquadFilter();
+      const shake = c.createOscillator();
+      const depth = c.createGain();
+      o.type = 'sawtooth';
+      const hz = 58 + i * 17 + Math.random() * 14;
+      o.frequency.setValueAtTime(hz * 0.7, now);
+      o.frequency.linearRampToValueAtTime(hz * 1.35, now + 0.6 + Math.random() * 0.5);
+      o.frequency.linearRampToValueAtTime(hz * 0.8, now + long);
+      shake.frequency.value = 17 + Math.random() * 16;
+      depth.gain.value = hz * 0.16;
+      shake.connect(depth).connect(o.frequency);
+      f.type = 'bandpass';
+      f.frequency.value = 280 + i * 130;
+      f.Q.value = 1.4;
+      g.gain.value = 0.34;
+      o.connect(f).connect(g).connect(out);
+      o.start(now + Math.random() * 0.2);
+      shake.start(now);
+      o.stop(now + long);
+      shake.stop(now + long);
+    }
+    const n = c.createBufferSource();
+    const b = c.createBuffer(1, c.sampleRate * long, c.sampleRate);
+    const d = b.getChannelData(0);
+    let low = 0;
+    for (let i = 0; i < d.length; i++) {
+      low += ((Math.random() * 2 - 1) - low) * 0.09;
+      d[i] = low * (1.4 + Math.sin(i / 900) * 0.5);
+    }
+    n.buffer = b;
+    const g = c.createGain();
+    g.gain.value = 1.3;
+    n.connect(g).connect(out);
+    n.start(now);
   }
 
   /** Behind a menu the music sounds as if it came through a wall. */

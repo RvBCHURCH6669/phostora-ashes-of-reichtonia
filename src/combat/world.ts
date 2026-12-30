@@ -75,7 +75,9 @@ export type WorldEvent =
   | { type: 'weapon'; x: number; y: number }
   /** Something burning comes down from a roof and lands after `time` seconds. What is left of it stays. */
   /** Somebody throws something small, such as a flask, from one place and height to another. */
-  | { type: 'toss'; x: number; y: number; z: number; tx: number; ty: number; tz: number; time: number }
+  | { type: 'toss'; x: number; y: number; z: number; tx: number; ty: number; tz: number; time: number; /** A figure that flies instead of the flask. */ what?: string }
+  /** Blood from a wound that kills: how strong, and which way most of it goes. */
+  | { type: 'spurt'; x: number; y: number; z: number; angle: number; power: number }
   | { type: 'fall'; x: number; y: number; time: number; stays: boolean }
   | { type: 'blast'; x: number; y: number; r: number; big: boolean }
   | { type: 'ward'; actor: Actor }

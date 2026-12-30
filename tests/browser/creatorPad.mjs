@@ -71,7 +71,9 @@ same('down from Dwarf is Goblin, and up is Dwarf', await walk('right', 'right', 
 check('the homelands stand in one row', await page.evaluate(() => new Set([...document.querySelectorAll('.chome .btn')].map((b) => Math.round(b.getBoundingClientRect().top))).size === 1 && [...document.querySelectorAll('.chome .btn')].every((b) => b.scrollWidth <= b.clientWidth + 1)));
 await g.shot('cpad-race');
 await tap('left', 3); await tap('a');
-same('choosing Human goes on to the homelands', [await key()], ['home-reichtonian']);
+same('choosing Human leaves the cursor on Human', [await key()], ['race-human']);
+await tap('right', 4); await tap('a'); await g.wait(80);
+same('choosing a homeland leaves the cursor on it', [await key()], ['home-reichtonian']);
 await tap('left');
 await comb('races');
 
@@ -79,16 +81,29 @@ await comb('races');
 await to('body');
 same('the body page begins on the chosen body', [await key()], ['body-m']);
 await tap('right'); await tap('a'); await g.wait(80);
-check('after male or female comes a skin tone', await page.evaluate(() => document.activeElement?.matches('.swatch.on') && document.activeElement.dataset.key.startsWith('skin')), await key());
+same('after male or female the cursor stays there', [await key()], ['body-f']);
+check('and it is marked as chosen', await page.evaluate(() => document.activeElement.matches('.on[aria-pressed=true]')));
+await tap('down'); await tap('right', 2); const skin = await key(); await tap('a'); await g.wait(80);
+check('a skin tone keeps the cursor too', skin.startsWith('skin') && (await key()) === skin, `${skin}, then ${await key()}`);
 await g.shot('cpad-body');
 await comb('body');
 
 // ---- 36: face, hair, features, marks
 await to('face');
 await tap('right'); const face = await key(); await tap('a'); await g.wait(80);
-check('after a face come the eyes', face.startsWith('face') && (await key()).startsWith('eyes'), `${face}, then ${await key()}`);
+check('after a face the cursor stays on it', face.startsWith('face') && (await key()) === face, `${face}, then ${await key()}`);
+// The last one of a list, and one in the middle: never back to the top
+for (const n of [9, 2]) {
+  await tap(n > 5 ? 'right' : 'left', n); const last = await key(); await tap('a'); await g.wait(80);
+  check('choosing another one does not jump to the first', last !== 'face0' && (await key()) === last && (await page.evaluate(() => document.activeElement.matches('.on'))), `${last}, then ${await key()}`);
+}
 await comb('face');
-for (const t of ['hair', 'marks']) { await to(t); await comb(t); }
+for (const t of ['hair', 'marks']) {
+  await to(t);
+  await tap('right', 2); const mine = await key(); await tap('a'); await g.wait(80);
+  check(`${t}: the cursor stays on what was chosen`, (await key()) === mine, `${mine}, then ${await key()}`);
+  await comb(t);
+}
 // A woman of Reichtonia has nothing to choose here: the highlight waits on the tab, not on Done
 await to('features');
 same('an empty page keeps the highlight on its tab', [await key()], ['tab-features']);
@@ -103,13 +118,13 @@ const bar = await walk('up', 'up', 'up');
 check('the bar at the top only by going up from the first row, and never onto Done', bar[0] === 'job-rogue' && bar[1] === 'job-fighter' && bar[2].startsWith('top-') && !(await page.evaluate(() => document.activeElement.matches('.cdone'))), bar.join(', '));
 await g.shot('cpad-class');
 await tap('down'); await tap('down', 2); await tap('a'); await g.wait(120);
-check('choosing Sorcerer goes on to the bloodlines', (await key()).startsWith('path-') && (await page.evaluate(() => document.querySelector('[data-key="job-sorcerer"]').classList.contains('on'))), await key());
-await tap('right'); const blood = await key(); await tap('a'); await g.wait(80);
+check('choosing Sorcerer leaves the cursor on it', (await key()) === 'job-sorcerer' && (await page.evaluate(() => document.querySelector('[data-key="job-sorcerer"]').classList.contains('on'))), await key());
+await tap('right', 2); const blood = await key(); await tap('a'); await g.wait(80);
 check('and a bloodline stays marked after choosing it', (await key()) === blood && blood.startsWith('path-'), `${blood}, then ${await key()}`);
 for (let i = 0; i < 6 && (await key()) !== 'job-sorcerer'; i++) await tap('left');
 same('left leads back to the Sorcerer', [await key()], ['job-sorcerer']);
 await tap('up'); await tap('right'); await tap('a'); await g.wait(120);
-check('choosing Ranger goes on to the animals', (await key()).startsWith('path-') && (await page.evaluate(() => document.querySelector('[data-key="job-ranger"]').classList.contains('on'))), await key());
+check('choosing Ranger leaves the cursor on it', (await key()) === 'job-ranger' && (await page.evaluate(() => document.querySelector('[data-key="job-ranger"]').classList.contains('on'))), await key());
 
 // ---- Points
 await to('stats');

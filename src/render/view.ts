@@ -178,6 +178,15 @@ export class View {
       case 'toss':
         this.thrown.push({ ...e, age: 0 });
         return;
+      case 'spurt': {
+        // An artery, not a scratch
+        const n = Math.round(26 * e.power);
+        P.burst(n, e.x, e.y, e.z, 2.2 + e.power, { ...BLOOD, vz: 4.6 * e.power, fall: 12, life: 1.1, size: 1.5 });
+        P.burst(Math.round(n * 0.7), e.x, e.y, e.z, 5.4 * e.power, { ...BLOOD, vz: 2.4, fall: 11, life: 0.9, size: 1.2 }, e.angle, 0.9);
+        P.burst(Math.round(n * 0.3), e.x, e.y, e.z, 3 * e.power, { tint: 0x8c0f20, tint2: 0x3a0410, fall: 13, vz: 4, life: 1.3, size: 2.4, turn: 1 }, e.angle, 1.4);
+        for (let i = 0; i < 3 * e.power; i++) this.stain(this.art.blood[Math.floor(Math.random() * 4)]!, e.x + Math.cos(e.angle) * Math.random() * 2 + (Math.random() - 0.5), e.y + Math.sin(e.angle) * Math.random() + (Math.random() - 0.5) * 0.8, 0.5 + Math.random() * 0.8, 90, 0.95);
+        return;
+      }
       case 'weapon':
         this.lying = Number.isFinite(e.x) ? { x: e.x, y: e.y } : null;
         return;
@@ -348,7 +357,7 @@ export class View {
   private readonly wrecks: Point[] = [];
 
   /** Small things in the air, and the picture of the one that matters. */
-  private readonly thrown: { x: number; y: number; z: number; tx: number; ty: number; tz: number; time: number; age: number }[] = [];
+  private readonly thrown: { x: number; y: number; z: number; tx: number; ty: number; tz: number; time: number; age: number; what?: string }[] = [];
   private flask: Texture | null = null;
   private drawThrown(dt: number): void {
     for (let i = this.thrown.length - 1; i >= 0; i--) {
@@ -360,6 +369,13 @@ export class View {
         continue;
       }
       const p = toPicture(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, f.z + (f.tz - f.z) * k + Math.sin(k * Math.PI) * 1.8);
+      const own = f.what ? this.figures[f.what] : null;
+      if (own) {
+        // It turns over as it falls, and bleeds
+        this.sorted.draw(own.at('idle', 0, f.age).body, p.x, p.y, { ax: own.def.ox / own.def.w, ay: own.def.oy / own.def.h, turn: k * 7, z: toPicture(f.x, f.y).y + 3 });
+        if (Math.random() < 0.8) this.particles.add({ x: f.x + (f.tx - f.x) * k, y: f.y + (f.ty - f.y) * k, z: Math.max(0.1, f.z + (f.tz - f.z) * k + Math.sin(k * Math.PI) * 1.8), vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, vz: 1, ...{ tint: 0xc8142c, tint2: 0x4e0614, fall: 11, life: 0.6 }, size: 1.4 });
+        continue;
+      }
       this.flask ??= flaskPicture();
       this.above.draw(this.flask, p.x, p.y, { turn: k * 9 });
       this.glow.draw(this.art.spark, p.x, p.y, { sx: 0.7, turn: k * 4, tint: 0xffe0a0, alpha: 0.7, z: AIR_GLOW });
@@ -565,7 +581,39 @@ export class View {
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.end();
   }
 
+  private rise: { from: number; to: number; time: number; age: number } | null = null;
+  /** The camera rises until it sees `far` times as much, or comes down again. */
+  zoom(asked: number, seconds: number): void {
+    // Never so high that the end of the map comes into the picture
+    const { map } = this.scenery;
+    const now = this.stage.height;
+    const most = Math.min((map.w * PPM) / ((this.stage.viewW - 4) / now), (map.h * PPM * SQUASH) / ((this.stage.viewH - 4) / now));
+    const far = asked > 1 ? Math.max(1, Math.min(asked, most * 0.98)) : asked;
+    if (seconds <= 0) {
+      this.rise = null;
+      if (this.stage.height !== far) this.stage.zoom(far);
+      return;
+    }
+    this.rise = { from: this.stage.height, to: far, time: seconds, age: 0 };
+    // Room for the highest point at once, so that nothing has to be made on the way
+    if (far > this.stage.height) {
+      this.stage.zoom(far);
+      this.stage.zoom(now > 1 ? now : far > 1 ? 1.0001 : now);
+    }
+  }
+  private climb(dt: number): void {
+    const r = this.rise;
+    if (!r) return;
+    r.age += dt;
+    const k = Math.min(1, r.age / r.time);
+    const e = k * k * (3 - 2 * k);
+    // Equal steps look equal when they are factors, not sums
+    const at = r.from * (r.to / r.from) ** e;
+    this.stage.zoom(k >= 1 ? r.to : at === 1 ? 1.0001 : at);
+    if (k >= 1) this.rise = null;
+  }
   private camera(world: World, alpha: number, dt: number): void {
+    this.climb(dt);
     const h = world.hero;
     const boss = world.boss();
     const at = world.lookAt;

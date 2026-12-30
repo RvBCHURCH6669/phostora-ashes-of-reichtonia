@@ -40,6 +40,7 @@ import { Curtain } from './ui/curtain';
 import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
+import { keepPlace } from './ui/keepPlace';
 import { Menus } from './ui/menus';
 import { PadMenu } from './ui/padmenus';
 import { Rewards } from './ui/rewards';
@@ -136,6 +137,7 @@ export class Game {
     });
     this.hud = new Hud(this.input, this.touch, this.pad);
     this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('sheet.title'), onclick: () => this.openSheet() }, icon('person')), h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openBag() }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')));
+    keepPlace(this.root);
     this.root.append(this.hud.el, this.touch.el, this.corner, this.fps, h('div', { class: 'rotate' }, t('rotate')));
     this.menus = new Menus({
       root: this.root,
@@ -221,6 +223,7 @@ export class Game {
     this.talk.close();
     this.rewards.close();
     this.curtain.clear();
+    this.stage.zoom(1);
     this.stage.clear();
     this.titleScene = new TitleScene(this.stage, this.effects, this.figures);
     // The people on the wall and what falls on them are drawn while the menu is already there
@@ -324,7 +327,8 @@ export class Game {
       const worn = (d.player.worn ?? {}) as Record<string, string>;
       jobs.push(['hero', () => makeFigure(dressed(who, worn))]);
       const chapter = CHAPTERS[d.area];
-      for (const id of [...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? [])]) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
+      const things = new Set(mapData(d.area).objects.map((o) => o.type).filter((t) => LATE.includes(t)));
+      for (const id of new Set([...things, ...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? [])])) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare([...(chapter?.speakers ?? []), ...(chapter?.more?.[d.checkpoint]?.speakers ?? [])], LINES);
       let ready = 0;
       await Promise.all(
@@ -361,6 +365,7 @@ export class Game {
       hero.put(typeof p.x === 'number' ? p.x : map.data.start.x, typeof p.y === 'number' ? p.y : map.data.start.y);
       hero.angle = -Math.PI / 2;
       this.titleScene = null;
+      this.stage.zoom(1);
       this.stage.clear();
       const scenery = new Scenery(this.stage, map, this.effects, this.figures, 3);
       this.world = new World(map, d.seed, hero);
@@ -446,7 +451,8 @@ export class Game {
       sails: (id, set) => this.view?.scenery.sails(id, set),
       caption: (key) => this.curtain.caption(key ? t(key) : null),
       outro: (over) => this.pullBack(over),
-      wreck: (id) => this.view?.scenery.wreck(id),
+      wreck: (id, burn) => this.view?.scenery.wreck(id, burn),
+      zoom: (far, seconds) => this.view?.zoom(far, seconds),
       side: (id, over) => {
         this.input.release();
         this.touch.setActive(false);
@@ -462,6 +468,7 @@ export class Game {
         this.hud.alarm(side);
         this.music.horn();
       },
+      roar: () => this.music.roar(),
       doors: (id, shut) => this.view?.scenery.doors(id, shut),
       hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
       save: (place, area) => this.reach(place, area),

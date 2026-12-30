@@ -91,6 +91,15 @@
       "calm": "fight",
       "fight": "fight"
     },
+    "last_stand": {
+      "calm": "fight"
+    },
+    "horde": {
+      "calm": "fight"
+    },
+    "flask": {
+      "calm": "calm2"
+    },
     "the_wall": {
       "calm": "fight",
       "fight": "fight"

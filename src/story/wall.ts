@@ -5,6 +5,7 @@ import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Soldier } from '../entities/allies';
 import { clansman, fighter, manyOf } from './clans';
+import { lastStand } from './lastStand';
 import { party } from './party';
 import { Column, Road } from './road';
 import type { Script, Story } from './story';
@@ -214,10 +215,22 @@ export function* theWall(s: Story): Script {
     s.look({ x: (fergus.x + at.x) / 2, y: (W.top + at.y) / 2 + 1 });
     yield* s.wait(1.15);
     screen.card('flask', 'card.flask', 'card.flask.line');
-    s.look(null);
-    fergus.angle = NORTH;
+    // ---- What the carts leave behind
+    storm = 0;
+    for (const a of waves) a.gone = true;
+    rolling = W.pace;
+    // Once nobody looks at them any more, the carts wait for the camera to come back
+    s.meanwhile((function* (): Script {
+      yield* s.wait(5);
+      rolling = pace = 0;
+    })());
+    yield* lastStand(s, line, fergus, () => ({ x: last.x, y: last.y - 1.5 }));
     s.mark('flask');
+    screen.film(false);
   } else {
+    storm = 0;
+    fergus.gone = true;
+    for (const a of line) a.gone = true;
     for (const a of [...line, fergus]) {
       a.team = 'folk';
       a.brain = null;
@@ -230,8 +243,11 @@ export function* theWall(s: Story): Script {
       m.a.put(p.x, p.y);
     }
     column.seat(h, last, -1.1, 0.02, 'idle');
-    screen.black(null);
   }
+  screen.music('flask');
+  s.look({ x: last.x, y: last.y - 1.5 });
+  yield* s.wait(0.5);
+  screen.black(null);
 
   // ---- On the cart
   rolling = W.pace;
@@ -253,8 +269,6 @@ export function* theWall(s: Story): Script {
   screen.film(true);
   w.scene = true;
   flags.flask = true;
-  screen.music('silence');
-  storm = 0.55;
   yield* s.wait(0.6, eye);
   yield* s.talk('flask_give');
   w.scene = true;
@@ -267,25 +281,7 @@ export function* theWall(s: Story): Script {
   w.scene = true;
   yield* s.wait(0.8, eye);
 
-  // ---- Behind them
-  const wall = { x: W.gate, y: W.top + 4 };
-  const from = { x: last.x, y: last.y - 1.5 };
-  yield* s.wait(W.back, (left) => {
-    const k = 1 - left / W.back;
-    const e = k * k * (3 - 2 * k);
-    s.look({ x: from.x + (wall.x - from.x) * e, y: from.y + (wall.y - from.y) * e });
-  });
-  screen.caption('caption.wall1');
-  storm = 1.2;
-  yield* s.wait(W.fight);
-  screen.caption(null);
-  storm = 0;
-  yield* s.wait(1.6);
-  for (const a of waves) a.gone = true;
-  yield* s.wait(1);
-  screen.caption('caption.wall2');
-  yield* s.wait(W.quiet);
-  screen.caption(null);
+  yield* s.wait(1.4, eye);
   screen.black('');
   yield* s.wait(1.6);
   screen.go('midstad_gate', 'start');

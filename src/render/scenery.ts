@@ -488,11 +488,11 @@ export class Scenery {
 
   /** Houses stand like people do: whoever is behind one is hidden by it, and it turns glassy when that is the hero. */
   private readonly named = new Map<string, { o: MapObject; parts: Sprite[] }>();
-  /** Knocks a building down that has a name in the map file. */
-  wreck(id: string): void {
+  /** Knocks a building down that has a name in the map file, or sets it on fire (`burn` 1). */
+  wreck(id: string, burn = 2): void {
     const n = this.named.get(id);
     if (!n) return;
-    const p = building({ style: n.o.style as BuildingPlan['style'], w: Number(n.o.w), d: Number(n.o.d), h: Number(n.o.h), look: Number(n.o.look ?? 0), burn: 2 });
+    const p = building({ style: n.o.style as BuildingPlan['style'], w: Number(n.o.w), d: Number(n.o.d), h: Number(n.o.h), look: Number(n.o.look ?? 0), burn });
     const body = single(p);
     const [a, dark, hot] = n.parts as [Sprite, Sprite, Sprite];
     a.texture = dark.texture = body;
@@ -657,6 +657,10 @@ export class Scenery {
         put('brazier');
         this.fires.push({ x: o.x, y: o.y, z: 0.86, size: 'medium', seed: this.fires.length * 3 });
         this.lights.push({ x: o.x, y: o.y, z: 0.6, r: 6.2, colour: FIRELIGHT, power: 1, flicker: 1 });
+      } else if (o.type === 'basket') {
+        put('basket');
+        this.fires.push({ x: o.x, y: o.y + 0.02, z: 1.02, size: 'medium', seed: this.fires.length * 3 });
+        this.lights.push({ x: o.x, y: o.y + 0.4, z: 0.9, r: 6.4, colour: FIRELIGHT, power: 1, flicker: 1 });
       } else if (o.type === 'campfire') {
         put('campfire');
         this.fires.push({ x: o.x, y: o.y, z: 0.16, size: 'medium', seed: this.fires.length * 3 });

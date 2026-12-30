@@ -161,8 +161,12 @@
       { "wait": 1, "ladders": [18, 24.6, 32.6, 39], "climb": { "burning_legion": 5, "hell_thrall": 7, "imp": 5 }, "fly": 3, "say": "They're all coming! Shoulder to shoulder!" }
     ],
     "horde": { "low": 6, "medium": 11, "high": 18 }, "patience": 26, "left": 1, "between": 0.32,
-    "head": 17.4, "pace": 2.1, "swig": 2.1, "fall": 1.15, "stare": 2.8, "back": 3.4, "fight": 4.6, "quiet": 4.2,
+    "head": 17.4, "pace": 2.1, "swig": 2.1, "fall": 1.15, "stare": 2.8,
     "road": [[28, 34.6], [28, 43], [24, 49], [14, 54], [-6, 57], [-40, 60]]
+  },
+  "lastStand": {
+    "cry": "Highland or Lowland, we fight for the same land! For Brandaria!",
+    "high": 2.1, "close": 0.52, "rise": 6.5, "see": 1.6, "dive": 0.75, "raise": 2.4, "flood": 1.7, "horde": 130, "flow": 5.5
   },
   "midstad": {
     "head": 14, "pace": 2.2, "see": 40, "up": 5.6, "hold": 4.2, "city": [42, 24],

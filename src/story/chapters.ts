@@ -105,7 +105,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   the_wall: {
     area: 'the_wall', run: theWall,
-    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian_cart', 'fergus', 'ladder', 'winged_fiend', ...CLANS, ...CROWD, 'farm_woman', 'highlander_calm', 'highlander_calm_f', 'wagon', 'well', 'burning_legion'],
+    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian_cart', 'fergus', 'fergus_headless', 'fergus_head', 'fallen_angel', 'ladder', 'winged_fiend', ...CLANS, ...CROWD, 'farm_woman', 'highlander_calm', 'highlander_calm_f', 'wagon', 'well', 'burning_legion'],
     speakers: ['decimus', 'ewan', 'fergus', 'lucian'],
     day: 0.72,
     ready: { level: 5, side: 'brandaria', flags: SAVED_ALL },

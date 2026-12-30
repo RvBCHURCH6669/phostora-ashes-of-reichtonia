@@ -187,8 +187,26 @@ export function mushroom(look: number): Plant {
 }
 
 /** One tuft of tall grass with pale seed heads, drawn in front of or behind whoever walks past. */
+/** Heather: a low dark cushion covered with small bells. */
+function heather(look: number): Plant {
+  const p = plant(30, 18);
+  const rng = new Rng(look * 17 + 5);
+  const bell = [[0x6a3a78, 0x9a5aa8, 0xc488c8], [0x7a3a68, 0xa85a90, 0xd090b8], [0x5a3a70, 0x8a5aa0, 0xb484c4], [0x7a6a48, 0xa87aa0, 0xd8a8cc]][look % 4]!;
+  const stems = Array.from({ length: 34 }, () => ({ x: rng.range(-12, 12), t: rng.range(5, 12), l: rng.range(-0.2, 0.2) })).sort((a, b) => b.t - a.t);
+  for (const b of stems) {
+    const tall = b.t * (1 - Math.abs(b.x) / 19);
+    for (let y = 0; y < tall; y++) {
+      const x = Math.round(p.ox + b.x + b.l * y);
+      const k = y / tall;
+      dot(p, x, p.oy - y, k > 0.4 ? bell[k > 0.8 ? 2 : (x + y) % 2]! : (x + y) % 3 ? 0x3c4a30 : 0x52603a);
+      if (k > 0.55 && y % 2) dot(p, x + (b.l > 0 ? 1 : -1), p.oy - y, bell[1]!);
+    }
+  }
+  return p;
+}
 export function tuft(kind: string, look: number): Plant {
   if (kind === 'lupin') return lupin(look);
+  if (kind === 'heather') return heather(look);
   const p = plant(26, 24);
   const ramp = GRASS[kind]!;
   const rng = new Rng(look * 31 + kind.length);

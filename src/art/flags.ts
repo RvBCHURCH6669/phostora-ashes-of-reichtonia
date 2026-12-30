@@ -11,8 +11,9 @@ import { blank, dot } from './tiles';
  * Lucian lets Reichtonia go. The two of Reichtonia: `empire`: a golden phoenix in a laurel wreath on purple. It flies from the day Joseph
  * frees his people. `crimson`: a golden sun over laurel in a golden ring, from the years under Brandaria.
  */
-export type FlagKind = 'empire' | 'crimson' | 'aeriador' | 'eagle' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin';
+export type FlagKind = 'knot' | 'empire' | 'crimson' | 'aeriador' | 'eagle' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin';
 const CLOTH: Record<FlagKind, readonly number[]> = {
+  knot: [0x0a2016, 0x103222, 0x184630, 0x245c40],
   empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046], aeriador: [0x142a5e, 0x1f3f8c, 0x2c56b0, 0x4478d8],
   eagle: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6e4a0c, 0x94680f, 0xba8716, 0xd8a62c], silvacin: [0x08080c, 0x121218, 0x1e1e28, 0x30303e],
 };
@@ -21,7 +22,9 @@ const SILVER = [0x5a6890, 0x93a2c6, 0xd4def2, 0xffffff];
 /** The dwarves stitch in copper. The hand of the Sundarians is black on their yellow. */
 const COPPER = [0x6a2c18, 0xa8542c, 0xe08a50, 0xffc894];
 const BLACK = [0x0c080a, 0x14100f, 0x1c1614, 0x2a221c];
-const THREAD: Record<FlagKind, readonly number[]> = { empire: GOLD, crimson: GOLD, aeriador: SILVER, eagle: GOLD, brandaria: GOLD, dwarves: COPPER, sundarians: BLACK, silvacin: SILVER };
+/** Dark gold, for the banners with a knot that hang in Midstad and on the old wall. */
+const OLD_GOLD = [0x4e3612, 0x8a6420, 0xc4923a, 0xe6c274];
+const THREAD: Record<FlagKind, readonly number[]> = { knot: OLD_GOLD, empire: GOLD, crimson: GOLD, aeriador: SILVER, eagle: GOLD, brandaria: GOLD, dwarves: COPPER, sundarians: BLACK, silvacin: SILVER };
 
 /** W is lit, o is gold, x is in shadow. */
 const PHOENIX = [
@@ -194,6 +197,28 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
     return out;
   }
   if (kind === 'eagle') return eagle(out, put, cx);
+  if (kind === 'knot') {
+    // One line that runs over and under itself and never ends: four loops around the middle, in a ring
+    const deep = new Float32Array(w * h).fill(-9);
+    const stamp = (X: number, Y: number, z: number, r: number): void => {
+      for (let y = Math.floor(Y - r - 1); y <= Y + r + 1; y++) for (let x = Math.floor(X - r - 1); x <= X + r + 1; x++) {
+        const d = Math.hypot(x - X, y - Y);
+        if (d > r + 0.85 || x < 0 || y < 0 || x >= w || y >= h) continue;
+        const before = deep[y * w + x]!;
+        // The line only cuts what lies clearly below it, not its own last step
+        if (d > r ? before > z - 0.35 : before > z + 0.35) continue;
+        deep[y * w + x] = Math.max(before, z);
+        out[y * w + x] = d > r ? 0 : x - X + (y - Y) < -r * 0.35 ? 3 : 2;
+      }
+    };
+    const R = Math.min(w, h) / 2;
+    for (let i = 0; i < 1500; i++) {
+      const a = (i / 1500) * Math.PI * 6;
+      const far = R * (0.56 + 0.36 * Math.cos((a * 4) / 3));
+      stamp(cx + Math.cos(a + Math.PI / 4) * far, cy + Math.sin(a + Math.PI / 4) * far, Math.sin((a * 4) / 3), R * 0.085 + 0.35);
+    }
+    return out;
+  }
   if (kind === 'brandaria') {
     stag(put, cx);
     return out;
@@ -278,7 +303,7 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
   return out;
 }
 const made = (kind: FlagKind, w = 37, h = 33): { w: number; h: number; on: Uint8Array } => ({ w, h, on: sign(kind, w, h) });
-const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: made('empire'), crimson: made('crimson', 37, 37), aeriador: made('aeriador'), eagle: made('eagle', 37, 35), brandaria: made('brandaria', 39, 36), dwarves: made('dwarves'), sundarians: made('sundarians'), silvacin: made('silvacin') };
+const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: made('empire'), crimson: made('crimson', 37, 37), aeriador: made('aeriador'), eagle: made('eagle', 37, 35), knot: made('knot', 35, 35), brandaria: made('brandaria', 39, 36), dwarves: made('dwarves'), sundarians: made('sundarians'), silvacin: made('silvacin') };
 
 /** The sign of a flag on its own, for the front of a house: a colour for each pixel, or -1. */
 export function flagSign(kind: FlagKind): { w: number; h: number; at: (x: number, y: number) => number } {
@@ -328,6 +353,7 @@ export function hanging(phase: number, kind: FlagKind = 'empire', w = 41, h = 44
 
 /** The signs again, drawn small enough for a narrow banner. */
 const SMALL: Record<FlagKind, readonly string[]> = {
+  knot: ['....###.###....', '...#...#...#...', '..#...#.#...#..', '.#.###...###.#.', '#.#..#...#..#.#', '#.#...#.#...#.#', '#..#...#...#..#', '.#..##...##..#.', '#..#...#...#..#', '#.#...#.#...#.#', '#.#..#...#..#.#', '.#.###...###.#.', '..#...#.#...#..', '...#...#...#...', '....###.###....'],
   empire: ['#...............#', '##.....##......##', '###....###....###', '#####..##...#####', '.#####.###.#####.', '..#############..', '....#########....', '......#####......', '.....#.###.#.....', '....#.#.#.#.#....', '......#...#......', '.....#.....#.....'],
   crimson: ['.......#.......', '..#....#....#..', '...#.......#...', '.....#####.....', '....#######....', '.#..#######..#.', '#...#######...#', '....#######....', '..#..#####..#..', '...#.......#...', '#......#......#', '##..#..#..#..##', '.##...###...##.', '..###.....###..', '....#######....'],
   aeriador: ['....####...#.', '..######..###', '.####......#.', '.###.....#####', '####.......#.', '###........#.', '###........#.', '###........#.', '####.......#.', '.###.......#.', '.####......#.', '..######...#.', '....####.....'],

@@ -431,6 +431,12 @@ function ears(c: Character, q: Clay, skin: Material): void {
     q.egg([x * 0.182, -0.012, -0.012], [0.024, 0.04, 0.052], skin, 55);
     if (c.people !== 'lowell' && c.people !== 'half_elf') continue;
     const long = c.people === 'lowell' ? 1 : 0.68;
+    if (kind === 4) {
+      // Wood elves: hardly longer than a human ear, with a soft tip
+      q.tube([x * 0.178, -0.006, 0.014], [x * 0.238, -0.03, 0.078], 0.044, 0.02, skin, 55);
+      q.tube([x * 0.198, 0.028, 0.012], [x * 0.228, -0.006, 0.058], 0.016, 0.009, inner, 56);
+      continue;
+    }
     const [out, up, back] = ([[0.09, 0.13, -0.06], [0.17, 0.07, -0.08], [0.05, 0.2, -0.05], [0.19, -0.01, -0.05]] as const)[kind]!;
     q.tube([x * 0.178, -0.006, 0.012], [x * (0.182 + out * long * 0.55), back * 0.5, 0.02 + up * long * 0.5], 0.042, 0.032, skin, 55);
     q.tube([x * (0.182 + out * long * 0.55), back * 0.5, 0.02 + up * long * 0.5], [x * (0.182 + out * long), back, 0.02 + up * long], 0.032, 0.006, skin, 55);

@@ -15,7 +15,7 @@ import { Story } from '../src/story/story';
 import { Talk, able, holds, type Flags, type Line, type Listener } from '../src/story/talk';
 import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';
-import { tuning } from '../src/core/data';
+import { looks, peoples, tuning } from '../src/core/data';
 import { SKILLS } from './bot';
 import { tell } from './player';
 
@@ -262,6 +262,13 @@ describe('chapters', () => {
     expect(r.to).toBe('midstad_gate');
     expect(tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, place: 'flask', flags: { ...HOME } }).to).toBe('midstad_gate');
     expect(tell('midstad_gate', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME } }).to).toBe('end');
+  });
+  it('knows wood elves, whom nobody can play', () => {
+    expect(peoples.has('wood_elf')).toBe(false);
+    const elf = cast('farmer_bow');
+    expect(elf.name).toBe('Hunter');
+    expect(elf.features.ears).toBe(4);
+    expect(looks.npc.wood_elf!.skins.map((x) => parseInt(x, 16))).toContain(elf.skin);
   });
   it('lets some people kneel and pray, but not all of them', { timeout: 30000 }, () => {
     let kneeling = 0;

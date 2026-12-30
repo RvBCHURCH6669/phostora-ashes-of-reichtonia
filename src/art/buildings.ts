@@ -1,6 +1,7 @@
 import { hash2, Rng } from '../core/rng';
 import { ATHANOR } from './athanor';
 import { HOUSES } from './houses';
+import { MIDSTAD } from './midstad';
 import type { Picture } from './bake';
 import { dim, mix } from './colour';
 import { clouds } from './noise';
@@ -8,7 +9,8 @@ import { blank, dot } from './tiles';
 
 /** Houses, temples and gates of Tripolis: Roman stone among steep northern roofs. Drawn from the front, a little from above. */
 export interface BuildingPlan {
-  style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire' | 'clanhall' | 'deephall' | 'sunhouse' | 'glasshouse' | 'legate';
+  style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire' | 'clanhall' | 'deephall' | 'sunhouse' | 'glasshouse' | 'legate'
+    | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'terrace' | 'cathedral' | 'roundtower' | 'castle';
   /** Width, depth and height of the walls, in metres. */
   w: number;
   d: number;
@@ -476,7 +478,7 @@ function wall(plan: BuildingPlan): BuildingPicture {
 export function building(asked: BuildingPlan): BuildingPicture {
   // Whole pixels only, whatever the map says
   const plan = { ...asked, w: Math.round(asked.w * 16) / 16, h: Math.round(asked.h * 16) / 16 };
-  const far = ATHANOR[plan.style] ?? HOUSES[plan.style];
+  const far = ATHANOR[plan.style] ?? HOUSES[plan.style] ?? MIDSTAD[plan.style];
   if (far) return far.make(new Site(plan, plan.w * 16 + 24, Math.round(far.tall(plan)) + 8, 12));
   switch (plan.style) {
     case 'timber':

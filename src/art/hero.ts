@@ -3,6 +3,7 @@ import { dressOf, looksOf, peopleOf, weaponOf, type Character, type Dress } from
 import { classChoices, classes, weapons } from '../core/data';
 import { add, bake, glowing, lerp3, mat, place, STAIN, sub, type Axes, type Material, type Picture, type Shape, type V3 } from './bake';
 import { dim, mix, ramp } from './colour';
+import { GORE } from './flesh';
 import { head, hide, veins } from './head';
 import { plaited } from './knot';
 import { inEmblem } from './marks';
@@ -186,10 +187,17 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   back(ctx);
   if (!dress.plain) extras(ctx, view.playing);
   if (dress.carries) carry(ctx);
-  s.push({ k: 'tube', a: ctx.at([0, 0, 0.12]), b: lerp3(j.neck, j.head, 0.75), ra: 0.075 * Math.sqrt(b.girth), rb: 0.068 * Math.sqrt(b.girth), m: ctx.skin, part: 49 });
+  if (dress.headless) {
+    // A stump, and what still comes out of it
+    s.push({ k: 'tube', a: ctx.at([0, 0, 0.12]), b: lerp3(j.neck, j.head, 0.3), ra: 0.078, rb: 0.07, m: ctx.skin, part: 49 });
+    s.push({ k: 'egg', c: lerp3(j.neck, j.head, 0.36), r: [0.066, 0.066, 0.03], axes: j.faceAxes, m: GORE, part: 50 });
+    const f2 = q.frame ?? 0;
+    for (const [x, y, l] of [[-0.03, 0.03, 0.2], [0.03, 0.02, 0.27], [0, -0.03, 0.16]] as const) s.push({ k: 'tube', a: add(lerp3(j.neck, j.head, 0.36), [x, y, 0]), b: add(lerp3(j.neck, j.head, 0.36), [x * (2.4 + f2 * 0.4), y * 2.4, l * (0.7 + ((f2 * 3 + x * 90) % 3) * 0.16)]), ra: 0.02, rb: 0.006, m: GORE, part: 51 });
+    for (const [x, z] of [[-0.09, 0.08], [0.02, 0.1], [0.1, 0.06], [-0.03, 0.0], [0.07, -0.05]] as const) s.push({ k: 'dab', c: ctx.at([x, 0.2, z]), r: 0.035, m: GORE });
+  } else s.push({ k: 'tube', a: ctx.at([0, 0, 0.12]), b: lerp3(j.neck, j.head, 0.75), ra: 0.075 * Math.sqrt(b.girth), rb: 0.068 * Math.sqrt(b.girth), m: ctx.skin, part: 49 });
   // Chest places for beards and braids: a little further out over armour
   const chest = (p: V3): V3 => add(j.chest, j.body([p[0] * Math.sqrt(b.girth), p[1] * (0.86 + 0.14 * b.girth) + Math.sign(p[1]) * 0.03 * b.girth, p[2]]));
-  s.push(...head(c, { on: (p) => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k])), axes: j.faceAxes, k: b.k, at: chest, sway: ctx.sway, fine }));
+  if (!dress.headless) s.push(...head(c, { on: (p) => add(j.head, j.face([p[0] * b.k, p[1] * b.k, p[2] * b.k])), axes: j.faceAxes, k: b.k, at: chest, sway: ctx.sway, fine }));
   if (dress.bandage) bandage(ctx);
   if (dress.horns) horns(ctx);
   if (dress.sash) sash(ctx);

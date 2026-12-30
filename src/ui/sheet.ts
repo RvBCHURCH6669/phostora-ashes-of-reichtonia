@@ -141,10 +141,12 @@ export class Sheet {
     const line = (g: GearData, on: boolean): HTMLElement => {
       const name = h('b', {}, g.name);
       name.style.color = rarityColour(g);
-      return h('div', { class: 'sitem' }, pictureCanvas(gearPicture(g)), h('div', {}, name, h('small', {}, gearKind(g)), h('span', {}, gearLines(g).join(', ')), h('em', {}, g.line)), button(t(on ? 'sheet.take' : 'bag.wear'), () => {
+      const wear = button(t(on ? 'sheet.take' : 'bag.wear'), () => {
         x.wear(on ? null : g.id, place);
         this.draw();
-      }, on ? '' : 'crimson'));
+      }, on ? '' : 'crimson');
+      wear.dataset.key = `gear-${g.id}`;
+      return h('div', { class: 'sitem' }, pictureCanvas(gearPicture(g)), h('div', {}, name, h('small', {}, gearKind(g)), h('span', {}, gearLines(g).join(', ')), h('em', {}, g.line)), wear);
     };
     const pieces = h('div', { class: 'sgear' }, h('h3', {}, t(`slot.${place}`)), worn ? line(worn, true) : null, ...fits.map((g) => line(g, false)), !worn && !fits.length ? h('p', { class: 'cnote' }, t('sheet.pick')) : null);
     const can = h('div', {}, h('h3', {}, t('sheet.powers')), ...x.job.abilities.map((a, i) => h('div', { class: `spower ${i < x.powers.learned ? '' : 'locked'}` }, icon(a.id), h('div', {}, h('b', {}, a.name), h('p', {}, i < x.powers.learned ? a.text : t('sheet.locked'))))), h('h3', {}, t('sheet.passive')), h('div', { class: 'spower' }, h('div', {}, h('b', {}, people.passive), h('p', {}, people.passiveText))), h('h3', {}, t('sheet.perk')), h('p', { class: 'cnote' }, t('sheet.noPerk')));

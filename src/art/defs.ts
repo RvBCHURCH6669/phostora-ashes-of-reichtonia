@@ -1,12 +1,14 @@
 import { cast, inCast } from '../core/cast';
 import { dressOf, weaponOf, type Character } from '../core/character';
 import { weapons } from '../core/data';
+import { ANGEL_CLIPS, fallenAngel, headAlone } from './angel';
 import { hawk, wolf } from './beasts';
 import { bake, type Picture, type Shape } from './bake';
 import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
 import { brazier, hellThrall, HOUND_CLIPS, hound, imp, knightStatue } from './demons';
 import * as F from './furniture';
 import { BRUTE_CLIPS, burningLegion, FLY_CLIPS, infernalHexer, pitBrute, wingedFiend } from './legion';
+import * as H from './highland';
 import { hero, measure } from './hero';
 import { centaur, stretcher } from './riders';
 import * as R from './wagon';
@@ -87,10 +89,13 @@ const THINGS: FigureDef[] = [
   thing('torch', 14, 34, 6, F.torch), thing('chained', 34, 48, 14, F.chained),
   thing('round_table', 94, 86, 36, R.roundTable), thing('throne', 26, 52, 9, R.throne), thing('railing', 40, 24, 6, () => R.railing()), thing('railing_broken', 40, 24, 6, () => R.railing(true)), thing('well', 34, 46, 12, R.well), thing('shrine', 22, 42, 8, R.shrine), thing('scarecrow', 30, 38, 5, R.scarecrow),
   thing('wreck', 52, 46, 14, R.wreck), thing('ladder', 22, 44, 8, R.ladder), thing('nets', 42, 34, 6, R.nets), thing('beached', 60, 34, 12, R.beached), thing('charred_0', 40, 54, 6, () => R.charred(0)), thing('charred_1', 40, 58, 6, () => R.charred(1)), thing('charred_2', 36, 48, 6, () => R.charred(2)),
+  thing('menhir_0', 24, 48, 9, () => H.menhir(0)), thing('menhir_1', 24, 40, 9, () => H.menhir(1)), thing('menhir_2', 24, 48, 9, () => H.menhir(2)), thing('cairn', 30, 30, 11, H.cairn), thing('high_cross', 28, 56, 11, H.highCross), thing('mercat_cross', 62, 108, 27, H.mercatCross),
+  thing('dummy', 28, 40, 7, H.dummy), thing('anvil', 24, 26, 8, H.anvil), thing('peat', 34, 28, 10, H.peat), thing('laundry_0', 62, 44, 6, () => H.laundry(0)), thing('laundry_1', 62, 44, 6, () => H.laundry(1)), thing('woodpile', 36, 34, 12, H.woodpile), thing('sacks', 30, 24, 9, H.sacks), thing('signpost', 40, 46, 7, H.signpost),
+  thing('fallen_0', 52, 24, 13, () => H.fallen(0)), thing('fallen_1', 52, 24, 13, () => H.fallen(1)), thing('fallen_2', 52, 24, 13, () => H.fallen(2)), thing('basket', 20, 32, 9, H.basket),
 ];
 
 /** Demons that only some places need. They are drawn when a chapter asks for them. */
-export const LATE: readonly string[] = ['spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
+export const LATE: readonly string[] = ['menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
@@ -104,6 +109,8 @@ export const FIGURES: Record<string, FigureDef> = {
   winged_fiend: { id: 'winged_fiend', w: 104, h: 84, ox: 52, oy: 60, ppm: 24, clips: FLY_CLIPS, shapes: wingedFiend },
   infernal_hexer: { id: 'infernal_hexer', w: 72, h: 84, ox: 36, oy: 66, ppm: 21, clips: PERSON_CLIPS, shapes: (c, t, f) => infernalHexer(personPose(c, t, f), t) },
   pit_brute: { id: 'pit_brute', w: 176, h: 152, ox: 88, oy: 118, ppm: 36, clips: BRUTE_CLIPS, shapes: pitBrute },
+  fallen_angel: { id: 'fallen_angel', w: 148, h: 132, ox: 74, oy: 100, ppm: 20.5, clips: ANGEL_CLIPS, shapes: fallenAngel },
+  fergus_head: { id: 'fergus_head', w: 30, h: 34, ox: 15, oy: 17, ppm: 21, clips: { idle: { frames: 8, fps: 14, loop: true } }, sides: [DOWN], shapes: (_, t) => headAlone(t) },
   wagon: { id: 'wagon', w: 104, h: 104, ox: 52, oy: 66, ppm: 17.5, clips: { idle: { frames: 2, fps: 1.4, loop: true }, walk: { frames: 8, fps: 9, loop: true } }, shapes: (c, t) => R.wagon(c, t) },
   spring: { id: 'spring', w: 70, h: 84, ox: 35, oy: 58, ppm: 17, clips: { idle: { frames: 8, fps: 11, loop: true } }, sides: [DOWN], shapes: (_, t) => F.spring(t) },
   wolf: { id: 'wolf', w: 78, h: 70, ox: 39, oy: 50, ppm: 19, clips: HOUND_CLIPS, shapes: (c, t, f) => wolf(c, t, f) },

@@ -10,6 +10,15 @@
     { "id": "black", "name": "Black", "text": "Acid", "skins": ["35323f", "24222c", "4c4858"], "glow": "c8f03a" },
     { "id": "blue", "name": "Blue", "text": "Magic", "skins": ["2f5fc0", "1f3f8c", "4f8ae0"], "glow": "7ab8ff" }
   ],
+  "npc": {
+    "wood_elf": {
+      "about": "Wood elves of the deep forests. They live in the villages as hunters. Only people of the story can be one: they are not in the character creator.",
+      "like": "half_elf",
+      "skins": ["d0b484", "c0a26e", "a88c5a", "8e7448"],
+      "wear": { "main": "4f6a34", "second": "3f3a22", "trim": "a8863c", "metal": "8a8c74", "leather": "7a5228", "light": "b8b07c" },
+      "features": { "ears": 4 }
+    }
+  },
   "peoples": {
     "reichtonian": {
       "skins": ["f2cbaa", "e6b48e", "d8a078", "c48c62", "ac7a50"],

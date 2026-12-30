@@ -1,5 +1,6 @@
 import castJson from '../../data/cast.json';
 import { dressAs, plainCharacter, settle, skinsOf, type Dress, type Npc } from './character';
+import { looks } from './data';
 
 interface Entry {
   name?: string;
@@ -29,9 +30,11 @@ export function cast(id: string): Npc {
   const ready = made.get(id);
   if (ready) return ready;
   const e = entry(id);
-  const c = dressAs(plainCharacter(e.job ?? 'fighter', e.people ?? 'reichtonian', e.body ?? 'm'), e.people ?? 'reichtonian', e.body ?? 'm');
+  const own = looks.npc[e.people ?? ''];
+  const people = own?.like ?? e.people ?? 'reichtonian';
+  const c = dressAs(plainCharacter(e.job ?? 'fighter', people, e.body ?? 'm'), people, e.body ?? 'm');
   const l = e.look ?? {};
-  const skins = skinsOf(c);
+  const skins = own ? own.skins.map((s) => parseInt(s, 16)) : skinsOf(c);
   if (l.skin !== undefined) c.skin = skins[Math.min(skins.length - 1, l.skin)]!;
   if (l.eyes) c.eyes = parseInt(l.eyes, 16);
   if (l.hairColour) c.hairColour = parseInt(l.hairColour, 16);
@@ -40,11 +43,15 @@ export function cast(id: string): Npc {
   if (l.features) c.features = { ...c.features, ...l.features };
   c.scars = l.scars ?? [];
   settle(c);
+  if (own) {
+    c.features = { ...c.features, ...own.features };
+    c.skin = skins[Math.min(skins.length - 1, l.skin ?? 0)]!;
+  }
   c.job = e.job ?? 'fighter';
   if (e.path) c.path = e.path;
   if (e.dress?.hide) c.skin = parseInt(e.dress.hide, 16);
   c.name = e.name ?? id;
-  const npc: Npc = { ...c, dress: e.dress ?? {} };
+  const npc: Npc = { ...c, dress: own ? { ...e.dress, wear: { ...own.wear, ...e.dress?.wear } } : (e.dress ?? {}) };
   made.set(id, npc);
   return npc;
 }

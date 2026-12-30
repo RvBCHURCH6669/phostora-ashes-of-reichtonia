@@ -42,6 +42,10 @@ export class Stage {
   /** Sharp text and markers that light does not touch. */
   readonly labels = new Container();
 
+  /** How much more than usual the camera sees: 1 is normal, 2 twice as far each way. Only films use it. */
+  private far = 1;
+  /** The largest `far` the textures have room for. */
+  private room = 1;
   private readonly screen = new Container();
   private readonly lightHolder = new Container();
   private readonly glowHolder = new Container();
@@ -88,8 +92,9 @@ export class Stage {
     const byHeight = Math.ceil(h / 420);
     this.scale = Math.max(1, byArea, settings.camera === 'far' ? 1 : byHeight);
     // Two spare pixels each way let the camera slide smoothly between whole pixels.
-    this.viewW = Math.ceil(w / this.scale) + 4;
-    this.viewH = Math.ceil(h / this.scale) + 4;
+    this.base = this.scale;
+    this.viewW = Math.ceil((w * this.room) / this.scale) + 4;
+    this.viewH = Math.ceil((h * this.room) / this.scale) + 4;
     const q = QUALITY[settings.quality];
     for (const rt of [this.worldRT, this.lightRT, this.glowRT, this.bloomRT]) rt?.destroy(true);
     this.worldRT = RenderTexture.create({ width: this.viewW, height: this.viewH, scaleMode: 'nearest', antialias: false });
@@ -100,6 +105,27 @@ export class Stage {
     this.lightSprite.texture = this.lightRT;
     this.glowSprite.texture = this.glowRT;
     this.bloomSprite.texture = this.bloomRT;
+    this.see(1);
+  }
+  private see(far: number): void {
+    this.far = far;
+    this.scale = this.base / far;
+    this.viewW = Math.ceil(this.renderer.width / this.scale) + 4;
+    this.viewH = Math.ceil(this.renderer.height / this.scale) + 4;
+  }
+  private base = 3;
+  /** Lets the camera rise (more than 1) or come closer (less than 1). When it goes higher than before, new textures are made. */
+  zoom(far: number): void {
+    // Down on the ground again the large textures are not needed any more
+    const room = far <= 1 ? 1 : Math.max(this.room, far);
+    if (room !== this.room) {
+      this.room = room;
+      this.resize();
+    }
+    this.see(far);
+  }
+  get height(): number {
+    return this.far;
   }
 
   /** Where a ground position is on the web page, in page pixels. Used to aim with the mouse. */
