@@ -176,7 +176,7 @@ export class View {
     this.particles.update(dt);
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.begin();
     this.camera(world, alpha, dt);
-    this.scenery.draw(this.time, this.sorted, this.glow, this.lights);
+    this.scenery.draw(this.time, this.sorted, this.glow, this.lights, world.hero);
     this.drawFloor(world, dt);
     this.drawHazards(world);
     this.big = world.actors.filter((a) => a.alive && a.r > 0.7).map((a) => {
@@ -212,8 +212,10 @@ export class View {
     const w = world.map.w * PPM;
     const hh = world.map.h * PPM * SQUASH;
     const top = -this.scenery.theme.wallHeight;
-    p.x = w > halfW * 2 ? clamp(p.x, halfW - 24, w - halfW + 24) : w / 2;
-    p.y = hh - top > halfH * 2 ? clamp(p.y, top + halfH - 8, hh - halfH - 4) : (hh + top) / 2;
+    // Outdoors the picture ends at the last tree. Indoors a little darkness shows past the wall.
+    const past = world.map.data.grow ? 0 : 24;
+    p.x = w > halfW * 2 ? clamp(p.x, halfW - past, w - halfW + past) : w / 2;
+    p.y = hh - top > halfH * 2 ? clamp(p.y, top + halfH - Math.min(past, 8), hh - halfH - Math.min(past, 4)) : (hh + top) / 2;
     const k = this.cam.ready ? 1 - Math.exp(-dt * 7) : 1;
     this.cam.x += (p.x - this.cam.x) * k;
     this.cam.y += (p.y - this.cam.y) * k;
@@ -499,6 +501,14 @@ export class View {
 
   /** Embers drift up from the lava and fires all the time. */
   private ambientEmbers(): void {
+    const leaves = this.scenery.theme.leaves;
+    if (leaves && Math.random() < 0.3) {
+      // Leaves and petals let go of the trees and drift across the view
+      const k = 1 / (PPM * SQUASH);
+      this.particles.add({
+        x: (this.cam.x + (Math.random() - 0.4) * this.stage.viewW) / PPM, y: (this.cam.y + (Math.random() - 0.2) * this.stage.viewH) * k, z: 3 + Math.random() * 2, vx: -0.7 - Math.random() * 0.8, vz: -0.5, drag: 0, life: 5.5, size: 1, tint: leaves[Math.floor(Math.random() * leaves.length)]!,
+      });
+    }
     for (const l of this.scenery.lights) {
       if (Math.random() > 0.012) continue;
       const p = toPicture(l.x, l.y);

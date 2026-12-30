@@ -2,7 +2,7 @@
   "title.top": "PHOSTORA",
   "title.sub": "Ashes of Reichtonia",
   "title.new": "New Game",
-  "title.continue": "Continue",
+  "title.continue": "Continue, level {n}",
   "title.load": "Load",
   "title.settings": "Settings",
   "title.credits": "Credits",
@@ -120,9 +120,14 @@
   "fallen.again": "Get up",
   "fallen.title.quit": "Quit to title",
   "trial.title": "Take a weapon",
-  "trial.note": "The character creator comes in Milestone 4. Until then, pick a weapon and step into the Proving Ground.",
+  "trial.note": "The character creator comes in Milestone 4. Until then, pick a weapon.",
   "trial.fighter": "Sword and shield. Every third swing hits harder. Hold block to raise your guard.",
   "trial.ranger": "Bow. Run one way and shoot the other.",
   "trial.wizard": "Staff. Bolts of light that cost a little mana.",
-  "area.gravemaw": "The Proving Ground: straight to Gravemaw"
+  "area.gravemaw": "Gravemaw's Lair",
+  "title.places": "Or visit a place",
+  "banner.checkpoint": "You will return here if you fall.",
+  "area.proving_ground.line": "Nobody is watching. Something always is.",
+  "area.old_road": "The Old Road",
+  "area.old_road.line": "Someone still lights the lanterns."
 }

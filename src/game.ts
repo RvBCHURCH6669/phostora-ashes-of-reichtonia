@@ -38,6 +38,13 @@ const LOOKS: Record<string, PersonLook> = {
   wizard: { ...HERO_LOOK, skin: 0xb57a55, hair: 0x2a2036, beard: true, cloth: 0x2c4f8f, trim: 0xf0c45c, cloak: 0x28c4d8, metal: false, weight: 'robe' },
 };
 
+/** Places that can be visited from the title screen and the debug menu. */
+const PLACES = [
+  { id: 'proving_ground', area: 'proving_ground', wave: 0 },
+  { id: 'gravemaw', area: 'proving_ground', wave: 3 },
+  { id: 'old_road', area: 'old_road', wave: 0 },
+];
+
 /** Holds everything together: the title, the menus and the place the player is in. */
 export class Game {
   readonly saves = new Saves(localStorage);
@@ -71,7 +78,8 @@ export class Game {
     this.menus = new Menus({
       root: this.root,
       saves: this.saves,
-      newGame: () => this.chooseWeapon(),
+      newGame: () => this.chooseWeapon('proving_ground'),
+      places: () => PLACES.map((p) => ({ name: t(`area.${p.id}`), go: () => this.chooseWeapon(p.id) })),
       load: (d) => this.go(d),
       save: (slot) => this.save(slot),
       resume: () => this.resume(),
@@ -92,11 +100,8 @@ export class Game {
       givePotions: (n) => this.world && (this.world.hero.potions += n),
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
-      places: () => [
-        { id: 'proving_ground', name: t('area.proving_ground'), ready: true },
-        { id: 'gravemaw', name: t('area.gravemaw'), ready: true },
-      ],
-      goTo: (id) => this.go({ ...this.fresh(this.world?.hero.job.id ?? 'fighter'), ...(id === 'gravemaw' ? { checkpoint: '3' } : {}) }),
+      places: () => PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })),
+      goTo: (id) => this.go(this.fresh(this.world?.hero.job.id ?? 'fighter', id)),
       say: (text) => toast(this.root, text),
     });
     this.loop = new Loop(() => this.tick(), (a, dt) => this.draw(a, dt), showError);
@@ -139,10 +144,10 @@ export class Game {
   }
 
   /** A stand-in for the character creator: three ready-made heroes. */
-  private chooseWeapon(): void {
+  private chooseWeapon(place: string): void {
     const card = (job: string): HTMLElement => {
       const look = LOOKS[job]!;
-      const el = h('button', { class: 'btn card', type: 'button', onclick: () => this.go(this.fresh(job)) });
+      const el = h('button', { class: 'btn card', type: 'button', onclick: () => this.go(this.fresh(job, place)) });
       // The card needs one still picture, not a whole figure.
       const picture = bake(person(look, personPose('idle', 0, 0)), { w: 34, h: 40, ox: 17, oy: 36, ppm: 18.5 });
       el.append(pictureCanvas(picture), h('b', {}, weapon(HERO_WEAPON[job]!).name), h('small', {}, t(`trial.${job}`)));
@@ -151,9 +156,10 @@ export class Game {
     this.menus.custom(t('trial.title'), h('p', { style: 'margin:0;text-align:center;max-width:560px;color:var(--dim)' }, t('trial.note')), h('div', { class: 'cards' }, ...Object.keys(LOOKS).map(card)));
   }
 
-  /** A brand new save at the start of the Proving Ground. */
-  private fresh(job: string): SaveData {
-    return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: 'Hero', place: t('area.proving_ground'), level: 1 }, area: 'proving_ground', checkpoint: '0', seed: Math.floor(Math.random() * 1e9), player: { job }, flags: {} };
+  /** A brand new save at the start of a place. */
+  private fresh(job: string, place: string): SaveData {
+    const p = PLACES.find((x) => x.id === place) ?? PLACES[0]!;
+    return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: 'Hero', place: t(`area.${p.area}`), level: 1 }, area: p.area, checkpoint: String(p.wave), seed: Math.floor(Math.random() * 1e9), player: { job }, flags: {} };
   }
 
   private go(d: SaveData): void {
@@ -204,6 +210,7 @@ export class Game {
       this.hud.portrait(look);
       this.hud.drawMapBase(map);
       this.setMode('playing');
+      this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
     } finally {
       cover.remove();
     }
@@ -274,7 +281,7 @@ export class Game {
       'fallen',
       h('h2', {}, t('fallen.title')),
       h('p', { style: 'margin:0;text-align:center;max-width:460px' }, hints[Math.floor(Math.random() * hints.length)]!),
-      h('div', { class: 'row' }, button(t('fallen.again'), () => this.go(this.checkpoint!)), button(t('fallen.title.quit'), () => this.toTitle(), 'danger')),
+      h('div', { class: 'row' }, button(t('fallen.again'), () => this.go(this.checkpoint!), 'crimson'), button(t('fallen.title.quit'), () => this.toTitle(), 'blood')),
     );
   }
 

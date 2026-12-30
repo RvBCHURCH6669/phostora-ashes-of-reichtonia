@@ -6,8 +6,9 @@ import { paintFloor, paintLava, paintRune, paintWalls, THEMES, TH, TW, type Them
 import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
 import { toPicture } from '../core/space';
-import type { GameMap } from '../world/map';
+import type { GameMap, MapObject } from '../world/map';
 import { glowOf, pack } from '../art/atlas';
+import { bush, mushroom, paintMeadow, paintMist, rock, tree, tuft, type Plant } from '../art/wilds';
 import type { Batch } from './batch';
 import type { Stage } from './stage';
 
@@ -31,6 +32,8 @@ export class Scenery {
   readonly theme: Theme;
   readonly lights: Light[] = [];
   private readonly fires: { x: number; y: number; z: number; size: 'small' | 'medium' | 'large'; seed: number }[] = [];
+  private readonly standing: { s: Sprite; x: number; y: number; w: number; h: number; tall: boolean }[] = [];
+  private mist: TilingSprite | null = null;
   private readonly lava: { base: TilingSprite; glow: TilingSprite }[] = [];
 
   constructor(
@@ -42,14 +45,21 @@ export class Scenery {
   ) {
     this.theme = THEMES[map.data.theme] ?? THEMES.dungeon!;
     stage.ambient = this.theme.ambient;
-    this.floor(seed);
-    this.pools();
-    this.walls(seed);
+    if (map.data.grow) this.meadow();
+    else {
+      this.floor(seed);
+      this.pools();
+      this.walls(seed);
+    }
     this.objects(props);
   }
 
   private floor(seed: number): void {
-    const big = single(paintFloor(this.map, this.theme, seed));
+    this.spread(single(paintFloor(this.map, this.theme, seed)));
+  }
+
+  /** Lays one big picture on the ground. */
+  private spread(big: Texture): void {
     // Cut into squares, so parts that are off screen cost nothing.
     const n = 512;
     for (let y = 0; y < big.height; y += n) {
@@ -59,6 +69,38 @@ export class Scenery {
         s.cullable = true;
         this.stage.ground.addChild(s);
       }
+    }
+  }
+
+  /** Countryside: painted ground, then every tree, bush and tuft as its own standing picture. */
+  private meadow(): void {
+    this.spread(single(paintMeadow(this.map)));
+    const make: Record<string, (kind: string, look: number) => Plant> = { tree, bush, tuft, rock: (_, l) => rock(l), mushroom: (_, l) => mushroom(l) };
+    const plants = this.map.data.objects.filter((o) => make[o.type]);
+    const id = (o: MapObject): string => `${o.type}|${o.kind ?? ''}|${o.look}`;
+    const pictures = new Map<string, Plant>();
+    for (const o of plants) if (!pictures.has(id(o))) pictures.set(id(o), make[o.type]!(String(o.kind ?? ''), Number(o.look)));
+    const textures = pack([...pictures.values()]);
+    const sheet = new Map([...pictures.keys()].map((k, i) => [k, textures[i]!]));
+    for (const o of plants) {
+      const pic = pictures.get(id(o))!;
+      const p = toPicture(o.x, o.y);
+      const s = new Sprite(sheet.get(id(o))!);
+      // Every second one is mirrored, so the woods do not repeat
+      const flip = hash2(Math.floor(o.x * 9), Math.floor(o.y * 9), 4) > 0.5 && o.type !== 'rock' ? -1 : 1;
+      s.anchor.set(pic.ox / pic.w, pic.oy / pic.h);
+      s.scale.x = flip;
+      s.position.set(Math.round(p.x), Math.round(p.y));
+      s.zIndex = p.y;
+      this.stage.sorted.addChild(s);
+      this.standing.push({ s, x: p.x, y: p.y, w: pic.w / 2, h: pic.h, tall: o.type === 'tree' });
+    }
+    if (settings.quality !== 'low') {
+      const mist = new TilingSprite({ texture: single(paintMist(), 'linear'), width: this.map.w * TW, height: this.map.h * TH });
+      mist.tileScale.set(1.6, 1.2);
+      mist.alpha = 0.62;
+      this.stage.above.addChild(mist);
+      this.mist = mist;
     }
   }
 
@@ -138,14 +180,27 @@ export class Scenery {
         const shade = new Sprite(this.art.shadow);
         shade.anchor.set(0.5);
         shade.position.set(Math.round(p.x), Math.round(p.y));
-        shade.scale.set(id === 'brazier' ? 0.8 : 1.5);
+        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1 }[id] ?? 1.5);
         this.stage.shadows.addChild(shade);
       };
       if (o.type === 'brazier') {
         put('brazier');
         this.fires.push({ x: o.x, y: o.y, z: 0.86, size: 'medium', seed: this.fires.length * 3 });
         this.lights.push({ x: o.x, y: o.y, z: 0.6, r: 6.2, colour: FIRELIGHT, power: 1, flicker: 1 });
-      } else if (o.type === 'statue') put('statue');
+      } else if (o.type === 'campfire') {
+        put('campfire');
+        this.fires.push({ x: o.x, y: o.y, z: 0.16, size: 'medium', seed: this.fires.length * 3 });
+        this.lights.push({ x: o.x, y: o.y, z: 0.4, r: 9, colour: 0xffb070, power: 1, flicker: 1 });
+      } else if (o.type === 'lamp') {
+        put('lamp');
+        this.lights.push({ x: o.x + 0.3, y: o.y, z: 1.1, r: 4.2, colour: 0xffc070, power: 0.9, flicker: 0.35 });
+      } else if (o.type === 'tent' || o.type === 'cart') {
+        put(o.type);
+        this.lights.push({ x: o.x + (o.type === 'cart' ? 1 : 0), y: o.y + 0.6, z: 0.5, r: 3, colour: 0xffb060, power: 0.7, flicker: 0.4 });
+      } else if (o.type === 'waystone') {
+        put('waystone');
+        this.lights.push({ x: o.x, y: o.y, z: 0.9, r: 2.6, colour: 0xb48cff, power: 0.6, flicker: 0.1 });
+      } else if (o.type === 'log' || o.type === 'statue') put(o.type);
       else if (o.type === 'rune') {
         const t = single(paintRune(Number(o.r)));
         const s = new Sprite(t);
@@ -222,7 +277,18 @@ export class Scenery {
   }
 
   /** Moves the lava, the fires and the lights. */
-  draw(time: number, fire: Batch, glow: Batch, lights: Batch): void {
+  draw(time: number, fire: Batch, glow: Batch, lights: Batch, hero: { x: number; y: number }): void {
+    const h = toPicture(hero.x, hero.y);
+    for (const t of this.standing) {
+      const seen = this.stage.sees(t.x, t.y - t.h / 2, 46);
+      if (t.s.visible !== seen) t.s.visible = seen;
+      if (!seen || !t.tall) continue;
+      // A crown that would hide the hero turns glassy
+      const covers = t.y > h.y && Math.abs(t.x - h.x) < t.w * 0.8 && h.y - 12 > t.y - t.h;
+      const want = covers ? 0.38 : 1;
+      if (t.s.alpha !== want) t.s.alpha = Math.abs(t.s.alpha - want) < 0.05 ? want : t.s.alpha + (want - t.s.alpha) * 0.16;
+    }
+    this.mist?.tilePosition.set(time * 5, Math.sin(time * 0.2) * 12);
     for (const l of this.lava) {
       const x = Math.floor(time * 2.2);
       const y = Math.floor(time * 5);

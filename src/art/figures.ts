@@ -1,3 +1,4 @@
+import { campfire, cart, lamp, log, tent, waystone } from './camp';
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import overrides from '../../data/art.json';
 import { glowOf, pack, type Bytes } from './atlas';
@@ -130,5 +131,11 @@ export const FIGURES: Record<string, FigureDef> = {
   hellhound: { id: 'hellhound', w: 76, h: 70, ox: 38, oy: 50, ppm: 17, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, false) },
   gravemaw: { id: 'gravemaw', w: 210, h: 200, ox: 105, oy: 150, ppm: 52, clips: HOUND_CLIPS, shapes: (c, t, f) => hound(c, t, f, true) },
   statue: { id: 'statue', w: 52, h: 76, ox: 26, oy: 64, ppm: 16, clips: STILL, sides: [DOWN], shapes: () => knightStatue() },
+  tent: { id: 'tent', w: 60, h: 48, ox: 30, oy: 32, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => tent() },
+  cart: { id: 'cart', w: 52, h: 56, ox: 26, oy: 44, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => cart() },
+  lamp: { id: 'lamp', w: 24, h: 40, ox: 10, oy: 34, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => lamp() },
+  waystone: { id: 'waystone', w: 24, h: 44, ox: 12, oy: 36, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => waystone() },
+  campfire: { id: 'campfire', w: 28, h: 24, ox: 14, oy: 14, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => campfire() },
+  log: { id: 'log', w: 36, h: 18, ox: 18, oy: 12, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => log() },
   brazier: { id: 'brazier', w: 32, h: 32, ox: 16, oy: 26, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => brazier() },
 };

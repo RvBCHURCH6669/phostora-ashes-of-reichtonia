@@ -9,6 +9,8 @@ const ART: Record<string, string[]> = {
   dodge: ['....ww......', '...wwww.....', '....ww..g...', '..cwww...g..', '.ccwwwww.g..', 'ccc.ww..gg..', 'cc..www.g...', 'c..ww.ww....', '..ww...ww...', '.ww.....w...', 'g..g..g.....', '.g..g..g..g.'],
   potion: ['....kkkk....', '....knnk....', '....kwwk....', '....kwwk....', '...kwrrwk...', '..kwrrrrwk..', '.kwrprrrrwk.', '.kwprrrrrwk.', '.kwrrrrrrwk.', '.kwrrrrrrwk.', '..kwrrrrwk..', '...kkkkkk...'],
   attack: ['..........ww', '.........wwg', '........wwg.', '.......wwg..', '......wwg...', '.....wwg....', 'y...wwg.....', '.y.wwg......', '..ywg.......', '..yy........', '.m..y.......', 'm....y......'],
+  bow: ['.nn.........', '.wmn........', '.w.mn.......', '.w..mn......', '.w...mn.....', 'gwggggmgggy.', 'gwggggmgggyy', '.w...mn.....', '.w..mn......', '.w.mn.......', '.wmn........', '.nn.........'],
+  staff: ['.......bbb..', '......bwwcb.', '.....nbwccb.', '.....nbcccb.', '.....nnbbb..', '.....mnn....', '....mn......', '...mn.......', '..mn........', '.mn.........', 'mn..........', 'n...........'],
   block: ['.kkkkkkkkkk.', 'kwggggggggdk', 'kgyyyyyyyydk', 'kgyddyydd.dk', 'kgyddyydd.dk', 'kgyyyyyyyydk', 'kgyddyydd.dk', 'kgyddyydd.dk', '.kgyyyyyydk.', '..kgyyyydk..', '...kgyydk...', '....kkkk....'],
   interact: ['....ww......', '...wkkw.....', '...wkkw.....', '...wkkwww...', '...wkkwkkww.', '.wwwkkwkkwkw', 'wkkwkkkkkkkw', 'wkkkkkkkkkkw', '.wkkkkkkkkkw', '..wkkkkkkkw.', '...wkkkkkw..', '...wwwwwww..'],
   command: ['.nk.........', '.nkrrrrrr...', '.nkrrrrrrrr.', '.nkrryyrrr..', '.nkrryyrr...', '.nkrrrrrrr..', '.nkrrrrrrrr.', '.nk.........', '.nk.........', '.nk.........', '.nk.........', '.nk.........'],

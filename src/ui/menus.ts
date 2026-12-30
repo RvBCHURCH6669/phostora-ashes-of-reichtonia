@@ -4,12 +4,15 @@ import { SLOTS } from '../core/save';
 import { changeSettings, settings, type Settings } from '../core/settings';
 import { t } from '../core/strings';
 import { button, h, moveFocus, toast } from './dom';
+import { logo } from './logo';
 
 /** What the menus can ask the game to do. */
 export interface MenuHost {
   readonly root: HTMLElement;
   readonly saves: Saves;
   newGame(): void;
+  /** Places you can visit straight from the title while the story is being built. */
+  places(): { name: string; go: () => void }[];
   load(data: SaveData): void;
   /** Saves to a slot. Returns the reason if saving is not allowed right now. */
   save(slot: Slot): string | null;
@@ -73,24 +76,30 @@ export class Menus {
   title(): void {
     this.closeAll();
     const latest = this.host.saves.latest();
-    const heading = h('h1', {}, h('span', { class: 'top' }, t('title.top')), h('span', { class: 'sub' }, t('title.sub')));
+    const heading = logo();
     // Holding a finger on the title opens the hidden debug menu on phones.
     let hold = 0;
     heading.addEventListener('pointerdown', () => {
       hold = window.setTimeout(() => this.host.toggleDebug(), 800);
     });
     for (const end of ['pointerup', 'pointerleave', 'pointercancel'] as const) heading.addEventListener(end, () => clearTimeout(hold));
+    const saved = latest ? this.host.saves.read(latest) : null;
     const menu = h(
       'div',
-      { class: document.fullscreenEnabled ? 'menu four' : 'menu' },
-      latest ? button(t('title.continue'), () => this.host.load(this.host.saves.read(latest)!), 'wide') : null,
-      button(t('title.new'), () => this.host.newGame(), 'wide'),
-      button(t('title.load'), () => this.slots('load')),
-      button(t('title.settings'), () => this.settings()),
-      button(t('title.credits'), () => this.credits()),
-      document.fullscreenEnabled ? button(t('title.fullscreen'), () => void goFullscreen()) : null,
+      { class: 'panel menu' },
+      saved ? button(t('title.continue', { n: saved.title.level }), () => this.host.load(saved), 'crimson') : null,
+      button(t('title.new'), () => this.host.newGame(), saved ? 'purple' : 'crimson'),
+      h(
+        'div',
+        { class: 'line' },
+        button(t('title.load'), () => this.slots('load')),
+        button(t('title.settings'), () => this.settings()),
+        button(t('title.credits'), () => this.credits()),
+        document.fullscreenEnabled ? button(t('title.fullscreen'), () => void goFullscreen()) : null,
+      ),
     );
-    this.push(h('div', { class: 'screen title' }, heading, menu, h('p', { class: 'motto' }, t('title.motto'))));
+    const places = h('div', { class: 'places' }, h('span', {}, t('title.places')), h('div', { class: 'row' }, ...this.host.places().map((p) => button(p.name, p.go, 'plain'))));
+    this.push(h('div', { class: 'screen title' }, heading, menu, places));
   }
 
   pause(): void {
@@ -106,11 +115,11 @@ export class Menus {
           h(
             'div',
             { class: 'col scroll' },
-            button(t('pause.resume'), () => this.host.resume()),
+            button(t('pause.resume'), () => this.host.resume(), 'crimson'),
             button(t('pause.save'), () => this.slots('save')),
             button(t('pause.load'), () => this.slots('load')),
             button(t('pause.settings'), () => this.settings()),
-            button(t('pause.quit'), () => this.host.quit(), 'danger'),
+            button(t('pause.quit'), () => this.host.quit(), 'blood'),
           ),
         ),
       ),

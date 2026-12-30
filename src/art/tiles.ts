@@ -37,6 +37,8 @@ export interface Theme {
   top: number;
   ambient: [number, number, number];
   wallHeight: number;
+  /** Colours of the leaves that drift through the air, if there are any. */
+  leaves?: readonly number[];
 }
 export const THEMES: Record<string, Theme> = {
   dungeon: {
@@ -48,6 +50,12 @@ export const THEMES: Record<string, Theme> = {
     top: 0x241a36,
     ambient: [0.46, 0.36, 0.61],
     wallHeight: 46,
+  },
+  wilds: {
+    slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,
+    ambient: [0.78, 0.68, 0.84],
+    wallHeight: 0,
+    leaves: [0xf264a6, 0xff98c4, 0xf09a3a, 0xe6523c],
   },
 };
 

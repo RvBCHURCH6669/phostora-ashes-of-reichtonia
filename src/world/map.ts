@@ -1,4 +1,5 @@
 import type { Point } from '../core/settings';
+import type { GrowPlan } from './grow';
 
 /** One thing standing in the map. Extra fields depend on the kind of object. */
 export interface MapObject {
@@ -15,13 +16,17 @@ export interface MapData {
   rows: string[];
   start: Point;
   objects: MapObject[];
+  /** Countryside is grown from a plan instead of being drawn letter by letter. */
+  grow?: GrowPlan;
 }
 
-export type Cell = 'void' | 'floor' | 'brick' | 'wall' | 'lava';
-const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava' };
+export type Cell = 'void' | 'floor' | 'brick' | 'wall' | 'lava' | 'grass' | 'road' | 'water' | 'thicket';
+const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket' };
+const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket']);
+const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket']);
 
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
-const SOLID_OBJECTS: Record<string, number> = { brazier: 0.4, pillar: 0.75, statue: 0.95 };
+const SOLID_OBJECTS: Record<string, number> = { brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5 };
 
 export interface Obstacle extends Point {
   r: number;
@@ -31,6 +36,8 @@ export class GameMap {
   readonly w: number;
   readonly h: number;
   readonly obstacles: Obstacle[] = [];
+  /** Obstacles sorted by square, so a crowd in a forest only checks the trees beside it. */
+  private readonly near: (Obstacle[] | undefined)[] = [];
   private readonly cells: Cell[];
 
   constructor(readonly data: MapData) {
@@ -49,6 +56,14 @@ export class GameMap {
       const r = SOLID_OBJECTS[o.type];
       if (r) this.obstacles.push({ x: o.x, y: o.y, r });
     }
+    const REACH = 1.6;
+    for (const o of this.obstacles) {
+      for (let y = Math.floor(o.y - o.r - REACH); y <= o.y + o.r + REACH; y++) {
+        for (let x = Math.floor(o.x - o.r - REACH); x <= o.x + o.r + REACH; x++) {
+          if (x >= 0 && y >= 0 && x < this.w && y < this.h) (this.near[y * this.w + x] ??= []).push(o);
+        }
+      }
+    }
   }
 
   cell(x: number, y: number): Cell {
@@ -58,14 +73,12 @@ export class GameMap {
 
   /** Walls, lava and the outside stop anyone who walks. */
   blocks(x: number, y: number): boolean {
-    const c = this.cell(x, y);
-    return c === 'wall' || c === 'lava' || c === 'void';
+    return NO_WALK.has(this.cell(x, y));
   }
 
   /** Walls stop arrows and spells. Lava does not. */
   stopsShots(x: number, y: number): boolean {
-    const c = this.cell(x, y);
-    return c === 'wall' || c === 'void';
+    return NO_SHOTS.has(this.cell(x, y));
   }
 
   /** Pushes a round body out of walls and obstacles. Returns true if it touched something. */
@@ -101,7 +114,7 @@ export class GameMap {
           p.y = ny + dy * r;
         }
       }
-      for (const o of this.obstacles) {
+      for (const o of this.near[Math.floor(p.y) * this.w + Math.floor(p.x)] ?? []) {
         const dx = p.x - o.x;
         const dy = p.y - o.y;
         const d = Math.hypot(dx, dy) || 1e-6;

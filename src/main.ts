@@ -1,6 +1,7 @@
 import '@fontsource/pixelify-sans/latin-400.css';
 import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/pixelify-sans/latin-700.css';
+import '@fontsource/cinzel/latin-900.css';
 import './ui/style.css';
 import { catchErrors, showError } from './core/errors';
 import { installFrames } from './ui/frames';

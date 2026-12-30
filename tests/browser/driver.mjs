@@ -17,11 +17,12 @@ export async function open(size) {
   const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const context = await browser.newContext({ ...SIZES[size], acceptDownloads: true });
   const page = await context.newPage();
+  page.setDefaultTimeout(12000); // A missing button should fail quickly
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(URL_);
-  await page.waitForSelector('.title h1', { timeout: 30000 });
+  await page.waitForSelector('.title .logo canvas', { timeout: 30000 });
   const cdp = await context.newCDPSession(page);
   const touches = new Map();
   const send = (type) =>

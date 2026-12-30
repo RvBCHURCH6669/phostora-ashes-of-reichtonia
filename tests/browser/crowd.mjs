@@ -1,12 +1,13 @@
 // Speed test: a crowd of demons, fire and warnings, with the processor slowed down like a mid-range phone.
-// Usage: node tests/browser/crowd.mjs phone medium 4
+// Usage: node tests/browser/crowd.mjs phone medium 4 ["The Old Road"]
 import { check, finish, open } from './driver.mjs';
-const [size = 'phone', quality = 'medium', slow = '4'] = process.argv.slice(2);
+const [size = 'phone', quality = 'medium', slow = '4', place = ''] = process.argv.slice(2);
 const g = await open(size);
 await g.page.evaluate((q) => localStorage.setItem('phostora-ashes.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('phostora-ashes.settings') ?? '{}'), quality: q })), quality);
 await g.page.reload();
-await g.page.waitForSelector('.title h1, .title .logo');
-await g.click('New Game');
+await g.page.waitForSelector('.title .logo canvas');
+if (place) await g.press(g.page.getByRole('button', { name: place }));
+else await g.click('New Game');
 await g.press(g.page.locator('.card').first());
 await g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });
 await g.page.evaluate(() => {
@@ -17,7 +18,8 @@ await g.page.evaluate(() => {
     const p = w.spotNear(w.hero, 3, 13, 0.4);
     w.spawn(['hell_thrall', 'imp', 'hell_thrall', 'hellhound'][i % 4], p.x, p.y).alert = true;
   }
-  w.spawn('gravemaw', 23, 9);
+  const b = w.spotNear(w.hero, 6, 9, 1.2);
+  w.spawn('gravemaw', b.x, b.y);
 });
 await g.cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(slow) });
 await g.wait(1500);
@@ -45,8 +47,8 @@ if (process.env.PROFILE) {
 const sorted = r.gaps.slice(2).sort((a, b) => a - b);
 const mean = sorted.reduce((a, b) => a + b, 0) / sorted.length;
 const p95 = sorted[Math.floor(sorted.length * 0.95)];
-await g.shot(`crowd-${quality}`);
-check(`${size}, ${quality}, processor ${slow}x slower, ${r.alive} demons: smooth`, 1000 / mean > 30 && p95 < 50, `${(1000 / mean).toFixed(0)} fps, slowest 5% ${p95.toFixed(0)} ms`);
+await g.shot(`crowd-${place ? 'wilds-' : ''}${quality}`);
+check(`${place || 'dungeon'}, ${size}, ${quality}, processor ${slow}x slower, ${r.alive} demons: smooth`, 1000 / mean > 30 && p95 < 50, `${(1000 / mean).toFixed(0)} fps, slowest 5% ${p95.toFixed(0)} ms`);
 check('no console errors', g.errors.length === 0, g.errors.slice(0, 3).join(' | '));
 await g.browser.close();
 finish();
