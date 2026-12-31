@@ -354,6 +354,8 @@ export class World {
   }
   /** When something was used last, so one press never counts twice. */
   usedAt = -9;
+  /** Parts of the city the demons hold, as rings around a middle. The maps show them in red. */
+  taken: { x: number; y: number; from: number; to: number }[] = [];
   /** Places the hero may want to walk to. */
   marks: Mark[] = [];
   /** How far a button that has to be held has come, from 0 to 1. */

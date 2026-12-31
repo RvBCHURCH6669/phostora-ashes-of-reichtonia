@@ -11,20 +11,22 @@ import { blank, dot } from './tiles';
  * Lucian lets Reichtonia go. The two of Reichtonia: `empire`: a golden phoenix in a laurel wreath on purple. It flies from the day Joseph
  * frees his people. `crimson`: a golden sun over laurel in a golden ring, from the years under Brandaria.
  */
-export type FlagKind = 'knot' | 'empire' | 'crimson' | 'aeriador' | 'eagle' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin';
+export type FlagKind = 'knot' | 'empire' | 'crimson' | 'aeriador' | 'eagle' | 'brandaria' | 'dwarves' | 'sundarians' | 'silvacin' | 'demon';
 const CLOTH: Record<FlagKind, readonly number[]> = {
   knot: [0x0a2016, 0x103222, 0x184630, 0x245c40],
   empire: [0x2a1048, 0x43206e, 0x5c2c96, 0x7a3fc0], crimson: [0x3c0a18, 0x641426, 0x8a2034, 0xac3046], aeriador: [0x142a5e, 0x1f3f8c, 0x2c56b0, 0x4478d8],
-  eagle: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6e4a0c, 0x94680f, 0xba8716, 0xd8a62c], silvacin: [0x08080c, 0x121218, 0x1e1e28, 0x30303e],
+  eagle: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], brandaria: [0x0a2a18, 0x10442a, 0x186238, 0x2a8450], dwarves: [0x241e28, 0x3a3240, 0x544a58, 0x746878], sundarians: [0x6e4a0c, 0x94680f, 0xba8716, 0xd8a62c], silvacin: [0x08080c, 0x121218, 0x1e1e28, 0x30303e], demon: [0x0a0508, 0x180a0e, 0x281016, 0x3a181e],
 };
 const GOLD = [0x7a4a1c, 0xb8792c, 0xeeb550, 0xffe7a6];
 const SILVER = [0x5a6890, 0x93a2c6, 0xd4def2, 0xffffff];
 /** The dwarves stitch in copper. The hand of the Sundarians is black on their yellow. */
 const COPPER = [0x6a2c18, 0xa8542c, 0xe08a50, 0xffc894];
 const BLACK = [0x0c080a, 0x14100f, 0x1c1614, 0x2a221c];
+/** What the demons write their sign with. */
+const BLOOD = [0x4a0a0c, 0x8e1414, 0xd22a1c, 0xff7a44];
 /** Dark gold, for the banners with a knot that hang in Midstad and on the old wall. */
 const OLD_GOLD = [0x4e3612, 0x8a6420, 0xc4923a, 0xe6c274];
-const THREAD: Record<FlagKind, readonly number[]> = { knot: OLD_GOLD, empire: GOLD, crimson: GOLD, aeriador: SILVER, eagle: GOLD, brandaria: GOLD, dwarves: COPPER, sundarians: BLACK, silvacin: SILVER };
+const THREAD: Record<FlagKind, readonly number[]> = { knot: OLD_GOLD, empire: GOLD, crimson: GOLD, aeriador: SILVER, eagle: GOLD, brandaria: GOLD, dwarves: COPPER, sundarians: BLACK, silvacin: SILVER, demon: BLOOD };
 
 /** W is lit, o is gold, x is in shadow. */
 const PHOENIX = [
@@ -219,6 +221,22 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
     }
     return out;
   }
+  if (kind === 'demon') {
+    // A skull with two great horns, and a crown of claws below it
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = Math.abs(x - cx);
+      const v = y - cy;
+      const skull = Math.hypot(u / 7.4, (v + 1) / 7.6) < 1 || (v > 3 && v < 10 && u < 4.6 - (v - 3) * 0.12);
+      const eye = Math.hypot((u - 3.4) / 2.3, (v + 0.6 - u * 0.24) / 1.9) < 1;
+      const gap = (u < 0.8 && v > 2 && v < 5) || (v > 6.6 && v < 9.6 && u < 4 && Math.floor(u) % 2 === 1);
+      const turn = Math.atan2(v + 6, u - 4);
+      const far = Math.hypot(u - 4, v + 6);
+      const horn = Math.abs(far - 9.5) < 2.5 - Math.abs(turn + 0.7) * 1.5 && turn > -2 && turn < 0.4;
+      const claw = v > 10.5 && v < 15.5 - Math.abs((u % 5) - 2.5) * 1.8 && u < 11;
+      if (horn || claw || (skull && !eye && !gap)) put(x, y, x - cx + v < -5 ? 3 : x - cx + v > 7 ? 1 : 2);
+    }
+    return out;
+  }
   if (kind === 'brandaria') {
     stag(put, cx);
     return out;
@@ -303,7 +321,7 @@ function sign(kind: FlagKind, w: number, h: number): Uint8Array {
   return out;
 }
 const made = (kind: FlagKind, w = 37, h = 33): { w: number; h: number; on: Uint8Array } => ({ w, h, on: sign(kind, w, h) });
-const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: made('empire'), crimson: made('crimson', 37, 37), aeriador: made('aeriador'), eagle: made('eagle', 37, 35), knot: made('knot', 35, 35), brandaria: made('brandaria', 39, 36), dwarves: made('dwarves'), sundarians: made('sundarians'), silvacin: made('silvacin') };
+const SIGNS: Record<FlagKind, { w: number; h: number; on: Uint8Array }> = { empire: made('empire'), crimson: made('crimson', 37, 37), aeriador: made('aeriador'), eagle: made('eagle', 37, 35), knot: made('knot', 35, 35), brandaria: made('brandaria', 39, 36), dwarves: made('dwarves'), sundarians: made('sundarians'), silvacin: made('silvacin'), demon: made('demon') };
 
 /** The sign of a flag on its own, for the front of a house: a colour for each pixel, or -1. */
 export function flagSign(kind: FlagKind): { w: number; h: number; at: (x: number, y: number) => number } {
@@ -339,11 +357,11 @@ export function hanging(phase: number, kind: FlagKind = 'empire', w = 41, h = 44
     const push = Math.sin(a) * (y / h) * 1.8;
     for (let x = 0; x < w; x++) {
       const fold = 0.42 + 0.2 * Math.cos(a + x * 0.2) + 0.13 * Math.sin(x * 0.52 + 0.8) - (y / h) * 0.06;
-      dot(p, Math.round(4 + x + push), 3 + y, weave(kind, x, y, w, fold, h * 0.48));
+      if (!torn(kind, x, y, w, h, 'down')) dot(p, Math.round(4 + x + push), 3 + y, weave(kind, x, y, w, fold, h * 0.48));
     }
   }
   // Fringe
-  for (let x = 0; x < w; x++) {
+  for (let x = 0; x < w && kind !== 'demon'; x++) {
     const push = Math.sin(h * 0.17 - phase * Math.PI * 2) * 1.8;
     const long = 3 + ((x * 7) % 3 ? 1 : 0);
     for (let k = 0; k < long; k++) dot(p, Math.round(4 + x + push * (1 + k * 0.05)), 3 + h + k, GOLD[k === 0 ? 3 : x % 2 ? 2 : 1]!);
@@ -351,6 +369,13 @@ export function hanging(phase: number, kind: FlagKind = 'empire', w = 41, h = 44
   return p;
 }
 
+/** Demon cloth is torn: whole pieces of the edge are gone, and there are holes in it. */
+const torn = (kind: FlagKind, x: number, y: number, w: number, h: number, free: 'right' | 'down'): boolean => {
+  if (kind !== 'demon') return false;
+  const end = free === 'right' ? (w - x) / w : (h - y) / h;
+  const across = free === 'right' ? y : x;
+  return end < 0.04 + clouds(across * 0.34, 3, 77, 2) * 0.3 || clouds(x * 0.16, y * 0.16, 78, 2) > 0.79;
+};
 /** The signs again, drawn small enough for a narrow banner. */
 const SMALL: Record<FlagKind, readonly string[]> = {
   knot: ['....###.###....', '...#...#...#...', '..#...#.#...#..', '.#.###...###.#.', '#.#..#...#..#.#', '#.#...#.#...#.#', '#..#...#...#..#', '.#..##...##..#.', '#..#...#...#..#', '#.#...#.#...#.#', '#.#..#...#..#.#', '.#.###...###.#.', '..#...#.#...#..', '...#...#...#...', '....###.###....'],
@@ -361,6 +386,7 @@ const SMALL: Record<FlagKind, readonly string[]> = {
   eagle: ['......#.#.#......', '#...#.#.#.#.#...#', '##...#.....#...##', '###....###....###', '####..####...####', '.####.#####.####.', '#####..####.#####', '.#####.####.####.', '..#############..', '...###########...', '....#########....', '......#####......', '....#.#####.#....', '...##..###..##...', '.....#.###.#.....', '......#.#.#......'],
   dwarves: ['...#######...', '...#######...', '...#######...', '......#......', '......#......', '......#......', '......#......', '.............', '###########..', '.############', '...######....', '....####.....', '....####.....', '..########...'],
   sundarians: ['.....#..#....', '..#..#..#....', '..#..#..#..#.', '..##.##.##.#.', '..##.##.##.##', '..##.##.##.##', '..##########.', '#.##########.', '##.#########.', '.###########.', '..#########..', '...#######...', '....#####....', '....#####....', '....#..##....', '....#...#....'],
+  demon: ['#...........#', '##.........##', '.##.......##.', '.###.....###.', '..##.###.##..', '...#######...', '..#########..', '..#..###..#..', '..#...#...#..', '..###.#.###..', '...#######...', '....#.#.#....', '....#.#.#....', '.............', '.#..#.#..#...', '..#..#..#....'],
   silvacin: ['##...........', '#.###...##...', '#...###.###..', '#.....##.#...', '#..##..##....', '#.###...##.##', '#..#....#####', '#.......##.#.', '#.......##...', '#..#....####.', '#.###...##.##', '#..##..##....', '#.....##.#...', '#...###.###..', '#.###...##...', '##...........'],
 };
 /** A long narrow banner for a pillar. The sign sits high, a line of gold runs down both edges, and it ends in two points. */
@@ -377,7 +403,7 @@ export function narrow(phase: number, kind: FlagKind = 'empire', w = 19, h = 49)
       const mid = Math.abs(x - (w - 1) / 2);
       // Two points at the bottom
       const end = h - 9 + mid * 1.05;
-      if (y > end) continue;
+      if (y > end || torn(kind, x, y, w, h - 6, 'down')) continue;
       const light = Math.max(0, Math.min(0.999, 0.45 + 0.2 * Math.cos(a + x * 0.3) + 0.14 * Math.sin(x * 0.9 + 0.5)));
       let c = CLOTH[kind][Math.floor(light * 4)]!;
       if (sign[y - 7]?.[x - left] === '#') c = metal[light > 0.5 ? 3 : 2]!;
@@ -401,7 +427,7 @@ export function flying(phase: number, kind: FlagKind = 'empire'): Picture {
   for (let x = 0; x < w; x++) {
     const a = x * 0.3 - phase * Math.PI * 2;
     const lift = Math.sin(a) * (x / w) * 3.2 + x * 0.06;
-    for (let y = 0; y < h; y++) dot(p, 4 + x, Math.round(4 + y + lift), weave(kind, x, y, w, 0.46 + 0.34 * Math.cos(a), h * 0.5));
+    for (let y = 0; y < h; y++) if (!torn(kind, x, y, w, h, 'right')) dot(p, 4 + x, Math.round(4 + y + lift), weave(kind, x, y, w, 0.46 + 0.34 * Math.cos(a), h * 0.5));
   }
   return p;
 }

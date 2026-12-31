@@ -78,6 +78,10 @@ export class Fort {
   readonly rings: Ring[];
   readonly spurs: Spur[] = [];
   readonly stairs: Stair[] = [];
+  /** Gates that are blocked, as "wall:bearing". Nobody gets through, on foot or by following somebody. */
+  readonly shut = new Set<string>();
+  /** Rings the demons hold. The walls that lead into them are cut off as well. */
+  readonly lost = new Set<string>();
   constructor(readonly plan: FortPlan) {
     this.cx = plan.center[0]!;
     this.cy = plan.center[1]!;
@@ -117,11 +121,11 @@ export class Fort {
     for (const w of this.walls) {
       let d = Math.max(w.from - r, r - w.to);
       if (d > 6 && d >= best) continue;
-      if (!above) for (const g of w.gates) d = Math.max(d, this.plan.gate / 2 - Math.abs(swing(g * RAD, a)) * r);
+      if (!above) for (const g of w.gates) if (!this.shut.has(`${w.id}:${g}`)) d = Math.max(d, this.plan.gate / 2 - Math.abs(swing(g * RAD, a)) * r);
       if (d < best) best = d;
     }
     for (const s of this.spurs) {
-      if (r < s.from - 6 || r > s.to + 6) continue;
+      if (r < s.from - 6 || r > s.to + 6 || (above && !shut && this.lost.has(s.ring))) continue;
       const t = Math.abs(swing(s.a, a)) * r;
       let d = Math.max(t - s.half, s.from - 0.5 - r, r - s.to - 0.5);
       if (!shut && (!above || s.open)) d = Math.max(d, s.gate.half - Math.abs(r - s.gate.at));

@@ -1,13 +1,15 @@
 import { hash2 } from '../core/rng';
+import { GUIDE } from '../world/guide';
 import type { BuildingPicture, BuildingPlan, Site } from './buildings';
 import { dim, mix } from './colour';
 import { hanging, narrow, type FlagKind } from './flags';
 import { ashlar, carving, drystone, mossy, rubble, slate, thatch, turf, type Paint } from './masonry';
 import { clouds } from './noise';
+import { arcade, cagework, closehouse, forestair, land, slip, towncastle } from './oldTown';
 
-// The houses of Midstad, each after a real place. The outer ring is the Highlands: thatch, turf, dry stone, tower houses
-// and brochs. The second ring is the old town of Edinburgh: tall soot-black tenements with crow steps, corbelled turrets
-// and forests of chimney pots. The third is Dublin: Georgian terraces, a cathedral, and round towers with pointed caps.
+// The houses of Midstad, each after a real place (docs/buildings.md). Here are the outer ring, which is the Highlands: thatch,
+// turf, dry stone, tower houses and brochs, and the great buildings of all rings. The streets of the two inner rings are in
+// oldTown.ts.
 
 export type Roof = (u: number, t: number, lit: number) => number;
 const FIRE = [0x7a1c14, 0xd8481c, 0xff9a34, 0xffe08a];
@@ -156,7 +158,8 @@ export function clutter(s: Site, x: number, n: number): void {
 }
 
 const SLATES = [0x4e586c, 0x5a5a68, 0x465462, 0x5c5464];
-const HARL = [0xc8bca8, 0xb8a890, 0xccb898, 0xb4b0a8];
+const HARL = GUIDE.croft!.walls;
+const wallOf = (id: string, look: number): number => GUIDE[id]!.walls[look % GUIDE[id]!.walls.length]!;
 
 // ---- The outer ring: the Highlands ----
 
@@ -166,7 +169,7 @@ function blackhouse(s: Site): void {
   const wide = Math.round(w * 16);
   const wall = Math.round(h * 16);
   const deep = Math.round(d * 12 * 1.02);
-  const stone = mossy(drystone(0x8a8894, look + 3), wall, look, 1.3);
+  const stone = mossy(drystone(wallOf('blackhouse', look), look + 3), wall, look, 1.3);
   const roof = look % 3 === 1 ? turf(look) : thatch([0x9a8250, 0x8a7648, 0xa08a58][look % 3]!, look);
   // The roof has round ends, and sits inside the thick wall
   for (let t = 0; t < deep; t++) {
@@ -204,7 +207,7 @@ function croft(s: Site): void {
   const wall = Math.round(h * 16);
   const deep = Math.round(d * 12);
   const lime = look % 2 === 0;
-  const laid = lime ? s.plaster(HARL[look % 4]!) : mossy(rubble(0x8c8a92, look + 5), wall, look);
+  const laid = lime ? s.plaster(HARL[(look >> 1) % 2]!) : mossy(rubble(HARL[2]!, look + 5), wall, look);
   const roof = look % 3 === 0 ? turf(look) : look % 3 === 1 ? thatch(0x9a8450, look) : slate(SLATES[look % 4]!, look);
   gable(s, 0, wide, wall, 1.02, deep, roof, laid, 0, 0x7a6248);
   s.box(0, 0, wide, wall, (x, y) => (y < 7 ? dim(rubble(0x7c7a84, look, 9, 6)(x, y), 0.9) : dim(laid(x, y), x > wide - 5 ? 0.76 : 1)));
@@ -223,7 +226,7 @@ function towerhouse(s: Site): void {
   const wide = Math.round(w * 16);
   const wall = Math.round(h * 16);
   const deep = Math.round(d * 12);
-  const stone = mossy(look % 2 ? rubble(0x9a9294, look + 2, 13, 8) : rubble(0x8a8a98, look + 2, 14, 9), wall, look, 0.9);
+  const stone = mossy(rubble(wallOf('towerhouse', look + 1), look + 2, 13 + (look % 2 ? 0 : 1), 8 + (look % 2 ? 0 : 1)), wall, look, 0.9);
   const roof = slate(SLATES[look % 4]!, look);
   const g = wide - 16;
   gable(s, 8, g, wall, 1.0, Math.round(deep * 0.86), roof, stone, 6);
@@ -397,84 +400,7 @@ function store(s: Site): void {
   ablaze(s, wide, wall, deep);
 }
 
-// ---- The second ring: the old town of Edinburgh ----
-
-/** Tall and narrow, black with smoke, five to eight floors one on top of the other. */
-function tenement(s: Site): void {
-  const { w, d, look } = s.plan;
-  const wide = Math.round(w * 16);
-  const storey = 17;
-  const floors = Math.max(3, Math.round(s.plan.h * 16 / storey));
-  const wall = floors * storey + 8;
-  const deep = Math.round(d * 12);
-  const tone = [0x8c8688, 0xa89478, 0x7e7a84, 0x9c8a74, 0x8a7e78, 0x94908c][look % 6]!;
-  const stone = ashlar(tone, look + 3, 12, 7, 0.62);
-  const rough = rubble(dim(tone, 0.94), look + 8, 11, 7);
-  const front: Paint = (x, y) => (look % 3 === 2 ? rough(x, y) : stone(x, y));
-  const roof = slate(SLATES[(look + 1) % 4]!, look);
-  const pends = look % 5 === 3;
-  const twin = wide > 100 && look % 2 === 0;
-  if (look % 4 === 1) {
-    // The long side to the street, with two gabled dormers
-    slope(s, 0, wide, wall - 3, Math.round(deep * 0.92), roof, 2);
-    s.box(0, 0, wide, wall, (x, y) => dim(front(x, y), x < 2 ? 1.12 : x > wide - 4 ? 0.7 : 1));
-    for (const k of [0.27, 0.73]) {
-      const x0 = Math.round(wide * k) - 11;
-      gable(s, x0, 22, wall - 2, 1.05, 16, roof, front, 4);
-      pane(s, x0 + 8, wall + 2, 6, 8);
-    }
-    for (const k of [0.04, 0.88]) stack(s, Math.round(wide * k), wall + Math.round(deep * 0.55), 13, 24, 4, front);
-  } else if (twin) {
-    for (const x0 of [0, wide >> 1]) gable(s, x0, wide >> 1, wall, 1.14, Math.round(deep * 0.8), roof, front, 5);
-    s.box(0, 0, wide, wall, (x, y) => dim(front(x, y), x < 2 ? 1.12 : x > wide - 4 ? 0.7 : 1));
-    stack(s, (wide >> 1) - 9, wall + 14, 18, 34, 5, front);
-    for (const k of [0.25, 0.75]) pane(s, Math.round(wide * k) - 3, wall + 6, 6, 9);
-  } else {
-    const apex = gable(s, 0, wide, wall, 1.1, Math.round(deep * 0.82), roof, front, look % 2 ? 6 : 5);
-    s.box(0, 0, wide, wall, (x, y) => dim(front(x, y), x < 2 ? 1.12 : x > wide - 4 ? 0.7 : 1));
-    pane(s, Math.round(wide / 2) - 8, wall + 7, 6, 9);
-    pane(s, Math.round(wide / 2) + 2, wall + 7, 6, 9);
-    if (apex - wall > 36) pane(s, Math.round(wide / 2) - 3, wall + 26, 6, 7);
-    stack(s, Math.round(wide / 2) - 11, Math.round(apex + deep * 0.36), 22, 17, 5, front);
-  }
-  // String courses, then windows: every floor a little different from the one below
-  for (let f = 1; f < floors; f++) if ((f + look) % 2) for (let x = 0; x < wide; x++) s.put(x, 7 + f * storey, dim(PALE, 0.84));
-  const n = Math.max(2, Math.round(wide / 19));
-  for (let f = 1; f < floors; f++) for (let i = 0; i < n; i++) {
-    if (hash2(i, f, look + 2) < 0.1) continue;
-    const x = Math.round((wide / n) * (i + 0.5)) - 3;
-    pane(s, x, 11 + f * storey, 6, f > floors - 2 ? 7 : 9);
-    // Washing, flowers and shutters
-    const r = hash2(i, f, look + 7);
-    if (r > 0.86 && !s.plan.burn) s.box(x - 1, 8 + f * storey, 8, 3, (a, b) => (b === 0 ? 0x5a3c28 : [0xc84a4a, 0x5a8a44, 0xe0b050][(a + f) % 3]!));
-    else if (r < 0.16) for (const e of [-4, 7]) s.box(x + e, 11 + f * storey, 3, 9, (a) => dim([0x3a5a4a, 0x5a3a34, 0x34466a][look % 3]!, a === 1 ? 1.1 : 0.76));
-  }
-  // The ground floor is shops, or an arch into a close
-  const shop = [0x7a2c30, 0x24583c, 0x2a4470, 0x8a6a2c, 0x4a3050][look % 5]!;
-  if (pends) {
-    const a = Math.round(wide * 0.5) - 11;
-    for (let y = 0; y < 27; y++) for (let x = -3; x < 25; x++) {
-      const e = Math.hypot(x + 0.5 - 11, Math.max(0, y - 15));
-      if (e <= 11) s.put(a + x, y, mix(0x0e0a14, 0x38303c, Math.max(0, 1 - Math.hypot((x - 11) / 6, (y - 6) / 9))));
-      else if (e <= 14) s.put(a + x, y, dim(PALE, Math.floor((Math.atan2(Math.max(0, y - 15), x - 11) + 4) * 5) & 1 ? 0.9 : 1.1));
-    }
-    s.box(a + 4, 30, 15, 6, (x, y) => (x === 0 || y === 0 || x === 14 || y === 5 ? 0xb89048 : (x + y) % 3 ? 0x241c1c : 0xe0cc98));
-    plankDoor(s, 6, 11, 22, shop);
-    if (wide > 70) pane(s, wide - 18, 8, 11, 12);
-  } else {
-    const half = Math.round(wide * 0.62);
-    const at = look % 2 ? 0 : wide - half;
-    s.box(at + 3, 0, half - 6, 25, (x, y) => (y > 20 ? dim(shop, y > 22 ? 1.3 : 0.9) : x % 14 < 2 || y < 5 ? dim(shop, 0.86) : y > 18 ? dim(shop, 0.7) : s.plan.burn === 2 ? 0x120c10 : mix(0xffc878, 0xa85c28, y < 9 ? 0.6 : 0.1)));
-    if (s.plan.burn !== 2) for (let y = 6; y < 18; y++) for (let x = 0; x < half - 6; x++) if (x % 14 >= 2) s.shine(at + 3 + x, y, 0xffb050, 130);
-    for (let x = 0; x < half - 8; x++) for (let y = 0; y < 5; y++) s.put(at + 4 + x, 25 - y * 0.9, x % 8 < 4 ? dim(0xe8dcc0, 1 - y * 0.05) : dim(shop, 1.2 - y * 0.05));
-    plankDoor(s, look % 2 ? wide - 18 : 7, 11, 23, dim(shop, 0.8));
-    signboard(s, look % 2 ? wide - 34 : 20, 27, look);
-  }
-  // A stair turret on the corner, corbelled out above the heads of the people
-  if (look % 3 === 0) bartizan(s, look % 2 ? wide - 3 : 3, Math.round(wall * 0.42), 9, Math.round(wall * 0.62), front, roof, 27);
-  if (look % 7 === 2) drape(s, wide * 0.5, wall - 6, 'knot');
-  ablaze(s, wide, wall + 8, deep);
-}
+// ---- The second ring: its great building. The street houses are in oldTown.ts ----
 
 /** Where the taxes are paid and the thieves are kept: a clock tower with a pointed roof, and stairs up to the door. */
 function tolbooth(s: Site): void {
@@ -505,16 +431,15 @@ function tolbooth(s: Site): void {
   }
   for (let y = 0; y < 14; y++) s.put(t + tw / 2, high + 68 + y, 0xe0b850);
   s.box(t + tw / 2 - 5, high + 78, 11, 3, (x) => (x > 6 ? 0xe0b850 : 0xb08830));
-  // Two faces of the clock, one of them always wrong
-  const cy = wall + 40;
-  for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) {
-    const e = Math.hypot(x, y);
-    if (e > 12) continue;
-    const tick = e > 8 && e < 10.4 && Math.abs((((Math.atan2(y, x) / Math.PI) * 6 + 12.5) % 1) - 0.5) < 0.16;
-    const hand = (Math.abs(x) < 0.9 && y > -1 && y < 7.6) || (Math.abs(y + x * 0.4) < 1 && x > 0 && x < 6);
-    s.put(t + tw / 2 + x, cy + y, e > 10.6 ? 0xc89a40 : tick || hand ? 0xf0d890 : 0x22304e);
-    if (e <= 10.6 && (tick || hand)) s.shine(t + tw / 2 + x, cy + y, 0xffd890, 80);
+  // An open arch with the bell in it, and a knot cut into the stone below
+  const cy = wall + 34;
+  for (let y = 0; y < 27; y++) for (let x = -9; x <= 9; x++) {
+    const e = Math.hypot(x, Math.max(0, y - 17));
+    if (e > 9) continue;
+    const bell = Math.abs(x) < 3 + Math.max(0, 9 - Math.abs(y - 9)) * 0.42 - (y > 12 ? (y - 12) * 0.5 : 0) && y > 5 && y < 18;
+    s.put(t + tw / 2 + x, cy + y, e > 7 ? dim(PALE, x < 0 ? 1.1 : 0.76) : bell ? dim(0xb08838, x < -1 ? 1.25 : x > 2 ? 0.6 : 0.95) : y > 18 && Math.abs(x) < 1 ? 0x4a3426 : 0x16121a);
   }
+  s.box(t + 9, wall + 14, tw - 18, 13, carving(tw - 18, 13, mix(PALE, 0xa89c84, 0.4), 9));
   // A stair in front of the door, and the green banner
   plankDoor(s, t + 14, 16, 27, 0x4a3426, true, 12);
   for (let k = 0; k < 4; k++) s.box(t + 6 - k * 5, k * 0, 32 + k * 10, 12 - k * 3, (_, y) => dim(PALE, y > 9 - k * 3 ? 1.08 : 0.7));
@@ -523,61 +448,7 @@ function tolbooth(s: Site): void {
   ablaze(s, wide, wall, deep);
 }
 
-// ---- The third ring: Dublin ----
-
-const DOORS = [0xc02c34, 0x2458a8, 0x1f8a58, 0xe0a824, 0x7a3a90, 0x1a1a22, 0xd86a2c, 0x2a8a9a];
-const BRICK = [0xa85a48, 0x9a5444, 0xb0705a, 0x8e5a50];
-/** Houses in a row, all alike, except that no two neighbours have the same door. */
-function terrace(s: Site): void {
-  const { w, d, h, look } = s.plan;
-  const wide = Math.round(w * 16);
-  const wall = Math.round(h * 16);
-  const deep = Math.round(d * 12);
-  const n = Math.max(1, Math.round(w / 3.6));
-  const unit = wide / n;
-  slope(s, 0, wide, wall - 6, Math.round(deep * 0.86), slate(SLATES[(look + 2) % 4]!, look), 1);
-  for (let k = 0; k < n; k++) {
-    const x0 = Math.round(k * unit);
-    const x1 = Math.round((k + 1) * unit);
-    const brick = BRICK[(k + look) % 4]!;
-    const plain = (k + look) % 4 === 3;
-    s.box(x0, 0, x1 - x0, wall, (x, y) => {
-      if (y < 24) return dim(ashlar(0xc4bab0, look + k, 13, 8, 0.2)(x, y), 1);
-      if (y > wall - 6) return dim(0xd8d0c4, y > wall - 3 ? 1.04 : 0.74);
-      if (plain) return dim(s.plaster(0xd8ccb4)(x + x0, y), 1);
-      const row = Math.floor(y / 3);
-      if (y % 3 === 0 || (x + (row & 1) * 3) % 7 === 0) return dim(brick, 0.72);
-      return dim(brick, 0.86 + hash2(Math.floor((x + (row & 1) * 3) / 7), row, look + k) * 0.32);
-    });
-    for (let y = 0; y < wall; y++) s.put(x0, y, 0x4a3a40);
-    // The door: panelled, bright, with pale pillars and a fan of glass above it
-    const door = DOORS[(k * 3 + look * 5) % DOORS.length]!;
-    const dx = x0 + (k % 2 ? Math.round(unit) - 22 : 7);
-    s.box(dx - 4, 0, 21, 36, (x, y) => {
-      const u = x - 10;
-      if (y > 25) {
-        const e = Math.hypot(u, y - 25);
-        if (e > 10.4) return dim(0xe4dccc, e > 11.4 && y > 33 ? 0.8 : 1);
-        if (e < 8.4) return Math.abs((((Math.atan2(y - 25, u) / Math.PI) * 6) % 1) - 0.5) > 0.36 || e < 2.4 ? 0xf0ead8 : 0xffd890;
-        return 0xf4eee0;
-      }
-      if (x < 4 || x > 16) return dim(0xece4d4, x === 0 || x === 17 ? 1.04 : x === 3 || x === 20 ? 0.72 : 0.92);
-      const panel = (x === 6 || x === 14 || x === 10 || y % 9 === 1) && y > 1;
-      return panel ? dim(door, 0.66) : dim(door, x < 10 ? 1.12 : 0.94);
-    });
-    for (let y = 26; y < 33; y++) for (let x = -7; x < 8; x++) if (Math.hypot(x, y - 25) < 8.4) s.shine(dx + 6 + x, y, 0xffd890, 110);
-    s.put(dx + 11, 12, 0xf0d070);
-    s.box(dx - 5, 0, 23, 3, (_, y) => dim(0xb8b0a8, y > 1 ? 1.1 : 0.76));
-    // Tall windows on the first floors, small ones under the roof
-    const others = [x0 + (k % 2 ? 7 : Math.round(unit) - 15), x0 + Math.round(unit / 2) - 4];
-    pane(s, others[0]!, 8, 9, 13, 0xe4dccc);
-    for (let f = 0; 40 + f * 23 < wall - 12; f++) for (const x of [x0 + 8, x0 + Math.round(unit) - 16]) pane(s, x, 40 + f * 23, 8, f === 0 ? 15 : 12 - f * 2, 0xe4dccc);
-    // An iron fence and steps down to the kitchen
-    for (let x = x0 + 2; x < x1 - 2; x++) if (x < dx - 6 || x > dx + 20) for (let y = 0; y < 9; y++) if (x % 3 === 0 || y === 6) s.put(x, y, 0x1c1c26);
-    stack(s, x1 - 10, wall + Math.round(deep * 0.5), 15, 17, 4, (x, y) => dim(brick, 0.8 + hash2(x >> 2, y >> 1, 3) * 0.3));
-  }
-  ablaze(s, wide, wall, deep);
-}
+// ---- The third ring: its great buildings ----
 
 /** The cathedral: a west front with three doors, a great round window, and a spire that can be seen from every wall. */
 function cathedral(s: Site): void {
@@ -728,6 +599,7 @@ function castle(s: Site): void {
   for (let f = 0; f < 5; f++) for (const k of [0.18, 0.5, 0.8]) if (hash2(f, k * 10, 9) > 0.2) pane(s, Math.round(kx + kw * k) - 3, 70 + f * 27, 7, 12);
   for (const cx of [kx + 2, kx + kw - 3]) bartizan(s, cx, keep - 8, 11, 54, stone, roof, 30);
   drape(s, kx + kw / 2, keep - 4, 'brandaria', false);
+  s.p.flags.push({ x: kx + kw / 2, y: 24 + keep + Math.round(deep * 0.42) - 2, kind: 'brandaria' });
   // ---- Round towers on both flanks
   const round = (cx: number, r: number, high: number, cap: Roof, seed: number): void => {
     const p = rubble(0x928c8a, seed, 13, 8);
@@ -737,6 +609,7 @@ function castle(s: Site): void {
       s.put(cx + x, y, dim(p(Math.asin(Math.max(-1, Math.min(1, q))) * r + 90, y), (0.52 + 0.66 * Math.max(0, Math.cos((q + 0.42) * 1.3))) * (y > high - 12 && y < high - 6 ? ((x + 60) % 7 < 4 ? 0.9 : 0.46) : 1)));
     }
     spire(s, cx, high, r + 4, Math.round(r * 2.1), cap);
+    if (r > 15) s.p.flags.push({ x: cx, y: high + Math.round(r * 2.1) - 3, kind: 'brandaria' });
     for (const [x, k] of [[-0.4, 0.35], [0.2, 0.54], [-0.2, 0.76]] as const) pane(s, Math.round(cx + x * r), Math.round(high * k), 4, 9, PALE, false);
   };
   round(20, 19, Math.round(wall * 1.18), roof, 31);
@@ -823,9 +696,10 @@ function gatetower(s: Site): void {
     for (let y = 0; y < 24; y++) for (let x = -t; x <= t; x++) s.put(r + x, top + 4 + y - Math.sqrt(Math.max(0, 1 - (x / t) ** 2)) * 5, dim(stone(x * 1.2 + 70, y + 20), 0.54 + 0.64 * Math.max(0, Math.cos((x / t + 0.42) * 1.3))));
     pane(s, r - 2, top + 9, 4, 9, PALE, false);
     spire(s, r, top + 26, t + 5, Math.round(t * 2.4), slate(SLATES[wall]!, look), 0.94);
+    s.p.flags.push({ x: r, y: top + 23 + Math.round(t * 2.4), kind: s.plan.flag ?? 'brandaria' });
   }
   for (const [x, k] of [[-0.4, 0.4], [0.32, 0.58]] as const) pane(s, Math.round(r + x * r), Math.round(top * k), 3, 9, PALE, false);
-  if (burn !== 2) drape(s, r, Math.round(top * 0.8), 'knot', wall === 1 || wall === 3);
+  if (burn !== 2) drape(s, r, Math.round(top * 0.8), s.plan.flag === 'demon' ? 'demon' : 'knot', wall === 1 || wall === 3);
 }
 
 const plain = (make: (s: Site) => void, tall: (p: BuildingPlan) => number): House => ({
@@ -839,6 +713,6 @@ const low = (p: BuildingPlan): number => p.h * 16 + p.d * 12 * 1.1 + 34;
 const pointed = (pitch: number, more: number) => (p: BuildingPlan): number => p.h * 16 + p.w * 8 * pitch + p.d * 12 + more;
 export const MIDSTAD: Partial<Record<BuildingPlan['style'], House>> = {
   blackhouse: plain(blackhouse, low), croft: plain(croft, pointed(1.02, 24)), towerhouse: plain(towerhouse, pointed(1, 44)), broch: plain(broch, (p) => p.h * 16 + p.w * 3 + 10), barracks: plain(barracks, low), granary: plain(granary, pointed(0.86, 18)),
-  smithy: plain(smithy, low), kirk: plain(kirk, pointed(1.12, 44)), store: plain(store, low), tenement: plain(tenement, pointed(1.14, 66)), tolbooth: plain(tolbooth, (p) => p.h * 16 + 190), terrace: plain(terrace, low),
+  smithy: plain(smithy, low), kirk: plain(kirk, pointed(1.12, 44)), store: plain(store, low), tenement: plain(land, pointed(1.16, 66)), land: plain(land, pointed(1.16, 66)), forestair: plain(forestair, pointed(1.06, 50)), closehouse: plain(closehouse, pointed(0.8, 70)), arcade: plain(arcade, pointed(1.24, 46)), cagework: plain(cagework, (p) => p.h * 16 + p.w * 11 + p.d * 12 + 60), towncastle: plain(towncastle, low), slip: plain(slip, pointed(1.12, 50)), tolbooth: plain(tolbooth, (p) => p.h * 16 + 190), 
   cathedral: plain(cathedral, (p) => p.h * 16 + p.w * 4.6 + p.d * 5 + 210), roundtower: plain(roundtower, (p) => p.h * 16 + p.w * 16 + 20), bastion: plain(bastion, (p) => p.h * 16 + p.w * 17 + 24), gatetower: plain(gatetower, (p) => p.h * 16 + p.w * 15 + 56), castle: plain(castle, (p) => p.h * 16 * 1.9 + p.d * 8 + 90),
 };

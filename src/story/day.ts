@@ -5,6 +5,7 @@ import type { Actor } from '../entities/actor';
 import { Bystander } from '../entities/allies';
 import type { City } from '../world/city';
 import { populate, settle } from './citizens';
+import { barley, Fallen } from './fallen';
 import { party } from './party';
 import { stand } from './siege';
 import type { Script, Story } from './story';
@@ -19,6 +20,8 @@ export interface DayPlan {
   aim: string;
   light: number;
   traders: Record<string, number[]>;
+  /** Somebody who knows of something that was left behind in a lost ring. */
+  sergeant?: number[];
   /** Talks: id, who, x, y, and "once" if they have a long story to tell. */
   folk: (string | number)[][];
 }
@@ -76,6 +79,15 @@ export function* day(s: Story, city: City, K: DayPlan, scenes?: (s: Story, city:
   for (const [id, who, x, y, once] of K.folk) {
     const p = free(s, Number(x), Number(y));
     stand(s, String(id), String(who), p.x, p.y, Math.PI / 2, once === 'once');
+  }
+  // What is lost is shut off, and everybody can see it
+  const fallen = new Fallen(s, city);
+  fallen.close();
+  s.meanwhile(fallen.watch({ x: K.start[0]!, y: K.start[1]! }));
+  if (K.sergeant) {
+    const p = free(s, K.sergeant[0]!, K.sergeant[1]!);
+    const a = w.join('mid_sergeant', '', 'folk', p.x, p.y, 60, new Bystander(p, -Math.PI / 2));
+    barley(s, fallen, a, free(s, K.goal[0]! + 1.5, K.goal[1]! - 3));
   }
   fireside(s, city, K, friends);
   scenes?.(s, city, friends);

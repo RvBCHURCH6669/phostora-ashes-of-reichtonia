@@ -39,8 +39,8 @@
   "walls": [
     { "id": "outer", "name": "Outer Wall", "from": 103, "to": 107, "high": 4.2, "towers": 22, "gates": [90], "stairs": [90, 152, 208, 262, 332, 28] },
     { "id": "middle", "name": "Middle Wall", "from": 72, "to": 75, "high": 3.6, "towers": 18, "gates": [90, 236, 304], "stairs": [90, 168, 258, 12] },
-    { "id": "divider", "name": "Divider Wall", "from": 47, "to": 49, "high": 2.2, "towers": 0, "gates": [90, 232, 270, 308], "stairs": [90, 215, 325] },
-    { "id": "inner", "name": "Inner Wall", "from": 19, "to": 22, "high": 2.9, "towers": 16, "gates": [90, 270], "stairs": [70] }
+    { "id": "divider", "name": "Divider Wall", "from": 47, "to": 49, "high": 2.2, "towers": 0, "gates": [90, 232,  308], "stairs": [90, 215, 325] },
+    { "id": "inner", "name": "Inner Wall", "from": 19, "to": 22, "high": 2.9, "towers": 16, "gates": [90, 251], "stairs": [70] }
   ],
   "spurs": { "wide": 2.4, "high": 2.6, "gate": 5 },
   "gate": 5.4,

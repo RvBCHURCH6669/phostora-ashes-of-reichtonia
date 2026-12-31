@@ -19,6 +19,8 @@ export interface Piece {
   z: number;
   /** The battlements at the near edge, which stand in front of whoever walks behind them. */
   rail: boolean;
+  /** The last row of ground the wall stands on. Together with `z` it says whose passage this is. */
+  end?: number;
 }
 const TW = 16;
 const TH = 12;
@@ -121,6 +123,7 @@ class Sheet {
   top = Infinity;
   low = -Infinity;
   z: number;
+  end = -Infinity;
   private readonly rows = new Map<number, Uint8ClampedArray>();
   constructor(readonly rail: boolean) {
     this.z = rail ? -Infinity : Infinity;
@@ -142,7 +145,7 @@ class Sheet {
     const h = this.low - this.top + 1;
     const px = new Uint8ClampedArray(STRIP * h * 4);
     for (const [y, row] of this.rows) px.set(row, (y - this.top) * STRIP * 4);
-    return { x, y: this.top, w: STRIP, h, px, z: this.rail ? this.z - 2 : this.z + 2, rail: this.rail };
+    return { x, y: this.top, w: STRIP, h, px, z: this.rail ? this.z - 2 : this.z + 2, rail: this.rail, end: this.end };
   }
 }
 
@@ -172,6 +175,7 @@ export function wallStrip(c: City, strip: number): Piece[] {
           body = sheet(false, Y / BAND);
           body.z = Math.min(body.z, Y);
         }
+        body.end = Math.max(body.end, Y);
         const my = (Y + 0.5) / TH;
         const { r, a } = fort.polar(mx, my);
         const o = owner(c, r, a);
@@ -331,30 +335,63 @@ export function stairPieces(c: City): Piece[] {
   return out;
 }
 
-/** The great gate when it is shut: oak, iron bands, and a grille in front. It hangs in the arch of a wall that looks south. */
-export function gateDoors(c: City): Piece {
-  const { fort, plan } = c;
-  const wall = fort.walls[0]!;
-  const half = plan.gate / 2;
-  const w = Math.round(plan.gate * TW);
-  const tall = 47;
-  const px = new Uint8ClampedArray(w * tall * 4);
-  for (let x = 0; x < w; x++) {
-    const off = (x + 0.5) / TW - half;
-    const arch = tall - 14 + 14 * Math.sqrt(Math.max(0, 1 - (off / half) ** 2));
-    for (let q = 0; q < arch - 1; q++) {
-      const plank = Math.floor(x / 9);
-      let v = x % 9 < 1 ? 0x24180f : dim(mix(0x6a4a30, 0x4c3424, hash2(plank, 3, 5)), 0.78 + clouds(x * 0.3, q * 0.05, 6, 2) * 0.5);
-      if (Math.abs((q % 15) - 7) < 2) v = x % 9 === 4 && q % 15 === 7 ? 0xc8ccd8 : 0x50505e;
-      // The grille
-      if (x % 14 === 6 || x % 14 === 7) v = x % 14 === 6 ? 0x868a9a : 0x3a3a48;
-      if (Math.abs(x + 0.5 - w / 2) < 1) v = 0x0e0a12;
-      v = dim(v, 0.72 + (0.24 * q) / tall);
-      px.set([v >> 16, (v >> 8) & 255, v & 255, 255], ((tall - 1 - q) * w + x) * 4);
+/** How a gate is shut: with its own doors, or with whatever the demons have piled up in it. */
+export type Shut = 'oak' | 'taken';
+/** One gate when it is shut: oak, iron bands, and a grille in front. It fills the arch to the last pixel, whichever way the wall runs here, so nothing behind it can be seen. */
+export function gateLeaf(c: City, wall: RingWall, gate: number, how: Shut = 'oak'): Piece | null {
+  const { fort } = c;
+  const half = fort.plan.gate / 2;
+  const mid = fort.at(wall.to, gate * RAD);
+  const inner = fort.at(wall.from, gate * RAD);
+  const x0 = Math.floor((Math.min(mid.x, inner.x) - half - 0.6) * TW);
+  const x1 = Math.ceil((Math.max(mid.x, inner.x) + half + 0.6) * TW);
+  const [yLow, yHigh] = [Math.min(mid.y, inner.y) - half - 1, Math.max(mid.y, inner.y) + half + 1];
+  const list: [number, number, number][] = [];
+  let [top, low, back] = [Infinity, -Infinity, Infinity];
+  for (let X = x0; X < x1; X++) {
+    const mx = (X + 0.5) / TW;
+    for (const [ya, yb] of crossings(c, mx)) {
+      if (yb < yLow || yb > yHigh) continue;
+      const { r, a } = fort.polar(mx, yb - 0.03);
+      if (owner(c, r, a)?.wall !== wall) continue;
+      const off = swing(gate * RAD, a) * r;
+      if (Math.abs(off) >= half) continue;
+      const [Y0, Y1] = [Math.round(ya * TH), Math.round(yb * TH)];
+      const high = Math.round(Math.max(0, fort.walk(Math.max(0, fort.polar(mx, (Y1 - 0.5) / TH).r), fort.polar(mx, (Y1 - 0.5) / TH).a)) * TW) || Math.round(wall.high * TW);
+      const tallest = Math.min(high - 13, wall.id !== 'divider' ? 47 : 27);
+      const arch = Math.ceil(tallest - 14 + 14 * Math.sqrt(Math.max(0, 1 - (off / half) ** 2)));
+      for (let q = 0; q < arch; q++) {
+        const u = off * TW + 400;
+        const plank = Math.floor(u / 9);
+        const m = ((u % 9) + 9) % 9;
+        let v = m < 1 ? 0x24180f : dim(mix(0x6a4a30, 0x4c3424, hash2(plank, 3, 5)), 0.78 + clouds(u * 0.3, q * 0.05, 6, 2) * 0.5);
+        if (Math.abs((q % 15) - 7) < 2) v = m >= 4 && m < 5 && q % 15 === 7 ? 0xc8ccd8 : 0x50505e;
+        const g = ((u % 14) + 14) % 14;
+        if (g >= 6 && g < 8) v = g < 7 ? 0x868a9a : 0x3a3a48;
+        if (Math.abs(off * TW) < 1) v = 0x0e0a12;
+        v = dim(v, 0.72 + (0.24 * q) / 47);
+        if (how === 'taken') {
+          // Burnt planks and beams thrown across, the bars bent, and red claw marks through all of it
+          v = mix(v, 0x120c0e, 0.45 + clouds(u * 0.1, q * 0.1, 21, 2) * 0.35);
+          const beam = (n: number): boolean => Math.abs(q - (8 + n * 13) - (off * TW) * (n % 2 ? 0.34 : -0.3)) < 2.6;
+          if (beam(0) || beam(1) || beam(2)) v = dim(0x6a4834, 0.6 + hash2(X, q >> 1, 4) * 0.35);
+          const claw = ((u + q * 0.7) % 23 + 23) % 23;
+          if (claw < 1.4 && q > 9 && q < arch - 8) v = 0xb01c1c;
+          if (q < 8 && hash2(X >> 1, q >> 1, 9) > 0.35) v = dim(0x4a4046, 0.6 + hash2(X, q, 2) * 0.7);
+        }
+        list.push([X, Y1 - 1 - q, v]);
+      }
+      top = Math.min(top, Y1 - arch);
+      low = Math.max(low, Y1 - 1);
+      back = Math.min(back, Y0);
     }
   }
-  const y = Math.round((fort.cy + wall.to) * TH) - 3;
-  return { x: Math.round(fort.cx * TW - w / 2), y: y - tall, w, h: tall, px, z: y - 8, rail: false };
+  if (!list.length) return null;
+  const [w, h] = [x1 - x0, low - top + 1];
+  const px = new Uint8ClampedArray(w * h * 4);
+  for (const [X, Y, v] of list) px.set([v >> 16, (v >> 8) & 255, v & 255, 255], ((Y - top) * w + X - x0) * 4);
+  // Just before the wall itself, so that whoever stands in the passage is behind it
+  return { x: x0, y: top, w, h, px, z: back + 3, rail: false };
 }
 
 /** The rock the palace stands on: flagstones above, bare crag around it, and broad steps in front. */

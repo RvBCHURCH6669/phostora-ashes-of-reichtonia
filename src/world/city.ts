@@ -1,6 +1,8 @@
 import { Rng } from '../core/rng';
 import type { Point } from '../core/settings';
 import { Fort, swing, type FortPlan, type Ring } from './fort';
+import { kindsOf, type HouseKind } from './guide';
+import { lostAfter } from './lost';
 import type { MapData, MapObject } from './map';
 
 // Builds Midstad from its plan: walls first, then the streets, then the great buildings of each section, then houses
@@ -186,6 +188,8 @@ function build(plan: CityPlan, night: number): City {
       if (g) ground[j] = kind(g);
     }
   };
+  /** Rings the demons hold by now. */
+  const lost = new Set(lostAfter(night));
   const share = (x: number, y: number): number => hurt.rings?.[fort.section(x, y)?.ring.id ?? ''] ?? 0;
   let built = 0;
   /** Houses that were hurt in the siege: the same ones every night, and more of them each time. */
@@ -253,7 +257,6 @@ function build(plan: CityPlan, night: number): City {
   for (const [dx, dy] of [[-6.4, 6.6], [6.4, 6.6], [-3.6, 13.4], [3.6, 13.4]] as const) put('basket', fort.cx + dx, fort.cy + dy);
   put('well', fort.cx - 8.6, fort.cy + 8.6);
   put('statue', fort.cx + 8.6, fort.cy + 9.4);
-  for (const dx of [-4.6, 4.6]) put('flag', fort.cx + dx, fort.cy + 12.6, { flag: 'brandaria' });
   scenes.push({ kind: 'sentry', x: fort.cx, y: fort.cy + 4.3, a: S, section: 'rock' });
 
   // Behind the first row of houses on the quays there is only the wall, so nothing taller hides the water
@@ -275,7 +278,7 @@ function build(plan: CityPlan, night: number): City {
       for (let i = 0; i < 4; i++) loose('dummy', fort.cx + e * (6.5 + i * 2.1), fort.cy + 100.4);
       loose('rack', fort.cx + e * 14.6, fort.cy + 91);
       loose('basket', fort.cx + e * 4.4, fort.cy + 101);
-      loose('flag', fort.cx + e * 5, fort.cy + 87.4, { flag: 'brandaria' });
+      loose('flag', fort.cx + e * 5, fort.cy + 87.4, { flag: lost.has('outer') ? 'demon' : 'brandaria' });
     }
   }
   {
@@ -413,11 +416,11 @@ function build(plan: CityPlan, night: number): City {
   }
 
   // ---- Houses, row after row, wherever there is room
-  interface Kind { style: string; w: number[]; d: number; h: number[]; odds: number }
-  const STYLE: Record<string, { list: Kind[]; gap: number[]; lane: number; skip: number }> = {
-    outer: { gap: [1, 3], lane: 2, skip: 0.16, list: [{ style: 'blackhouse', w: [6, 7, 8], d: 5, h: [1.9], odds: 5 }, { style: 'croft', w: [4, 5], d: 5, h: [1.7, 1.9], odds: 5 }, { style: 'towerhouse', w: [5], d: 5, h: [6.4, 7.2], odds: 1 }, { style: 'store', w: [8], d: 5, h: [2.9], odds: 1 }] },
-    old: { gap: [0, 0, 0, 0, 1], lane: 1, skip: 0, list: [{ style: 'tenement', w: [4, 5, 5, 6, 7], d: 5, h: [5.4, 6.4, 7.4], odds: 1 }] },
-    inner: { gap: [0, 0, 1], lane: 1, skip: 0, list: [{ style: 'terrace', w: [4, 7, 11], d: 5, h: [4.8, 5.4], odds: 1 }] },
+  // Which kinds there are, how wide, how high and how often: the table in docs/buildings.md
+  const STYLE: Record<string, { list: HouseKind[]; gap: number[]; lane: number; skip: number }> = {
+    outer: { gap: [1, 3], lane: 2, skip: 0.16, list: kindsOf('outer') },
+    old: { gap: [0, 0, 0, 0, 1], lane: 1, skip: 0, list: kindsOf('old') },
+    inner: { gap: [0, 0, 1], lane: 1, skip: 0, list: kindsOf('inner') },
   };
   for (const ring of [ro, rm, ri]) {
     const st = STYLE[ring.id]!;
@@ -431,14 +434,19 @@ function build(plan: CityPlan, night: number): City {
         continue;
       }
       let pick = rng.next() * total;
-      const k = st.list.find((q) => (pick -= q.odds) < 0) ?? st.list[0]!;
-      const wide = [...k.w].sort(() => rng.next() - 0.5).find((q) => fits(x, y, q, k.d, here.section.id, st.lane)) ?? (k.d === st.list[0]!.d ? smallest : 0);
-      if (!wide || !fits(x, y, wide, k.d, here.section.id, st.lane)) continue;
+      const first = st.list.find((q) => (pick -= q.odds) < 0) ?? st.list[0]!;
+      // If the one that was drawn is too wide for the gap, another one may still fit
+      let [k, wide] = [first, 0];
+      for (const q of [first, ...st.list.filter((x2) => x2 !== first)]) if ((wide = [...q.w].sort(() => rng.next() - 0.5).find((n) => fits(x, y, n, q.d, here.section.id, st.lane)) ?? 0)) {
+        k = q;
+        break;
+      }
+      if (!wide) continue;
       const look = rng.int(0, 7);
       // The farther south in its ring, the more it would hide: those houses stay lower
       const south = Math.sin(fort.polar(x, y).a) > 0.2 && fort.polar(x, y).r > ring.road;
       const tall = k.h[south ? 0 : rng.int(0, k.h.length - 1)]!;
-      house(k.style, x, y, wide, k.d, south && ring.id === 'old' ? tall - 1.1 : tall, look);
+      house(k.id, x, y, wide, k.d, south && ring.id === 'old' ? tall - 0.8 : tall, look);
       claim(x, y + st.lane, wide, st.lane, C.Kept);
       x += wide - 1 + rng.pick(st.gap);
     }
@@ -566,6 +574,22 @@ function build(plan: CityPlan, night: number): City {
         put(c === C.Street ? `fallen_${wreckage.int(0, 2)}` : wreckage.pick(['rubble', 'wreck', 'charred_1', 'barricade']), p.x, p.y);
       }
     }
+    // Their banners stand along the roads of every ring they hold, and before each gate that is still held against them
+    for (const ring of fort.rings) if (lost.has(ring.id)) {
+      const n = Math.round((Math.PI * 2 * ring.road) / 26);
+      for (let i = 0; i < n; i++) {
+        const a = S + ((i + 0.5) / n) * Math.PI * 2;
+        const p = fort.at(ring.road + (i % 2 ? 2.7 : -2.7), a);
+        if (cell(p.x, p.y) !== C.House && cell(p.x, p.y) !== C.Water && fort.gap(p.x, p.y) > 0.8) put('flag', p.x, p.y, { flag: 'demon' });
+      }
+      const wall = fort.walls.find((q) => q.to === ring.from);
+      for (const g of wall?.gates ?? []) for (const [dr, da, what] of [[2.2, -2.2, 'barricade'], [2.4, 1.9, 'barricade'], [3.6, 0, 'rubble'], [4.2, -3.2, 'blaze'], [4, 3.4, 'blaze']] as const) {
+        const p = fort.at(ring.from + dr, g * RAD + da / ring.from);
+        if (hurt.pitch && what === 'blaze') continue;
+        if (g === 90 && what === 'rubble') continue;
+        put(what, p.x, p.y, what === 'blaze' ? { size: 'medium' } : {});
+      }
+    }
     // Lamps go out where nobody is left to fill them
     for (let i = objects.length - 1; i >= 0; i--) {
       const o = objects[i]!;
@@ -575,11 +599,12 @@ function build(plan: CityPlan, night: number): City {
   }
 
   // ---- Towers: two beside every gate, and the rest at even steps along the walls
+  const held = new Set(fort.walls.filter((wall) => !fort.rings.some((q) => q.to === wall.from && lost.has(q.id))).map((wall) => wall.id));
   fort.walls.forEach((wall, n) => {
     const luck = (a: number): number => ((hurt.walls?.[wall.id] ?? 0) * (0.3 + 0.7 * ((1 + Math.cos(swing(S, a))) / 2)) > new Rng(Math.round(a * 97) + n + 900).next() * 1.5 ? 1 : 0);
     const tower = (style: string, a: number, r: number, wide: number, high: number, look: number, burn = luck(a)): void => {
       const p = fort.at(r, a);
-      objects.push({ type: 'tower', style, x: Math.round((p.x - wide / 2) * 16) / 16, y: Math.round((p.y + wide * 0.31) * 12) / 12, w: wide, d: wide, h: high, look, burn });
+      objects.push({ type: 'tower', style, x: Math.round((p.x - wide / 2) * 16) / 16, y: Math.round((p.y + wide * 0.31) * 12) / 12, w: wide, d: wide, h: high, look, burn, ...(held.has(wall.id) ? {} : { flag: 'demon' }) });
     };
     const big = [5.4, 4.6, 3.2, 4.4][n]!;
     const gates = wall.gates.map((g) => g * RAD);

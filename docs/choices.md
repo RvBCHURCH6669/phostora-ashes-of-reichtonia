@@ -283,3 +283,16 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
   controller LB and RB turn the pages, LT and RT the smaller tabs and the zoom of the map.
 - The whole game now wears the same look: dark parchment, aged iron, gold. The logo and the burning title stay as they were.
 - The size of the small map is kept on the device and in the save.
+
+## Midstad: gates, houses, flags, lost rings (Round 6)
+- Walls and gate towers never turn to glass any more. If a wall hides the hero, a small turquoise arrow shows where they are.
+  Houses and trees still turn glassy, because otherwise the narrow streets could not be walked.
+- `docs/buildings.md` is the style guide and also the plan: the game reads its table and builds every street house from it.
+- The clock of the tolbooth is gone. A bell hangs there now.
+- The two flag poles that stood behind the palace gate are gone. Flags fly from the tips of the towers instead.
+- A cross wall ran through two northern gates. One gate moved a little west, one was taken away because two others are close.
+- **Lost rings**: the outer ring after night 10; the outer, old and inner rings after night 50. The numbers and rules are in
+  `tuning.json` under `fallen`. Only on day 20 can the player walk about while a ring is lost, so that is where it is felt.
+- **Barley** (invented): on day 20 a sergeant sends you into the lost ring for four sacks. It can be refused. Every sack gives
+  2 supplies, which make the defenders last longer that night. After 100 seconds you are dragged back in.
+- The hunt of night 35 and the last charge also go through lost rings. They are missions and work as before.

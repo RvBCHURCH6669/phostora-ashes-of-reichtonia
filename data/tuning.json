@@ -11,6 +11,17 @@
     "manaRegen": 4,
     "armourCap": 0.7
   },
+  "fallen": {
+    "note": "Rings of Midstad that the demons have taken. 'after': which rings are lost once so many nights are over. 'locked': false opens every gate again. 'kinds', 'health', 'damage' and 'speed': who walks there, and how many times stronger than elsewhere. 'seen': how many are to be seen behind a gate, 'each': how big their packs are on a mission, both by graphics quality. 'grace': seconds until somebody without a mission is pulled back. 'barley': the mission on day 20. Packs are x, y and how many.",
+    "locked": true,
+    "after": { "10": ["outer"], "20": ["outer"], "35": ["outer"], "50": ["outer", "old", "inner"], "60": ["outer", "old", "inner"] },
+    "kinds": ["burning_legion", "hell_thrall", "burning_legion", "infernal_hexer", "pit_brute", "hell_thrall"],
+    "health": 3.4, "damage": 2.3, "speed": 1.08,
+    "seen": { "low": 3, "medium": 5, "high": 8 },
+    "each": { "low": 0.7, "medium": 1, "high": 1 },
+    "near": 34, "grace": 2.5,
+    "barley": { "seconds": 100, "supplies": 2, "coins": 25, "xp": 45, "sacks": [[106, 201], [133.5, 201.5], [109, 212], [131, 212.5]], "packs": [[112, 205, 3], [128, 206, 3], [120, 213, 2], [102, 208, 2], [138, 208, 2]] }
+  },
   "levels": { "cap": 25, "talentsFrom": 2, "talentsPerLevel": 1 },
   "map": { "cell": 2, "reveal": 11, "city": 14, "tower": 46, "pinsPerArea": 12 },
   "points": { "start": 8, "max": 15, "pool": 27, "cap": 20 },

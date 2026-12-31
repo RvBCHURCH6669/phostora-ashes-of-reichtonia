@@ -1030,6 +1030,8 @@ export class View {
     }
   }
 
+  /** How much the hero is lost behind a wall, from 0 to 1. */
+  private lost = 0;
   private drawActor(world: World, a: Actor, hero: Hero | null, alpha: number): void {
     // Companions put their weapons away as well
     const f = (world.peace && this.figures[`${a.figure}_calm`]) || this.figures[a.figure];
@@ -1052,7 +1054,7 @@ export class View {
     const X = Math.round(p.x);
     const Y = Math.round(p.y);
     const fade = a.hidden ? 0.45 + 0.08 * Math.sin(this.time * 6) : (a.team === 'demon' || a.team === 'wild') && a.dead > 4.5 ? Math.max(0, 1 - (a.dead - 4.5) / 1.4) : 1;
-    const z = toPicture(x, y).y + (a.alive ? 0 : -6);
+    const z = (a.riding || a.aloft ? toPicture(x, y).y : this.scenery.depth(x, y, a.z)) + (a.alive ? 0 : -6);
     // The body leans into its way, and gives way under a blow. This costs nothing: it is the same picture, a little bent
     const lean = a.alive && !a.riding && !a.boss ? Math.max(-0.085, Math.min(0.085, a.wx * 0.016 + a.kx * 0.02)) : 0;
     a.sway += (lean - a.sway) * 0.16;
@@ -1116,6 +1118,12 @@ export class View {
       // When something huge stands in front of you, your outline still shows through.
       const hidden = this.big.some((b) => b.z > z && Math.abs(b.x - X) < b.w && Y - 12 > b.y - b.h && Y - 12 < b.y);
       if (hidden) this.above.draw(frame.body, X, Y, { ...o, tint: 0x4fe0c8, alpha: 0.55 });
+      // Behind a wall nobody can be seen. A small arrow says where to look
+      this.lost += ((!this.film && this.scenery.walled(x, y, a.z) ? 1 : 0) - this.lost) * 0.12;
+      if (this.lost > 0.04) {
+        const bob = Math.sin(this.time * 4) * 2;
+        for (const [d, k] of [[-4.6, 1], [4.6, -1]] as const) for (const [grow, tint] of [[1.5, 0x0c1a20], [1, 0x4fe0c8]] as const) this.above.draw(this.art.dot, X + d, Y - 50 + bob, { sx: 2.6 * grow, sy: 0.75 * grow, turn: k * 0.78, tint, alpha: this.lost * 0.95 });
+      }
       if (world.lanternLeft > 0) {
         // A small sun that goes round the shoulder
         const k = Math.min(1, world.lanternLeft / 3);

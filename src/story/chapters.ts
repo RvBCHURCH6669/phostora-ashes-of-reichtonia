@@ -64,7 +64,7 @@ const SIEGE: NonNullable<ChapterPlan['more']> = {
   day10: { cast: [...DEAD, ...TRADERS, 'mother_kerr'], speakers: ['captain_aila', 'mother_kerr', 'mid_tam', 'mid_widow', 'mid_nurse'] },
   night10: { cast: DEAD, speakers: ['captain_aila'] },
   night10b: { cast: DEAD, speakers: ['captain_aila'] },
-  day20: { cast: [...LINE, ...TRADERS, 'butcher'], speakers: ['captain_aila', 'butcher', 'highlander_calm', 'highlander_calm_f', 'mid_wean', 'mid_smith', 'mid_monk'] },
+  day20: { cast: [...LINE, ...TRADERS, 'butcher'], speakers: ['captain_aila', 'mid_sergeant', 'butcher', 'highlander_calm', 'highlander_calm_f', 'mid_wean', 'mid_smith', 'mid_monk'] },
   night20: { cast: LINE, speakers: ['captain_aila'] },
   night35: { cast: DARK, speakers: ['highlander_a'] },
   night50: { cast: [...LINE, 'demon_lord'], speakers: ['captain_aila', 'lucian'] },

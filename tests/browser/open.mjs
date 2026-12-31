@@ -32,7 +32,7 @@ check('level and purse come along, and the siege is over', now.level === 7 && no
 check('the city is full of people, and no demon is left', now.folk > 20 && now.foes === 0, JSON.stringify(now));
 // ---- Fast travel, from the map
 const travel = async (area, stone, how) => {
-  await page.evaluate(() => { window.game.openMap(); });
+  await page.evaluate(() => { window.game.openMenu('map'); });
   await page.waitForSelector('.mapscreen', { timeout: 9000 });
   await g.wait(300);
   const went = await page.evaluate(([area, stone]) => {

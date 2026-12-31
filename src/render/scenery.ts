@@ -1,7 +1,7 @@
 import { Graphics, Rectangle, Sprite, Texture, TilingSprite, type Container } from 'pixi.js';
 import { glowOf, packAll as packAllNew, single as singleNew } from '../art/atlas';
 import { planKey, planOf, type Baked } from '../art/bakery';
-import { gateDoors } from '../art/cityWalls';
+import { gateLeaf, STRIP, type Shut } from '../art/cityWalls';
 import { truss } from '../art/greatHall';
 import { Cull } from './cull';
 import type { EffectArt } from '../art/effects';
@@ -328,23 +328,63 @@ export class Scenery {
       if (!p.rail) {
         put(stage.glow, 0);
         this.bodies.push({ s, z: p.z });
+        // Remembered by the strip of the picture it stands in, for whoever walks through a gate
+        const strip = Math.floor(p.x / STRIP);
+        if (p.end !== undefined && p.w === STRIP) this.strips.set(strip, [...(this.strips.get(strip) ?? []), { z: p.z, end: p.end }]);
       }
-      // A stretch of wall in front of the hero turns to glass, a little wider than the hero
-      this.standing.push({ s, x: p.x + p.w / 2, y: p.z, w: 74, h: p.z - p.y, tall: true, low: p.y + p.h, netted: true });
+      // Stone is stone: a wall never turns to glass, whoever stands behind it
     });
-    const g = gateDoors(this.map.data.city!);
-    const wood = single(g);
-    const shut = [stage.sorted, stage.glow].map((layer, i) => {
-      const s = new Sprite(wood);
-      s.position.set(g.x, g.y);
-      s.zIndex = g.z;
-      s.tint = i ? 0 : 0xffffff;
-      s.visible = false;
-      layer.addChild(s);
-      return s;
-    });
-    this.gates.set('outer', shut);
     this.water();
+  }
+  private readonly strips = new Map<number, { z: number; end: number }[]>();
+  /** Great walls of other places, with the ground their gate runs through. */
+  private readonly passages: { x0: number; x1: number; back: number; front: number }[] = [];
+  /**
+   * How far back in the picture somebody is. In the passage of a gate the whole wall stands in front of them, and only
+   * the open arch shows them. `up` is how high they stand: whoever is on top of the wall is not under it.
+   */
+  depth(x: number, y: number, up: number): number {
+    const own = y * TH;
+    if (up > 1) return own;
+    for (const g of this.passages) if (x > g.x0 && x < g.x1 && own > g.back && own < g.front) return g.back - 0.5;
+    const { fort } = this.map;
+    if (!fort || !this.strips.size || fort.gap(x, y, true) > 0.05) return own;
+    let z = own;
+    for (const e of [-8, 8]) for (const b of this.strips.get(Math.floor((x * TW + e) / STRIP)) ?? []) if (b.z <= own + 2 && b.end >= own - 2) z = Math.min(z, b.z - 0.5);
+    return z;
+  }
+  /** Is the hero hidden by a wall that stands further down the picture? Through an open gate they can be seen. */
+  walled(x: number, y: number, up: number): boolean {
+    const { fort } = this.map;
+    if (!fort || up > 1) return false;
+    for (let k = 0.4; k < 6.5; k += 0.4) {
+      const high = this.map.rise(x, y + k, 9);
+      if (high > 0 && high * TW > k * TH + 24) return fort.gap(x, y + k) < 0.4;
+    }
+    return false;
+  }
+  /** Shuts a gate of the city, or opens it. The doors are made when somebody first asks for them. */
+  private leaves(id: string, how: Shut): void {
+    const c = this.map.data.city;
+    const [wall, gate] = id.split(':');
+    const w = c?.fort.walls.find((q) => q.id === wall);
+    if (!c || !w) return;
+    const list: Sprite[] = [];
+    for (const g of gate ? [Number(gate)] : w.gates) {
+      const p = gateLeaf(c, w, g, how);
+      if (!p) continue;
+      const wood = single(p);
+      for (const layer of [this.stage.sorted, this.stage.glow]) {
+        const s = new Sprite(wood);
+        s.position.set(p.x, p.y);
+        s.zIndex = p.z;
+        s.tint = layer === this.stage.glow ? 0 : 0xffffff;
+        s.visible = false;
+        layer.addChild(s);
+        list.push(s);
+      }
+    }
+    this.gates.set(`${id}/${how}`, list);
   }
   /** Light that runs along the river. */
   private readonly glints: { s: Sprite; x: number; y: number; seed: number }[] = [];
@@ -364,7 +404,11 @@ export class Scenery {
     }
   }
   /** Flags on poles, moving in the wind. */
-  private readonly poles: { x: number; y: number; kind: FlagKind; seed: number }[] = [];
+  private readonly poles: { x: number; y: number; kind: FlagKind; seed: number; /** What they stand in front of. */ z: number }[] = [];
+  private pole(x: number, y: number, z: number, kind: FlagKind, seed: number): void {
+    if (!this.waving.has(kind)) this.waving.set(kind, pack(Array.from({ length: 6 }, (_, f) => flying(f / 6, kind))));
+    this.poles.push({ x, y, z, kind, seed });
+  }
   private readonly waving = new Map<FlagKind, Texture[]>();
 
   private floor(seed: number): void {
@@ -568,8 +612,13 @@ export class Scenery {
   // ---- Great walls ----
 
   private readonly gates = new Map<string, Sprite[]>();
-  /** Opens or shuts the gate of a great wall. */
-  doors(id: string, shut: boolean): void {
+  /** Opens or shuts the gate of a great wall. In Midstad `id` is a wall, or a wall and the bearing of one gate: "middle:236". */
+  doors(id: string, shut: boolean, how: Shut = 'oak'): void {
+    if (this.map.fort) {
+      if (shut && !this.gates.has(`${id}/${how}`)) this.leaves(id, how);
+      for (const [k, list] of this.gates) if (k.startsWith(`${id}/`)) for (const s of list) s.visible = shut && k === `${id}/${how}`;
+      return;
+    }
     for (const s of this.gates.get(id) ?? []) s.visible = shut;
   }
   /** A wall with a walk on top. `x` is its left end and `y` its front. */
@@ -597,6 +646,7 @@ export class Scenery {
     put(rail, y + 1 - low, this.stage.glow, 0);
     const hot = put(single({ w: a.body.w, h: a.body.h, px: a.body.glow! }), back + 0.5, this.stage.glow);
     hot.blendMode = 'add';
+    if (!o.top) this.passages.push({ x0: o.x, x1: o.x + plan.w, back, front: y });
     const gate = [put(doors, back + 1), put(doors, back + 1, this.stage.glow, 0)];
     this.gates.set(String(o.id ?? 'gate'), gate);
     this.doors(String(o.id ?? 'gate'), !!o.shut);
@@ -742,8 +792,10 @@ export class Scenery {
       this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y + 0.9, z: 0.5, r: Math.min(5.6, Number(o.w) * 0.8), colour: 0xff9c48, power: 0.6, flicker: 0.12, night: true });
     }
     if (o.id) this.named.set(String(o.id), { o, parts: [s, dark, hot] });
-    this.standing.push({ s, x: x + p.w / 2 - p.ox, y: y - up, w: p.w / 2, h: p.h, tall: true, netted: !!this.net });
+    if (!(o.type === 'tower' && this.map.fort)) this.standing.push({ s, x: x + p.w / 2 - p.ox, y: y - up, w: p.w / 2, h: p.h, tall: true, netted: !!this.net });
     for (const m of o.burn ? [] : p.smoke) this.trails.push({ x: (x + m.x) / TW, y: o.y, z: (m.y + up) / TW });
+    // Flags on the roofs stand in front of the roof, and as high as it is
+    for (const f of p.flags) this.pole(x + f.x, y - up - f.y, y + 1, f.kind as FlagKind, o.x * 1.7 + f.x);
     if (o.type === 'tower') {
       for (const f of flames) this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: f.size, seed: this.fires.length * 3 });
       return;
@@ -820,9 +872,7 @@ export class Scenery {
         continue;
       }
       if (o.type === 'flag') {
-        const kind = String(o.flag ?? 'aeriador') as FlagKind;
-        if (!this.waving.has(kind)) this.waving.set(kind, pack(Array.from({ length: 6 }, (_, f) => flying(f / 6, kind))));
-        this.poles.push({ x: p.x, y: p.y, kind, seed: o.x * 1.7 });
+        this.pole(p.x, p.y, toPicture(o.x, o.y).y, String(o.flag ?? 'aeriador') as FlagKind, o.x * 1.7);
         continue;
       }
       if (o.type === 'blaze') {
@@ -1170,7 +1220,7 @@ export class Scenery {
       if (!this.stage.sees(f.x, f.y - 40, 60)) continue;
       const set = this.waving.get(f.kind)!;
       const t = set[Math.floor(time * 8 + f.seed) % set.length]!;
-      fire.draw(t, Math.round(f.x), Math.round(f.y), { ax: 3.5 / t.width, ay: 1, z: f.y });
+      fire.draw(t, Math.round(f.x), Math.round(f.y), { ax: 3.5 / t.width, ay: 1, z: f.z });
     }
     for (const f of this.fires) {
       const p = toPicture(f.x, f.y, f.z);

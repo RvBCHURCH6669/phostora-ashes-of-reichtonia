@@ -8,6 +8,7 @@ import type { City } from '../world/city';
 import { populate, settle } from './citizens';
 import { dawn } from './dawn';
 import { dayOne, dayTen, dayTwenty } from './days';
+import { Fallen } from './fallen';
 import { nightDark } from './nightDark';
 import { nightLord } from './nightLord';
 import { nightOne } from './nightOne';
@@ -41,6 +42,8 @@ export function* midstad(s: Story): Script {
   h.cap = 5;
   const gate = fort.at(fort.walls[0]!.to, SOUTH);
   const siege = city.night;
+  // Every part begins with open gates. The days shut what is lost
+  const fallen = new Fallen(s, city);
   const part = PARTS[s.place];
   if (part) return yield* part(s, city);
   if (s.place === 'start') yield* arrive(s, gate);
@@ -84,6 +87,9 @@ export function* midstad(s: Story): Script {
     // Only to look at: how the city stands after so many nights
     screen.news(t('midstad.after', { n: siege }), t(`midstad.night.${siege}`));
     s.aim('goal.midstad.siege');
+    fallen.close();
+    s.meanwhile(fallen.watch({ x: fort.cx, y: fort.cy + (fallen.rings.includes('inner') ? 18 : fallen.rings.includes('old') ? 40 : 60) }));
+    if (fallen.taken(h.x, h.y)) h.put(fort.cx, fort.cy + (fallen.rings.includes('inner') ? 17 : fallen.rings.includes('old') ? 40 : 60));
     yield* s.until(() => false);
   }
 

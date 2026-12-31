@@ -189,6 +189,29 @@ interface Spot extends Note {
 /** Which sign on the maps belongs to which mark in the world. */
 export const MARK_SIGNS: Record<string, string> = { task: 'quest', quest: 'quest', questEnd: 'quest_end', questHere: 'goal', house: 'house' };
 
+/** Lays a red shadow with strokes through it over everything the demons hold. */
+export function redden(g: CanvasRenderingContext2D, taken: World['taken'], at: (x: number, y: number) => Point, k: number): void {
+  for (const q of taken) {
+    const p = at(q.x, q.y);
+    g.save();
+    g.beginPath();
+    g.arc(p.x, p.y, q.to * k, 0, Math.PI * 2);
+    g.arc(p.x, p.y, q.from * k, 0, Math.PI * 2, true);
+    g.clip();
+    g.fillStyle = 'rgb(150 20 16 / 34%)';
+    g.fillRect(p.x - q.to * k, p.y - q.to * k, q.to * k * 2, q.to * k * 2);
+    g.strokeStyle = 'rgb(96 10 10 / 42%)';
+    g.lineWidth = Math.max(1, k * 0.3);
+    g.beginPath();
+    const [R, step] = [q.to * k, Math.max(7, k * 2.6)];
+    for (let d = -R * 2; d < R * 2; d += step) {
+      g.moveTo(p.x + d - R, p.y + R);
+      g.lineTo(p.x + d + R, p.y - R);
+    }
+    g.stroke();
+    g.restore();
+  }
+}
 /** The map of one area. Only what was seen is drawn. */
 class AreaChart extends Chart {
   private readonly veil: Veil;
@@ -245,6 +268,7 @@ class AreaChart extends Chart {
     g.fillRect(0, 0, this.w, this.h);
     const { canvas, k } = this.picture();
     this.under2(g, canvas, k);
+    if (this.here) redden(g, this.host.world.taken, (x, y) => this.at(x, y), this.zoom);
     // A thin frame: this is where the map ends
     const [a, b] = [this.at(0, 0), this.at(this.wide, this.high)];
     g.strokeStyle = 'rgb(90 56 34 / 55%)';
@@ -565,7 +589,7 @@ export function crest(kind: FlagKind, size = 30): HTMLCanvasElement {
     c.width = w + 8;
     c.height = hh + 8;
     const g = c.getContext('2d')!;
-    g.fillStyle = { empire: '#5c2c96', crimson: '#8a2034', aeriador: '#2c56b0', brandaria: '#186238', eagle: '#186238', dwarves: '#544a58', sundarians: '#ba8716', silvacin: '#1e1e28', knot: '#184630' }[kind];
+    g.fillStyle = { empire: '#5c2c96', crimson: '#8a2034', aeriador: '#2c56b0', brandaria: '#186238', eagle: '#186238', dwarves: '#544a58', sundarians: '#ba8716', silvacin: '#1e1e28', knot: '#184630', demon: '#281016' }[kind];
     g.fillRect(0, 0, c.width, c.height);
     for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) {
       const v = at(x, y);

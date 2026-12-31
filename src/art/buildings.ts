@@ -15,7 +15,7 @@ export interface BuildingPlan {
   style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire' | 'clanhall' | 'deephall' | 'sunhouse' | 'glasshouse' | 'legate'
     | 'hall_end' | 'upper_wall' | 'great_temple' | 'library' | 'tholos' | 'longhall' | 'townhouse' | 'gallery' | 'lighthouse' | 'shipshed' | 'arch' | 'aqueduct' | 'theatre' | 'terrace' | 'baths' | 'monument' | 'pergola'
     | 'farmhouse' | 'cottage' | 'homestead' | 'bigbarn' | 'stable' | 'mill' | 'chapel' | 'watchtower' | 'bakehouse' | 'forge' | 'shed'
-    | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'terrace' | 'cathedral' | 'roundtower' | 'castle' | 'bastion' | 'gatetower';
+    | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'land' | 'forestair' | 'closehouse' | 'arcade' | 'cagework' | 'towncastle' | 'slip' | 'cathedral' | 'roundtower' | 'castle' | 'bastion' | 'gatetower';
   /** Width, depth and height of the walls, in metres. */
   w: number;
   d: number;
@@ -32,6 +32,8 @@ export interface BuildingPicture extends Picture {
   oy: number;
   /** Flames, in pixels from that point, with their size. */
   fires: { x: number; y: number; size: 'small' | 'medium' | 'large' }[];
+  /** Poles with a flag that moves in the wind, on top of towers and roofs. They are drawn by themselves, always in front of what they stand on. */
+  flags: { x: number; y: number; kind: string }[];
   /** Chimneys that smoke, in pixels from that point. */
   smoke: { x: number; y: number }[];
 }
@@ -53,7 +55,7 @@ export class Site {
     this.W = W = Math.ceil(W);
     this.H = H = Math.ceil(H);
     const b = blank(W, H);
-    this.p = { ...b, glow: new Uint8ClampedArray(W * H * 4), ox, oy: H - 2, fires: [], smoke: [] };
+    this.p = { ...b, glow: new Uint8ClampedArray(W * H * 4), ox, oy: H - 2, fires: [], flags: [], smoke: [] };
     this.rng = new Rng(plan.look * 97 + 13);
   }
   /** x runs from the left end of the front, y upward from the ground. */

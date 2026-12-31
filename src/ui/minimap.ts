@@ -4,7 +4,7 @@ import { tuning } from '../core/data';
 import type { Explored } from '../core/journal';
 import type { GameMap } from '../world/map';
 import { h } from './dom';
-import { sign, Veil, MARK_SIGNS } from './mapscreen';
+import { redden, sign, Veil, MARK_SIGNS } from './mapscreen';
 
 /** How many metres the small map shows from side to side. */
 const SPANS = [24, 36, 56, 84, 124] as const;
@@ -86,6 +86,7 @@ export class MiniMap {
     g.fillStyle = '#33241c';
     g.fillRect(0, 0, n, n);
     g.drawImage(this.part, 0, 0);
+    redden(g, world.taken, (x, y) => ({ x: (x - x0) * k, y: (y - y0) * k }), k);
     const s = n / 184;
     const on = (x: number, y: number): [number, number] => [(x - x0) * k, (y - y0) * k];
     const dot = (x: number, y: number, r: number, colour: string): void => {

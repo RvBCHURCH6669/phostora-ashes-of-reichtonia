@@ -242,5 +242,58 @@
     {"who": "ewan", "mood": "warm", "text": "Then shut it, and eat."},
     {"who": "", "text": "He has broken his bread in three. It was never a big piece.", "choices": [{"text": "[Take it]", "then": [{"who": "ewan", "mood": "warm", "text": "There. THAT's how it's done, old man."}]}, {"text": "[Give it back]", "then": [{"who": "ewan", "mood": "sad", "text": "...Halves, then. And not a word to anybody. I've got a name to keep up."}]}]},
     {"who": "decimus", "mood": "sad", "text": "They gave me sixty days in that cell. Bad soup, every noon. ...I dream about that soup."}
+  ],
+  "day20_barley": [
+    {
+      "who": "mid_sergeant",
+      "mood": "sad",
+      "text": "You smell that? Leather. They've put my belt in the pot. It was a good belt."
+    },
+    {
+      "who": "mid_sergeant",
+      "mood": "calm",
+      "text": "There are four sacks of barley in the Gatewatch barracks. I carried them in myself, two months ago. I know where every one of them lies."
+    },
+    {
+      "who": "mid_sergeant",
+      "mood": "angry",
+      "text": "And THEY live there now. The big ones. Not the kind that climbs over a wall. The kind that waits for you to come out."
+    },
+    {
+      "who": "",
+      "text": "He looks at the blocked gate, and then at you, and then at the pot.",
+      "choices": [
+        {
+          "text": "Open it. I'll be quick.",
+          "set": {
+            "barley": 1
+          },
+          "then": [
+            {
+              "who": "mid_sergeant",
+              "mood": "warm",
+              "text": "Don't fight them. I mean it. Grab, run, and when you hear the horn, you drop everything and come HOME."
+            }
+          ]
+        },
+        {
+          "text": "Not today.",
+          "then": [
+            {
+              "who": "mid_sergeant",
+              "mood": "calm",
+              "text": "No. I wouldn't either. I'll be here. I'm always here."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "day20_barley_after": [
+    {
+      "who": "mid_sergeant",
+      "mood": "warm",
+      "text": "You came back. They mostly don't. Sit down before you fall down."
+    }
   ]
 }

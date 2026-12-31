@@ -69,7 +69,7 @@ export interface Screen {
   /** Hundreds of throats at once. */
   roar(): void;
   /** Opens or shuts the gate of a great wall. */
-  doors(id: string, shut: boolean): void;
+  doors(id: string, shut: boolean, how?: 'oak' | 'taken'): void;
 }
 
 /** One chapter: a script that runs a step with every update of the game. `from` is the checkpoint to start at. */

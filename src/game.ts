@@ -764,7 +764,7 @@ export class Game {
       horn: (far) => (far ? this.music.farHorn() : this.music.horn(0.6)),
       finale: () => this.finale(),
       roar: () => this.music.roar(),
-      doors: (id, shut) => this.view?.scenery.doors(id, shut),
+      doors: (id, shut, how) => this.view?.scenery.doors(id, shut, how),
       hint: (key) => {
         this.teaching = 0;
         this.curtain.hint(key ? this.hintText(key) : null);
