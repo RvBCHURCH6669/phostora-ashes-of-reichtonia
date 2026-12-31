@@ -85,7 +85,7 @@ Three look presets. The same data drives sprites, portraits and reactions.
 2. **The run.** Burning street, civilians calling "Danke! Danke!" and "Gott schütze euch!", second ability ("Something stirs in you."), Level 2.
    Reichtonians are protective, not rude, about women in battle ("You shouldn't be out here."). Only they react so.
 3. **The docks.** Hold the gate about a minute. The last stand, quiet music, no words.
-4. **The ship.** Night. Joseph catatonic (cloak or stand beside), Lucian silent. Nolan: "Reichtonia has fallen." Hidden kindness, respect, honesty, humour.
+4. **The ship.** Night. Joseph catatonic (cloak or stand beside), Lucian snarky. Nolan: "Reichtonia has fallen." Hidden kindness, respect, honesty, humour.
 5. **Athanor.** Nolan to Joseph: "I can't give you Tripolis back. But I can at least give your men a place to sleep. But you're the reason I know what a good man looks like, Joseph. I'm not asking you to become an emperor to stand alone. I'm asking you to become an emperor because humanity needs one now more than ever."
    Joseph: "Tripolis burns. But Reichtonia is not a city. It's us. We kept our oaths to every master who broke theirs, and today that ends. Loyalty, to whom you choose. We choose ourselves. We will never live under another banner again."
    Joseph looks at his people, a beat of silence, Nolan clicks his fingers, crimson banners burn in blue flame, purple and gold phoenix flags fall. Lucian pauses, begrudgingly agrees.

@@ -52,7 +52,7 @@ import { Sheet } from './ui/sheet';
 import { TalkBox } from './ui/talkbox';
 import { TouchControls } from './ui/touch';
 import { GameMap } from './world/map';
-import { mapData } from './world/maps';
+import { mapData, sparse } from './world/maps';
 
 type Mode = 'title' | 'loading' | 'playing' | 'paused' | 'fallen';
 
@@ -356,7 +356,9 @@ export class Game {
       const worn = (d.player.worn ?? {}) as Record<string, string>;
       jobs.push(['hero', () => makeFigure(dressed(who, worn))]);
       const chapter = CHAPTERS[d.area];
-      const land = mapData(d.area, Number(d.flags.siege ?? 0));
+      const whole = mapData(d.area, Number(d.flags.siege ?? 0));
+      // The two great cities are thinned out on a weak device
+      const land = settings.quality === 'low' && (whole.city || whole.decor) ? sparse(whole) : whole;
       const things = new Set(land.objects.map((o) => o.type).filter((t) => LATE.includes(t)));
       for (const id of new Set([...things, ...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? [])])) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare([...(chapter?.speakers ?? []), ...(chapter?.more?.[d.checkpoint]?.speakers ?? [])], LINES);

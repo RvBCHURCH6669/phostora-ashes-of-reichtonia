@@ -111,8 +111,14 @@ Notes from studying 46 stills (one per second) of the reference recording. This 
   timber in the gable. Brandaria, a grey tower house with stepped gables, a round turret and thatch. The dwarves, one block of dark rock
   with copper bands and a glowing forge. The Sundarians, clay walls, a golden dome and striped awnings. Silvacin, green glass
   leaves between black wood, held up by living trees. Aeriador has the council hall.
-- **The old wall and Midstad** (`src/art/rampart.ts`): heavy grey blocks with ice, two round towers, the stag beside the gate. Midstad
-  climbs its hill ring over ring, green hoods on every tower, the palace on top.
+- **The old wall** (`src/art/rampart.ts`): Highland rubble and dry stone (`src/art/masonry.ts`), moss, two round towers, knot banners.
+- **Midstad** (`src/art/midstad.ts`, `cityWalls.ts`, `cityGround.ts`): dark stone, wet slates, many lamps. The outer ring is the
+  Highlands (black houses, brochs, tower houses, heather, standing stones), the old town is Edinburgh (tenements of five to eight
+  floors, crow steps, corbelled turrets, chimney pots, tolbooth, mercat cross), the inner ring is Dublin (Georgian terraces with doors
+  in every colour, a cathedral, round towers, a river with bridges), and the palace is a castle on a rock.
+- **Athanor** (`src/art/athanor.ts`, `whiteCity.ts`, `portGround.ts`): white marble, royal blue, a little gold. Greek temples,
+  colonnades and a theatre beside timber halls with knotwork and dragon gables. Lawns with kerbs, mosaics of the moon, long pools.
+  Never dark stone, never slate-grey streets: those belong to Midstad.
 - **Flags**: Sundarians, a black hand on dark yellow. Silvacin, a silver bow with leaves wound around it, on black. Both also hang
   as narrow banners on pillars, like all the others.
 - **Ships of Aeriador**: the trireme hull with the older sails, plain royal blue with a white crescent.

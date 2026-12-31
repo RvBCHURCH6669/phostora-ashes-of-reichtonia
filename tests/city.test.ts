@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { midstad } from '../src/core/midstadData';
 import { census, city, cityMap, type CityPlan } from '../src/world/city';
 import { GameMap } from '../src/world/map';
+import { mapData, sparse } from '../src/world/maps';
 
 const plan = midstad as unknown as CityPlan;
 
@@ -42,5 +43,15 @@ describe('Midstad', () => {
     expect(sum(4, 'old')).toBeGreaterThan(sum(3, 'old'));
     expect(sum(2, 'inner')).toBe(0);
     expect(sum(4, 'inner')).toBeGreaterThan(0);
+  });
+  it('is thinned out for weak phones, like Athanor, but keeps its houses, signs and lamps', () => {
+    for (const id of ['midstad', 'athanor']) {
+      const all = mapData(id).objects;
+      const few = sparse(mapData(id)).objects;
+      const count = (list: typeof all, f: (t: string) => boolean): number => list.filter((o) => f(o.type)).length;
+      const small = (t: string): boolean => ['tuft', 'barrel', 'crate', 'pots', 'sacks'].includes(t);
+      expect(count(few, small)).toBeLessThan(count(all, small) * 0.65);
+      for (const type of ['building', 'tower', 'signpost', 'lamp', 'flag', 'stall']) expect(count(few, (t) => t === type)).toBe(count(all, (t) => t === type));
+    }
   });
 });

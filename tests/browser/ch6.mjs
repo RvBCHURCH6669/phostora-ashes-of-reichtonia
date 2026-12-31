@@ -23,6 +23,8 @@ if (area === 'the_crossing') {
   await fast(5);
   await page.evaluate(() => { window.guide = setInterval(() => { const h = window.game.world?.hero; if (h) window.wish.to = /inland|last/.test(window.game.director.goal) ? (h.y > 20 ? { x: 30, y: 19 } : h.x > 25 ? { x: 24, y: 14.8 } : { x: 5, y: 11.4 }) : { x: 30, y: 24.6 }; }, 100); });
   let gathered = false;
+  // Written down in the game itself: at this speed a look from outside can miss it
+  await page.evaluate(() => { window.seen = { goals: new Set(), most: 0 }; setInterval(() => { const d = window.game.director; if (/Gather/.test(d?.goal ?? '')) window.seen.most = Math.max(window.seen.most, d.tally[0]?.n ?? 0); }, 20); });
   let left = null;
   for (let i = 0; i < 90 && (await S('(G, w) => w.map.data.id')) === 'cove'; i++) {
     if (await page.locator('.talk').count()) await talk(0);
@@ -32,7 +34,8 @@ if (area === 'the_crossing') {
   }
   await next('march');
   left = await S('(G, w, h, d) => ({ ashore: d.flags.ashore, inland: d.flags.inland, carried: d.flags.carried ?? 0 })');
-  check('everybody gathers first', gathered);
+  const most = await page.evaluate(() => window.seen.most);
+  check('everybody gathers first', most >= 6, `${most} at the meeting place`);
   check('every friend reaches the next area on their own feet', left.ashore >= 10 && left.inland === left.ashore && left.carried === 0, JSON.stringify(left));
 } else {
   await talk(0);

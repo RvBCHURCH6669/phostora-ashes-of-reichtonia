@@ -24,7 +24,7 @@ def tree(x, y, kind, look=None): P('tree', x, y, kind=kind, look=rnd.randint(0, 
 # ---- Sea, quay, streets
 fill(0, 108, W, H, 'S')
 fill(0, 104.9, W, 108, 'q'); fill(0, 102, W, 105, 'p')
-fill(92, 108, 100, 113, 'q')
+fill(96, 108, 104, 113, 'q')
 fill(2, 94, 198, 102, 'o'); fill(2, 78, 198, 85, 'o')
 fill(70, 85, 74, 94, 'o'); fill(126, 85, 130, 94, 'o')
 fill(93, 64, 107, 102, 'p')
@@ -157,12 +157,12 @@ for x in (*range(42, 92, 10), *range(108, 176, 10), 188, 196): P('bollard', x, 1
 for x in (46, 60, 74, 88, 112, 126, 140, 154, 168, 190): P('lamp', x, 102.6)
 for x, y, t in ((44, 104, 'cargo'), (56, 104.4, 'cargo'), (80, 104.2, 'cargo'), (84.6, 103.8, 'stall'), (88, 104.6, 'stall'), (115, 104.2, 'cargo'), (119.4, 103.8, 'stall'), (124, 104.6, 'cargo'), (142, 103.8, 'stall'), (148, 104.4, 'cargo'), (157, 104.3, 'cargo'), (171, 104, 'stall'), (186, 104.3, 'cargo'), (66, 104.4, 'pots'), (134, 104, 'pots')): P(t, x, y)
 for x, y in ((37, 106.4), (69, 106.6), (131, 106.6), (159, 106.5), (194, 106.4)): P('nets', x, y)
-for x, y in ((22, 105.8), (23, 106.4), (98.4, 106.8), (151, 106), (163.6, 106)): P('barrel', x, y)
+for x, y in ((22, 105.8), (23, 106.4), (97.2, 111.8), (151, 106), (163.6, 106)): P('barrel', x, y)
 B('lighthouse', 177, 131, 5, 4, 12)
 for y in (112, 118, 124): P('bollard', 176.6, y); P('bollard', 182.4, y); P('bollard', 7.4, y); P('lamp', 5, y - 2.6)
 B('monument', 3.4, 126, 3.2, 1, 4, 0); P('lamp', 179.5, 115); P('lamp', 179.5, 121.6)
 P('ship', 10.6, 121, id='lying3', set=1); P('ship', 146, 127, id='lying4', set=1)
-for i, (x, y) in enumerate(((26, 111.6), (155, 111.6), (167, 112), (185.6, 111), (113, 112))): P('boat', x, y, id=f'boat{i}')
+for i, (x, y) in enumerate(((26, 111.6), (155, 111.6), (167, 112), (185.6, 111), (92, 111.8))): P('boat', x, y, id=f'boat{i}')
 
 # ---- What grows between everything
 def free(x, y):

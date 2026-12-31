@@ -175,8 +175,8 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - **The stag:** the new sign of Brandaria is a gold stag. His antlers end in spirals, and a Celtic knot of three stands between them. He
   hangs everywhere from the moment you leave the chamber, also on your Highland gear. The people of Brandaria still carry the old
   eagle on their shields and in the creator. That Lucian takes the eagle down himself, because it flew over other people's houses, is mine.
-- **Lucian's joke** about Nolan is whispered to Ewan, who says it out loud. Your text says that Lucian speaks his first words
-  since Tripolis much later, on the wall of Midstad.
+- **Lucian talks** (Round 3): he is snarky and always answers. All of his new lines are mine. He is quiet only twice: with the
+  flask on the cart, and at the end, when he pours it out for Fergus.
 - **"Selix Kingdom"** I took to be Silvacin, the country of the tieflings.
 - **The numbers of the other five companions** are mine, until you can take them along.
 - **The cove** is a landing in rowing boats, with three waves of demons.
@@ -187,7 +187,34 @@ Small things I invented or decided so the game could move forward. Tell me if an
   last checkpoint. With all 30 it usually arrives with two thirds of its strength, with nobody saved it can be very close.
 - **The old wall:** the fight on top takes about a minute. The words Fergus says besides yours are mine, and so are the two letters under his
   flask (F and D). The hero reaches level 5 here.
-- **Midstad** opens its gate, and there the story stops for now. The city itself comes next.
+- **Midstad** opens its gate, and you can walk through the whole city up to the castle. There the story stops for now.
+
+## Round 3: saves, the road, the wall
+- **Slow or stuck changes of place:** after 8 seconds without a picture and without progress a message with Retry appears. Retry
+  loads the last save. If that is stuck as well, the page itself starts again. Every change of place writes its times to the console.
+- **Saves:** after every answer in a talk, before every change of place, and whenever a building or an area is left. A small disk
+  shows it. Choosing Brandaria saves straight into the next chapter, with gear, level 3 and Ewan.
+- **Rescues** need one press now instead of holding. The hunt fills about 18 percent faster.
+- **The pass:** demons appear at least 17 metres from the carts, with a horn, a red edge and a call that says from where.
+- **Wood elves** are "Hunters" and only men so far. Nobody can play one.
+- **The village behind the old wall**, the order of the pictures in the scene of Fergus, and the knot banners on the walls are mine.
+  The gold stag is still the flag of Brandaria.
+
+## Midstad (Round 3)
+- **The parts:** 6 in the outer ring (Gatewatch, Hammerfold, the Stones, Barleymow, Drovers' Green, Wayfarers' Field), 4 in the old
+  town (Mercat Cross, Lantern Closes, Kirk Wynd, Chandlers' Row), 3 in the inner ring (the Quays, Minster Green, Fairdoor Square) and
+  the palace. All names, streets, gates and landmarks are mine. "Count the parts of Midstad" in the debug menu shows them.
+- **The walls:** Outer, Middle and Inner Wall, and the low divider between rings two and three. You can climb all of them by the stairs
+  beside the gates and walk along the top.
+- **Decimus** says that it is a beautiful city, and hates that he said it. The line is yours, the grudge is mine.
+- **The castle** stays shut. You cannot walk into the great hall yet.
+- **The nights:** cracks, fires, broken gates and dead soldiers for nights 1, 10, 20, 35, 50 and 60. The nights themselves cannot be
+  played yet. The debug menu shows the city after each of them.
+
+## Athanor (Round 3)
+- The city is three times as large: temple, library, theatre, baths, aqueduct, market, park, ship sheds and a light on the mole.
+  The story still uses the same street, houses and hall. Greek stone and long Anglo-Saxon halls stand side by side.
+- The upper city behind its white wall can be seen, not entered.
 
 ## Signs and armour (from your pictures)
 - Reichtonia under Brandaria: a golden sun over laurel in a ring, on crimson. It hangs in the
@@ -204,6 +231,9 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - All your tracks stay on your own computer (`music/private/`), because GitHub is public and the music belongs to
   the people who made it (Strings of Eternity, for one). Everybody else hears what I wrote in the same mood: a chant with
   war drums, and a calm piece for harp and whistle.
+- **Fifteen themes** are new and calculated: `docs/music.md` lists which scene plays which, and what to order as a real recording.
+  Your own songs keep the menu, ordinary fights, the prison, the old road and the council hall.
+- While people talk the music steps back to 42 percent.
 - Music starts with the first tap, because browsers do not allow it earlier. It fades over 3 seconds between places,
   sounds muffled behind the pause menu, and stops when you leave the app or turn it down to nothing.
 
