@@ -22,11 +22,18 @@ await page.evaluate((n) => { const { input } = window.game; const old = input.sa
   if (n > 1) setInterval(() => { for (let i = 1; i < n; i++) window.game.tick(); }, 1000 / 60); }, Number(speed));
 const t0 = Date.now(); let k = 0; let last = '';
 const said = [];
+let goal = '';
+let goals = 0;
 while ((Date.now() - t0) / 1000 < Number(seconds)) {
   await g.wait(400);
   const s = await page.evaluate(() => { const G = window.game, w = G.world, h = w?.hero; if (!w) return null; const talk = document.querySelector('.talk'); if (talk) { const T = G.talk; T.shown = 1e4; } return { talk: talk ? `${talk.querySelector('.tname').textContent}: ${G.talk.full}` : '', place: G.director?.place, area: w.map.data.id, goal: G.director?.goal, g: G.director?.gauges?.map((x) => `${x.id} ${x.text}`).join(), foes: w.foes().length, x: h.x.toFixed(1), y: h.y.toFixed(1), z: h.z.toFixed(1), scene: w.scene, alive: h.alive, uses: w.uses.map((u) => u.label).join(), mode: G.mode }; });
   if (!s) continue;
   if (s.talk) { if (s.talk !== last) { said.push(s.talk); console.log('  ', s.talk.slice(0, 150)); last = s.talk; if (said.length % 3 === 1) await g.shot(`${part}-talk${said.length}`); } const a = page.locator('.tanswer'); if (await a.count()) await g.press(a.first()); else await page.locator('.tbox .ttext').click({ timeout: 800, force: true }).catch(() => {}); continue; }
+  if (s.goal && s.goal !== goal) {
+    goal = s.goal;
+    await g.wait(900 / Number(speed));
+    await g.shot(`${part}-goal${++goals}`);
+  }
   if (Date.now() - t0 > k * 5000) { k++; await g.shot(`${part}-${String(k).padStart(2, '0')}`); console.log(((Date.now() - t0) / 1000).toFixed(0), JSON.stringify(s)); }
   if (!s.place.startsWith(part) && s.mode === 'playing') { console.log('reached', s.area, s.place); break; }
   if (g.errors.length) break;

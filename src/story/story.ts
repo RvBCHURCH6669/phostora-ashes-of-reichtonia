@@ -26,7 +26,7 @@ export interface Screen {
   /** How far the sky has torn open, for windows and light. */
   torn(k: number): void;
   music(id: string): void;
-  news(title: string, line: string): void;
+  news(title: string, line: string, loud?: boolean): void;
   /** A small card for something that was found. The words are keys in data/strings.json. */
   card(icon: string, title: string, line: string): void;
   /** Moves a large thing of the scenery, such as the ship. */

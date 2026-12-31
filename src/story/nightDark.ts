@@ -184,7 +184,7 @@ export function* nightDark(s: Story, city: City): Script {
   // The arrow follows the street
   const way: Point[] = [];
   for (let deg = N.start + 6; deg < 86; deg += 7) way.push(fort.at(road, deg * RAD));
-  const next = along(h, [...way, { x: 120, y: 206 }, gate]);
+  const next = along(w, [...way, { x: 120, y: 206 }, gate]);
   const hounds: Actor[] = [];
   let gust = from >= 3;
   yield* s.until(() => {
@@ -262,6 +262,7 @@ export function* nightDark(s: Story, city: City): Script {
 /** They had set the table. Nobody has to say what happened. */
 function* family(s: Story, d: Actor): Script {
   const { world: w, screen } = s;
+  screen.hint(null);
   screen.film(true);
   w.scene = true;
   screen.black('');
@@ -279,6 +280,7 @@ function* family(s: Story, d: Actor): Script {
     p.play('idle', 0);
     all.push(p);
   };
+  put('family_room', 0, -2.1, 0, 0);
   put('mid_old', -1.2, -0.7, -0.42, 1.9);
   put('mid_weaver', 0, -0.75, -0.42, 1.5);
   put('mid_girl', 1.1, -0.7, -0.1, 1.2);
@@ -287,7 +289,7 @@ function* family(s: Story, d: Actor): Script {
   let on = true;
   s.meanwhile((function* (): Script {
     while (on) {
-      w.lamps.push({ x: at.x + 0.6, y: at.y, z: 1, r: 2.9, colour: 0xffb060, power: 0.95 });
+      w.lamps.push({ x: at.x + 0.6, y: at.y, z: 1, r: 3.6, colour: 0xffb060, power: 0.95 });
       yield;
     }
   })());

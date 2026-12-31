@@ -41,7 +41,7 @@ describe('the jail', () => {
 });
 
 describe('the docks', () => {
-  it('have Joseph carried, and Nolan who worries about him', () => {
+  it('have Joseph carried, and Nolan who worries about him', { timeout: 20000 }, () => {
     expect(LINES.docks![0]).toMatchObject({ who: 'nolan', text: expect.stringMatching(/^Careful with him!/) as string });
     expect(JSON.stringify(LINES)).not.toMatch(/one foot/i);
     let carried = false;

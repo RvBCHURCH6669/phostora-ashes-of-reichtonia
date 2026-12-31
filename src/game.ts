@@ -446,6 +446,7 @@ export class Game {
       this.fallenIn = 0;
       for (const id of ['interact']) this.touch.setShown(id, false);
       this.hud.portrait(who);
+      this.hud.fresh();
       this.view.gripUp = Math.round((13 * measure(who, false).grip) / 0.95);
       this.hud.drawMapBase(map);
       this.setMode('playing');
@@ -575,7 +576,7 @@ export class Game {
       torn: (k) => this.view && (this.view.scenery.torn = k),
       music: (id) => this.music.scene(id),
       card: (pic, title, line) => this.hud.card(null, t(title), t(line), '#ffd978', pic),
-      news: (title, line) => this.hud.moment('news', title, line),
+      news: (title, line, loud) => this.hud.moment(loud ? 'news loud' : 'news', title, line),
       move: (id, dx, dy) => this.view?.scenery.move(id, dx, dy),
     };
   }

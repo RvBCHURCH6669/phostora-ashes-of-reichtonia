@@ -212,7 +212,7 @@ export class Hud {
   }
 
   /** Big messages wait their turn, so two never cover each other. */
-  moment(kind: 'level' | 'news', title: string, line = ''): void {
+  moment(kind: 'level' | 'news' | 'news loud', title: string, line = ''): void {
     this.waiting.push({ kind, title, line });
   }
 
@@ -236,6 +236,13 @@ export class Hud {
     setTimeout(() => el.remove(), 5200);
   }
 
+  /** A new place begins without the shouts of the last one. */
+  fresh(): void {
+    this.alarmEl.className = 'alarm';
+    this.waiting.length = 0;
+    this.momentLeft = 0;
+    this.levelEl.className = 'levelup';
+  }
   /** Red light at one edge of the screen, with arrows that point inward. */
   alarm(side: 'left' | 'right' | 'up' | 'down'): void {
     this.alarmEl.className = `alarm ${side}`;

@@ -729,3 +729,9 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .theend .last { margin: 8px 0 4px; text-align: center; font-size: 1.15em; color: #fff1cf; }
 .theend .credits { display: flex; justify-content: center; gap: 2em; color: var(--dim); }
 .theend .credits p { margin: 2px 0 8px; }
+
+/* The horn: everybody back to the next ring */
+.levelup.news.loud { top: 31%; }
+.levelup.news.loud strong { font-size: 2.5em; text-transform: uppercase; color: #ff5a4a; text-shadow: 0 3px 0 #4a0612, 0 5px 0 #08040e, 0 0 18px rgb(255 40 40 / 60%), 0 0 5px #08040e; }
+.levelup.news.loud span { max-width: none; font-size: 1.25em; }
+@media (pointer: coarse) { .levelup.news.loud { left: 4%; right: 34%; } .levelup.news.loud strong { font-size: 1.95em; } }

@@ -53,7 +53,7 @@ const LINE = [...CLANS, 'captain_aila', 'wounded', ...FOES];
 const TRADERS = ['mid_smith', 'mid_nurse', 'quartermaster', 'old_seer'];
 const CLIMB = [...LINE, 'rory', 'rory_up', 'rory_low', 'siege_ladder'];
 const DEAD = [...LINE, 'pinned_0', 'pinned_1', 'pinned_2'];
-const DARK = ['lamp', 'lamp_out', 'pots', 'hellhound', 'mid_old', 'mid_weaver', 'mid_girl', 'mid_boy', 'long_table_bare', ...FOES];
+const DARK = ['lamp', 'lamp_out', 'pots', 'hellhound', 'mid_old', 'mid_weaver', 'mid_girl', 'mid_boy', 'long_table_bare', 'family_room', ...FOES];
 const ENDING = [...LINE, 'rider_a', 'rider_b', 'nolan', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'azure', 'azure_woman', 'reich_smith', 'legionary', 'mother_kerr', 'quartermaster', ...MIDFOLK];
 const SIEGE: NonNullable<ChapterPlan['more']> = {
   day1: { cast: [...CLIMB, ...TRADERS, 'mother_kerr'], speakers: ['captain_aila', 'rory', 'mother_kerr', 'highlander_calm', 'mid_boy', 'mid_monk', 'mid_sergeant'] },

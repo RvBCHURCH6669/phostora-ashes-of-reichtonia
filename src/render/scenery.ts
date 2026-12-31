@@ -221,7 +221,14 @@ export class Scenery {
     }
     this.iron();
     this.objects(props);
+    if (map.data.city?.hurt.pitch) for (const list of [this.lights, this.fires]) list.splice(0, list.length, ...(list as Light[]).filter((l) => !this.black(l.x, l.y)));
     if (!map.data.grow) this.plants();
+  }
+  /** A ring where nothing shines any more: no lantern, no fire, no window. Only the gate at its end does. */
+  private black(x: number, y: number): boolean {
+    const { fort, data } = this.map;
+    const hurt = data.city?.hurt;
+    return !!(hurt?.pitch && fort && hurt.dark?.includes(fort.section(x, y)?.ring.id ?? '') && Math.hypot(x - fort.cx, y - fort.cy - fort.rings[0]!.from) > 8);
   }
   private readonly ready = new Map<string, { p: BuildingPicture; body: Texture; hot: Texture }>();
   private unpack(b: Baked): void {
@@ -672,7 +679,7 @@ export class Scenery {
         }
         this.place(s, this.stage.sorted);
         if (f.def.clips.idle!.frames > 1) this.lively.push({ s, f, seed: o.x });
-        if (frame.glow) {
+        if (frame.glow && !this.black(o.x, o.y)) {
           const g = new Sprite(frame.glow);
           g.anchor.copyFrom(s.anchor);
           g.position.copyFrom(s.position);

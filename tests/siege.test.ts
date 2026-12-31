@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../src/core/strings';
 import { SAVED_ALL } from '../src/story/chapters';
 import type { Story } from '../src/story/story';
 import { SKILLS } from './bot';
@@ -33,6 +34,14 @@ describe('the siege of Midstad', () => {
     expect(r.fell).toBe(false);
     expect(r.to).toBe(to);
   });
+  it('leads everybody back to the next ring, down the stairs and round the corners', { timeout: 60000 }, () => {
+    for (const [place, siege] of [['night1b', 0], ['night10b', 1], ['night20', 10]] as const) {
+      let way = 0;
+      const r = tell('midstad', 'fighter', SKILLS.normal!, { place, level: 5, limit: 500, flags: { ...SAVED_ALL, flask: true, siege, rory: 1 }, watch: (s) => void (s.goal === t('goal.through') && way++) });
+      expect(r.fell, place).toBe(false);
+      expect(way / 60, place).toBeLessThan(20);
+    }
+  });
   it('writes a name on the wall on the fiftieth day', { timeout: 60000 }, () => {
     const r = part('midstad_hall', 'day50', 50, 160);
     expect(r.to).toBe('midstad');
@@ -46,7 +55,8 @@ describe('the siege of Midstad', () => {
       if (lord) low = Math.min(low, lord.hp / lord.maxHp);
     } });
     expect(low).toBeGreaterThan(0);
-    expect(r.said.length === 0 || !r.fell).toBe(true);
+    expect(r.fell).toBe(false);
+    expect(r.said.at(-1)).toBe("captain_aila: No. No, it's not.");
   });
   it('ends with the flask, and then with the title', { timeout: 120000 }, () => {
     const r = part('midstad', 'night60', 60, 420, { level: 6 });

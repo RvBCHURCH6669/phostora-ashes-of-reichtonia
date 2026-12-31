@@ -1,4 +1,5 @@
 import { siege as D } from '../core/siegeData';
+import type { World } from '../combat/world';
 import { TICK } from '../core/loop';
 import { settings, type Point } from '../core/settings';
 import { t } from '../core/strings';
@@ -7,6 +8,7 @@ import type { Actor } from '../entities/actor';
 import { Bystander } from '../entities/allies';
 import type { Mark } from '../combat/world';
 import { clansman, fighter } from './clans';
+import { Flow } from '../world/flow';
 import type { Script, Story } from './story';
 
 // The siege of Midstad. Every night goes the same way, so nobody ever has to wonder what to do: kill what comes over the
@@ -259,20 +261,40 @@ export function* send(s: Story, from: readonly Point[], spawn: Record<string, nu
  * The horn: everybody falls back through one gate, and the hero is the last one. `way` leads the others there, `gate` is
  * where the hero stands until they are through, and `through` is where the next ring begins.
  */
-/** Leads the arrow round corners: always to the next point of the way, never through a wall. */
-export function along(h: Point, way: Point[]): () => Point {
+/** Whether somebody could walk there in a straight line: no wall in between, and no edge to fall off. */
+function plain(w: World, a: Point & { z: number }, b: Point): boolean {
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  let z = a.z;
+  for (let k = 0.4; k < d; k += 0.4) {
+    const [x, y] = [a.x + ((b.x - a.x) * k) / d, a.y + ((b.y - a.y) * k) / d];
+    const next = w.map.rise(x, y, z);
+    if (Math.abs(next - z) > 0.6 || w.map.collide(Object.assign({ x, y }, { z: next }), 0.42)) return false;
+    z = next;
+  }
+  return true;
+}
+/** Leads the arrow down the stairs and through the streets: always a few steps ahead, never through a wall. */
+export function along(w: World, way: Point[]): () => Point {
+  const h = w.hero;
+  const flow = new Flow(w.map, 70);
+  const far = (p: Point): number => Math.hypot(p.x - h.x, p.y - h.y);
   let i = 0;
-  way.forEach((p, k) => {
-    if (Math.hypot(p.x - h.x, p.y - h.y) < Math.hypot(way[i]!.x - h.x, way[i]!.y - h.y)) i = k;
-  });
+  let now = way[0]!;
+  let look = 0;
   return () => {
-    while (i < way.length - 1) {
-      const [a, b] = [way[i]!, way[i + 1]!];
-      const gone = Math.hypot(b.x - h.x, b.y - h.y) < Math.hypot(b.x - a.x, b.y - a.y) - 0.4;
-      if (Math.hypot(a.x - h.x, a.y - h.y) > 2.6 && !gone) break;
-      i++;
+    if (--look > 0) return now;
+    look = 10;
+    // Up on a wall it may also lead back: whoever has run past the stairs has to turn round
+    const high = h.z > 0.6;
+    for (let k = way.length - 1; k > (high ? -1 : i); k--) if (far(way[k]!) < 16 && plain(w, h, way[k]!)) {
+      i = k;
+      break;
     }
-    return way[i]!;
+    if (!high && i < way.length - 1 && far(way[i]!) < 1.6) i++;
+    now = way[i]!;
+    if (high) return now;
+    flow.aim(now, w.time);
+    return (now = far(now) > 6 ? (flow.ahead(h, 6) ?? now) : now);
   };
 }
 
@@ -285,7 +307,7 @@ export function* retreat(s: Story, g: Siege, R: { way: Point[]; gate: Point; thr
   w.marks = [];
   s.quiet();
   s.alarm({ x: h.x, y: h.y + 9 });
-  screen.news(t('siege.retreat'), t('siege.retreat.line'));
+  screen.news(t('siege.retreat'), t('siege.retreat.line'), true);
   s.shake(4);
   R.say?.[0].say(R.say[1], 3.4);
   s.aim('goal.cover');
@@ -311,7 +333,7 @@ export function* retreat(s: Story, g: Siege, R: { way: Point[]; gate: Point; thr
   yield* s.until(() => (through >= men.filter((a) => a.alive).length && left < D.cover - 9) || (left -= TICK) < 0);
   hold.gone();
   s.aim('goal.through');
-  const next = along(h, [...R.way.filter((p) => p.y > R.through.y + 3), R.through]);
+  const next = along(w, [...R.way.filter((p) => p.y > R.through.y + 3), R.through]);
   R.say?.[0].say(D.last[w.rng.int(0, D.last.length - 1)], 3);
   let patience = 40;
   yield* s.until(() => {

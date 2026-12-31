@@ -81,6 +81,21 @@ export function highSeat(): Shape[] {
 export function pallet(): Shape[] {
   return [box([0, 0, 0.07], [0.95, 0.36, 0.07], straw, 1), { k: 'egg', c: [0.2, 0, 0.18], r: [0.68, 0.32, 0.07], m: cloth(0x8a7a6a), part: 2 }, { k: 'egg', c: [-0.74, 0, 0.18], r: [0.16, 0.24, 0.08], m: cloth(0xd0c4ac), part: 3 }];
 }
+/** One small room in a small house: boards, a plaster wall, four coats on their hooks. */
+export function familyRoom(): Shape[] {
+  const s: Shape[] = [];
+  const planks = [grain(0x6e4630, 11), grain(0x7a4e34, 12), grain(0x644030, 13)];
+  for (let i = 0; i < 20; i++) s.push(box([0, 0.21 + i * 0.42, -0.03], [3.7, 0.2, 0.03], planks[(i * 5) % 3]!, 1 + (i % 2)));
+  const plaster = mat(0x8a7c70, { pattern: (u, v, w) => (noise3(u * 3, v * 3, w * 3, 14) - 0.5) * 0.4 });
+  s.push(box([0, -0.12, 1.15], [3.7, 0.08, 1.15], plaster, 4), box([0, -0.03, 0.12], [3.7, 0.04, 0.12], dark, 5), box([0, -0.03, 2.24], [3.7, 0.06, 0.09], dark, 5));
+  for (const x of [-3.62, -1.3, 1.3, 3.62]) s.push(box([x, -0.02, 1.15], [0.09, 0.06, 1.15], dark, 6));
+  s.push(box([2.4, -0.02, 1.35], [0.42, 0.04, 0.4], mat(0x1c2038), 7), box([2.4, 0.01, 1.35], [0.03, 0.03, 0.4], pale, 8), box([2.4, 0.01, 1.35], [0.42, 0.03, 0.03], pale, 8));
+  // Two large coats and two small ones
+  [[-3.1, 0.5, 0x4a5a6a], [-2.6, 0.46, 0x6a3a3a], [-2.15, 0.3, 0x3a6a4a], [-1.76, 0.24, 0x8a6a3a]].forEach(([x, tall, c], i) => s.push({ k: 'egg', c: [x!, 0.06, 1.62 - tall!], r: [0.15 + tall! * 0.1, 0.07, tall!], m: cloth(c!), part: 9 + i }));
+  s.push(box([0, 0.0, 1.5], [0.7, 0.12, 0.03], wood, 14));
+  for (const [x, c] of [[-0.45, 0x8a94a8], [-0.1, 0xa06a4a], [0.2, 0x8a94a8], [0.5, 0x6a7a5a]] as const) s.push({ k: 'egg', c: [x, 0.04, 1.62], r: [0.1, 0.08, 0.11], m: mat(c, { shine: 0.4 }), part: 15 });
+  return s;
+}
 /** The jailer's desk: the book of names, an ink pot, a candle. */
 export function desk(): Shape[] {
   const page = mat(0xf2e8cc);

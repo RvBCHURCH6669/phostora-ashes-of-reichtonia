@@ -27,6 +27,8 @@ export function* dawn(s: Story, city: City): Script {
   h.put(120, 143.6);
   h.z = 0;
   h.angle = SOUTH;
+  h.cap = 0;
+  if (h.level < 6) h.learn(w, 99999);
   h.refill();
   h.powers.rest();
   const { decimus: d, ewan } = party(s, [[-1.5, 0.3], [1.5, 0.3]]);

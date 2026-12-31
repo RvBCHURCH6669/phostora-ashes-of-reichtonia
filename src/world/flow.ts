@@ -10,7 +10,7 @@ export class Flow {
   private readonly queue: Int32Array;
   private when = -1;
 
-  constructor(private readonly map: GameMap) {
+  constructor(private readonly map: GameMap, private readonly reach = REACH) {
     this.steps = new Uint16Array(map.w * map.h).fill(FAR);
     this.queue = new Int32Array(map.w * map.h);
   }
@@ -30,7 +30,7 @@ export class Flow {
     while (head < tail) {
       const i = queue[head++]!;
       const n = steps[i]! + 1;
-      if (n > REACH) continue;
+      if (n > this.reach) continue;
       const x = i % map.w;
       const y = (i / map.w) | 0;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
@@ -45,8 +45,22 @@ export class Flow {
     }
   }
 
+  /** Where somebody who walks this way will be a few steps from now, or null if there is no way. */
+  ahead(p: Point, steps: number): Point | null {
+    let at: Point | null = null;
+    for (let i = 0; i < steps; i++) {
+      const next = this.step(at ?? p);
+      if (!next) break;
+      at = next;
+    }
+    return at;
+  }
   /** The direction to walk from here, or null if there is no way. */
   way(p: Point): number | null {
+    const to = this.step(p);
+    return to ? Math.atan2(to.y - p.y, to.x - p.x) : null;
+  }
+  private step(p: Point): Point | null {
     const { map, steps } = this;
     const x = Math.floor(p.x);
     const y = Math.floor(p.y);
@@ -63,6 +77,6 @@ export class Flow {
         }
       }
     }
-    return to ? Math.atan2(to.y - p.y, to.x - p.x) : null;
+    return to;
   }
 }
