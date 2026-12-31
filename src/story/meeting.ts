@@ -12,7 +12,7 @@ const MID = { x: 20, y: 19 };
 /** A place in the ring: degrees from the throne, to the right, and metres from the middle. */
 const ring = (degrees: number, far: number): Point => ({ x: MID.x + Math.sin((degrees * Math.PI) / 180) * far, y: MID.y - Math.cos((degrees * Math.PI) / 180) * far });
 /** The four who came with people of their own: they stand on the floor, in front of the steps. */
-const GUESTS: [string, number, string[]][] = [['envoy', -76, ['silva_guard', 'silva_guard']], ['sunspeaker', -44, ['sun_guard', 'sun_guard']], ['lucian', 42, ['highlander_calm', 'highlander_calm_f']], ['thane', 76, ['dwarf_guard', 'dwarf_guard_f']]];
+const GUESTS: [string, number, string[]][] = [['seluc', -76, ['silva_guard', 'silva_guard']], ['ayo', -44, ['sun_guard', 'sun_guard']], ['lucian', 42, ['highlander_calm', 'highlander_calm_f']], ['brunna', 76, ['dwarf_guard', 'dwarf_guard_f']]];
 /** Up at the throne, and on the two daises below it. */
 const HIGH: [string, string, number, number][] = [
   ['alexandria', 'alexandria', 18.55, 10.35], ['joseph', 'joseph_hurt', 21.4, 10.35], ['az1', 'azure', 18.1, 12.5], ['az2', 'azure_woman', 21.9, 12.5],

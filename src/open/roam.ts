@@ -138,7 +138,7 @@ export function* roam(s: Story): Script {
     const a = w.join(traderFace(land, kind, who), '', 'folk', q.x, q.y, 60, new Bystander(q, Math.PI / 2));
     a.angle = Math.PI / 2;
     s.trade(a, kind);
-    w.marks.push({ x: q.x, y: q.y, kind: 'shop', name: t(`shop.${kind}`) });
+    w.marks.push({ x: q.x, y: q.y, kind: 'shop', name: t(`shop.open.${kind}`) });
   }
   const threats = new Threats(s, land, state, now);
   const errands = new Errands(s, state, folk, threats, now);

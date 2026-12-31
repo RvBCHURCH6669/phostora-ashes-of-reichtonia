@@ -1,9 +1,9 @@
 {
   "hall_open": [
     {"who": "alexandria", "mood": "calm", "text": "The Azure Sanctum is open. This council will listen today. All four tiers of it. If anybody feels a speech coming, sit on it."},
-    {"who": "thane", "mood": "grim", "text": "Two of our gates are walled up. We did it ourselves, from the inside. That's how things stand under the mountain."},
-    {"who": "sunspeaker", "mood": "sad", "text": "They came over the sand in a line as long as the horizon. We laughed at them until noon, my friends. After noon, nobody laughed."},
-    {"who": "envoy", "mood": "calm", "text": "The glass cities are still hidden. But something burns our woods from the edge inward. It is not in a hurry."},
+    {"who": "brunna", "mood": "grim", "text": "Two of our gates are walled up. I laid the last stone myself, from the inside. THAT'S how things stand under the mountain."},
+    {"who": "ayo", "mood": "sad", "text": "They came over the sand in a line as long as the horizon. Bucket-headed fools, we said, and we laughed until noon, my friends. After noon, nobody laughed."},
+    {"who": "seluc", "mood": "calm", "text": "My glass cities are still hidden. But something burns our woods from the edge inward. It is not in a hurry."},
     {"who": "reich_elder", "mood": "tears", "text": "Reichtonia has no gates left to wall up. We came here in borrowed blankets."},
     {"who": "nolan", "mood": "sad", "text": "Nobody in this room is here to win an argument, Consul. Not today."},
     {"who": "nolan", "mood": "sad", "text": "Lucian. Do you want to begin?"},
@@ -12,7 +12,7 @@
   ],
   "hall_nolan": [
     {"who": "nolan", "mood": "calm", "text": "You all want to know what Aeriador will do. Aeriador will stand with whatever Reichtonia decides."},
-    {"who": "thane", "mood": "sad", "text": "With respect, sire. There is no Reichtonia to decide anything."},
+    {"who": "brunna", "mood": "sad", "text": "With respect, sire, WHAT Reichtonia? There's nobody left to decide anything."},
     {"who": "nolan", "mood": "calm", "text": "..."}
   ],
   "hall_brothers": [
@@ -34,9 +34,9 @@
   ],
   "hall_together": [
     {"who": "reich_elder", "mood": "tears", "text": "That was a king of Brandaria, and he said yes. Did you hear it? He was rude about it. But he said yes."},
-    {"who": "sunspeaker", "mood": "warm", "text": "Then listen, my friends! Six peoples in one room, and not one of us is sensible. The demons don't know what is coming for them."},
-    {"who": "thane", "mood": "grim", "text": "None of us can hold alone. So none of us will. The dwarves will open one gate again. For allies."},
-    {"who": "envoy", "mood": "calm", "text": "Silvacin will show you paths that are on no map. We ask only that you forget them afterwards."},
+    {"who": "ayo", "mood": "warm", "text": "Then listen, my friends! Six peoples in one room, and not one of us is sensible. The demons don't know what is coming for them."},
+    {"who": "brunna", "mood": "grim", "text": "None of us can hold alone. So none of us WILL! The dwarves will open one gate again. For allies. Wipe your boots."},
+    {"who": "seluc", "mood": "calm", "text": "Silvacin will show you paths that are on no map. I ask only that you forget them afterwards."},
     {"who": "nolan", "mood": "calm", "text": "Then each of us goes home, and each of us takes with him whatever the others can spare."},
     {"who": "nolan", "mood": "warm", "text": "And you, {name}. You held a gate that wasn't yours to hold. Every leader here has asked me who you are."},
     {"who": "nolan", "mood": "calm", "text": "Each of them has a house here in Athanor. Knock on every door. Hear what they offer. Then choose where you will stand."}
@@ -67,29 +67,29 @@
   "lead_lucian_again": [
     {"who": "lucian", "mood": "calm", "text": "You came back. Ewan bet that you would, so now I owe him a drink. I hope you're proud of yourself.", "choices": [{"text": "Show me again.", "then": [{"who": "lucian", "mood": "calm", "text": "By all means. I've got nothing else on today. Only a war."}]}, {"text": "So why did you change your flag?", "set": {"humour": 1}, "then": [{"who": "lucian", "mood": "calm", "text": "Because I'm more creative than Nolan. And I don't just copy somebody else."}, {"who": "ewan", "mood": "warm", "text": "HA! Don't tell Nolan. No. DO tell Nolan!"}]}]}
   ],
-  "lead_thane": [
-    {"who": "thane", "if": "people=dwarf", "mood": "warm", "text": "A child of the Deep Halls, and I find you at a gate in Tripolis! Your grandmother would be furious. And she'd tell everybody."},
-    {"who": "thane", "if": "honesty>=2", "mood": "warm", "text": "They say that you speak plainly. Good. I'm three hundred and four, and I've no time left for the other kind."},
-    {"who": "thane", "mood": "calm", "text": "Orrik Stonehand. I speak for the Deep Halls. Let me show you what the mountain gives its friends."}
+  "lead_brunna": [
+    {"who": "brunna", "if": "people=dwarf", "mood": "warm", "text": "A child of the Deep Halls, and I find you at a gate in Tripolis! Your grandmother would be FURIOUS! And she'd tell everybody!"},
+    {"who": "brunna", "if": "honesty>=2", "mood": "warm", "text": "They say that you speak plainly. GOOD! So do I. People mostly ask me to do it further away."},
+    {"who": "brunna", "mood": "calm", "text": "Brunna Ironvale! I speak for the Deep Halls, and I shoot for them, too. Come here, let me show you what the mountain gives its friends!"}
   ],
-  "lead_thane_again": [
-    {"who": "thane", "mood": "calm", "text": "Stone is patient. I'm a little less so. Look again."}
+  "lead_brunna_again": [
+    {"who": "brunna", "mood": "warm", "text": "WHAT? No, I'm not shouting! THIS is how I talk! You stand next to a cannon for thirty years! Now look again!"}
   ],
-  "lead_sunspeaker": [
-    {"who": "sunspeaker", "if": "humour>=2", "mood": "warm", "text": "Ah, this one! Somebody told me that you made jokes on that ship. On that ship! Come here, let me look at you."},
-    {"who": "sunspeaker", "if": "people=sundarian", "mood": "warm", "text": "Child of the sun, so far from home! Have you eaten? You have not eaten. I can see it from here."},
-    {"who": "sunspeaker", "mood": "warm", "text": "I am Ngozi, Sun-Speaker of Del'Dacia. We have sand, sun and very good soup. And we have this."}
+  "lead_ayo": [
+    {"who": "ayo", "if": "humour>=2", "mood": "warm", "text": "Ah, this one! Somebody told me that you made jokes on that ship. On that ship! Come here, let me look at you."},
+    {"who": "ayo", "if": "people=sundarian", "mood": "warm", "text": "Child of the sun, so far from home! Have you eaten? You have not eaten. I can see it from here."},
+    {"who": "ayo", "mood": "warm", "text": "I am Ayo Tecuani, Sun Warrior of Del'Dacia. We have sand, sun and very good soup, my friend. And we have this."}
   ],
-  "lead_sunspeaker_again": [
-    {"who": "sunspeaker", "mood": "warm", "text": "You are still thinking? Good. Only fools and heroes choose quickly, and I have met too many of both."}
+  "lead_ayo_again": [
+    {"who": "ayo", "mood": "warm", "text": "You are still thinking? Good. You are small, and this is not an insult. Everyone is small. Whoever you choose, stand behind me when it begins, yes?"}
   ],
-  "lead_envoy": [
-    {"who": "envoy", "if": "honesty>=2", "mood": "warm", "text": "You tell people the truth, even when it's not kind. I have been listening. We don't meet many like you."},
-    {"who": "envoy", "if": "!honesty>=2", "mood": "calm", "text": "You say little about yourself. I noticed that. We are the same way."},
-    {"who": "envoy", "mood": "calm", "text": "Caelin Voss. I'm told I make people nervous. This is what Silvacin offers. It is more than it looks like."}
+  "lead_seluc": [
+    {"who": "seluc", "if": "honesty>=2", "mood": "warm", "text": "You tell people the truth, even when it's not kind. I have been listening. We don't meet many like you."},
+    {"who": "seluc", "if": "!honesty>=2", "mood": "calm", "text": "You say little about yourself. I noticed that. We are the same way."},
+    {"who": "seluc", "mood": "calm", "text": "I am Sel-uc. Lord of Silvacin, if you like titles. I'm told that I make people nervous. This is what we offer. It is more than it looks like."}
   ],
-  "lead_envoy_again": [
-    {"who": "envoy", "mood": "calm", "text": "You came back. People don't, as a rule. We're hard to find a second time."}
+  "lead_seluc_again": [
+    {"who": "seluc", "mood": "calm", "text": "You came back. People don't, as a rule. We're hard to find a second time."}
   ],
   "hall_decimus": [
     {"who": "decimus", "mood": "tears", "text": "I said it in a tavern. \"Reichtonia for Reichtonians.\" Sixty days, they gave me. Today Joseph said it in front of every crown there is."},
@@ -140,12 +140,6 @@
   ],
   "comp_lucan": [
     {"who": "lucan", "mood": "warm", "text": "I carry the flag. It's one day old, and I've already dropped it twice. Please don't tell the Emperor."}
-  ],
-  "comp_brunna": [
-    {"who": "brunna", "mood": "warm", "text": "WHAT? No, I'm not shouting! THIS is how I talk! You stand next to a cannon for thirty years!"}
-  ],
-  "comp_ayo": [
-    {"who": "ayo", "mood": "warm", "text": "You are small. This is not an insult. Everyone is small. Stand behind me when it begins, yes?"}
   ],
   "comp_mirela": [
     {"who": "mirela", "mood": "calm", "text": "Mind the roots. They like you. That's not always good news."}

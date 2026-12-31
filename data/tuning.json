@@ -60,5 +60,19 @@
     "story": { "enemyDamage": 0.7, "attackers": 2, "potions": 1 },
     "normal": { "enemyDamage": 1, "attackers": 3, "potions": 1 },
     "grim": { "enemyDamage": 1.4, "attackers": 5, "potions": 0.5 }
+  },
+  "regions": {
+    "note": "Only for the balance table of the open world (GEARTABLE=1 npx vitest run tests/gear.test.ts). 'list' is one hero of that level against each band, 'potions' what the hero carries, 'limit' the seconds after which a fight counts as lost. 'fair' says for each kind of gear the smallest share of fights won, and the least damage, as a share of all health, that still counts as a fight. 'risk' multiplies that damage in this country, 'far' does so for classes that fight from far away.",
+    "potions": 2,
+    "limit": 150,
+    "list": {
+      "coast": { "level": 7, "risk": 0.4, "bands": [{ "boar": 3 }, { "raider": 2, "bandit_archer": 1 }] },
+      "valley": { "level": 9, "risk": 1, "bands": [{ "wolf": 5 }, { "bandit_archer": 2, "bandit_cutthroat": 3, "bandit_brute": 1, "bandit_captain": 1 }, { "deserter": 2, "bandit_archer": 1 }] },
+      "pass": { "level": 13, "risk": 1, "bands": [{ "deserter": 4, "bandit_archer": 2 }, { "bear": 1 }, { "wolf": 4 }] },
+      "glen": { "level": 18, "risk": 1.1, "bands": [{ "raider": 4, "bandit_archer": 2, "bandit_captain": 1 }, { "wolf": 3, "wolf_alpha": 1 }, { "bear": 1 }] },
+      "rift": { "level": 14, "risk": 2, "rift": 1, "bands": [] }
+    },
+    "far": 0.4,
+    "fair": { "campaign": [0, 0.5], "common": [0.5, 0.3], "fine": [0.65, 0.2], "masterwork": [0.75, 0.12], "legendary": [0.85, 0.06] }
   }
 }

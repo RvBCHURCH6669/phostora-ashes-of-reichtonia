@@ -142,6 +142,9 @@ export type Command = (typeof COMMANDS)[number];
 
 /** How a demon differs from its kind. */
 export interface Tough {
+  /** How well it strikes at the place where its prey is going, and how much faster it runs from far away. */
+  lead?: number;
+  rush?: number;
   health?: number;
   speed?: number;
   damage?: number;
@@ -462,10 +465,11 @@ export class World {
   spawn(id: string, x: number, y: number, more: Tough = {}): Actor {
     const kind = need(enemies, id, 'enemies.csv');
     if (more.level) {
-      const [L, up] = [outlaws.levels, more.level - 1];
+      // The demons of a rift are the ones of the story, and grow more slowly
+      const [L, up] = [kind.lead === undefined ? outlaws.demonLevels : outlaws.levels, more.level - 1];
       more = { ...more, health: (more.health ?? 1) * (1 + L.health * up), damage: (more.damage ?? 1) * (1 + L.damage * up) };
     }
-    const d = !Object.keys(more).length ? kind : { ...kind, xp: Math.round(kind.xp * (1 + outlaws.levels.xp * ((more.level ?? 1) - 1))), health: Math.round(kind.health * (more.health ?? 1)), speed: kind.speed * (more.speed ?? 1), damage: kind.damage * (more.damage ?? 1), cooldown: kind.cooldown * (more.cooldown ?? 1) };
+    const d = !Object.keys(more).length ? kind : { ...kind, xp: Math.round(kind.xp * (1 + outlaws.levels.xp * ((more.level ?? 1) - 1))), health: Math.round(kind.health * (more.health ?? 1)), speed: kind.speed * (more.speed ?? 1), damage: kind.damage * (more.damage ?? 1), cooldown: kind.cooldown * (more.cooldown ?? 1), lead: more.lead ?? kind.lead, rush: more.rush ?? kind.rush };
     const a = new Actor('demon', d.id, d.name, this.rng.pick(d.figures), d.health, d.radius, d.length, d.weight, d.armour, d);
     a.level = more.level ?? 0;
     a.id = this.nextId++;
@@ -726,13 +730,17 @@ export class World {
   private climb(a: Actor, x: number, y: number): void {
     const { map } = this;
     const from = map.rise(x, y, a.z);
+    // Whoever has not moved, and stands on the ground, stays there
+    if (a.x === x && a.y === y && a.z === from) return;
     const steep = (px: number, py: number): boolean => Math.abs(map.rise(px, py, a.z) - from) > 0.62;
     if (steep(a.x, a.y)) {
       if (!steep(a.x, y)) a.y = y;
       else if (!steep(x, a.y)) a.x = x;
       else [a.x, a.y] = [x, y];
     }
-    if (!a.gliding) a.z += (map.rise(a.x, a.y, a.z) - a.z) * 0.3;
+    if (a.gliding) return;
+    const to = map.rise(a.x, a.y, a.z);
+    a.z = Math.abs(to - a.z) < 0.004 ? to : a.z + (to - a.z) * 0.3;
   }
 
   private move(): void {

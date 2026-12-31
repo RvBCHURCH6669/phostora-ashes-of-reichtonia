@@ -230,9 +230,9 @@ export class Hud {
     this.levelEl.className = 'levelup';
   }
   /** Red light at one edge of the screen, with arrows that point inward. */
-  alarm(side: 'left' | 'right' | 'up' | 'down'): void {
+  alarm(side: 'left' | 'right' | 'up' | 'down', demons = true): void {
     this.alarmEl.className = `alarm ${side}`;
-    this.alarmEl.replaceChildren(h('b', {}, '▶▶▶'), h('span', {}, t(`alarm.${side}`)));
+    this.alarmEl.replaceChildren(h('b', {}, '▶▶▶'), h('span', {}, t(demons ? `alarm.${side}` : `alarm.open.${side}`)));
     void this.alarmEl.offsetWidth;
     this.alarmEl.classList.add('on');
   }

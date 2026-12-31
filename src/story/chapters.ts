@@ -56,7 +56,7 @@ const TRADERS = ['mid_smith', 'mid_nurse', 'quartermaster', 'old_seer'];
 const CLIMB = [...LINE, 'rory', 'rory_up', 'rory_low', 'siege_ladder'];
 const DEAD = [...LINE, 'pinned_0', 'pinned_1', 'pinned_2'];
 const DARK = ['lamp', 'lamp_out', 'pots', 'hellhound', 'mid_old', 'mid_weaver', 'mid_girl', 'mid_boy', 'long_table_bare', 'family_room', ...FOES];
-const ENDING = [...LINE, 'rider_a', 'rider_b', 'lucian_flask', 'legionary_cheers', 'nolan', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'azure', 'azure_woman', 'reich_smith', 'legionary', 'mother_kerr', 'quartermaster', ...MIDFOLK];
+const ENDING = [...LINE, 'rider_a', 'rider_b', 'lucian_flask', 'legionary_cheers', 'nolan', 'brunna', 'dwarf_guard', 'dwarf_guard_f', 'azure', 'azure_woman', 'reich_smith', 'legionary', 'mother_kerr', 'quartermaster', ...MIDFOLK];
 const SIEGE: NonNullable<ChapterPlan['more']> = {
   day1: { cast: [...CLIMB, ...TRADERS, 'mother_kerr'], speakers: ['captain_aila', 'rory', 'mother_kerr', 'highlander_calm', 'mid_boy', 'mid_monk', 'mid_sergeant'] },
   night1: { cast: CLIMB, speakers: ['captain_aila', 'rory'] },
@@ -106,8 +106,8 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   athanor_hall: {
     area: 'athanor_hall', run: meeting,
-    cast: ['decimus_cheers', 'ewan', 'ewan_calm', 'nolan', 'joseph_hurt', 'lucian', 'azure', 'azure_woman', 'legionary_cheers', 'centurion_cheers', 'reich_elder', 'reich_baker', 'reich_mother', 'reich_old', 'reich_girl', 'reich_smith', 'highlander_calm', 'highlander_calm_f', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'sunspeaker', 'sun_guard', 'envoy', 'silva_guard', 'round_table', 'throne', 'alexandria', ...COUNCILLORS],
-    speakers: ['alexandria', 'sen_goblin_m', 'sen_aarakocra_f', 'nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy', 'reich_elder', 'decimus'],
+    cast: ['decimus_cheers', 'ewan', 'ewan_calm', 'nolan', 'joseph_hurt', 'lucian', 'azure', 'azure_woman', 'legionary_cheers', 'centurion_cheers', 'reich_elder', 'reich_baker', 'reich_mother', 'reich_old', 'reich_girl', 'reich_smith', 'highlander_calm', 'highlander_calm_f', 'brunna', 'dwarf_guard', 'dwarf_guard_f', 'ayo', 'sun_guard', 'seluc', 'silva_guard', 'round_table', 'throne', 'alexandria', ...COUNCILLORS],
+    speakers: ['alexandria', 'sen_goblin_m', 'sen_aarakocra_f', 'nolan', 'joseph_hurt', 'lucian', 'brunna', 'ayo', 'seluc', 'reich_elder', 'decimus'],
   },
   the_crossing: {
     area: 'the_crossing', run: crossing,

@@ -153,7 +153,7 @@ function* ending(s: Story, city: City): Script {
     extra(['dwarf_guard', 'azure', 'dwarf_guard_f', 'azure_woman', 'reich_smith'][(i + c) % 5]!, 132.6 + c * 1.6, 233 + r2 * 1.7, Math.PI + 0.25);
   }
   const nolan = extra('nolan', 129.4, 239, Math.PI);
-  const thane = extra('thane', 130.6, 240.6, Math.PI);
+  const brunna = extra('brunna', 130.6, 240.6, Math.PI);
   screen.sky(0.38, 1.6, true);
   s.look({ x: 120, y: 235 });
   screen.zoom(1.45, 0);
@@ -162,7 +162,7 @@ function* ending(s: Story, city: City): Script {
   s.look({ x: 120, y: 235 });
   yield* s.wait(1.4);
   screen.horn(false);
-  s.meanwhile(s.lead(thane, [{ x: 124.8, y: 235.4 }], 2.4));
+  s.meanwhile(s.lead(brunna, [{ x: 124.8, y: 235.4 }], 2.4));
   screen.zoom(1.05, 4.5);
   yield* s.lead(nolan, [{ x: 121.4, y: 233.6 }], 2.8);
   nolan.angle = -2.2;

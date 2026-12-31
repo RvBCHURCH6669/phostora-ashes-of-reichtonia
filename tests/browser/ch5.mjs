@@ -27,7 +27,7 @@ await talk(0);
 await page.waitForFunction(() => window.game.director.goal && !window.game.world.scene, null, { timeout: 12000 });
 await g.wait(500);
 await shot('free');
-check('the leaders have gone out', await S('(G, w) => !w.actors.some((a) => ["nolan", "joseph_hurt", "lucian", "thane"].includes(a.kind) && !a.gone)'));
+check('the leaders have gone out', await S('(G, w) => !w.actors.some((a) => ["nolan", "joseph_hurt", "lucian", "brunna"].includes(a.kind) && !a.gone)'));
 await route([{ x: 20, y: 28.8 }]);
 
 await page.waitForFunction(() => window.game.world?.map.data.id === 'athanor', null, { timeout: 40000 });

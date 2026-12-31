@@ -48,7 +48,10 @@ export function* peoples(s: Story): Script {
       const a = stand(f.who, v.x + f.x, v.y + f.y, f.turn);
       if (f.talk) s.chat(a, f.talk);
     }
-    return { v, leader: stand(v.leader, v.x - 0.8, v.y + 0.5), companion: stand(v.companion, v.x + 1.4, v.y + 0.6) };
+    // Whoever speaks for the dwarves and for the Sundarians is the one who would come along
+    const alone = v.companion === v.leader;
+    const leader = stand(v.leader, v.x - (alone ? 0 : 0.8), v.y + 0.5);
+    return { v, leader, companion: alone ? leader : stand(v.companion, v.x + 1.4, v.y + 0.6) };
   });
   const home = places.find(({ v }) => v.side === 'brandaria')!;
   const lucian = home.leader;

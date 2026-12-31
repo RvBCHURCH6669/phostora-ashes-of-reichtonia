@@ -38,7 +38,7 @@ export interface Told {
 }
 
 const passRoad = new Road(numbers.pass.road.map(([x, y]) => ({ x: x!, y: y! })));
-const LEADERS = ['nolan', 'joseph_hurt', 'thane', 'sunspeaker', 'envoy', 'lucian'];
+const LEADERS = ['nolan', 'joseph_hurt', 'brunna', 'ayo', 'seluc', 'lucian'];
 /** Plays a whole chapter without a screen: walks where the goal says, fights on the way, and answers with the first choice that works. */
 export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void; help?: readonly string[]; watch?: (s: Story) => void } = {}): Told {
   const plan = CHAPTERS[area]!;

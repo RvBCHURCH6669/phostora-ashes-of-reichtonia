@@ -153,7 +153,7 @@ describe('chapters', () => {
     expect([...cheers.keys()].sort()).toEqual(['centurion_cheers', 'decimus_cheers', 'legionary_cheers', 'reich_baker', 'reich_elder', 'reich_girl', 'reich_mother', 'reich_old', 'reich_smith']);
     expect(new Set([...cheers.values()].flatMap((c) => [...c]))).toEqual(new Set(['PRO REICHTONIA!', 'VICTORIA REICHTONIAE!']));
     // The leaders go out into the city, and so does the hero
-    for (const a of r.world.actors) expect(['nolan', 'joseph_hurt', 'lucian', 'thane', 'sunspeaker', 'envoy']).not.toContain(a.kind);
+    for (const a of r.world.actors) expect(['nolan', 'joseph_hurt', 'lucian', 'brunna', 'ayo', 'seluc']).not.toContain(a.kind);
     expect(r.saves).toEqual(['start', 'after']);
     expect(r.to).toBe('athanor');
     expect(tell('athanor_hall', 'fighter', SKILLS.normal!, { level: 2, place: 'after' }).to).toBe('athanor');

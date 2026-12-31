@@ -1,11 +1,13 @@
 {
-  "note": "How the wild animals and the outlaws of the open world fight. Health, damage and speed are in outlaws.csv. Distances are in metres, times in seconds.",
-  "archer": { "keep": 7.5, "near": 4, "range": 11, "speed": 15, "every": [1.8, 3], "volley": 0.22 },
+  "note": "How the wild animals and the outlaws of the open world fight. Health, damage and speed are in outlaws.csv. Distances are in metres, times in seconds. lead: how well they strike at the place where somebody is going (0 to 1). dog: how many metres farther away an animal companion seems to them than it is. rush: how much faster they run while their prey is more than four metres away.",
+  "lead": 0.8, "dog": 5, "rush": { "bandit_cutthroat": 1.35, "bandit_brute": 1.7, "bandit_captain": 1.4, "deserter": 1.8, "raider": 1.45, "wolf": 1.15, "wolf_alpha": 1.15, "boar": 1.2, "bear": 1.75 },
+  "archer": { "keep": 7.5, "near": 4, "range": 11, "speed": 19, "every": [1.5, 2.6], "volley": 0.3 },
   "slam": {
     "bandit_brute": { "ahead": 1.4, "radius": 1.7, "every": [1.1, 2], "sweep": 0.35, "sweepReach": 2.3, "sweepSpread": 1.3, "rage": 0 },
     "bear": { "ahead": 1.3, "radius": 1.9, "every": [0.9, 1.8], "sweep": 0.5, "sweepReach": 2.4, "sweepSpread": 1.5, "rage": 0.5 }
   },
   "charge": { "length": 8.5, "width": 1.2, "speed": 12.5, "from": 2.6, "to": 9, "daze": 1.6 },
   "captain": { "rallyEvery": [11, 16], "rallyReach": 9, "rallyHeal": 0.2, "dodge": 0.22, "combo": 2 },
-  "levels": { "health": 0.115, "damage": 0.068, "xp": 0.1, "coins": 0.12 }
+  "levels": { "health": 0.17, "damage": 0.14, "xp": 0.1, "coins": 0.12 },
+  "demonLevels": { "health": 0.115, "damage": 0.068 }
 }

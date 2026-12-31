@@ -1,4 +1,5 @@
 import { STRIKE, WINDUP } from '../art/skeleton';
+import outlaws from '../../data/outlaws.json';
 import { bosses, type BossAttack, type BossPhase, type EnemyData } from '../core/data';
 import { TICK } from '../core/loop';
 import type { Rng } from '../core/rng';
@@ -36,7 +37,8 @@ export function prey(self: Actor, world: World): Actor | null {
   if (crowd && self.mark && fair(self.mark) && (world.ticks + self.id * 5) % 16 > 1) return self.mark;
   for (const a of world.hunted) {
     if (!fair(a)) continue;
-    const d = Math.hypot(a.x - self.x, a.y - self.y) - (a === world.hero ? 1.5 : 0);
+    // Whoever thinks a little goes for the hunter, and not for the dog
+    const d = Math.hypot(a.x - self.x, a.y - self.y) - (a === world.hero ? 1.5 : 0) + (a === world.pet && self.data?.lead ? outlaws.dog : 0);
     if (d < score) {
       score = d;
       best = a;
@@ -80,6 +82,13 @@ export function turn(self: Actor, to: number, rate: number): void {
   self.angle += clamp(d, -rate * TICK, rate * TICK);
 }
 export const toward = (self: Actor, t: Point): number => Math.atan2(t.y - self.y, t.x - self.x);
+/** Where to aim so that the blow and the prey arrive at the same place in so many seconds. */
+export const ahead = (d: EnemyData, self: Actor, t: Actor, seconds: number): number => {
+  const k = (d.lead ?? 0) * seconds;
+  return Math.atan2(t.y + t.wy * k - self.y, t.x + t.wx * k - self.x);
+};
+/** Nobody can walk away from a wolf: far from its prey it runs. */
+export const hurry = (d: EnemyData, gap: number): number => (gap > 4 ? (d.rush ?? 1) : 1);
 
 /** Notices when somebody pushes against a crate without getting anywhere, and sends them around it. */
 export class Feet {
@@ -184,7 +193,7 @@ class SwarmBrain implements Brain {
         if (d.leap && gap > d.reach * 0.6) {
           // Off it goes, to where the prey stands now. Step aside and it lands in the dirt.
           const far = Math.min(d.leap + 0.4, gap + 0.35);
-          self.angle = toward(self, t);
+          self.angle = ahead(d, self, t, 0.2);
           self.kx = Math.cos(self.angle) * far * 9;
           self.ky = Math.sin(self.angle) * far * 9;
           self.clipT = STRIKE;
@@ -231,7 +240,7 @@ class SwarmBrain implements Brain {
         const ring = turnToHit ? t.r + self.r + d.reach * 0.35 : this.wait;
         const goal = turnToHit && gap < 2.4 ? { x: t.x, y: t.y } : { x: t.x + Math.cos(this.slot) * ring, y: t.y + Math.sin(this.slot) * ring };
         const far = gap > 4 ? 1 : turnToHit ? 0.95 : 0.55;
-        walk(self, world, goal, d.speed * far, gap > 2.6);
+        walk(self, world, goal, d.speed * far * hurry(d, gap), gap > 2.6);
         if (gap > 2) this.feet.steer(self);
         if (gap <= 2.6) turn(self, toward(self, t), 14);
         const v = Math.hypot(self.wx, self.wy);
@@ -280,7 +289,7 @@ class HoundBrain implements Brain {
     const gap = t.gap(self.x, self.y) - self.r;
     const at = toward(self, t);
     if (this.state === 'crouch') {
-      if (this.timer > 0.28) turn(self, at, 2.2);
+      if (this.timer > (d.lead ? 0.2 : 0.28)) turn(self, d.lead ? ahead(d, self, t, this.timer + gap / 15) : at, d.lead ? 4 : 2.2);
       self.play('windup');
       self.flush = 1 - this.timer / d.windup;
       if (this.lane) Object.assign(this.lane, { angle: self.angle, x: self.x, y: self.y });
@@ -336,7 +345,7 @@ class HoundBrain implements Brain {
       return;
     }
     const away = at + Math.PI + this.side * 0.5;
-    walk(self, world, { x: t.x + Math.cos(away) * 5.2, y: t.y + Math.sin(away) * 5.2 }, d.speed);
+    walk(self, world, { x: t.x + Math.cos(away) * 5.2, y: t.y + Math.sin(away) * 5.2 }, d.speed * hurry(d, gap - 3));
     self.play(Math.hypot(self.wx, self.wy) > 0.5 ? 'walk' : 'idle', 1.2);
   }
 

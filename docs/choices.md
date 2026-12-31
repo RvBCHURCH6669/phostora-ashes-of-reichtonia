@@ -166,7 +166,9 @@ Small things I invented or decided so the game could move forward. Tell me if an
 
 ## From the council to Midstad (chapters 5 to 7)
 - **The council** sits in a round chamber. The words are yours where you wrote them. The rest of what the leaders say is mine.
-  The delegates' names are mine too: Thane Orrik Stonehand, Sun-Speaker Ngozi, Envoy Caelin Voss, Consul Amalia Brandt.
+  The delegates (Round 6, your names): **Brunna Ironvale** for the dwarves, **Ayo Tecuani** for the Sundarians and **Lord Sel-uc** for
+  Silvacin. Brunna and Ayo look and talk as they did as companions. The offer of Silvacin shows Lord Sel-uc now. Mirela Valdis still
+  stands beside him at the house. One word in `rewards.json` puts her back on the offer. Consul Amalia Brandt is still my name.
   Magister Krunt Mudspar and Selyne Skyquill come from your own texts.
 - **The cheer:** "PRO REICHTONIA!" (for Reichtonia) and "VICTORIA REICHTONIAE!" (victory to Reichtonia). The words are in
   `data/story.json` under `hall`, `cheers`. Every Reichtonian in the room joins in except Joseph, Decimus included.
@@ -319,3 +321,18 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 - **After the charge** the city is loaded once more, with its own banners on the gates again and without the dead.
 - **Lucian and the flask.** He has five movements of his own for it. The sky at the end is painted, because the game looks down and
   has none. The pipes are calculated, like the horns.
+
+## The balance of the open world, and the names of the delegates (Round 6)
+
+- **Names.** Brunna Ironvale, Ayo Tecuani and Lord Sel-uc speak for their peoples (see "Athanor"). At their houses in Athanor Brunna and
+  Ayo stand alone now, because leader and companion are the same person. Brunna also leads the dwarves who come to Midstad.
+- **The table** is in `docs/balance.md`: nine classes, five kinds of gear, four countries and a demon rift.
+- **Outlaws and beasts aim ahead** (`lead`) and run while you are far away (`rush`). Before that, nobody with a bow or a staff was ever hit.
+  Demons do not do this in the story. The ones that come out of a rift do.
+- **Outlaws go for the hunter, not for the dog**: an animal companion seems five metres farther away to them than it is.
+- **Everything in the open world got stronger**: health and damage grow faster with the level, wolves strike more often, boars come sooner.
+  The demons of a rift have a little less health than before, because they are smarter now.
+- **An incursion** is told to everybody in the country, marked in red on both maps, has four waves, and leaves a chest that is two tiers
+  better than usual. The world remembers it at once.
+- **Shops of the open world** have names of their own.
+

@@ -87,6 +87,8 @@ export class Fort {
     this.cy = plan.center[1]!;
     this.walls = plan.walls;
     this.rings = plan.rings;
+    this.half = Math.ceil(plan.walls[0]!.to) + 6;
+    this.near = new Uint8Array((this.half * 2) ** 2);
     for (const ring of plan.rings) {
       const n = ring.sections.length;
       if (n < 2) continue;
@@ -112,6 +114,24 @@ export class Fort {
   }
   at(r: number, a: number): Point {
     return { x: this.cx + Math.cos(a) * r, y: this.cy + Math.sin(a) * r };
+  }
+
+  /** Remembers for every square metre whether anything of the walls is near it: 0 not asked yet, 1 nothing, 2 something. Most of a city is street. */
+  private readonly near: Uint8Array;
+  private readonly half: number;
+  /** Is there no wall, no stair and no hill within reach of this place? */
+  plain(x: number, y: number): boolean {
+    const i = Math.floor(x - this.cx) + this.half;
+    const j = Math.floor(y - this.cy) + this.half;
+    const n = this.half * 2;
+    if (i < 0 || j < 0 || i >= n || j >= n) return true;
+    const at = j * n + i;
+    if (!this.near[at]) {
+      const [mx, my] = [this.cx - this.half + i + 0.5, this.cy - this.half + j + 0.5];
+      const M = this.plan.mound;
+      this.near[at] = this.gap(mx, my, true, true) > 3 && Math.hypot(mx - this.cx, my - this.cy) > M.r + M.long + 3 ? 1 : 2;
+    }
+    return this.near[at] === 1;
   }
 
   /** How far a place is from the nearest wall: less than zero inside one. `above` is for those on the walk, for whom gates are not holes. `shut` closes every gate, also those that have no arch over them. */
@@ -161,6 +181,7 @@ export class Fort {
   }
   /** How high the ground is for somebody who is at height `z` now. */
   rise(x: number, y: number, z = 0): number {
+    if (this.plain(x, y)) return 0;
     const { r, a } = this.polar(x, y);
     const M = this.plan.mound;
     if (r < M.r) return M.high;
@@ -183,6 +204,7 @@ export class Fort {
   }
   /** Keeps a body out of the walls, or on top of them. Returns true if it touched something. */
   collide(p: Point & { z?: number }, r: number): boolean {
+    if (r < 2.2 && this.plain(p.x, p.y)) return false;
     const z = p.z ?? 0;
     const q = this.polar(p.x, p.y);
     const M = this.plan.mound;

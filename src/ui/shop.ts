@@ -85,7 +85,7 @@ export class Shop {
         return h('div', { class: 'ware' }, h('div', { class: 'wpic' }, w.head), h('div', { class: 'wtext' }, name, h('span', {}, w.line)), buy);
       }));
       const leave = h('button', { class: 'btn', type: 'button', 'data-back': '1', 'data-key': 'leave', onclick: () => this.finish() }, t('shop.leave'));
-      el.replaceChildren(h('div', { class: 'panel rpanel' }, h('div', { class: 'rhead' }, h('div', {}, h('h2', {}, t(`shop.${kind}`)), h('p', {}, t(`shop.${kind}.line`)))), body, h('div', { class: 'row' }, h('div', { class: 'purse' }, icon('coin'), String(hero.coins)), leave)));
+      el.replaceChildren(h('div', { class: 'panel rpanel' }, h('div', { class: 'rhead' }, h('div', {}, h('h2', {}, t(`shop.${this.free ? 'open.' : ''}${kind}`)), h('p', {}, t(`shop.${this.free ? 'open.' : ''}${kind}.line`)))), body, h('div', { class: 'row' }, h('div', { class: 'purse' }, icon('coin'), String(hero.coins)), leave)));
     }
   }
 

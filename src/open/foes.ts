@@ -74,6 +74,7 @@ export class Threats {
       w.uses = w.uses.filter((u) => u !== use);
       a.figure = 'chest_open';
       this.state.gone[id] = this.now();
+      this.state.keep(this.s.flags);
       this.pour(p, luck);
       opened?.();
     } };
@@ -118,6 +119,7 @@ export class Threats {
         b.out = false;
         if (!this.empty(id, days)) {
           this.state.gone[id] = this.now();
+          this.state.keep(this.s.flags);
           this.onCleared(b.camp.id);
           if (b.kind === 'camp') this.s.screen.news(t('open.camp'), t('open.camp.line'));
         }
@@ -184,7 +186,8 @@ export class Incursion {
     if (!this.begun) {
       if (far > 13) return;
       this.begun = true;
-      screen.alarm('up');
+      screen.horn(false);
+      screen.roar();
       screen.news(t('rift.begin'), t('rift.begin.line'), true);
       this.rest = 1.2;
     }
@@ -210,7 +213,7 @@ export class Incursion {
     let i = 0;
     for (const [kind, n] of Object.entries(now)) for (let k = 0; k < (n as number); k++) {
       const a = i++ * 2.4;
-      const d = w.spawn(kind, x + Math.cos(a) * (1 + (i % 4) * 0.8), y + Math.sin(a) * (0.8 + (i % 4) * 0.6), { level, health: R.strong });
+      const d = w.spawn(kind, x + Math.cos(a) * (1 + (i % 4) * 0.8), y + Math.sin(a) * (0.8 + (i % 4) * 0.6), { level, health: R.strong, lead: R.lead, rush: R.rush });
       d.alert = true;
       this.wave.push(d);
     }
@@ -229,6 +232,7 @@ export class Incursion {
     const p = { x: r.at[0], y: r.at[1] };
     this.threats.chest(`rift-${this.state.closed}`, p, 2, true);
     w.marks = w.marks.filter((m) => m.kind !== 'danger');
+    this.state.keep(this.s.flags);
   }
   /** Opens a new one somewhere when it is time, and closes the old one. Returns the area of a new one. */
   static season(state: OpenState, now: number, areas: Record<string, Dangers>, roll: () => number, here: string): string | null {

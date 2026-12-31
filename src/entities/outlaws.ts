@@ -6,7 +6,7 @@ import type { Rng } from '../core/rng';
 import { pair } from '../core/storyData';
 import type { World } from '../combat/world';
 import type { Actor } from './actor';
-import { fair, Feet, LEGION, prey, toward, turn, walk } from './brains';
+import { ahead, fair, Feet, hurry, LEGION, prey, toward, turn, walk } from './brains';
 import { LineBrain, Scripted, type Script } from './legion';
 
 /** The numbers of data/outlaws.json. */
@@ -65,7 +65,7 @@ class ArcherBrain extends Scripted {
     const lane = world.warnings.at(-1)!;
     yield* this.wait(d.windup, (rest) => {
       const n = prey(self, world);
-      if (n && rest > 0.22) turn(self, toward(self, n), 5);
+      if (n && rest > 0.22) turn(self, ahead(d, self, n, rest + n.gap(self.x, self.y) / A.speed), 6);
       Object.assign(lane, { angle: self.angle, x: self.x, y: self.y });
       self.clipT = Math.min(self.clipT, WINDUP);
       self.flush = 1 - rest / d.windup;
@@ -107,7 +107,7 @@ class SlamBrain extends Scripted {
     const haste = this.angry ? 1.3 : 1;
     const far = t.gap(self.x, self.y);
     if (far > own.ahead + own.radius * 0.6) {
-      walk(self, world, t, d.speed * haste * (far > 5 ? 1.25 : 1));
+      walk(self, world, t, d.speed * haste * hurry(d, far));
       if (far > 1.8) this.feet.steer(self);
       self.play(far > 5 && d.length ? 'run' : 'walk', (d.speed * haste) / 3);
       yield;
@@ -118,6 +118,7 @@ class SlamBrain extends Scripted {
     const time = d.windup / (this.angry ? 1.15 : 1);
     if (wide) world.warn({ shape: 'cone', x: self.x, y: self.y, angle: self.angle, length: own.sweepReach, spread: own.sweepSpread, windup: time * 0.82, damage: d.damage * 0.8, knock: 6, owner: self, land: (w) => w.emit({ type: 'swing', actor: self, angle: self.angle, dir: 1, reach: own.sweepReach, heavy: true }) });
     else {
+      self.angle = ahead(d, self, t, time * 0.5);
       const at = { x: self.x + Math.cos(self.angle) * own.ahead, y: self.y + Math.sin(self.angle) * own.ahead };
       world.warn({ shape: 'circle', x: at.x, y: at.y, r: own.radius, windup: time, damage: d.damage, knock: 9, owner: self, land: (w) => {
         w.emit({ type: 'stomp', x: at.x, y: at.y, r: own.radius });
@@ -181,7 +182,7 @@ class ChargeBrain extends Scripted {
     self.play('windup', 1, true);
     yield* this.wait(d.windup, (left) => {
       const n = prey(self, world);
-      if (n && left > 0.3) turn(self, toward(self, n), 2.2);
+      if (n && left > 0.24) turn(self, ahead(d, self, n, left + n.gap(self.x, self.y) / C.speed), 3.4);
       Object.assign(lane, { angle: self.angle, x: self.x, y: self.y });
       self.flush = 1 - left / d.windup;
     });
@@ -254,7 +255,7 @@ class CaptainBrain extends Scripted {
     }
     const gap = t.gap(self.x, self.y) - self.r;
     if (gap > d.reach * 0.75) {
-      walk(self, world, t, d.speed);
+      walk(self, world, t, d.speed * hurry(d, gap));
       if (gap > 1.6) this.feet.steer(self);
       self.play('walk', d.speed / 3.2);
       yield;

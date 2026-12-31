@@ -26,7 +26,7 @@ const visit = async (kind) => {
 };
 const fits = () => page.evaluate(() => { const r = document.querySelector('.rpanel').getBoundingClientRect(); const c = document.querySelector('.rcards'); return { in: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1, scrolls: c.scrollHeight - c.clientHeight }; });
 let seen = 0;
-for (const [kind, name] of [['nolan', 'Aeriador'], ['joseph_hurt', 'Reichtonia'], ['thane', 'The Dwarves'], ['sunspeaker', 'The Sundarians'], ['envoy', 'Silvacin'], ['lucian', 'Brandaria']]) {
+for (const [kind, name] of [['nolan', 'Aeriador'], ['joseph_hurt', 'Reichtonia'], ['brunna', 'The Dwarves'], ['ayo', 'The Sundarians'], ['seluc', 'Silvacin'], ['lucian', 'Brandaria']]) {
   await visit(kind);
   const f = await fits();
   check(`${name}: the offer fits the screen`, f.in && f.scrolls < 3, JSON.stringify(f));

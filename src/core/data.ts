@@ -7,6 +7,7 @@ import classesCsv from '../../data/classes.csv?raw';
 import encountersJson from '../../data/encounters.json';
 import enemiesCsv from '../../data/enemies.csv?raw';
 import outlawsCsv from '../../data/outlaws.csv?raw';
+import outlawsJson from '../../data/outlaws.json';
 import gearCsv from '../../data/gear.csv?raw';
 import itemsCsv from '../../data/items.csv?raw';
 import levelsCsv from '../../data/levels.csv?raw';
@@ -219,6 +220,10 @@ export interface EnemyData {
   pierce: number;
   /** How far it can pounce, in metres. 0 means it has to walk. */
   leap: number;
+  /** Outlaws and beasts strike at the place where somebody is going, not where they are: 0 not at all, 1 exactly. Demons never do. */
+  lead?: number;
+  /** How much faster it runs while its prey is still far away. */
+  rush?: number;
 }
 export interface BossAttack {
   warning: number;
@@ -404,7 +409,7 @@ const enemyRow = (r: Record<string, string>, n: (c: string) => number): EnemyDat
   gives: giving(r.gives ?? ''),
 });
 /** Everything that fights: the demons of the story, and the outlaws and beasts of the open world. */
-export const enemies: Map<string, EnemyData> = new Map([...table<EnemyData>('enemies.csv', enemiesCsv, enemyRow), ...table<EnemyData>('outlaws.csv', outlawsCsv, enemyRow)]);
+export const enemies: Map<string, EnemyData> = new Map([...table<EnemyData>('enemies.csv', enemiesCsv, enemyRow), ...[...table<EnemyData>('outlaws.csv', outlawsCsv, enemyRow)].map(([id, d]): [string, EnemyData] => [id, { ...d, lead: outlawsJson.lead, rush: (outlawsJson.rush as Record<string, number>)[id] ?? 1 }])]);
 
 export const bosses = bossesJson as unknown as Record<string, BossData>;
 {

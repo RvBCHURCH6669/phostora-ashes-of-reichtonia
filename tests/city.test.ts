@@ -19,6 +19,21 @@ describe('Midstad', () => {
     // The divider is the low one
     expect(Math.min(...c.fort.walls.map((w) => w.high))).toBe(c.fort.walls[2]!.high);
   });
+  it('only takes the short way through its sums where no wall, stair or hill is near', () => {
+    const f = c.fort;
+    let plain = 0;
+    for (let i = 0; i < 40000; i++) {
+      const [x, y] = [(i * 0.6180339887 % 1) * c.w, (i * 0.7548776662 % 1) * c.h];
+      if (!f.plain(x, y)) continue;
+      plain++;
+      const { r, a } = f.polar(x, y);
+      expect(f.gap(x, y, true, true)).toBeGreaterThan(2.2);
+      expect(f.stairAt(r, a)).toBe(null);
+      expect(r).toBeGreaterThan(f.plan.mound.r + f.plan.mound.long);
+    }
+    // Most of the city is street, or this would not be worth it
+    expect(plain).toBeGreaterThan(16000);
+  });
   it('can be walked through, from the gate into every part and up to the castle', () => {
     const m = new GameMap(cityMap(plan, 0));
     // Whoever is one metre wide gets through

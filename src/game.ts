@@ -763,7 +763,7 @@ export class Game {
       redress: () => this.redress(),
       banners: (state, kind) => this.view?.scenery.banners(state, kind),
       alarm: (side) => {
-        this.hud.alarm(side);
+        this.hud.alarm(side, this.flags.open !== true);
         this.music.horn();
       },
       place: (name) => this.hud.where(name),

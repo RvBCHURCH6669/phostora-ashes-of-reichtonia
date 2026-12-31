@@ -9,7 +9,7 @@ import type { Rng } from '../core/rng';
 import type { World } from '../combat/world';
 import { afflict } from '../combat/status';
 import type { Actor, Brain } from './actor';
-import { fair, Feet, LEGION, prey, toward, turn, walk } from './brains';
+import { fair, Feet, hurry, LEGION, prey, toward, turn, walk } from './brains';
 
 export type Script = Generator<void, void, void>;
 
@@ -77,7 +77,7 @@ export class LineBrain extends Scripted {
     self.mark = t;
     const gap = t.gap(self.x, self.y) - self.r;
     if (gap > d.reach * 0.75) {
-      walk(self, world, t, d.speed * (gap > 5 ? 1 : demons.burning_legion.march));
+      walk(self, world, t, d.speed * (gap > 5 ? hurry(d, gap) : d.rush ? 1 : demons.burning_legion.march));
       if (gap > 1.6) this.feet.steer(self);
       self.play('walk', d.speed / 3.4);
       yield;

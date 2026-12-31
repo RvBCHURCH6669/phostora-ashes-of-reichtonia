@@ -12,7 +12,7 @@ const more = PEOPLES.map((p, i) => `hero:${[...classes.keys()][(i * 4) % classes
 /** Ten at a time. */
 export const PAGES: string[][] = [
   heroes, more.slice(0, 10),
-  ['decimus_armed', 'ewan', 'lucian', 'highlander_a', 'highlander_b', 'highlander_bow', 'legionary', 'centurion', 'azure', 'thane'],
+  ['decimus_armed', 'ewan', 'lucian', 'highlander_a', 'highlander_b', 'highlander_bow', 'legionary', 'centurion', 'azure', 'brunna'],
   ['folk_reichtonian_farmer_0', 'folk_reichtonian_wife_1', 'folk_reichtonian_smith_0', 'folk_reichtonian_baker_1', 'folk_brandari_shepherd_0', 'folk_brandari_maid_1', 'folk_wood_elf_farmer_0', 'folk_wood_elf_wife_1', 'folk_reichtonian_boy_0', 'folk_brandari_girl_1'],
   ['bandit_archer', 'bandit_cutthroat', 'bandit_cutthroat_f', 'bandit_brute', 'bandit_captain', 'deserter', 'raider', 'raider_f', 'boar', 'bear'],
   ['imp', 'hell_thrall', 'hell_thrall_2', 'hell_thrall_3', 'burning_legion', 'infernal_hexer', 'winged_fiend', 'hellhound', 'wolf', 'pit_brute'],
@@ -23,7 +23,7 @@ export const MOVES = ['idle', 'walk', 'run', 'attack', 'cast', 'roll', 'hurt', '
 function* parade(s: Story): Script {
   const { world: w, screen } = s;
   const h = w.hero;
-  h.put(23, 27);
+  h.put(23, 24.8);
   w.quietPlace = true;
   screen.black(null);
   let page = Math.max(0, Number(s.flags.page ?? 0));

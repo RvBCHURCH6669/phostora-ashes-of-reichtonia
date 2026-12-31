@@ -76,10 +76,10 @@
     "across": 1.6, "stare": 2, "burn": 2.6, "fall": 2.4,
     "houses": [
       {"side": "reichtonia", "leader": "joseph_hurt", "companion": "lucan", "talk": "joseph", "x": 78.4, "y": 78.9, "wide": 3.4, "guards": ["legionary", "centurion"], "companionTalk": "comp_lucan", "folk": [{"who": "reich_old", "x": -3.4, "y": 2.6, "turn": -0.4, "talk": "folk_reich"}, {"who": "reich_smith", "x": 3.6, "y": 2.2, "turn": 3.0, "talk": ""}]},
-      {"side": "dwarves", "leader": "thane", "companion": "brunna", "talk": "thane", "x": 65.2, "y": 78.9, "wide": 3.4, "guards": ["dwarf_guard", "dwarf_guard_f"], "companionTalk": "comp_brunna", "folk": [{"who": "ath_dwarf_m", "x": 3.4, "y": 2.4, "turn": 2.9, "talk": "folk_dwarf"}]},
-      {"side": "sundarians", "leader": "sunspeaker", "companion": "ayo", "talk": "sunspeaker", "x": 52.2, "y": 78.9, "wide": 3.4, "guards": ["sun_guard", "sun_guard"], "companionTalk": "comp_ayo", "folk": [{"who": "ath_sundarian_f", "x": -3.6, "y": 2.8, "turn": 0.3, "talk": "folk_sun"}]},
+      {"side": "dwarves", "leader": "brunna", "companion": "brunna", "talk": "brunna", "x": 65.2, "y": 78.9, "wide": 3.4, "guards": ["dwarf_guard", "dwarf_guard_f"], "companionTalk": "", "folk": [{"who": "ath_dwarf_m", "x": 3.4, "y": 2.4, "turn": 2.9, "talk": "folk_dwarf"}]},
+      {"side": "sundarians", "leader": "ayo", "companion": "ayo", "talk": "ayo", "x": 52.2, "y": 78.9, "wide": 3.4, "guards": ["sun_guard", "sun_guard"], "companionTalk": "", "folk": [{"who": "ath_sundarian_f", "x": -3.6, "y": 2.8, "turn": 0.3, "talk": "folk_sun"}]},
       {"side": "brandaria", "leader": "lucian", "companion": "ewan", "talk": "lucian", "x": 121.7, "y": 78.9, "wide": 3.4, "guards": ["highlander_calm", "highlander_calm_f"], "companionTalk": "", "folk": [{"who": "piper", "x": -3.8, "y": 2, "turn": 0.5, "talk": "folk_piper"}]},
-      {"side": "silvacin", "leader": "envoy", "companion": "mirela", "talk": "envoy", "x": 136, "y": 78.9, "wide": 3.4, "guards": ["silva_guard", "silva_guard"], "companionTalk": "comp_mirela", "folk": [{"who": "ath_silvacin_f", "x": 3.4, "y": 2.6, "turn": 2.8, "talk": "folk_silva"}]},
+      {"side": "silvacin", "leader": "seluc", "companion": "mirela", "talk": "seluc", "x": 136, "y": 78.9, "wide": 3.4, "guards": ["silva_guard", "silva_guard"], "companionTalk": "comp_mirela", "folk": [{"who": "ath_silvacin_f", "x": 3.4, "y": 2.6, "turn": 2.8, "talk": "folk_silva"}]},
       {"side": "aeriador", "leader": "nolan", "companion": "aveline", "talk": "nolan", "x": 100, "y": 66.2, "wide": 4.6, "guards": [], "companionTalk": "comp_aveline", "folk": []}
     ]
   },
