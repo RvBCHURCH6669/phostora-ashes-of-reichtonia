@@ -5,6 +5,7 @@ import choicesJson from '../../data/class_choices.json';
 import classesCsv from '../../data/classes.csv?raw';
 import encountersJson from '../../data/encounters.json';
 import enemiesCsv from '../../data/enemies.csv?raw';
+import outlawsCsv from '../../data/outlaws.csv?raw';
 import gearCsv from '../../data/gear.csv?raw';
 import itemsCsv from '../../data/items.csv?raw';
 import levelsCsv from '../../data/levels.csv?raw';
@@ -178,12 +179,16 @@ export interface LootRow {
   /** Chance of a spell scroll, for wizards. */
   scroll?: number;
   always?: string[];
+  /** Chances for things out of goods.csv. */
+  goods?: Record<string, number>;
+  /** How many tiers better its gear is than usual. */
+  tier?: number;
 }
 export interface EnemyData {
   id: string;
   name: string;
   figures: string[];
-  brain: 'swarm' | 'hound' | 'boss' | 'line' | 'fiend' | 'hexer' | 'brute';
+  brain: 'swarm' | 'hound' | 'boss' | 'line' | 'fiend' | 'hexer' | 'brute' | 'archer' | 'slam' | 'charge' | 'captain' | 'line2';
   health: number;
   armour: number;
   speed: number;
@@ -354,9 +359,11 @@ export const loot = lootJson as unknown as {
   crowd: { coin: number; vial: number; gear: number };
   drops: Record<string, LootRow>;
   gearOdds: Partial<Record<Rarity, number>>;
+  /** The same for the open world. */
+  openOdds: Record<Rarity, number>;
 };
 
-export const enemies = table<EnemyData>('enemies.csv', enemiesCsv, (r, n) => ({
+const enemyRow = (r: Record<string, string>, n: (c: string) => number): EnemyData => ({
   id: r.id!,
   name: r.name!,
   figures: r.figures!.split('|'),
@@ -377,7 +384,9 @@ export const enemies = table<EnemyData>('enemies.csv', enemiesCsv, (r, n) => ({
   pierce: n('pierce'),
   leap: n('leap'),
   gives: giving(r.gives ?? ''),
-}));
+});
+/** Everything that fights: the demons of the story, and the outlaws and beasts of the open world. */
+export const enemies: Map<string, EnemyData> = new Map([...table<EnemyData>('enemies.csv', enemiesCsv, enemyRow), ...table<EnemyData>('outlaws.csv', outlawsCsv, enemyRow)]);
 
 export const bosses = bossesJson as unknown as Record<string, BossData>;
 export const encounters = encountersJson as unknown as Record<string, Encounter>;

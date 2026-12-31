@@ -35,6 +35,8 @@ export interface Pose {
   fall?: number;
   /** Counts frames, for flickering fire. */
   frame?: number;
+  /** Which way the tool in the hand points, when it follows the work: x is the figure's left, y forward, z up. */
+  hold?: V3;
 }
 
 export interface Joints {
@@ -128,6 +130,13 @@ export const EXTRA_CLIPS: Record<string, Clip> = {
   drink: { frames: 3, fps: 3, loop: false },
   heave: { frames: 3, fps: 7, loop: false },
   grip: { frames: 2, fps: 1.4, loop: true },
+  run: { frames: 8, fps: 15, loop: true },
+  dig: { frames: 8, fps: 7, loop: true },
+  hammer: { frames: 6, fps: 8, loop: true },
+  knead: { frames: 6, fps: 6, loop: true },
+  sweep: { frames: 6, fps: 6, loop: true },
+  pick: { frames: 6, fps: 4, loop: true },
+  wave: { frames: 6, fps: 8, loop: true },
 };
 
 export function personPose(clip: string, t: number, frame: number): Pose {
@@ -146,6 +155,32 @@ export function personPose(clip: string, t: number, frame: number): Pose {
         armR: [s * 0.6, 0.22, 0.5],
         cloak: 0.24 + 0.08 * Math.sin(t * TAU * 2),
       };
+    case 'run':
+      return {
+        frame, up: Math.abs(c) * 0.085 - 0.03, lean: 0.3, nod: -0.12, twist: s * 0.24,
+        legL: [s * 1.0 + 0.08, c > 0 ? 1.25 * c : 0.22], legR: [-s * 1.0 + 0.08, c < 0 ? -1.25 * c : 0.22], armL: [-s * 0.95, 0.2, 1.25], armR: [s * 0.95, 0.2, 1.25], cloak: 0.44 + 0.12 * Math.sin(t * TAU * 2),
+      };
+    case 'dig': {
+      // Up over the shoulder slowly, down into the ground at once, and a short pull
+      const k = [0.1, 0.45, 0.8, 1, 0.55, -0.1, -0.2, -0.05][frame % 8]!;
+      const lift = Math.max(0, k);
+      return { frame, up: -0.05 - (1 - lift) * 0.05, lean: 0.52 - 0.5 * lift, nod: 0.3 - 0.3 * lift, twist: -0.18 + 0.2 * lift, legL: [0.36, 0.34], legR: [-0.32, 0.22], armL: [0.75 + 0.9 * lift, -0.1, 0.5], armR: [0.55 + 1.35 * lift, 0.05, 0.6], hold: [0.1, 0.75 - 0.5 * lift, -0.75 + 1.7 * lift], cloak: 0.05 };
+    }
+    case 'hammer': {
+      const k = [0.2, 0.7, 1, 0.5, -0.1, 0][frame % 6]!;
+      return { frame, up: -0.02, lean: 0.22 - 0.14 * k, nod: 0.24, twist: 0.12 + 0.2 * k, legL: [0.24, 0.14], legR: [-0.22, 0.12], armL: [0.8, 0.12, 0.8], armR: [0.75 + 1.5 * k, 0.2, 0.55 + 0.4 * k], hold: [-0.1, 0.9 - 0.7 * k, -0.15 + 1.1 * k], cloak: 0.03 };
+    }
+    case 'knead':
+      return { frame, up: -0.02 + 0.012 * s, lean: 0.24 + 0.1 * s, nod: 0.3, twist: 0.06 * c, legL: [0.12, 0.06], legR: [-0.1, 0.06], armL: [0.75 + 0.22 * s, 0.05, 0.7 - 0.25 * s], armR: [0.75 + 0.22 * s, 0.05, 0.7 - 0.25 * s], cloak: 0.02 };
+    case 'sweep':
+      return { frame, up: -0.02, lean: 0.2, nod: 0.24, twist: s * 0.42, legL: [0.16, 0.1], legR: [-0.14, 0.1], armL: [0.7, 0.05, 0.7], armR: [0.6, 0.05, 0.55], hold: [0.5 * s, 0.5, -0.75], cloak: 0.05 };
+    case 'pick': {
+      // Bends down for something small, and looks at it
+      const k = [0.2, 0.75, 1, 1, 0.55, 0.1][frame % 6]!;
+      return { frame, up: -0.24 * k, lean: 0.14 + 0.72 * k, nod: 0.2 + 0.2 * k, legL: [0.7 * k, 1.05 * k], legR: [0.2 * k, 1.0 * k], armL: [0.7, 0.05, 1.2 - 0.4 * k], armR: [0.45 + 0.7 * k, 0.05, 0.9 - 0.8 * k], cloak: 0.02 };
+    }
+    case 'wave':
+      return { frame, up: 0.01 * s, lean: -0.04, nod: -0.12, twist: 0.08, armR: [2.5, 0.45 + 0.35 * s, 0.4], armL: [0.1, 0.24, 0.4], legL: [0.08, 0.04], legR: [-0.08, 0.04], cloak: 0.03 };
     case 'pray':
       return { frame, up: -0.3, lean: 0.16 + 0.05 * frame, nod: 0.42 + 0.1 * frame, legL: [0.12, 1.62], legR: [0.02, 1.62], armL: [0.75, -0.28, 1.35], armR: [0.75, -0.28, 1.35], cloak: 0 };
     case 'sit':

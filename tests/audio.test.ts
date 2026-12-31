@@ -10,7 +10,7 @@ describe('music list', () => {
   it('gives every place a track that exists', () => {
     for (const [scene, music] of Object.entries(audio.scenes)) {
       for (const track of Object.values(music)) expect([scene, track in tracks]).toEqual([scene, true]);
-      if (!['title', 'farewell', 'empire', 'last_stand', 'horde', 'flask', 'midstad_reveal', 'midstad_siege', 'night35', 'night50', 'dawn', 'credits'].includes(scene)) expect(mapData(scene).id).toBe(scene);
+      if (!['title', 'farewell', 'empire', 'last_stand', 'horde', 'flask', 'midstad_reveal', 'midstad_siege', 'night35', 'night50', 'dawn', 'credits'].includes(scene)) expect(mapData(scene.replace(/^open_/, '')).id).toBe(scene.replace(/^open_/, ''));
     }
   });
   it('always ends with music that belongs to the game and is on GitHub', () => {

@@ -10,10 +10,10 @@ import { afflict } from '../combat/status';
 import type { Actor, Brain } from './actor';
 import { fair, Feet, LEGION, prey, toward, turn, walk } from './brains';
 
-type Script = Generator<void, void, void>;
+export type Script = Generator<void, void, void>;
 
 /** A demon that follows a script: one thing after another, and it all starts over at the end. */
-abstract class Scripted implements Brain {
+export abstract class Scripted implements Brain {
   private script: Script | null = null;
   constructor(protected readonly d: EnemyData, protected readonly rng: Rng) {}
 

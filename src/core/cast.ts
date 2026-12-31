@@ -1,6 +1,7 @@
 import castJson from '../../data/cast.json';
 import { dressAs, plainCharacter, settle, skinsOf, type Dress, type Npc } from './character';
 import { looks } from './data';
+import { folkEntry } from './folk';
 
 interface Entry {
   name?: string;
@@ -17,10 +18,10 @@ interface Entry {
 const CAST = castJson as unknown as Record<string, Entry>;
 const made = new Map<string, Npc>();
 
-export const inCast = (id: string): boolean => id in CAST;
+export const inCast = (id: string): boolean => id in CAST || !!folkEntry(id);
 
 function entry(id: string): Entry {
-  const e = CAST[id];
+  const e = CAST[id] ?? (folkEntry(id) as Entry | null);
   if (!e) throw new Error(`data/cast.json has nobody called "${id}".`);
   return e.like ? { ...entry(e.like), ...e, like: undefined } : e;
 }

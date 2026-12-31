@@ -66,7 +66,7 @@ const BROKEN: Record<string, string> = { railing: 'railing_broken', railside: 'r
 export function raise(v: VillagePlan, war: boolean): { objects: MapObject[]; plan: Pick<GrowPlan, 'roads' | 'clearings'> & { worn: NonNullable<GrowPlan['worn']> } } {
   const objects: MapObject[] = [];
   const chance = (x: number, y: number, n = 0): number => hash2(Math.round((v.x + x) * 7), Math.round((v.y + y) * 7), n + 3);
-  const put = (type: string, x: number, y: number, more: Record<string, unknown> = {}): void => void objects.push({ type, x: v.x + x, y: v.y + y, ...more });
+  const put = (type: string, x: number, y: number, more: Record<string, unknown> | null = {}): void => void objects.push({ type, x: v.x + x, y: v.y + y, ...more });
   const fence = (kind: keyof typeof FENCES, points: readonly (readonly [number, number])[]): void => {
     const [flat, up] = FENCES[kind];
     for (let i = 1; i < points.length; i++) {
@@ -153,7 +153,7 @@ export function raise(v: VillagePlan, war: boolean): { objects: MapObject[]; pla
 
 /** Puts every village of a map in its place. */
 export function settleVillages(map: MapData, war: boolean): MapData {
-  if (!map.villages?.length || !map.grow) return map;
+  if (!map.villages?.length) return map;
   const built = map.villages.map((id) => {
     const v = VILLAGES[id];
     if (!v) throw new Error(`data/villages.json has no village called "${id}".`);
@@ -163,6 +163,6 @@ export function settleVillages(map: MapData, war: boolean): MapData {
     ...map,
     objects: [...map.objects, ...built.flatMap((b) => b.objects)],
     places: [...(map.places ?? []), ...built.map(({ id, v }) => ({ id, name: v.name, kind: 'village', x: v.x, y: v.y, r: Math.max(12, v.r) }))],
-    grow: { ...map.grow, roads: [...map.grow.roads, ...built.flatMap((b) => b.plan.roads)], clearings: [...map.grow.clearings, ...built.flatMap((b) => b.plan.clearings)], worn: [...(map.grow.worn ?? []), ...built.flatMap((b) => b.plan.worn)] },
+    ...(map.grow ? { grow: { ...map.grow, roads: [...map.grow.roads, ...built.flatMap((b) => b.plan.roads)], clearings: [...map.grow.clearings, ...built.flatMap((b) => b.plan.clearings)], worn: [...(map.grow.worn ?? []), ...built.flatMap((b) => b.plan.worn)] } } : {}),
   };
 }

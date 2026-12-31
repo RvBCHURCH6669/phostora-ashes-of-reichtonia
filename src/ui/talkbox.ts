@@ -95,7 +95,7 @@ export class TalkBox {
   private say(): void {
     const line = this.talk!.now!;
     const p = this.person(line.who);
-    const name = line.who === 'you' ? this.l.who.name.split(' ')[0]! : (p?.name ?? '');
+    const name = line.name ? line.name : line.who === 'you' ? this.l.who.name.split(' ')[0]! : (p?.name ?? '');
     this.full = this.talk!.text;
     // Three dots from yourself only mean: it is your turn
     const mine = line.who === 'you' && this.full === '...';

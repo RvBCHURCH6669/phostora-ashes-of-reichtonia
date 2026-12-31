@@ -1,0 +1,1001 @@
+{
+ "note": "The small tasks of the open world. giver.at is a village from data/villages.json or a place on the map. 'kind' is animal, child, fetch, herbs, repair, hunt, camp, letter, escort or chest. 'to' is where it happens, 'where' is the area if it is another one, 'level' is how strong the hero should be. After 'refresh' days somebody asks again.",
+ "refresh": 1.6,
+ "list": [
+  {
+   "id": "goose",
+   "area": "march",
+   "giver": {
+    "job": "granny",
+    "at": "kornau",
+    "name": "Hedwig Rosenau"
+   },
+   "kind": "animal",
+   "title": "The Goose Is Gone",
+   "goal": "Find Hedwig's goose at the pond south of Erlen",
+   "ask": [
+    "Have you seen a goose? White. Angry. She answers to Brunhild. Well, she doesn't answer. She bites.",
+    "She was born the day the fires stopped. The whole village has eaten her eggs. If the fox gets her, I'll have to look at an empty yard again, and I've done enough of that."
+   ],
+   "yes": "I'll find her.",
+   "no": "Not today.",
+   "wait": "She likes water. South of Erlen, there's a pond.",
+   "done": [
+    "Brunhild! You wicked, wicked bird! ...Thank you, dear. Mind your fingers. And here, she has been losing these all summer."
+   ],
+   "what": "goose",
+   "to": [
+    184,
+    121.6
+   ],
+   "level": 6,
+   "reward": {
+    "coins": 45,
+    "xp": 120,
+    "goods": {
+     "goose_feather": 12,
+     "bread": 2
+    }
+   }
+  },
+  {
+   "id": "ring",
+   "area": "march",
+   "giver": {
+    "job": "wife",
+    "at": "lindhof",
+    "name": "Ottilie Lorberg"
+   },
+   "kind": "fetch",
+   "title": "A Name in a Ring",
+   "goal": "Look for the ring by the washing stones in Kornau",
+   "ask": [
+    "I threw my mother's ring into the river. On purpose. The night we ran. So that THEY wouldn't have it.",
+    "That was stupid. I know. But the river is low this year, and I thought... By the washing stones in Kornau. If you look, I'll believe that somebody looked."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "By the washing stones. It's gold. It's small. I'm sorry.",
+   "done": [
+    "There's her name. See? Inside. Adelheid. ...I'm not crying. It's the river. It's wet."
+   ],
+   "what": "old_ring",
+   "to": [
+    109.4,
+    118.6
+   ],
+   "level": 6,
+   "reward": {
+    "coins": 70,
+    "xp": 130
+   }
+  },
+  {
+   "id": "yarrow",
+   "area": "march",
+   "giver": {
+    "job": "priest",
+    "at": "kornau",
+    "name": "Severin Hohenfels"
+   },
+   "kind": "herbs",
+   "title": "White Heads by the Roadside",
+   "goal": "Pick {n} yarrow in the meadow north-east of Kornau",
+   "ask": [
+    "I bury people less often now. I had almost forgotten how nice that is.",
+    "I'd like to keep it that way. Yarrow closes a cut. It grows in the meadow up there, where the camp fires were. Nobody goes there. People say that the ground remembers. I say it grows very good yarrow."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Look at that. Out of that ground. I'll say something about it on Sunday. Something short, I promise."
+   ],
+   "what": "yarrow",
+   "n": 5,
+   "to": [
+    126,
+    82
+   ],
+   "r": 8,
+   "level": 6,
+   "reward": {
+    "coins": 40,
+    "xp": 110,
+    "goods": {
+     "antidote": 2,
+     "potion": 1
+    }
+   }
+  },
+  {
+   "id": "wheel",
+   "area": "march",
+   "giver": {
+    "job": "farmer",
+    "at": "erlen",
+    "name": "Dietrich Wehrmann"
+   },
+   "kind": "repair",
+   "title": "The Wheel, Again",
+   "goal": "Fetch a cart wheel from the forge in Kornau, then mend the cart by the road",
+   "ask": [
+    "You remember my cousin Otto? His wheel broke with the demons behind him. He tells that story every evening. EVERY evening.",
+    "Now mine has gone, in the same place. If he hears about it, I'll have to leave the country. The smith in Kornau has one ready. Would you? Quietly?"
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "The wheel is at the forge in Kornau. The cart is just down the road.",
+   "done": [
+    "It rolls! Not a word to Otto. Here. That's for the wheel, and that's for the silence."
+   ],
+   "what": "cart_wheel",
+   "to": [
+    129.6,
+    128.8
+   ],
+   "at": [
+    187.4,
+    80.4
+   ],
+   "level": 6,
+   "reward": {
+    "coins": 85,
+    "xp": 150
+   }
+  },
+  {
+   "id": "wolves",
+   "area": "march",
+   "giver": {
+    "job": "shepherd",
+    "at": "auhof",
+    "name": "Falk Grauwald"
+   },
+   "kind": "hunt",
+   "title": "Grey Ones",
+   "goal": "Drive off the wolves in the northern woods ({k} of {n})",
+   "ask": [
+    "Wolves don't scare me. A wolf is a dog with a bad job. But they've stopped running from the fires, and last night they counted my sheep. I saw it. They stood there and counted.",
+    "Up north, between the river and the vines. Four fewer would remind them who they are."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Quiet tonight. Even the dog is asleep. You've a good arm. Take the pelts, if you can stand the smell."
+   ],
+   "what": "wolf",
+   "n": 4,
+   "to": [
+    146,
+    44
+   ],
+   "level": 7,
+   "reward": {
+    "coins": 110,
+    "xp": 220,
+    "goods": {
+     "wolf_pelt": 2
+    }
+   }
+  },
+  {
+   "id": "feathers",
+   "area": "march",
+   "giver": {
+    "job": "guard",
+    "at": "kornau",
+    "name": "Decurion Marcella"
+   },
+   "kind": "camp",
+   "title": "The Black Feathers",
+   "goal": "Clear the bandit camp in the north-east",
+   "ask": [
+    "They call themselves the Black Feathers. They were crows first: they came after the battle and took boots off the dead. Then they ran out of dead.",
+    "Their camp is up in the north-east corner, under the trees. I have six men and two of them are my nephews. I won't send you. But if you happened to walk by, I'd happen to pay."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "All of them? ...Well. The road is open again. My nephews will want to hear everything. Make it sound less easy than it was."
+   ],
+   "what": "nordlager",
+   "to": [
+    204,
+    30
+   ],
+   "level": 8,
+   "reward": {
+    "coins": 190,
+    "xp": 420,
+    "gear": "fine"
+   }
+  },
+  {
+   "id": "letter_glen",
+   "area": "march",
+   "giver": {
+    "job": "trader",
+    "at": "kornau",
+    "name": "Livia Aquilar"
+   },
+   "kind": "letter",
+   "title": "From Livia, With Honey",
+   "goal": "Bring Livia's letter to the smith in Glenrow, in the old glen",
+   "ask": [
+    "You go everywhere, don't you? There's a smith in Glenrow. Over the pass. He fixed my roof last autumn. It took him nine days. It was a very small hole.",
+    "He can't read. Tell him that somebody should read it to him. Slowly."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "\"Dear Torquil. The roof leaks again.\" ...That's all it says? It doesn't leak. I did that roof myself! It can't... Oh. OH. I'll get my hammer."
+   ],
+   "what": "letter",
+   "target": {
+    "area": "old_road",
+    "job": "smith",
+    "at": "glenrow",
+    "name": "Torquil Mac Brae"
+   },
+   "level": 6,
+   "reward": {
+    "coins": 120,
+    "xp": 240
+   }
+  },
+  {
+   "id": "liesel",
+   "area": "march",
+   "giver": {
+    "job": "wife",
+    "at": "stein",
+    "name": "Roswitha Steinadler"
+   },
+   "kind": "child",
+   "title": "Somebody Is Hiding",
+   "goal": "Find Liesel. She hides west of the river, where nobody lives",
+   "ask": [
+    "My girl hides. She's very good at it. She learned it that summer, in the cellar, and now she can't stop.",
+    "When there's thunder, she runs, and we find her in the evening. But there was no thunder today. A door slammed. That was all. Please. She likes places with one way in."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "There you are. There you are. No, I'm not angry. Nobody's angry. ...She says you're not very good at hiding. She says that she could show you."
+   ],
+   "what": "folk_reichtonian_girl_2",
+   "to": [
+    24,
+    100
+   ],
+   "level": 6,
+   "reward": {
+    "coins": 60,
+    "xp": 180,
+    "goods": {
+     "carved_horse": 1
+    }
+   }
+  },
+  {
+   "id": "escort",
+   "area": "march",
+   "giver": {
+    "job": "traveller",
+    "at": "erlen",
+    "name": "Cassian of Tripolis"
+   },
+   "kind": "escort",
+   "title": "A Man With Too Much Luggage",
+   "goal": "Bring Cassian safely to the square in Kornau",
+   "ask": [
+    "I sell pots. You'd think that nobody would rob a man with pots. You would be wrong. Twice, so far.",
+    "If you walk to Kornau with me, I'll walk in front, so that you can see me. If somebody jumps out of a bush, I'll scream. That's the whole plan."
+   ],
+   "yes": "Walk ahead.",
+   "no": "Not today.",
+   "wait": "Shall we? I walk when you're close.",
+   "done": [
+    "Kornau! And all of my pots! And my head! In that order! Here, my friend. Not a pot. I'm not a monster."
+   ],
+   "to": [
+    116,
+    114.4
+   ],
+   "foes": {
+    "bandit_cutthroat": 2,
+    "bandit_archer": 1
+   },
+   "level": 7,
+   "reward": {
+    "coins": 130,
+    "xp": 260
+   }
+  },
+  {
+   "id": "three_stones",
+   "area": "march",
+   "giver": {
+    "job": "elder",
+    "at": "weiher",
+    "name": "Emmerich Falkenrath"
+   },
+   "kind": "chest",
+   "title": "What Did We Bury?",
+   "goal": "Dig near the water far in the south, east of the river",
+   "ask": [
+    "We buried something, Hedwig and I. In the year with the thunder. We remember the digging. We don't remember what it was.",
+    "It was near water. Not this water. Other water, far down south. Hedwig says that it was the silver. I say it was the cheese. We'd like to know. We've got a bet."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "Near water. Not this water.",
+   "done": [
+    "Silver! HA! She was right. She's always right. Forty years. You could at least have lied to me."
+   ],
+   "to": [
+    178.6,
+    130.6
+   ],
+   "level": 7,
+   "reward": {
+    "coins": 60,
+    "xp": 200
+   }
+  },
+  {
+   "id": "parcel_fish",
+   "area": "cove",
+   "giver": {
+    "job": "wife",
+    "at": "strand",
+    "name": "Mairead Mac Hallan"
+   },
+   "kind": "letter",
+   "title": "It Rattles",
+   "goal": "Bring the parcel to the baker in Kornau, in the valley",
+   "ask": [
+    "This goes to the baker in Kornau. Don't open it. Don't shake it. Don't put it in the sun.",
+    "He sends me bread, I send him this. We've done it since the boats landed here with nothing but wet people in them. He was the first one who came down with a loaf."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "From Mairead? Careful! CAREFUL! ...Good. All of them alive. Crabs, my friend. My wife hates them. They're for my wife."
+   ],
+   "what": "parcel",
+   "target": {
+    "area": "march",
+    "job": "baker",
+    "at": "kornau",
+    "name": "The baker of Kornau"
+   },
+   "level": 5,
+   "reward": {
+    "coins": 75,
+    "xp": 150,
+    "goods": {
+     "smoked_fish": 4
+    }
+   }
+  },
+  {
+   "id": "boars",
+   "area": "cove",
+   "giver": {
+    "job": "farmer",
+    "at": "strand",
+    "name": "Niall Mac Garve"
+   },
+   "kind": "hunt",
+   "title": "They Ate the Turnips",
+   "goal": "Hunt the boars on the heath ({k} of {n})",
+   "ask": [
+    "I planted turnips. Boars came. I planted a scarecrow. They ate the scarecrow.",
+    "Three of them, up on the heath by the road. When one puts its head down, step aside. Behind a tree is best. They never learn about trees."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Roast tonight! You'll stay, aye? No? Then take the tusks. And if you ever need turnips, don't come to me. I have none."
+   ],
+   "what": "boar",
+   "n": 3,
+   "to": [
+    13,
+    15
+   ],
+   "level": 5,
+   "reward": {
+    "coins": 80,
+    "xp": 170,
+    "goods": {
+     "boar_tusk": 2,
+     "venison": 2
+    }
+   }
+  },
+  {
+   "id": "doll",
+   "area": "cove",
+   "giver": {
+    "job": "girl",
+    "at": [
+     45.6,
+     23.4
+    ],
+    "name": "Isla"
+   },
+   "kind": "fetch",
+   "title": "One Button Eye",
+   "goal": "Look for Isla's doll at the east end of the beach",
+   "ask": [
+    "I lost Lady Button. She was on the big boat with me, when it was dark. She was very brave. I wasn't, so she did it for both.",
+    "I put her on a rock so that she could see the sea, and then the sea came."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "LADY BUTTON! She says that she wasn't scared. She says thank you. She says that you can hold her for as long as it takes me to count to ten. ...Ten!"
+   ],
+   "what": "lost_doll",
+   "to": [
+    61.6,
+    26.6
+   ],
+   "level": 5,
+   "reward": {
+    "coins": 12,
+    "xp": 120,
+    "goods": {
+     "glass_bead": 3
+    }
+   }
+  },
+  {
+   "id": "bear",
+   "area": "pass",
+   "giver": {
+    "job": "guard",
+    "at": [
+     29.6,
+     19.4
+    ],
+    "name": "Sergeant Struan"
+   },
+   "kind": "hunt",
+   "title": "The Landlord",
+   "goal": "Deal with the bear on the mountain road ({k} of {n})",
+   "ask": [
+    "The bear was here before us. He was here before the road. We used to leave him a sheep in autumn, and he'd leave us alone. Like rent.",
+    "Then a war went through his house. Now he's angry at everything that has legs. I don't blame him. But I've got carts to bring up."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "So he's gone. ...I'll drink one for him tonight. He was a fair landlord, until we were bad tenants."
+   ],
+   "what": "bear",
+   "n": 1,
+   "to": [
+    88,
+    41
+   ],
+   "level": 11,
+   "reward": {
+    "coins": 210,
+    "xp": 520,
+    "goods": {
+     "bear_pelt": 1
+    }
+   }
+  },
+  {
+   "id": "gully",
+   "area": "pass",
+   "giver": {
+    "job": "guard",
+    "at": [
+     23.4,
+     19.6
+    ],
+    "name": "Fiona Mac Rae"
+   },
+   "kind": "camp",
+   "title": "Third Legion, No Pay",
+   "goal": "Drive the deserters out of the gully on the mountain road",
+   "ask": [
+    "Legion men, in the gully. They ran at Tripolis and they've never stopped. I'd feel sorry for them, but they shot my mule.",
+    "Joseph sent word: whoever comes home will be forgiven. I shouted it into the gully. They shot at the word, too."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Two of them came up afterwards with their hands open. They're peeling potatoes. The rest... Aye. Here's your pay. And from the mule's widow, an apple."
+   ],
+   "what": "schlucht",
+   "to": [
+    119,
+    37
+   ],
+   "level": 12,
+   "reward": {
+    "coins": 260,
+    "xp": 640,
+    "gear": "fine"
+   }
+  },
+  {
+   "id": "moonwort",
+   "area": "the_wall",
+   "giver": {
+    "job": "granny",
+    "at": [
+     30.4,
+     20.4
+    ],
+    "name": "Old Senga"
+   },
+   "kind": "herbs",
+   "title": "Only at Night",
+   "goal": "Pick {n} moonwort at the top of the pass, after dark",
+   "ask": [
+    "Moonwort. Four of them. By day it's just grass, and at night it's still just grass, but it's the RIGHT grass.",
+    "It grows at the top of the pass, in front of the gate, where so many fell. I don't like to think about why it grows there. But it lets old bones sleep, and I have a lot of old bones."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Give me those. Mmh. Good. You picked them after dark, I can smell it. I'll sleep tonight. I might even let the others sleep."
+   ],
+   "what": "moonwort",
+   "n": 4,
+   "to": [
+    20,
+    22
+   ],
+   "r": 8,
+   "where": "pass",
+   "night": true,
+   "level": 9,
+   "reward": {
+    "coins": 95,
+    "xp": 300,
+    "goods": {
+     "strong_potion": 2
+    }
+   }
+  },
+  {
+   "id": "herbs_gate",
+   "area": "the_wall",
+   "giver": {
+    "job": "wife",
+    "at": [
+     20.6,
+     17.8
+    ],
+    "name": "Una Mac Lorne"
+   },
+   "kind": "letter",
+   "title": "Something Bitter Below",
+   "goal": "Bring the herbs to Sergeant Struan at the gate of the pass",
+   "ask": [
+    "Take these down to Struan at the gate. He'll say that he isn't ill. He has been saying it since the feast of Fergus.",
+    "Tell him to drink all of it. Then tell him again, because he'll pour it on the snow."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "I'm not ill. ...She said that I'd say that? ...Fine. Look. I'm drinking it. LOOK. By the saints, that's horrible. Tell her that it was nice."
+   ],
+   "what": "healing_herbs",
+   "target": {
+    "area": "pass",
+    "job": "guard",
+    "at": [
+     29.6,
+     19.4
+    ],
+    "name": "Sergeant Struan"
+   },
+   "level": 8,
+   "reward": {
+    "coins": 70,
+    "xp": 190
+   }
+  },
+  {
+   "id": "ewe",
+   "area": "the_wall",
+   "giver": {
+    "job": "shepherd",
+    "at": [
+     41,
+     19
+    ],
+    "name": "Gillean Mac Innes"
+   },
+   "kind": "animal",
+   "title": "The Ninety-Ninth",
+   "goal": "Find the lost ewe south of the wall",
+   "ask": [
+    "Ninety-nine. I count them every night. Ninety-nine. You know the story. The priest tells it every year, and every year I think: aye, fine, but who watches the ninety-nine?",
+    "So you go. She'll be south of the wall, down by the old road. Black face. No sense at all."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "A hundred! Come here, you daft wee thing. A hundred. ...I'll count them again. Just to hear it."
+   ],
+   "what": "sheep",
+   "to": [
+    11,
+    51
+   ],
+   "level": 8,
+   "reward": {
+    "coins": 85,
+    "xp": 210,
+    "goods": {
+     "cheese": 3
+    }
+   }
+  },
+  {
+   "id": "raiders",
+   "area": "old_road",
+   "giver": {
+    "job": "guard",
+    "at": "glenrow",
+    "name": "Magnus Mac Kinnell"
+   },
+   "kind": "camp",
+   "title": "From Over the Sea",
+   "goal": "Clear the raiders' camp in the south-east of the glen",
+   "ask": [
+    "Raiders. They came up the river in the spring with axes and very good hair. They thought that everybody here was dead. We were only busy.",
+    "They sit in the wood to the south-east. I'd go myself, but I promised my wife that I'd go to no war that I could see from the kitchen."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Clean work. Take this. It was my grandfather's. He'd want it to be used, and my wife wants it out of the kitchen."
+   ],
+   "what": "raiders",
+   "to": [
+    50,
+    40
+   ],
+   "level": 15,
+   "reward": {
+    "coins": 420,
+    "xp": 1100,
+    "gear": "masterwork"
+   }
+  },
+  {
+   "id": "cog",
+   "area": "old_road",
+   "giver": {
+    "job": "smith",
+    "at": "glenrow",
+    "name": "Torquil Mac Brae"
+   },
+   "kind": "fetch",
+   "title": "Two New Teeth",
+   "goal": "Look for the mill cog by the pond in the glen",
+   "ask": [
+    "I'm building a mill. Everybody laughs. \"Torquil, there's no river here.\" There's a WEE river.",
+    "The big cog fell off my cart by the pond. It rolled. It's round, that's what they do. If you find it, you may be the first to grind something."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "There she is! Not a scratch. Well, scratches. Come back in a year and I'll sell you flour. Come back in two, if you want it to be good."
+   ],
+   "what": "mill_gear",
+   "to": [
+    24.4,
+    38.4
+   ],
+   "level": 14,
+   "reward": {
+    "coins": 180,
+    "xp": 480
+   }
+  },
+  {
+   "id": "alpha",
+   "area": "old_road",
+   "giver": {
+    "job": "shepherd",
+    "at": "glenrow",
+    "name": "Ranald Mac Eachern"
+   },
+   "kind": "hunt",
+   "title": "The One With the White Ear",
+   "goal": "Hunt down the leader of the pack ({k} of {n})",
+   "ask": [
+    "It isn't the pack. It's her. Big grey one with a white ear. She opens gates. I'm telling you, she OPENS GATES.",
+    "She sleeps in the woods to the west. The others do what she says. Without her they'll remember that they're afraid of us."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Gone? ...I'll miss her, a bit. There's nobody left here who plays chess. Take this, before I get sad."
+   ],
+   "what": "wolf_alpha",
+   "n": 1,
+   "to": [
+    11,
+    38
+   ],
+   "level": 15,
+   "reward": {
+    "coins": 260,
+    "xp": 760,
+    "goods": {
+     "wolf_pelt": 3
+    }
+   }
+  },
+  {
+   "id": "heartleaf",
+   "area": "tripolis_street",
+   "giver": {
+    "job": "priest",
+    "at": [
+     64.4,
+     31
+    ],
+    "name": "Father Leopold"
+   },
+   "kind": "herbs",
+   "title": "For the Ones Without a Stone",
+   "goal": "Pick {n} heartleaf by the river in the valley",
+   "ask": [
+    "Every name that we know is on that stone. It took the mason a year. But there are the others. The ones that nobody was left to name.",
+    "For them I'd like something that grows. Heartleaf. It grows by the river in the valley, where it's wet and nobody walks. Five would do. There's no number that would be right, so five."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Thank you. Would you put down the last one? It should be somebody who was there."
+   ],
+   "what": "heartleaf",
+   "n": 5,
+   "to": [
+    127,
+    42
+   ],
+   "r": 9,
+   "where": "march",
+   "level": 6,
+   "reward": {
+    "coins": 60,
+    "xp": 260,
+    "goods": {
+     "scroll_mending": 1
+    }
+   }
+  },
+  {
+   "id": "sea_letter",
+   "area": "tripolis_docks",
+   "giver": {
+    "job": "traveller",
+    "at": [
+     21.6,
+     37.2
+    ],
+    "name": "Captain Valerius"
+   },
+   "kind": "letter",
+   "title": "Written Twice",
+   "goal": "Bring the captain's letter to Aveline in Athanor",
+   "ask": [
+    "I took two hundred people to Athanor that night. One of them asked me afterwards if I'd write to her. I wrote. Then I read it, and I wrote it again.",
+    "She sells lamps, near the harbour. I sail there every week. I could take it myself. I could. ...Would you take it?"
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "He could have brought it himself! He's here every week! He buys a lamp every time. He must have forty lamps! ...What do I say? Tell him that I'm out of lamps. Tell him to come anyway."
+   ],
+   "what": "letter",
+   "target": {
+    "area": "athanor",
+    "job": "figure",
+    "at": [
+     94.6,
+     103.4
+    ],
+    "name": "Aveline",
+    "figure": "ath_lowell_f"
+   },
+   "level": 5,
+   "reward": {
+    "coins": 110,
+    "xp": 200
+   }
+  },
+  {
+   "id": "key",
+   "area": "athanor",
+   "giver": {
+    "job": "figure",
+    "at": [
+     90.4,
+     98.6
+    ],
+    "name": "Pip Copperpurse",
+    "figure": "ath_goblin_m"
+   },
+   "kind": "fetch",
+   "title": "It Was Never Lost",
+   "goal": "Look for the small silver key in the gardens west of the great street",
+   "ask": [
+    "I'm a banker. Don't laugh. I hold money for people. I'm very good at it, because I know everybody who'd steal it. I'm related to most of them.",
+    "I've mislaid a key. I haven't LOST it. If I'd lost it, forty families would come here with torches. So. It's mislaid. In the gardens, I think. I had a nap."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Never lost! I said so! You saw nothing, you found nothing, and here's a small sum for doing nothing."
+   ],
+   "what": "silver_key",
+   "to": [
+    66,
+    96
+   ],
+   "level": 5,
+   "reward": {
+    "coins": 140,
+    "xp": 160
+   }
+  },
+  {
+   "id": "lamp_oil",
+   "area": "athanor",
+   "giver": {
+    "job": "figure",
+    "at": [
+     107.4,
+     97
+    ],
+    "name": "Teyo of the Sun Coast",
+    "figure": "ath_sundarian_m"
+   },
+   "kind": "letter",
+   "title": "From One Kitchen to Another",
+   "goal": "Bring the parcel to Mother Kerr in Midstad",
+   "ask": [
+    "I cooked for Lucian's people when they were here. The woman who cooks for him in Midstad sent me a message. It said: \"Too much pepper.\"",
+    "I've never met her. I've never been so angry. This is pepper. All of it. Give it to her, and watch her face, and then come and tell me about the face."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Pepper? ALL of it? ...HA! Oh, I like him. I like him very much. Wait here. I'll send him a turnip."
+   ],
+   "what": "parcel",
+   "target": {
+    "area": "midstad",
+    "job": "figure",
+    "at": [
+     131.5,
+     222
+    ],
+    "name": "Mother Kerr",
+    "figure": "mother_kerr"
+   },
+   "level": 5,
+   "reward": {
+    "coins": 150,
+    "xp": 260
+   }
+  },
+  {
+   "id": "pie",
+   "area": "midstad",
+   "giver": {
+    "job": "figure",
+    "at": [
+     116,
+     221
+    ],
+    "name": "Mother Kerr's cook",
+    "figure": "mid_lass"
+   },
+   "kind": "letter",
+   "title": "A Pie for the Wall",
+   "goal": "Bring the pie to the guard at Fergus's stone, at the old wall",
+   "ask": [
+    "Every month one pie goes up to the old wall. To his stone. Lucian started it. He said that Fergus would come back and haunt us if nobody fed him.",
+    "The guard up there eats it, of course. Everybody knows that. We just don't say it. Would you carry this month's?"
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Ah! The pie! I mean: ah, the solemn offering. I'll put it down by the stone. Right after I've checked that it's a good one. He'd have asked for more."
+   ],
+   "what": "parcel",
+   "target": {
+    "area": "the_wall",
+    "job": "guard",
+    "at": [
+     24.6,
+     40.4
+    ],
+    "name": "The guard at the stone",
+    "figure": "highlander_calm"
+   },
+   "level": 5,
+   "reward": {
+    "coins": 90,
+    "xp": 220,
+    "goods": {
+     "bread": 3
+    }
+   }
+  },
+  {
+   "id": "cat",
+   "area": "midstad",
+   "giver": {
+    "job": "figure",
+    "at": [
+     124.6,
+     208
+    ],
+    "name": "Finlay's mother",
+    "figure": "mid_widow"
+   },
+   "kind": "animal",
+   "title": "He Never Comes When Called",
+   "goal": "Find the grey cat in the outer ring",
+   "ask": [
+    "He was my son's cat. He sat on the wall with him, every night, all through it. After that night he never came home again. But he isn't dead. I see him, now and then. He looks at me, and then he goes.",
+    "I only want to know that he eats. If he comes with you, good. If not, tell him... No. That's silly. He's a cat."
+   ],
+   "yes": "I'll do it.",
+   "no": "Not today.",
+   "wait": "I'm still waiting, you know.",
+   "done": [
+    "Oh. Oh, look at you. You're fat! Who's been feeding you? ...You can come in. The bed is still there. Nobody has moved it. You can come in."
+   ],
+   "what": "cat",
+   "to": [
+    101,
+    214
+   ],
+   "level": 5,
+   "reward": {
+    "coins": 40,
+    "xp": 200
+   }
+  }
+ ]
+}

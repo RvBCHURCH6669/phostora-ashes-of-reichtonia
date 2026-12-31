@@ -172,7 +172,7 @@ export interface Life {
 }
 
 /** Fills Midstad: guards on every wall, people at work, and a crowd that is always where the hero is. */
-export function populate(s: Story, city: City, busy = true): Life {
+export function populate(s: Story, city: City, busy = true, words: readonly string[] = M.words): Life {
   const { world: w } = s;
   const { rng } = w;
   const Q = settings.quality;
@@ -247,7 +247,7 @@ export function populate(s: Story, city: City, busy = true): Life {
       if (!w.scene && (quiet -= TICK) < 0) {
         const near = crowd.filter((a) => !a.gone && !a.bark && Math.hypot(a.x - w.hero.x, a.y - w.hero.y) < 5.5);
         if (near.length) {
-          rng.pick(near).say(rng.pick(M.words), 3);
+          rng.pick(near).say(rng.pick(words), 3);
           quiet = rng.range(7, 14);
         }
       }

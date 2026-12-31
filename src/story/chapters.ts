@@ -34,6 +34,8 @@ export interface ChapterPlan {
   speakers: string[];
   /** Who else is there when the chapter goes on from a checkpoint. */
   more?: Record<string, { cast: string[]; speakers: string[] }>;
+  /** More pictures that are only needed some of the time. */
+  late?: () => string[];
   /** The time of day it begins at outdoors: 0 is midnight, 0.5 is noon. */
   day?: number;
   /** What the hero already has when the debug menu jumps straight here. */

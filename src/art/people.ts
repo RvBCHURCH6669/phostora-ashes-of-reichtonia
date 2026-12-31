@@ -229,6 +229,27 @@ const WEAPONS: Record<string, Shape[]> = {
     { k: 'tube', a: [1.06, 0, 0], b: [1.26, 0, 0], ra: 0.052, rb: 0.008, m: STEEL },
     { k: 'box', c: [0.9, 0, 0], r: [0.03, 0.04, 0.05], m: GOLD },
   ],
+  // Tools. They hang in the hands of people who have never held a sword
+  hoe: [
+    { k: 'tube', a: [-0.5, 0, 0], b: [0.72, 0, 0], ra: 0.032, rb: 0.03, m: WOOD },
+    { k: 'box', c: [0.72, 0, -0.09], r: [0.02, 0.075, 0.1], m: STEEL },
+    { k: 'egg', c: [0.72, 0, 0], r: [0.045, 0.045, 0.045], m: DARK },
+  ],
+  broom: [
+    { k: 'tube', a: [-0.5, 0, 0], b: [0.6, 0, 0], ra: 0.028, rb: 0.028, m: WOOD },
+    { k: 'tube', a: [0.56, 0, 0], b: [0.86, 0, 0], ra: 0.045, rb: 0.11, m: mat(0xc8a050, { pattern: (u, v) => Math.sin(Math.atan2(u, v) * 14) * 0.3 }) },
+    { k: 'tube', a: [0.56, 0, 0], b: [0.62, 0, 0], ra: 0.056, rb: 0.06, m: DARK },
+  ],
+  crook: [
+    { k: 'tube', a: [-0.7, 0, 0], b: [0.66, 0, 0], ra: 0.03, rb: 0.028, m: WOOD },
+    { k: 'tube', a: [0.66, 0, 0], b: [0.8, 0, 0.06], ra: 0.028, rb: 0.026, m: WOOD },
+    { k: 'tube', a: [0.8, 0, 0.06], b: [0.78, 0, 0.17], ra: 0.026, rb: 0.024, m: WOOD },
+    { k: 'tube', a: [0.78, 0, 0.17], b: [0.66, 0, 0.17], ra: 0.024, rb: 0.02, m: WOOD },
+  ],
+  hammer: [
+    { k: 'tube', a: [-0.1, 0, 0], b: [0.42, 0, 0], ra: 0.03, rb: 0.03, m: WOOD },
+    { k: 'box', c: [0.44, 0, 0], r: [0.062, 0.06, 0.12], m: STEEL },
+  ],
   daggers: [
     { k: 'box', c: [0.26, 0, 0], r: [0.16, 0.01, 0.034], m: STEEL },
     { k: 'tube', a: [0.42, 0, 0], b: [0.52, 0, 0], ra: 0.032, rb: 0.008, m: STEEL },

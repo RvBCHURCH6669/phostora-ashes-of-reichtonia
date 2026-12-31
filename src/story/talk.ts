@@ -5,6 +5,8 @@ import type { Scores, Stat } from '../core/data';
 export interface Line {
   /** Someone from data/cast.json, "you", or "" for words that nobody speaks. */
   who: string;
+  /** The name over the words, when it is not the one from data/cast.json. */
+  name?: string;
   text: string;
   if?: string;
   /** What the face shows: sad, tears, angry, afraid, warm or grim. */

@@ -1,0 +1,51 @@
+{
+  "note": "Who lives where in the open world. 'mix' says how many of a hundred people in a region belong to which people. 'jobs' says what they do, when and where. 'looks' says how each people looks: skins from light to dark, hair, and the colours of their clothes. Nobody here is a single person: the game makes as many different ones as it needs.",
+  "mix": {
+    "reichtonia": { "reichtonian": 88, "brandari": 8, "wood_elf": 4 },
+    "brandaria": { "brandari": 88, "reichtonian": 8, "wood_elf": 4 },
+    "athanor": { "lowell": 24, "reichtonian": 8, "brandari": 8, "sundarian": 10, "silvacin": 9, "half_elf": 9, "dwarf": 9, "goblin": 7, "dragonborn": 7, "minotaur": 5, "aarakocra": 4 }
+  },
+  "perHouse": 1.5,
+  "most": { "low": 16, "medium": 28, "high": 44 },
+  "kinds": { "low": 10, "medium": 16, "high": 24 },
+  "looks": {
+    "reichtonian": {
+      "skins": [0, 3], "eyes": ["6a4a2a", "4a7ab0", "6a7a8a", "5a8a5a"], "hair": ["3a2418", "6a3d22", "8a5a34", "b8803c", "d8a24c"], "cut": "reichtonian",
+      "wear": [["b8a078", "6a4a38", "8a5a34"], ["7a3440", "c0a070", "d0a850"], ["4a6a88", "38506a", "c8b070"], ["8a7a50", "5a4630", "b08a4a"], ["6a5a78", "4a3a54", "c0a060"], ["a05a38", "4a3430", "c89a50"]]
+    },
+    "brandari": {
+      "skins": [0, 2], "eyes": ["4a8a5a", "5a8ab0", "6a5a3a", "7a8a8a"], "hair": ["b8582c", "8a3a1c", "d89a4a", "5a3a24", "c8783c"], "cut": "brandari",
+      "wear": [["3a5a3a", "2a3a2c", "b8862c"], ["5a6a48", "4a3428", "a88848"], ["3a5a7a", "2a3a50", "c89a50"], ["7a3a34", "3a2a2a", "c0a050"], ["8a7048", "3a3026", "a8742c"], ["4a5a5a", "2a3434", "9aa060"]]
+    },
+    "wood_elf": {
+      "skins": [0, 3], "eyes": ["6a7a3a", "8a7a2a", "5a6a4a"], "hair": ["4a3018", "2a1c14", "6a4a24"], "cut": "wood_elf",
+      "wear": [["4f6a34", "3f3a22", "a8863c"], ["5c5a2e", "3a3420", "8a9a4a"], ["6a5a34", "3a3a22", "b0984a"]]
+    }
+  },
+  "roles": {
+    "farmer": { "body": "m", "names": { "reichtonian": "Farmer", "brandari": "Crofter", "wood_elf": "Forager" }, "weight": "light", "weapon": "hoe", "clips": ["idle", "walk", "talk", "dig", "sit"], "beard": 0.6 },
+    "wife": { "body": "f", "names": { "reichtonian": "Farmer's wife", "brandari": "Crofter's wife", "wood_elf": "Herb gatherer" }, "weight": "robe", "helm": "scarf", "clips": ["idle", "walk", "talk", "pick", "sit"] },
+    "shepherd": { "body": "m", "names": { "reichtonian": "Shepherd", "brandari": "Drover", "wood_elf": "Hunter" }, "weight": "light", "helm": "hood", "weapon": "crook", "clips": ["idle", "walk", "talk", "sit"], "beard": 0.7 },
+    "smith": { "body": "m", "names": { "reichtonian": "Blacksmith", "brandari": "Smith", "wood_elf": "Bowyer" }, "weight": "light", "size": 1.07, "weapon": "hammer", "clips": ["idle", "walk", "talk", "hammer"], "beard": 0.8, "wear": ["6a4a34", "3a2c26", "8a6a40"] },
+    "baker": { "body": "m", "names": { "reichtonian": "Baker", "brandari": "Baker", "wood_elf": "Baker" }, "weight": "light", "clips": ["idle", "walk", "talk", "knead"], "beard": 0.3, "wear": ["e0d4b8", "8a6a48", "b88a50"] },
+    "miller": { "body": "m", "names": { "reichtonian": "Miller", "brandari": "Miller", "wood_elf": "Miller" }, "weight": "light", "carries": "bundle", "clips": ["idle", "walk"], "beard": 0.5, "wear": ["d8d0c0", "7a6a58", "a89a80"] },
+    "priest": { "body": "m", "names": { "reichtonian": "Priest", "brandari": "Brother of the kirk", "wood_elf": "Hermit" }, "weight": "robe", "clips": ["idle", "walk", "talk", "pray"], "beard": 0.5, "wear": ["5a4a6a", "3a2c4a", "d8b050"] },
+    "trader": { "body": "f", "names": { "reichtonian": "Market woman", "brandari": "Market woman", "wood_elf": "Honey seller" }, "weight": "robe", "shawl": true, "clips": ["idle", "walk", "talk", "sit"] },
+    "guard": { "body": "m", "names": { "reichtonian": "Legionary", "brandari": "Highlander", "wood_elf": "Ranger" }, "figure": { "reichtonian": "legionary_calm", "brandari": "highlander_calm" }, "weight": "medium", "clips": ["idle", "walk", "talk"] },
+    "traveller": { "body": "m", "names": { "reichtonian": "Traveller", "brandari": "Traveller", "wood_elf": "Wanderer" }, "weight": "light", "helm": "hood", "cloak": true, "weapon": "crook", "clips": ["idle", "walk", "talk", "sit"], "beard": 0.5 },
+    "elder": { "body": "m", "names": { "reichtonian": "Village elder", "brandari": "Elder", "wood_elf": "Old wanderer" }, "weight": "robe", "shawl": true, "grey": true, "clips": ["idle", "walk", "talk", "sit"], "beard": 1 },
+    "granny": { "body": "f", "names": { "reichtonian": "Old woman", "brandari": "Old woman", "wood_elf": "Wise woman" }, "weight": "robe", "helm": "scarf", "shawl": true, "grey": true, "clips": ["idle", "walk", "talk", "sit"] },
+    "boy": { "body": "m", "names": { "reichtonian": "Boy", "brandari": "Boy", "wood_elf": "Boy" }, "weight": "light", "size": 0.66, "clips": ["idle", "run", "talk", "cheer", "sit"] },
+    "girl": { "body": "f", "names": { "reichtonian": "Girl", "brandari": "Girl", "wood_elf": "Girl" }, "weight": "robe", "size": 0.64, "clips": ["idle", "run", "talk", "cheer", "sit"] },
+    "maid": { "body": "f", "names": { "reichtonian": "Maid", "brandari": "Lass", "wood_elf": "Seamstress" }, "weight": "robe", "clips": ["idle", "walk", "talk", "sweep", "sit"], "weapon": "broom" }
+  },
+  "village": ["farmer", "wife", "boy", "girl", "farmer", "maid", "elder", "wife", "shepherd", "granny", "farmer", "traveller", "girl", "boy", "wife"],
+  "day": { "wake": 0.24, "work": 0.29, "noon": 0.48, "after": 0.54, "evening": 0.75, "sleep": 0.88 },
+  "words": {
+    "reichtonia": ["Salve, friend. Fine day.", "We plant again. That's all one can do.", "My grandmother sang in that barn, you know. With the roof on fire.", "You walked with Lucian? THE Lucian?", "No tax this year! Joseph said so!", "The bells ring at noon again. I cry every time. Silly.", "Grüß Gott!", "The Brandari fixed our roof. I had to feed eight of them for a week.", "Careful with the goose. She remembers faces.", "Good bread today. Go and see."],
+    "brandaria": ["Aye, it's yourself!", "Rain by evening. My knee says so.", "They drank to Fergus again last night. All night.", "A quiet year, thank God. I'd like ten more.", "My lad marches with the legion now! In purple! Can you believe that?", "Mind the bog. It moves.", "Slàinte!", "The wall stands again. The dwarves did the top. Straight as a rule, it is.", "You'll have a dram before you go. That wasn't a question."],
+    "wood_elf": ["The deer came back before the people did.", "Quiet feet. Good.", "The trees on the black hill have buds again.", "I don't stay long anywhere. It's nice here, though."],
+    "children": ["You're the one from the song!", "Can I hold your sword?", "Catch me!", "I saw a fox! A REAL one!", "Bruno can count to three."],
+    "night": ["Late, isn't it?", "Good night, friend."]
+  }
+}

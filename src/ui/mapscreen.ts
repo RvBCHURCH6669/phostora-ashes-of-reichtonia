@@ -104,6 +104,11 @@ export function sign(g: CanvasRenderingContext2D, kind: string, x: number, y: nu
       g.arc(0, 0, 8.5, 0, 7); fill('#8fe07a');
       g.fillStyle = '#123a14'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 1);
       break;
+    case 'goal':
+      // Here is something to do: a star
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 4.2 : 10; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); fill('#ffb03a');
+      break;
     case 'rescue': case 'house':
       g.moveTo(-7, 8); g.lineTo(-7, -2); g.lineTo(0, -9); g.lineTo(7, -2); g.lineTo(7, 8); g.closePath(); fill('#ffd24a');
       g.fillStyle = '#7a1c14'; g.fillRect(-2.4, 0, 4.8, 8);
@@ -170,12 +175,18 @@ export interface MapHost {
   /** Goes to a waystone. Null when nobody may travel right now, with the reason. */
   travel: ((area: string, stone: string) => void) | null;
   whyNot: string;
+  /** The area where demons have broken in, if there is one. */
+  danger?: string;
   back(): void;
   say(text: string): void;
 }
 interface Spot extends Note {
   pin?: boolean;
+  /** Somewhere in this circle, in metres. */
+  r?: number;
 }
+/** Which sign on the maps belongs to which mark in the world. */
+export const MARK_SIGNS: Record<string, string> = { task: 'quest', quest: 'quest', questEnd: 'quest_end', questHere: 'goal', house: 'house' };
 
 /** The map of one area. Only what was seen is drawn. */
 class AreaChart extends Chart {
@@ -220,7 +231,7 @@ class AreaChart extends Chart {
   spots(): Spot[] {
     const { journal, world } = this.host;
     const list: Spot[] = [...(journal.notes.get(this.area) ?? [])];
-    if (this.here) for (const m of world.marks) if (m.kind !== 'done') list.push({ id: `mark-${m.x}-${m.y}`, name: t(`map.mark.${m.kind}`), kind: { village: 'village', rescue: 'rescue', house: 'house', task: 'quest', column: 'column' }[m.kind as string] ?? m.kind, x: m.x, y: m.y });
+    if (this.here) for (const m of world.marks) if (m.kind !== 'done') list.push({ id: `mark-${m.x}-${m.y}`, name: m.name ?? t(`map.mark.${m.kind}`), kind: MARK_SIGNS[m.kind] ?? m.kind, x: m.x, y: m.y, r: m.r });
     for (const [i, p] of (journal.pins.get(this.area) ?? []).entries()) list.push({ id: `pin-${i}`, name: t('map.pin'), kind: 'pin', x: p.x, y: p.y, pin: true });
     return list;
   }
@@ -250,8 +261,18 @@ class AreaChart extends Chart {
         g.lineWidth = 2.5;
         g.stroke();
       }
+      if (q.r) {
+        // Somewhere in here
+        g.beginPath();
+        g.arc(p.x, p.y, q.r * this.zoom, 0, 7);
+        g.fillStyle = 'rgb(224 140 32 / 22%)';
+        g.strokeStyle = 'rgb(160 84 20 / 70%)';
+        g.lineWidth = 2;
+        g.fill();
+        g.stroke();
+      }
       const lit = q.kind === 'stone' && !this.host.journal.stones.has(`${this.area}/${q.id}`) ? 'stone_off' : q.kind;
-      sign(g, lit, p.x, p.y, s * (q.kind === 'quest' || q.kind === 'rescue' ? 1 + beat * 0.16 : 1));
+      sign(g, lit, p.x, p.y, s * (q.kind === 'quest' || q.kind === 'quest_end' || q.kind === 'goal' || q.kind === 'rescue' ? 1 + beat * 0.16 : 1));
       if (!q.pin && (this.zoom > 5 || this.chosen?.id === q.id) && !q.id.startsWith('mark-')) words(g, q.name, p.x, p.y + 18 * s, 13 * Math.min(1.2, s));
     }
     if (this.here) {
@@ -413,7 +434,7 @@ export class MapScreen {
   }
   private legend(): HTMLElement {
     const box = h('div', { class: 'maplegend' }, h('b', {}, t('map.legend')));
-    for (const k of ['stone', 'village', 'shop', 'quest', 'quest_end', 'rescue', 'camp', 'shrine', 'tower', 'gate', 'exit', 'danger', 'pin']) {
+    for (const k of ['stone', 'village', 'shop', 'quest', 'quest_end', 'rescue', 'camp', 'shrine', 'tower', 'gate', 'exit', 'danger', 'goal', 'pin']) {
       const c = h('canvas', {});
       c.width = c.height = 52;
       const g = c.getContext('2d')!;
@@ -441,7 +462,7 @@ export class MapScreen {
       fill.style.width = `${Math.round(share * 100)}%`;
       const el = h('button', { class: `btn landcard ${share > 0.94 ? 'whole' : ''} ${here ? 'here' : ''}`, type: 'button', 'data-key': `region-${r.id}`, onclick: () => this.area(here ? now : ([...host.journal.route].reverse().find((a) => seen.includes(a)) ?? seen[0]!)) },
         p?.flag ? crest(p.flag as FlagKind) : icon('map'),
-        h('b', {}, p?.name ?? r.name ?? ''),
+        h('b', {}, p?.name ?? r.name ?? ''), host.danger && r.areas.includes(host.danger) ? h('em', { class: 'riftnote' }, t('rift.here')) : '',
         h('small', {}, here ? t('map.here') : t('map.areas', { n: seen.length, all: r.areas.length })),
         h('span', { class: 'sharebar' }, fill), h('em', {}, `${Math.round(share * 100)}%`));
       const light = (): void => draw(r.id);

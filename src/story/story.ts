@@ -54,6 +54,8 @@ export interface Screen {
   alarm(side: 'left' | 'right' | 'up' | 'down'): void;
   /** The hour of the day where the sun does not move by itself, and how much light is left. `slow` lets it change before everybody's eyes. */
   sky(day: number | null, dim?: number, slow?: boolean): void;
+  /** Moves the sun: it is this hour now. */
+  hour(day: number): void;
   /** A horn: one close by, or one from far away that changes everything. */
   horn(far?: boolean): void;
   /** The title, what comes next, and who made this. */
@@ -148,6 +150,16 @@ export class Story {
     });
     yield;
   }
+  /** A talk that is not in the dialogue files, such as somebody asking for a small favour. */
+  *tell(lines: readonly Line[], name = ''): Script {
+    this.talking = true;
+    this.world.scene = true;
+    this.screen.talk(lines.map((l) => (name && l.who ? { ...l, name } : l)), () => {
+      this.talking = false;
+      this.world.scene = false;
+    });
+    yield;
+  }
   /** The six offers. Returns true in `chosen` when the hero stands with this people. */
   *offerOf(id: string, chosen: (yes: boolean) => void): Script {
     this.talking = true;
@@ -161,14 +173,15 @@ export class Story {
   }
   /** A trader. The world waits while their table is open. */
   trade(a: Actor, kind: Parameters<Screen['shop']>[0]): void {
-    this.world.uses.push({ x: a.x, y: a.y, r: 1.8, label: `use.shop.${kind}`, on: a, act: () => {
-      this.talking = true;
-      this.world.scene = true;
-      this.screen.shop(kind, () => {
-        this.talking = false;
-        this.world.scene = false;
-      });
-    } });
+    this.world.uses.push({ x: a.x, y: a.y, r: 1.8, label: `use.shop.${kind}`, on: a, act: () => this.shopAt(kind) });
+  }
+  shopAt(kind: Parameters<Screen['shop']>[0]): void {
+    this.talking = true;
+    this.world.scene = true;
+    this.screen.shop(kind, () => {
+      this.talking = false;
+      this.world.scene = false;
+    });
   }
   /** The map on the council's table can be looked at from here on. */
   atlasAt(at: Point, r: number): void {

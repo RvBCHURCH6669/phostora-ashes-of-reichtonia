@@ -1,0 +1,152 @@
+{
+ "open_lucian": [
+  {
+   "who": "lucian",
+   "mood": "warm",
+   "text": "There you are! Sit! Or stand. Everybody stands these days, they've taken my good bench to Athanor. For \"the council\". A bench!"
+  },
+  {
+   "who": "lucian",
+   "mood": "warm",
+   "text": "You want to know how it's going? I'll tell you how it's going. There is PEACE. It's terrible. I've read more paper in this year than in all of my life.",
+   "choices": [
+    {
+     "text": "You could rest.",
+     "then": [
+      {
+       "who": "lucian",
+       "mood": "sad",
+       "text": "I tried. I sat down. It was quiet. ...No. I'd rather have the paper."
+      }
+     ]
+    },
+    {
+     "text": "Do you miss it?",
+     "then": [
+      {
+       "who": "lucian",
+       "mood": "sad",
+       "text": "The fighting? No. Not one hour of it. I miss who was standing next to me."
+      }
+     ]
+    },
+    {
+     "text": "Have you any work for me?",
+     "then": [
+      {
+       "who": "lucian",
+       "mood": "warm",
+       "text": "Look at the boards! Ask the people! They'll want you to find a goose. Find the goose! You have no idea what I'd give to be sent for a goose."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "open_joseph": [
+  {
+   "who": "joseph",
+   "mood": "calm",
+   "text": "They tell me that an emperor doesn't sweep his own steps. So I do it early, before they're awake."
+  },
+  {
+   "who": "joseph",
+   "mood": "warm",
+   "text": "This was the worst street in the city that night. You remember it. Now they sell onions here. I come and look at the onions, when I can't sleep.",
+   "choices": [
+    {
+     "text": "You look tired.",
+     "then": [
+      {
+       "who": "joseph",
+       "mood": "warm",
+       "text": "I am. It's a very good kind of tired. I had forgotten that there was one."
+      }
+     ]
+    },
+    {
+     "text": "What will you do next?",
+     "then": [
+      {
+       "who": "joseph",
+       "mood": "calm",
+       "text": "The aqueduct. Then the school. Then the roof of the school, because we did it in the wrong order. Would you like to hold a ladder?"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "open_nolan": [
+  {
+   "who": "nolan",
+   "mood": "warm",
+   "text": "The dwarves have gone home. Most of them. Three stayed. They say the beer is worse here, and that somebody has to do something about it."
+  },
+  {
+   "who": "nolan",
+   "mood": "calm",
+   "text": "I still count sails when I look at the sea. Every morning. All of them are ours. I count them anyway."
+  }
+ ],
+ "open_alexandria": [
+  {
+   "who": "alexandria",
+   "mood": "calm",
+   "text": "Four races sat at that table when you first came here, and none of them wanted to look at the others. Today they shouted at each other for nine hours. About a bench."
+  },
+  {
+   "who": "alexandria",
+   "mood": "warm",
+   "text": "It was wonderful. You only shout like that at people you mean to see again tomorrow."
+  }
+ ],
+ "open_aila": [
+  {
+   "who": "captain_aila",
+   "mood": "calm",
+   "text": "Gate's open. Wall's manned. Nobody up there has shot at anything since autumn, unless you count the pigeon. We don't talk about the pigeon."
+  },
+  {
+   "who": "captain_aila",
+   "mood": "grim",
+   "text": "I still walk the whole round at night. All three rings. Some nights I stop at the place where Rory stood. I don't say anything. He talked enough for both of us."
+  }
+ ],
+ "open_kerr": [
+  {
+   "who": "mother_kerr",
+   "mood": "warm",
+   "text": "You're thin. Don't argue. Everybody who has walked through that gate in fifty years was thin."
+  },
+  {
+   "who": "mother_kerr",
+   "mood": "warm",
+   "text": "There's soup. There's always soup. I made it for four thousand, and now I don't know how to make less."
+  }
+ ],
+ "open_senator": [
+  {
+   "who": "sen_dwarf_f",
+   "mood": "angry",
+   "text": "A bench is a SEAT. A seat has a BACK. Without a back it's a plank! I've said it since breakfast!"
+  },
+  {
+   "who": "sen_dwarf_f",
+   "mood": "warm",
+   "text": "Go away. I'm having the time of my life."
+  }
+ ],
+ "open_piper": [
+  {
+   "who": "piper",
+   "mood": "warm",
+   "text": "Two hundred tunes I know, and they only ever want the one. The sad one. And then they all sing it as if it were a happy one."
+  },
+  {
+   "who": "piper",
+   "mood": "calm",
+   "text": "I play it for the old man. He'd have asked for more."
+  }
+ ]
+}

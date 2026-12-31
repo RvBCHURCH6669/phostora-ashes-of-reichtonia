@@ -95,11 +95,12 @@ export class Sky {
   }
 
   draw(time: number, dt: number, fury: boolean): void {
-    const outside = !!this.scenery.map.data.grow || this.fixed !== null;
+    const { data: land } = this.scenery.map;
+    const outside = !!land.grow || this.fixed !== null || (!!land.open && !!land.outdoors);
     if (this.fixed !== null) {
       const way = ((this.fixed - this.day + 1.5) % 1) - 0.5;
       this.day = (this.day + way * (1 - Math.exp(-dt * 0.9)) + 1) % 1;
-    } else if (outside) this.day = (this.day + dt / ((this.scenery.map.data.dayMinutes ?? data.dayMinutes) * 60)) % 1;
+    } else if (outside) this.day = (this.day + dt / ((land.dayMinutes ?? data.dayMinutes) * 60)) % 1;
     this.rage += ((fury ? 1 : 0) - this.rage) * (1 - Math.exp(-dt * 2.2));
     const now = outside ? skyAt(this.day) : null;
     this.shadow = now ? Math.min(0.9, now.beams * 1.9) : 0;

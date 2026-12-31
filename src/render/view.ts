@@ -92,6 +92,7 @@ const pleaPicture = (): Texture => rows([
   '.kkkkkkkkkkkkk.', 'kyyyyyyyyyyyyyk', 'kyrrrrrrrrrrryk', 'kyrrrrwrrrrrryk', 'kyrrrwwrwrrrryk', 'kyrrrwwwwwrrryk', 'kyrrrwwwwwwrryk', 'kyrrwwwwwwwrryk', 'kyrrwwwwwwwrryk', 'kyrrrwwwwwrrryk', 'kyrrrrwwwrrrryk', '.kyrrrwwwrrryk.', '..kyrrrrrrryk..', '...kyyrrryyk...', '....kkyyykk....', '......kyk......', '.......k.......',
 ], { k: 0x140c18, y: 0xffc850, r: 0xb02a30, w: 0xfff0dc });
 
+const askPicture = (end: boolean): Texture => rows(end ? ['.kkkkk.', 'kyyyyyk', 'kywwwyk', 'kyykywk', '.kkywyk', '..kywk.', '..kyyk.', '...kk..', '..kyyk.', '..kyyk.', '...kk..'] : ['..kkk..', '.kywyk.', '.kywyk.', '.kywyk.', '.kywyk.', '.kywyk.', '..kyk..', '...k...', '..kyk..', '.kywyk.', '..kkk..'], end ? { k: 0x0c1c10, y: 0x5fd06a, w: 0xd8ffd0 } : { k: 0x1c0c14, y: 0xf0a820, w: 0xfff0a0 });
 /** Go in here and help: an open door with light in it, somebody inside, and an arrow. */
 const rescuePicture = (): Texture => rows([
   '....kkkkkkkkkkkk....', '..kkyyyyyyyyyyyykk..', '.kyyggggggggggggyyk.', '.kygggkkkkkkggggggyk', 'kyggkkddddddkkggggyk', 'kygkddwwwwwwddkgggyk', 'kygkdwwwkkwwwdkgggyk', 'kygkdwwkfkkwwdkgkgyk', 'kygkdwwkffkwwdkrrkyk', 'kygkdwwwkkwkkkkrrrkk', 'kygkdwkkbbkrrrrrrrrk', 'kygkdwkbbbkrrrrrrrrk', 'kygkdwwbbbwkkkkrrrkk', 'kygkdwwbkbwwwdkrrkyk', 'kygkdwwbkbwwwdkgkgyk', '.kykdwwkwkwwwdkggyk.', '.kyykkkkkkkkkkkgyyk.', '..kkyyyyyyyyyyyykk..', '....kkkkkkkkkkkk....',
@@ -419,7 +420,8 @@ export class View {
     if (this.film) return;
     for (const m of world.marks) {
       if (m.kind === 'rescue') this.drawRescue(m);
-      if (m.kind === 'task') this.drawTask(m);
+      if (m.kind === 'task' || (m.kind === 'questHere' && !m.r)) this.drawTask(m);
+      if (m.kind === 'quest' || m.kind === 'questEnd') this.drawAsk(m, m.kind === 'questEnd');
       if (m.kind !== 'village') continue;
       const p = toFloor(m.x, m.y);
       const y = p.y - 78 - Math.abs(Math.sin(this.time * 2.4)) * 4;
@@ -453,6 +455,14 @@ export class View {
     const s = 1.9 + 0.14 * beat;
     this.labels.draw((this.enter ??= rescuePicture()), Math.round(p.x), y, { sx: s, sy: s });
   }
+  /** Somebody has something to say: a golden mark for a new task, a green one for the end of it. */
+  private drawAsk(m: Point, end: boolean): void {
+    const p = toFloor(m.x, m.y);
+    if (!this.stage.sees(p.x, p.y, 90)) return;
+    const y = Math.round(p.y - 46 - Math.abs(Math.sin(this.time * 2.6)) * 4);
+    this.labels.draw((this.asks ??= [askPicture(false), askPicture(true)])[end ? 1 : 0]!, Math.round(p.x), y, { sx: 1.25, sy: 1.25 });
+  }
+  private asks: Texture[] | null = null;
   private enter: Texture | null = null;
   private halo: Texture | null = null;
 
@@ -1005,7 +1015,7 @@ export class View {
     const frame = f.at(a.clip, side, seconds);
     const X = Math.round(p.x);
     const Y = Math.round(p.y);
-    const fade = a.hidden ? 0.45 + 0.08 * Math.sin(this.time * 6) : a.team === 'demon' && a.dead > 4.5 ? Math.max(0, 1 - (a.dead - 4.5) / 1.4) : 1;
+    const fade = a.hidden ? 0.45 + 0.08 * Math.sin(this.time * 6) : (a.team === 'demon' || a.team === 'wild') && a.dead > 4.5 ? Math.max(0, 1 - (a.dead - 4.5) / 1.4) : 1;
     const z = toPicture(x, y).y + (a.alive ? 0 : -6);
     const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: flip, sy: 1, alpha: fade };
     const ground = Math.round(toPicture(x, y, world.map.uneven && !a.riding ? world.map.rise(x, y, a.z) : 0).y);
@@ -1060,7 +1070,7 @@ export class View {
     const up = a.riding ? 0 : a.z;
     if (a.data && a.alive && !crowd && !world.torch && (a.boss || settings.quality !== 'low')) this.scenery.drawLight({ x, y, z: 0.6 + up, r: a.boss ? 7 : 2, colour: 0xff7040, power: a.boss ? 0.62 : 0.3, flicker: 0.5 }, this.time, this.lights);
     // Friends carry a little light, so they are never lost among the demons
-    if (!hero && a.team !== 'demon' && a.alive && (a.keeps || !this.many)) this.scenery.drawLight({ x, y, z: 0.6 + up, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
+    if (!hero && a.team !== 'demon' && a.team !== 'wild' && a.alive && (a.keeps || !this.many)) this.scenery.drawLight({ x, y, z: 0.6 + up, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
     if (hero && a.alive) {
       if (hero.load === 'arrows') for (const d of [-3, 0, 3]) this.above.draw(this.art.arrow, X + d, Y - 26 - Math.abs(d), { turn: -1.25 + d * 0.06 });
       // When something huge stands in front of you, your outline still shows through.
@@ -1084,7 +1094,7 @@ export class View {
     const tall = a.data?.length || a.length > 0 ? (a.boss ? 88 : 24) : (this.gripUp / 13) * (hero ? 32 : 0) || a.r * 62 + 6;
     if (a.alive && (hero || a.on.size || a.shell || a.inspired)) this.magic.around(world, a, X, Y, tall, z);
     // A small health bar appears once someone is hurt
-    if (!hero && a.alive && !a.boss && !a.aloft && !this.film && a.team !== 'folk' && a.hp < a.maxHp && (!this.many || a.keeps || (a.team === 'demon' && Math.hypot(a.x - this.hero!.x, a.y - this.hero!.y) < 5))) {
+    if (!hero && a.alive && !a.boss && !a.aloft && !this.film && a.team !== 'folk' && (a.team !== 'wild' || a.hp > 0) && a.hp < a.maxHp && (!this.many || a.keeps || (a.team === 'demon' && Math.hypot(a.x - this.hero!.x, a.y - this.hero!.y) < 5))) {
       const w = 16;
       const top = Y - Math.round(a.length > 0 ? 24 : a.r * 62 + 12);
       this.labels.draw(this.art.dot, X, top, { sx: (w + 2) / 2, sy: 2, tint: 0x12081c });

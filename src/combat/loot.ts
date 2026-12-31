@@ -1,6 +1,8 @@
 import { gear, loot, need, spells, type GearData, type Rarity } from '../core/data';
 import { TICK } from '../core/loop';
+import { armoury, gearKey, TIERS } from '../core/items';
 import type { Actor } from '../entities/actor';
+import outlaws from '../../data/outlaws.json';
 import type { World } from './world';
 
 /** Something lying on the ground, waiting to be picked up. */
@@ -32,14 +34,33 @@ const PULL_AFTER = 0.55;
 /** Coins and vials nobody wants fade after this many seconds. Gear and potions stay. */
 export const FADES = 45;
 
-function toss(world: World, kind: Drop['kind'], x: number, y: number, wide: number, item: GearData | null = null, angle?: number, spell?: string): void {
+function toss(world: World, kind: Drop['kind'], x: number, y: number, wide: number, item: GearData | null = null, angle?: number, spell?: string, n?: number, good?: string): void {
   const a = angle ?? world.rng.range(0, Math.PI * 2);
   const v = angle === undefined ? world.rng.range(0.4, 1) * wide : wide;
-  world.drops.push({ kind, gear: item, x, y, z: 0.7, px: x, py: y, pz: 0.7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: world.rng.range(3.5, 6), age: 0, spell });
+  world.drops.push({ kind, gear: item, x, y, z: 0.7, px: x, py: y, pz: 0.7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: world.rng.range(3.5, 6), age: 0, spell, n, good });
 }
 
+/** In the open world every piece is made new, as strong as the place it is found in. `luck` moves it up by so many tiers. */
+export function finds(world: World, level: number, luck = 0): GearData | null {
+  const { rng, hero } = world;
+  let roll = rng.next();
+  let n = 0;
+  for (const share of Object.values(loot.openOdds)) {
+    if ((roll -= share) < 0) break;
+    n++;
+  }
+  const tier = TIERS[Math.min(TIERS.length - 1, n + luck)]!;
+  const bases = [...armoury.values()].filter((b) => b.from <= level);
+  for (let i = 0; i < 30; i++) {
+    const g = gear.get(gearKey(rng.pick(bases).id, tier, Math.max(1, Math.round(level + rng.range(-1, 1.4))), rng.int(0, 999)));
+    // Two of three pieces are something this hero can wear
+    if (g && (hero.canWear(g) || (i > 12 && rng.chance(0.3)))) return g;
+  }
+  return null;
+}
 /** Picks gear this hero can use and does not have yet. */
-function pickGear(world: World): GearData | null {
+function pickGear(world: World, from?: Actor, luck = 0): GearData | null {
+  if (world.map.data.open) return finds(world, from?.level || hero(world), luck);
   let roll = world.rng.next();
   let rarity: Rarity = 'fine';
   for (const [name, share] of Object.entries(loot.gearOdds)) {
@@ -63,6 +84,7 @@ function scroll(world: World, from: Actor, chance: number): void {
 }
 
 /** Throws out what a dead demon carried. */
+const hero = (w: World): number => w.hero.level;
 export function spill(world: World, from: Actor): void {
   const row = loot.drops[from.kind];
   if (!row) return;
@@ -79,7 +101,12 @@ export function spill(world: World, from: Actor): void {
     return;
   }
   const count = (n: number): number => (n >= 1 ? Math.round(n) : rng.chance(n) ? 1 : 0);
-  for (let i = rng.int(row.coins[0], row.coins[1]); i > 0; i--) toss(world, 'coin', from.x, from.y, wide);
+  // Stronger ones carry more, in larger coins
+  const rich = 1 + outlaws.levels.coins * Math.max(0, from.level - 1);
+  let coins = Math.round(rng.int(row.coins[0], row.coins[1]) * rich);
+  const worth = Math.max(1, Math.ceil(coins / 14));
+  for (; coins > 0; coins -= worth) toss(world, 'coin', from.x, from.y, wide, null, undefined, undefined, Math.min(worth, coins));
+  for (const [id, chance] of Object.entries(row.goods ?? {})) if (rng.chance(chance)) toss(world, 'good', from.x, from.y, wide * 0.6, null, undefined, undefined, 1, id);
   for (let i = count(row.vial); i > 0; i--) toss(world, 'vial', from.x, from.y, wide);
   for (let i = count(row.potion); i > 0; i--) toss(world, 'potion', from.x, from.y, wide * 0.7);
   scroll(world, from, row.scroll ?? 0);
@@ -88,7 +115,7 @@ export function spill(world: World, from: Actor): void {
   const total = items.length + count(row.gear);
   const start = rng.range(0, Math.PI * 2);
   for (let i = 0; i < total; i++) {
-    const g = items[i] ?? pickGear(world);
+    const g = items[i] ?? pickGear(world, from, row.tier ?? 0);
     if (g) toss(world, 'gear', from.x, from.y, from.boss ? 4.6 : 1.6, g, start + (i / total) * Math.PI * 2);
   }
 }

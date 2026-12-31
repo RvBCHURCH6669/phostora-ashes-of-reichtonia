@@ -170,6 +170,20 @@ export const THEMES: Record<string, Theme> = {
     wallHeight: 0,
     ash: true,
   },
+  /** Tripolis a year after the fire: pale stone, red roofs, open windows. */
+  town: {
+    open: true,
+    slabs: [0xc4b6a4, 0xd0c2ac, 0xb4a694], joint: 0x7a6a5c, brick: 0xa87a68, wall: 0xb89080, ledge: 0xd8c8b4, top: 0x4a342c,
+    ambient: [0.98, 0.94, 0.88],
+    wallHeight: 0,
+  },
+  /** The hidden beach by day. */
+  cove_day: {
+    slabs: [0xa49a94, 0xb0a89c, 0x948a84], joint: 0x5a5048, brick: 0x7a7670, wall: 0x7c7a78, ledge: 0xb4b0a8, top: 0x3a4438,
+    ambient: [0.96, 0.95, 0.98],
+    wallHeight: 40,
+    open: true, wild: true, cliff: true,
+  },
   /** The same farmland a year later: green, golden, and somebody is singing. */
   valley: {
     slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,

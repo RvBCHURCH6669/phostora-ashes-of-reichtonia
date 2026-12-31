@@ -7,6 +7,8 @@ import { clamp, SQUASH, turnTo } from '../core/space';
 import { Actor, type Seat } from '../entities/actor';
 import { fair, makeBrain } from '../entities/brains';
 import '../entities/legion';
+import '../entities/outlaws';
+import outlaws from '../../data/outlaws.json';
 import { Companion } from '../entities/allies';
 import { Hero } from '../entities/hero';
 import { makePet, rise } from '../entities/pets';
@@ -126,6 +128,8 @@ export interface Tough {
   speed?: number;
   damage?: number;
   cooldown?: number;
+  /** In the open world everything has a level, and grows with it. */
+  level?: number;
 }
 
 /** Something lying around that is picked up by walking over it. */
@@ -154,7 +158,11 @@ export interface Mark {
   x: number;
   y: number;
   /** `rescue` hangs over a door that can be opened to save somebody. */
-  kind: 'village' | 'rescue' | 'house' | 'done' | 'column' | 'task';
+  kind: 'village' | 'rescue' | 'house' | 'done' | 'column' | 'task' | 'quest' | 'questEnd' | 'questHere' | 'danger' | 'exit' | 'shop' | 'camp';
+  /** What it is about, for the maps. */
+  name?: string;
+  /** The place is somewhere in this circle, in metres. */
+  r?: number;
 }
 const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
 
@@ -224,6 +232,8 @@ export class World {
     f.next = f.every;
     for (const a of this.actors) if (a.alive && a.team !== 'demon' && !a.riding && !a.untouchable && a.y < f.y) this.strike(a, { amount: f.damage, x: a.x, y: a.y - 1, knock: 5, by: null, quiet: a !== this.hero, kind: 'fire' });
   }
+  /** The hour of the day, from 0 (midnight) to 1. The game tells it every moment. */
+  day = 0.4;
   /** What the next command to the companions will be. */
   command: Command = 'attack';
   /** Everybody who takes commands. */
@@ -362,6 +372,13 @@ export class World {
     }
     return best ?? (this.canRest ? { x: 0, y: 0, r: 0, label: 'rest.prompt', act: () => this.hero.rest(this) } : null);
   }
+  /** Lets a body that was made elsewhere into the world. */
+  enter(a: Actor, x: number, y: number): Actor {
+    a.id = this.nextId++;
+    a.put(x, y);
+    this.actors.push(a);
+    return a;
+  }
   /** Puts somebody into the world: a person of the story, on one side or another. */
   join(kind: string, name: string, team: Actor['team'], x: number, y: number, health: number, brain: Actor['brain'] = null): Actor {
     const a = new Actor(team, kind, name, kind, health, 0.32, 0, 1, 0.25);
@@ -416,8 +433,13 @@ export class World {
   /** Calls in a demon. `more` makes this one tougher or weaker than its kind: 1.5 is half as much again. */
   spawn(id: string, x: number, y: number, more: Tough = {}): Actor {
     const kind = need(enemies, id, 'enemies.csv');
-    const d = !Object.keys(more).length ? kind : { ...kind, health: Math.round(kind.health * (more.health ?? 1)), speed: kind.speed * (more.speed ?? 1), damage: kind.damage * (more.damage ?? 1), cooldown: kind.cooldown * (more.cooldown ?? 1) };
+    if (more.level) {
+      const [L, up] = [outlaws.levels, more.level - 1];
+      more = { ...more, health: (more.health ?? 1) * (1 + L.health * up), damage: (more.damage ?? 1) * (1 + L.damage * up) };
+    }
+    const d = !Object.keys(more).length ? kind : { ...kind, xp: Math.round(kind.xp * (1 + outlaws.levels.xp * ((more.level ?? 1) - 1))), health: Math.round(kind.health * (more.health ?? 1)), speed: kind.speed * (more.speed ?? 1), damage: kind.damage * (more.damage ?? 1), cooldown: kind.cooldown * (more.cooldown ?? 1) };
     const a = new Actor('demon', d.id, d.name, this.rng.pick(d.figures), d.health, d.radius, d.length, d.weight, d.armour, d);
+    a.level = more.level ?? 0;
     a.id = this.nextId++;
     a.put(x, y);
     a.angle = Math.atan2(this.hero.y - y, this.hero.x - x);
@@ -593,7 +615,7 @@ export class World {
       if (fair(a)) this.hunted.push(a);
       else if (a.team === 'demon' && a.dead < 0) this.hunters.push(a);
     }
-    this.peace = this.quietPlace && !this.hunters.length;
+    this.peace = this.quietPlace && !(this.map.data.open ? this.hunters.some((a) => a.alert || a.gap(this.hero.x, this.hero.y) < 14) : this.hunters.length);
     this.flow.aim(this.hero, this.time);
     this.striking = 0;
     for (const a of this.row) if (a.brain?.striking && a.mark === this.hero) this.striking++;
@@ -625,7 +647,7 @@ export class World {
     this.press(this.hero.alive ? intent : NOBODY);
     this.chat();
     // The dead lie there for a while, then sink away.
-    for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i]!.gone || (this.actors[i]!.team === 'demon' && this.actors[i]!.dead > 6)) this.actors.splice(i, 1);
+    for (let i = this.actors.length - 1; i >= 0; i--) if (this.actors[i]!.gone || ((this.actors[i]!.team === 'demon' || this.actors[i]!.team === 'wild') && this.actors[i]!.dead > 6)) this.actors.splice(i, 1);
   }
 
   /** Bursts run over the body of a dead boss, faster and faster, until it comes apart. */
@@ -759,7 +781,7 @@ export class World {
         s.y += (s.vy * TICK) / 2;
         if (!s.high && this.map.stopsShots(s.x, s.y)) gone = true;
         for (const a of this.actors) {
-          if (gone || !a.alive || a.team === s.team || a.team === 'folk' || a.gap(s.x, s.y) > 0.16) continue;
+          if (gone || !a.alive || a.team === s.team || a.team === 'folk' || (a.team === 'wild' && s.by !== this.hero) || a.gap(s.x, s.y) > 0.16) continue;
           if (s.by === this.hero) this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });
           else this.strike(a, { amount: s.damage, x: s.x - s.vx, y: s.y - s.vy, knock: s.knock, by: s.by });
           struck = a;
@@ -780,7 +802,7 @@ export class World {
     else this.emit({ type: 'spell', x: s.x, y: s.y, r: s.blast, element: s.element, big: s.big });
     if (s.big) this.emit({ type: 'shake', power: 2.2 });
     for (const a of this.actors) {
-      if (a === struck || !a.alive || a.team === s.team || a.team === 'folk' || a.gap(s.x, s.y) > s.blast) continue;
+      if (a === struck || !a.alive || a.team === s.team || a.team === 'folk' || a.team === 'wild' || a.gap(s.x, s.y) > s.blast) continue;
       this.hero.splash(this, a, s.damage * 0.5, s.knock * (s.big ? 1.6 : 0.7), s.x, s.y, { element: s.element, spell: s.spell, ranged: true, echo: true });
     }
   }

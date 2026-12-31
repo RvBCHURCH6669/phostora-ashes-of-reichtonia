@@ -34,7 +34,10 @@ import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
 import { wind } from './render/wind';
 import { View, type LootArt, type WeaponArt } from './render/view';
-import { CHAPTERS, LINES } from './story/chapters';
+import { CHAPTERS, LINES, type ChapterPlan } from './story/chapters';
+import { openPlan } from './open/roam';
+import { OpenState } from './open/state';
+import { OPEN } from './world/open';
 import { Director } from './story/director';
 import { Story, type Screen } from './story/story';
 import type { Flags } from './story/talk';
@@ -204,9 +207,14 @@ export class Game {
       givePotions: (n) => this.world && (this.world.hero.potions += n),
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
-      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...SIEGE_PARTS.map(([place, night]) => ({ id: `midstad/${night}/${place}`, name: t('midstad.part', { part: place === 'ending' ? t('midstad.ending') : t(place.startsWith('night') ? 'siege.night' : 'siege.day', { n: place.replace(/\D/g, '') }) }), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, { id: 'midstad_hall/50/day50', name: t('midstad.part', { part: t('siege.day', { n: 50 }) }), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true }))],
+      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...SIEGE_PARTS.map(([place, night]) => ({ id: `midstad/${night}/${place}`, name: t('midstad.part', { part: place === 'ending' ? t('midstad.ending') : t(place.startsWith('night') ? 'siege.night' : 'siege.day', { n: place.replace(/\D/g, '') }) }), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, { id: 'midstad_hall/50/day50', name: t('midstad.part', { part: t('siege.day', { n: 50 }) }), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })), ...Object.keys(OPEN).map((id) => ({ id: `open/${id}`, name: t('debug.open', { where: OPEN[id]!.name }), ready: true }))],
       goTo: (id) => {
         const [area, night, place] = id.split('/');
+        if (area === 'open') {
+          const d = this.fresh(this.world?.hero.who ?? plainCharacter(), 'midstad');
+          const save = this.setFree({ ...d, title: { ...d.title, level: Math.max(6, this.world?.hero.level ?? 6) } });
+          return this.go({ ...save, area: night!, checkpoint: 'start' });
+        }
         const d = this.fresh(this.world?.hero.who ?? plainCharacter(), area!);
         if (night !== undefined) {
           // Midstad as it stands after some nights of the siege, straight inside the gate
@@ -308,9 +316,14 @@ export class Game {
       world: w,
       explored: this.explored,
       load: (area) => this.areaMap(area),
-      name: (area) => t(`area.${area}`),
-      travel: null,
-      whyNot: t('map.noTravel'),
+      name: (area) => this.nameOf(area),
+      travel: this.mayTravel(w) ? (area, stone) => {
+        this.menus.closeAll();
+        this.resume();
+        this.leaveFor(area, `stone:${stone}`);
+      } : null,
+      whyNot: t(this.flags.open ? 'map.noTravel.now' : 'map.noTravel'),
+      danger: this.flags.open ? OpenState.load(this.flags).rift?.area : undefined,
       back: () => void (this.menus.back() || this.resume()),
       say: (text) => toast(this.root, text),
     }));
@@ -320,8 +333,16 @@ export class Game {
   private readonly otherMaps = new Map<string, GameMap>();
   private areaMap(area: string): GameMap {
     let m = this.otherMaps.get(area);
-    if (!m) this.otherMaps.set(area, (m = new GameMap(mapData(area, area === 'midstad' ? Number(this.flags.siege ?? 0) : 0))));
+    if (!m) this.otherMaps.set(area, (m = new GameMap(mapData(area, area === 'midstad' ? Number(this.flags.siege ?? 0) : 0, this.flags.open === true && area in OPEN))));
     return m;
+  }
+  /** Nobody travels out of a fight, or out of the middle of a talk. */
+  private mayTravel(w: World): boolean {
+    return this.flags.open === true && w.calm > 3 && !w.scene && w.hero.alive;
+  }
+  private leaveFor(area: string, place: string): void {
+    if (this.world) this.world.scene = true;
+    this.screen().go(area, place);
   }
   /** Uncovers the map around the hero, and writes down the places they come to. */
   private seenAt = { x: -99, y: -99 };
@@ -332,6 +353,11 @@ export class Game {
     this.explored.reveal(h.x, h.y, w.map.data.city ? tuning.map.city : tuning.map.reveal);
     const area = w.map.data.id;
     for (const p of w.map.data.places ?? []) if (Math.hypot(p.x - h.x, p.y - h.y) < (p.r ?? 9)) this.journal.note(area, { id: p.id, name: p.name, kind: p.kind, x: p.x, y: p.y });
+    for (const o of w.map.data.objects) if (o.type === 'waystone' && o.id && Math.hypot(o.x - h.x, o.y - h.y) < 3 && !this.journal.stones.has(`${area}/${String(o.id)}`)) {
+      this.journal.stones.add(`${area}/${String(o.id)}`);
+      this.hud.say(t('note.stone'), 3);
+      w.emit({ type: 'spell', x: o.x, y: o.y, r: 1.6, element: 'magic', big: false });
+    }
     for (const o of w.map.data.objects) if (o.type === 'waystone' && Math.hypot(o.x - h.x, o.y - h.y) < 9) this.journal.note(area, { id: String(o.id ?? `stone-${Math.round(o.x)}-${Math.round(o.y)}`), name: String(o.name ?? t('map.stone')), kind: 'stone', x: o.x, y: o.y });
   }
 
@@ -449,6 +475,14 @@ export class Game {
 
   /** Loads the pictures a place needs, builds it, and puts the hero there. */
   /** Draws the people and the houses of the next place in the background. Whatever is not ready in time is drawn on the way. */
+  /** The name of an area. After the war some of them have a better one. */
+  private nameOf(area: string): string {
+    return (this.flags.open && OPEN[area]?.name) || t(`area.${area}`);
+  }
+  /** What runs in an area: a chapter of the story, or the open world. */
+  private plan(area: string, open: boolean): ChapterPlan | undefined {
+    return open ? openPlan(area) : CHAPTERS[area];
+  }
   private async ahead(area: string): Promise<void> {
     const { turn } = this;
     bakeAhead(mapData(area));
@@ -470,15 +504,17 @@ export class Game {
     try {
       const who = readCharacter(d.player.character, String(d.player.job ?? 'fighter'));
       who.name ||= d.title.name;
-      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id] && !LATE.includes(f.id) && !(d.area in CHAPTERS && f.id === 'gravemaw')).map((f) => [f.id, () => makeFigure(f.id)]);
+      const jobs: [string, () => Promise<Figure>][] = Object.values(FIGURES).filter((f) => !this.figures[f.id] && !LATE.includes(f.id) && !((d.area in CHAPTERS || d.flags.open) && f.id === 'gravemaw')).map((f) => [f.id, () => makeFigure(f.id)]);
       const worn = (d.player.worn ?? {}) as Record<string, string>;
       jobs.push(['hero', () => makeFigure(dressed(who, worn))]);
-      const chapter = CHAPTERS[d.area];
+      const chapter = this.plan(d.area, d.flags.open === true);
+      // A rift is open here: its demons have to be drawn as well
+      const rift = d.flags.open === true && OpenState.load(d.flags).rift?.area === d.area ? (chapter?.late?.() ?? []) : [];
       const whole = mapData(d.area, Number(d.flags.siege ?? 0), d.flags.open === true);
       // The two great cities are thinned out on a weak device
       const land = settings.quality === 'low' && (whole.city || whole.decor || whole.grow) ? sparse(whole) : whole;
       const things = new Set(land.objects.map((o) => o.type).filter((t) => LATE.includes(t)));
-      for (const id of new Set([...things, ...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? [])])) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
+      for (const id of new Set([...things, ...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? []), ...rift])) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare([...(chapter?.speakers ?? []), ...(chapter?.more?.[d.checkpoint]?.speakers ?? [])], LINES);
       let ready = 0;
       await Promise.all(
@@ -561,7 +597,7 @@ export class Game {
       this.seenAt = { x: -99, y: -99 };
       this.hud.map.show(map, this.explored);
       this.setMode('playing');
-      this.music.scene(map.data.id);
+      this.music.scene(d.flags.open ? `open_${map.data.id}` : map.data.id);
       if (chapter && d.checkpoint === 'start') this.curtain.shut();
       this.passage.step('map');
       if (!chapter) this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
@@ -655,6 +691,9 @@ export class Game {
         if (slow) [sky.fixed, sky.dim] = [day, dim];
         else sky.set(day, dim);
       },
+      hour: (day) => {
+        if (this.view) this.view.sky.day = day;
+      },
       heart: (k) => this.music.heart(k),
       horn: (far) => (far ? this.music.farHorn() : this.music.horn(0.6)),
       finale: () => this.finale(),
@@ -664,7 +703,7 @@ export class Game {
       save: (place, area) => this.reach(place, area),
       go: (area, place) => {
         // Until the next chapter is written, the story pauses here
-        if (!CHAPTERS[area]) {
+        if (!this.plan(area, this.flags.open === true)) {
           this.curtain.black(t('story.next'));
           setTimeout(() => this.toTitle(), 5200);
           return;
@@ -693,10 +732,31 @@ export class Game {
     };
   }
 
+  /** The war is over. Everything the hero has goes with them into the world as it is a year later. */
+  private setFree(from: SaveData = this.snapshot('stone:midstad')): SaveData {
+    const { siege: _s, pursuit: _p, supplies: _f, oil: _o, day: _d, ...kept } = from.flags;
+    const save: SaveData = { ...from, area: 'midstad', checkpoint: 'stone:midstad', flags: { ...kept, open: true, day: 0.32 }, title: { ...from.title, place: OPEN.midstad!.name } };
+    save.player = { ...save.player, unarmed: false };
+    delete save.player.x;
+    delete save.player.y;
+    // Wherever the story has been, the stones remember the hero
+    const journal = Journal.load(save.journal);
+    for (const [area, o] of Object.entries(OPEN)) if (journal.has(area) || area === 'midstad') for (const q of o.stones ?? []) journal.stones.add(`${area}/${q.id}`);
+    save.journal = journal.save();
+    this.checkpoint = save;
+    try {
+      this.saves.write('auto', save);
+    } catch {
+      this.hud.say(t('save.failed'));
+    }
+    return save;
+  }
   /** The last page: the title falls, then what is still to come, and who made this. */
   private finale(): void {
     this.curtain.shut();
     this.music.scene('credits');
+    // From here on "Continue" leads into the open world
+    const free = this.setFree();
     const page = (): void => {
       this.setMode('paused');
       this.menus.closeAll();
@@ -708,7 +768,7 @@ export class Game {
         h('ul', { class: 'paths' }, ...paths),
         h('p', { class: 'last' }, t('end.last')),
         h('div', { class: 'credits' }, h('p', {}, t('end.design')), h('p', {}, t('end.build'))),
-        h('div', { class: 'row' }, button(t('end.title'), () => this.toTitle(), 'crimson'), button(t('end.load'), () => { this.toTitle(); this.menus.slots('load'); })),
+        h('div', { class: 'row' }, button(t('end.open'), () => this.go(free), 'crimson'), button(t('end.title'), () => this.toTitle()), button(t('end.load'), () => { this.toTitle(); this.menus.slots('load'); })),
       );
     };
     this.curtain.slam(() => {
@@ -762,7 +822,7 @@ export class Game {
     return {
       version: SAVE_VERSION,
       savedAt: Date.now(),
-      title: { name: hero.name, place: t(`area.${this.world!.map.data.id}`), level: hero.level },
+      title: { name: hero.name, place: this.nameOf(this.world!.map.data.id), level: hero.level },
       area: this.world!.map.data.id,
       checkpoint: place,
       seed: this.world!.rng.int(0, 1e9),
@@ -777,7 +837,7 @@ export class Game {
     const save = this.snapshot(place);
     if (area && area !== save.area) {
       save.area = area;
-      save.title.place = t(`area.${area}`);
+      save.title.place = this.nameOf(area);
       delete save.player.x;
       delete save.player.y;
     }
@@ -875,6 +935,7 @@ export class Game {
     const w = this.world;
     if (!w || (this.mode !== 'playing' && this.mode !== 'fallen')) return;
     w.god = debug.god;
+    if (this.view) w.day = this.view.sky.day;
     if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = 0;
     // The world holds its breath while a spell is chosen
     if (this.picker.open || this.talk.open || this.covered) {

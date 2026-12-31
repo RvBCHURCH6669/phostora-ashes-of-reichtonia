@@ -4,7 +4,7 @@ import { tuning } from '../core/data';
 import type { Explored } from '../core/journal';
 import type { GameMap } from '../world/map';
 import { h } from './dom';
-import { sign, Veil } from './mapscreen';
+import { sign, Veil, MARK_SIGNS } from './mapscreen';
 
 /** How many metres the small map shows from side to side. */
 const SPANS = [34, 56, 92] as const;
@@ -101,7 +101,9 @@ export class MiniMap {
     // Places to go to stay on the map: at its edge, if they are too far away
     for (const m of world.marks) {
       const [X, Y] = on(m.x, m.y);
-      const kind = { village: 'village', rescue: 'rescue', house: 'house', task: 'quest', column: 'column' }[m.kind as string] ?? m.kind;
+      const kind = MARK_SIGNS[m.kind] ?? m.kind;
+      // Far-away shops and roads do not crowd the edge
+      if ((m.kind === 'exit' || m.kind === 'shop' || m.kind === 'quest') && (Math.abs(X - inside(X, 4)) > 1 || Math.abs(Y - inside(Y, 4)) > 1)) continue;
       const beat = m.kind === 'rescue' || m.kind === 'task' ? 1 + 0.18 * Math.sin(world.time * 5) : 1;
       if (m.kind !== 'done') sign(g, kind, inside(X, 11 * s), inside(Y, 11 * s), s * beat);
     }
@@ -121,7 +123,7 @@ export class MiniMap {
       if (!a.alive || a === hero) continue;
       // Enemies show once they fight or come close. A hawk sees them all
       if (a.team === 'demon' && !all && !a.alert && !a.boss && Math.hypot(a.x - hero.x, a.y - hero.y) > 9) continue;
-      dot(a.x, a.y, a.boss ? 6 : a.team === 'folk' ? 2.2 : 3.2, a.team === 'hero' ? '#8fd0ff' : a.team === 'folk' ? '#fff0c0' : '#ff3355');
+      dot(a.x, a.y, a.boss ? 6 : a.team === 'folk' || a.team === 'wild' ? 2.2 : 3.2, a.team === 'hero' ? '#8fd0ff' : a.team === 'folk' ? '#fff0c0' : a.team === 'wild' ? '#c8a878' : '#ff3355');
     }
     const [X, Y] = on(hero.x, hero.y);
     g.save();

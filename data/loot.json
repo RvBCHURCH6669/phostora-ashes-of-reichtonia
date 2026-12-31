@@ -102,6 +102,135 @@
       "potion": 0.6,
       "gear": 1,
       "scroll": 0.4
+    },
+    "bandit_archer": {
+      "coins": [
+        4,
+        10
+      ],
+      "vial": 0.25,
+      "potion": 0.04,
+      "gear": 0.09,
+      "goods": {
+        "arrow_bundle": 0.35,
+        "old_coin": 0.12
+      }
+    },
+    "bandit_cutthroat": {
+      "coins": [
+        5,
+        12
+      ],
+      "vial": 0.25,
+      "potion": 0.05,
+      "gear": 0.1,
+      "goods": {
+        "old_coin": 0.18,
+        "glass_bead": 0.1
+      }
+    },
+    "bandit_brute": {
+      "coins": [
+        10,
+        20
+      ],
+      "vial": 1,
+      "potion": 0.12,
+      "gear": 0.26,
+      "goods": {
+        "iron_scrap": 0.4,
+        "smoked_fish": 0.2
+      }
+    },
+    "bandit_captain": {
+      "coins": [
+        40,
+        70
+      ],
+      "vial": 3,
+      "potion": 1,
+      "gear": 1,
+      "goods": {
+        "rusty_key": 0.35,
+        "old_coin": 1
+      },
+      "tier": 1
+    },
+    "deserter": {
+      "coins": [
+        5,
+        12
+      ],
+      "vial": 0.3,
+      "potion": 0.06,
+      "gear": 0.14,
+      "goods": {
+        "iron_scrap": 0.3,
+        "broken_blade": 0.2
+      }
+    },
+    "raider": {
+      "coins": [
+        6,
+        14
+      ],
+      "vial": 0.3,
+      "potion": 0.05,
+      "gear": 0.14,
+      "goods": {
+        "silver_ore": 0.12,
+        "smoked_fish": 0.25
+      }
+    },
+    "wolf": {
+      "coins": [
+        0,
+        0
+      ],
+      "vial": 0.2,
+      "potion": 0,
+      "gear": 0,
+      "goods": {
+        "wolf_pelt": 0.55
+      }
+    },
+    "wolf_alpha": {
+      "coins": [
+        0,
+        0
+      ],
+      "vial": 1,
+      "potion": 0,
+      "gear": 0.12,
+      "goods": {
+        "wolf_pelt": 1
+      }
+    },
+    "boar": {
+      "coins": [
+        0,
+        0
+      ],
+      "vial": 0.4,
+      "potion": 0,
+      "gear": 0,
+      "goods": {
+        "boar_tusk": 0.8,
+        "venison": 0.4
+      }
+    },
+    "bear": {
+      "coins": [
+        0,
+        0
+      ],
+      "vial": 2,
+      "potion": 0.1,
+      "gear": 0.15,
+      "goods": {
+        "bear_pelt": 1,
+        "venison": 0.7
+      }
     }
   },
   "gearOdds": {
@@ -113,5 +242,11 @@
     "coin": 0.4,
     "vial": 0.2,
     "gear": 0.012
+  },
+  "openOdds": {
+    "common": 0.5,
+    "fine": 0.34,
+    "masterwork": 0.13,
+    "legendary": 0.03
   }
 }

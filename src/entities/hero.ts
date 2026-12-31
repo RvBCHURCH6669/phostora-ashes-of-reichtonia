@@ -198,7 +198,7 @@ export class Hero extends Actor {
     let worn = false;
     let better = false;
     let coins = 0;
-    if (d.kind === 'coin') coins = 1;
+    if (d.kind === 'coin') coins = d.n ?? 1;
     else if (d.kind === 'potion') this.pack.give('potion');
     else if (d.good) {
       const n = this.pack.give(d.good, d.n ?? 1);
@@ -515,7 +515,7 @@ export class Hero extends Actor {
     const reach = w.reach * (heavy ? 1.18 : 1);
     const arc = this.powers.arc ?? w.arc;
     for (const a of world.actors) {
-      if (a.team !== 'demon' || !a.alive || a.high || a.gap(this.x, this.y) > reach) continue;
+      if ((a.team !== 'demon' && a.team !== 'wild') || !a.alive || a.high || a.gap(this.x, this.y) > reach) continue;
       const gap = a.gap(this.x, this.y);
       const off = Math.abs(turnTo(this.angle, Math.atan2(a.y - this.y, a.x - this.x)));
       const inArc = off < arc / 2 + Math.asin(clamp(a.r / Math.max(a.r, Math.hypot(a.x - this.x, a.y - this.y)), 0, 1)) + (a.length > 0 ? 0.5 : 0);

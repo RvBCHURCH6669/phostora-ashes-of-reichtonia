@@ -239,6 +239,50 @@
     },
     "credits": {
       "calm": "credits"
+    },
+    "open_tripolis_street": {
+      "calm": "calm2",
+      "fight": "fight"
+    },
+    "open_tripolis_docks": {
+      "calm": "calm2",
+      "fight": "fight"
+    },
+    "open_athanor": {
+      "calm": "athanor",
+      "fight": "fight"
+    },
+    "open_athanor_hall": {
+      "calm": "calm2",
+      "fight": "fight"
+    },
+    "open_cove": {
+      "calm": "calm",
+      "fight": "fight"
+    },
+    "open_march": {
+      "calm": "calm",
+      "fight": "fight"
+    },
+    "open_pass": {
+      "calm": "pass",
+      "fight": "fight"
+    },
+    "open_the_wall": {
+      "calm": "calm2",
+      "fight": "fight"
+    },
+    "open_old_road": {
+      "calm": "calm",
+      "fight": "fight"
+    },
+    "open_midstad": {
+      "calm": "midstad",
+      "fight": "fight"
+    },
+    "open_midstad_hall": {
+      "calm": "brandari",
+      "fight": "fight"
     }
   }
 }

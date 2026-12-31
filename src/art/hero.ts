@@ -160,6 +160,9 @@ function cloth(c: Character, colour: number, w: Wear, half: number, round: numbe
 /** Weapons in the hand of the large picture: which way they point (x is the figure's left). */
 const HOLD: Record<string, V3> = { sword: [-0.42, 0.4, 0.82], greatsword: [-0.3, 0.22, 0.93], twin: [-0.46, 0.45, 0.76], axe: [-0.24, 0.2, 0.95], mace: [-0.38, 0.42, 0.82], daggers: [-0.3, 0.8, 0.5], rapier: [-0.34, 0.72, 0.6], spear: [-0.06, 0.12, 1], staff: [-0.05, 0.03, 1], bow: [-0.5, 0.8, 0.1] };
 
+/** Tools rest on the ground, or on a shoulder. */
+const TOOLS: Record<string, V3> = { hoe: [-0.12, -0.35, 0.94], broom: [-0.06, 0.08, 1], crook: [-0.08, 0.14, 1], hammer: [-0.2, 0.5, -0.6] };
+
 export interface HeroView {
   /** The tall figure with a painted face, for the creator and portraits. */
   fine?: boolean;
@@ -209,7 +212,7 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   if (view.armed && (!dress.plain || dress.weapon) && dress.armed !== false) {
     const pair = weapon.id === 'twin' || weapon.id === 'daggers';
     for (const i of pair ? ([1, 0] as const) : held === 'bow' ? ([0] as const) : ([1] as const)) {
-      const d = HOLD[held] ?? HOLD[weapon.id] ?? HOLD.sword!;
+      const d = q.hold ?? TOOLS[held] ?? HOLD[held] ?? HOLD[weapon.id] ?? HOLD.sword!;
       const dir: V3 = i === 0 ? [-d[0], d[1], d[2]] : d;
       const [ax, ay, az] = along(dir, [0, 1, 0]);
       const turn = (p: V3): V3 => add(add([az[0] * p[0], az[1] * p[0], az[2] * p[0]], [ay[0] * p[1], ay[1] * p[1], ay[2] * p[1]]), [ax[0] * p[2], ax[1] * p[2], ax[2] * p[2]]);

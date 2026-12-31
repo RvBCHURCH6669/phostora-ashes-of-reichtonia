@@ -5,7 +5,8 @@ import { toSegment } from '../core/space';
 import type { World } from '../combat/world';
 
 /** "folk" are people who do not fight. Demons in the story leave them alone unless told otherwise. */
-export type Team = 'hero' | 'demon' | 'folk';
+/** `demon` is everybody who attacks the hero, bandits and wolves too. `wild` are harmless animals. */
+export type Team = 'hero' | 'demon' | 'folk' | 'wild';
 
 /** A place on something that moves, such as a ship, a wagon or the top of a wall. */
 export interface Seat {
@@ -80,6 +81,8 @@ export class Actor {
   high = false;
   /** Leaves no experience and no loot behind. */
   poor = false;
+  /** How strong it is for its kind. 0 means: exactly as the data files say. */
+  level = 0;
   /** One of a great many: it leaves only a few coins and a little life. */
   little = false;
   /** The story walks this one along a way. Its own mind and hands rest until it is there. */

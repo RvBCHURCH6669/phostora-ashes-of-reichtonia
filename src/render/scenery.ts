@@ -1,5 +1,5 @@
 import { Graphics, Rectangle, Sprite, Texture, TilingSprite, type Container } from 'pixi.js';
-import { packAll, single } from '../art/atlas';
+import { glowOf, packAll as packAllNew, single as singleNew } from '../art/atlas';
 import { planKey, planOf, type Baked } from '../art/bakery';
 import { gateDoors } from '../art/cityWalls';
 import { truss } from '../art/greatHall';
@@ -22,7 +22,6 @@ import { settings } from '../core/settings';
 import type { Picture } from '../art/bake';
 import { toPicture } from '../core/space';
 import type { GameMap, MapObject } from '../world/map';
-import { glowOf, pack } from '../art/atlas';
 import { bush, mushroom, paintMist, rock, tree, tuft, type Plant } from '../art/wilds';
 import { GLOWS } from '../art/rural';
 import type { Batch } from './batch';
@@ -47,6 +46,20 @@ export interface Light {
 const INK = 0x140c18;
 const FIRELIGHT = 0xffa466;
 const LAVALIGHT = 0xff4a2a;
+
+/** Every picture that was made for the place that is loaded now. They go when it goes: a phone has little room. */
+let made: Texture[] = [];
+const single: typeof singleNew = (...a) => {
+  const t = singleNew(...a);
+  made.push(t);
+  return t;
+};
+const packAll: typeof packAllNew = (...a) => {
+  const t = packAllNew(...a);
+  made.push(...t);
+  return t;
+};
+const pack = packAll;
 
 /** Builds everything that does not move: floor, walls, lava, braziers, statues and their lights. */
 interface Oars {
@@ -73,7 +86,12 @@ export class Scenery {
   }
   dispose(): void {
     this.net?.clear();
+    // Only the copy in the graphics memory goes at once. The rest goes when nobody asks for it any more
+    for (const source of new Set([...this.mine.map((t) => t.source), ...this.waters])) source.unload();
+    this.mine.length = 0;
   }
+  private readonly mine: Texture[] = (made = []);
+  private readonly waters: { unload(): void }[] = [];
   private mist: TilingSprite | null = null;
   private readonly flags = new Map<FlagKind, Texture>();
   private fleet: ReturnType<typeof shipArt> | null = null;
@@ -404,7 +422,9 @@ export class Scenery {
         this.calm(g.x, g.y, W, H);
         continue;
       }
-      this.net!.add(river(g.wet, g.w, g.h, k, g, way), stage.decals, g.x, g.y, g.x + W, g.y + H);
+      const flowing = river(g.wet, g.w, g.h, k, g, way);
+      this.waters.push(flowing.water);
+      this.net!.add(flowing.mesh, stage.decals, g.x, g.y, g.x + W, g.y + H);
       this.running = true;
     }
   }

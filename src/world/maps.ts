@@ -2,6 +2,7 @@ import { midstad } from '../core/midstadData';
 import { hash2 } from '../core/rng';
 import { cityMap, type CityPlan } from './city';
 import { grow } from './grow';
+import { heal } from './open';
 import type { MapData, MapObject } from './map';
 import { settleVillages } from './village';
 
@@ -19,10 +20,9 @@ const inTime = (list: readonly MapObject[], open: boolean): MapObject[] => list.
 
 /** `night` is how many nights of the siege Midstad has seen. `open` is the time after the war. */
 export function mapData(id: string, night = 0, open = false): MapData {
-  if (id === 'midstad') return cityMap(midstad as unknown as CityPlan, night);
+  if (id === 'midstad') return open ? heal(cityMap(midstad as unknown as CityPlan, 0)) : cityMap(midstad as unknown as CityPlan, night);
   const found = Object.values(files).find((m) => m.id === id);
   if (!found) throw new Error(`There is no map called "${id}" in data/maps.`);
-  let map: MapData = { ...found, objects: inTime(found.objects, open), ...(open ? { open: true } : {}) };
-  if (open && map.grow) map = { ...map, theme: 'valley', grow: { ...map.grow, burnt: false } };
-  return grow(settleVillages(map, !open));
+  const map: MapData = { ...found, objects: inTime(found.objects, open) };
+  return grow(settleVillages(open ? heal(map) : map, !open));
 }

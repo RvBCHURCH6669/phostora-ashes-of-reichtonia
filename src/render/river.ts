@@ -81,7 +81,7 @@ export function flow(time: number, sun: number, night: number, gleam: readonly [
 }
 
 /** A piece of running water. `wet` holds its colours, and in the fourth number how deep it is. */
-export function river(wet: Uint8Array, w: number, h: number, scale: number, from: { x: number; y: number }, way: { x: number; y: number }): Mesh<MeshGeometry, Shader> {
+export function river(wet: Uint8Array, w: number, h: number, scale: number, from: { x: number; y: number }, way: { x: number; y: number }): { mesh: Mesh<MeshGeometry, Shader>; water: BufferImageSource } {
   const source = new BufferImageSource({ resource: wet, width: w, height: h, format: 'rgba8unorm', scaleMode: 'nearest', alphaMode: 'no-premultiply-alpha' });
   const own = new UniformGroup({ uSize: { value: new Float32Array([w, h]), type: 'vec2<f32>' }, uFrom: { value: new Float32Array([from.x / scale, from.y / scale]), type: 'vec2<f32>' }, uFlow: { value: new Float32Array([way.x, way.y]), type: 'vec2<f32>' } });
   const shader = Shader.from({ gl: { vertex: VERTEX, fragment: FRAGMENT }, resources: { uTexture: source, uSampler: source.style, own, state } });
@@ -89,5 +89,5 @@ export function river(wet: Uint8Array, w: number, h: number, scale: number, from
   const geometry = new MeshGeometry({ positions: new Float32Array([0, 0, W, 0, W, H, 0, H]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) });
   const mesh = new Mesh({ geometry, shader });
   mesh.position.set(from.x, from.y);
-  return mesh;
+  return { mesh, water: source };
 }

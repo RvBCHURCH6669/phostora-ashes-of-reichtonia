@@ -1,5 +1,6 @@
 import crowds from '../../data/crowds.json';
 import { cast } from '../core/cast';
+import { folkFigure } from '../core/folk';
 import { TICK } from '../core/loop';
 import { settings } from '../core/settings';
 import type { Actor } from '../entities/actor';
@@ -18,25 +19,38 @@ interface Crowd {
   walks: { way: number[][]; wide: number }[];
   groups: { x: number; y: number; n: number }[];
   words: string[];
+  /** Instead of a list of figures: which peoples live here, and what they do. */
+  mix?: string;
+  jobs?: string[];
+  /** What they say when the war is over. */
+  peace?: string[];
   /** People at work, and who plays which part. */
   acts?: { troupe: Troupe; scenes: Scene[] };
 }
 const CROWDS = crowds as Record<string, Crowd>;
 
+/** Different people, picked by the mix of the region. */
+const figuresOf = (c: Crowd): string[] => {
+  const n = c.kinds[settings.quality];
+  if (!c.mix) return c.figures.slice(0, n);
+  return [...new Set(Array.from({ length: n }, (_, i) => folkFigure(c.mix!, c.jobs![i % c.jobs!.length]!, ((i * 7 + 3) % n) / n, Math.floor(i / c.jobs!.length))))];
+};
+
 /** The people of a town who have to be drawn, as many different ones as this device can take. */
 export const townsfolk = (area: string): string[] => {
   const c = CROWDS[area];
   const t = c?.acts?.troupe;
-  return c ? [...c.figures.slice(0, c.kinds[settings.quality]), ...(t ? new Set([...t.drill, t.sergeant, ...t.children, t.player, ...t.listeners, ...t.gardener]) : [])] : [];
+  return c ? [...figuresOf(c), ...(t ? new Set([...t.drill, t.sergeant, ...t.children, t.player, ...t.listeners, ...t.gardener]) : [])] : [];
 };
 
 /** Fills a town with everybody who lives there: some walk about, some stand together and talk. */
-export function populate(s: Story, area: string): void {
+export function populate(s: Story, area: string, peace = false, own: readonly string[] = []): void {
   const c = CROWDS[area];
   if (!c) return;
   const { world: w } = s;
   const { rng } = w;
-  const kinds = c.figures.slice(0, c.kinds[settings.quality]);
+  const kinds = figuresOf(c);
+  const words = peace ? (c.peace ?? own) : c.words;
   const works = (c.acts?.scenes ?? []).map((x) => new Work(s, x, c.acts!.troupe));
   const most = c.people[settings.quality];
   // Everybody comes up once before anybody comes up twice, so no people is ever the many
@@ -91,7 +105,7 @@ export function populate(s: Story, area: string): void {
       if (!w.scene && (quiet -= TICK) < 0) {
         const near = everybody.filter((a) => !a.gone && !a.bark && Math.hypot(a.x - w.hero.x, a.y - w.hero.y) < 5.5);
         if (near.length) {
-          rng.pick(near).say(rng.pick(c.words), 3);
+          rng.pick(near).say(rng.pick(words), 3);
           quiet = rng.range(c.wordsEvery[0]!, c.wordsEvery[1]!);
         }
       }
