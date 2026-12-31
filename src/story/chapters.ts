@@ -1,4 +1,5 @@
 import { story } from '../core/storyData';
+import type { FilmId } from '../film/projector';
 import type { Line } from './talk';
 import type { Chapter } from './story';
 import { arrival } from './arrival';
@@ -34,6 +35,8 @@ export interface ChapterPlan {
   speakers: string[];
   /** Who else is there when the chapter goes on from a checkpoint. */
   more?: Record<string, { cast: string[]; speakers?: string[] }>;
+  /** The great film that comes when the chapter goes on from this checkpoint. It is built while the place is being loaded. */
+  films?: Record<string, FilmId>;
   /** More pictures that are only needed some of the time. */
   late?: () => string[];
   /** The time of day it begins at outdoors: 0 is midnight, 0.5 is noon. */
@@ -147,6 +150,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
     cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian', 'lucian_cart', 'piper', ...VILLAGERS, ...CROWD, ...WATCH, ...MIDFOLK, 'highlander_calm', 'highlander_calm_f', 'wagon'],
     speakers: ['decimus', 'ewan', 'lucian', ...story.midstad.talkers.map((x) => String(x[1]))],
     more: SIEGE,
+    films: { start: 'reveal' },
     day: 0.7,
     ready: { level: 5, side: 'brandaria', flags: { ...SAVED_ALL, flask: true } },
   },

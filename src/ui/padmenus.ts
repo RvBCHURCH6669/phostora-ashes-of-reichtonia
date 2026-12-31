@@ -18,8 +18,8 @@ interface Host {
   /** What Start and Back do, wherever the player is. */
   start(): void;
   select(): void;
-  /** The film that can be skipped, or null. */
-  skip(): (() => void) | null;
+  /** Is a film running? Then nothing but Skip works, and Skip has to be held. */
+  film(): boolean;
 }
 
 /** Lets a controller steer every menu: the highlight, the tabs, the sliders, the talks and the small menus. */
@@ -28,7 +28,7 @@ export class PadMenu implements PadMenus {
 
   busy(): boolean {
     const { talk, picker } = this.host;
-    return !this.host.playing() || talk.open || picker.open || !!this.host.skip();
+    return !this.host.playing() || talk.open || picker.open || this.host.film();
   }
 
   /** The part of the page that is in front of everything else. */
@@ -123,11 +123,7 @@ export class PadMenu implements PadMenus {
       this.settle();
       return;
     }
-    const skip = host.skip();
-    if (skip) {
-      if (b === 'b' || b === 'a') skip();
-      return;
-    }
+    if (host.film()) return;
     if (b === 'back') return host.select();
     const layer = this.layer();
     if (!layer) return;

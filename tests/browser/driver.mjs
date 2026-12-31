@@ -45,6 +45,19 @@ export async function open(size, { channel } = {}) {
       return this.press(page.getByRole('button', { name: text, exact: true }).first());
     },
     wait: (ms) => page.waitForTimeout(ms),
+    /** Holds Skip until the film gives in: with a finger, with the mouse, or with a key. */
+    async skip(ms = 1300, how = size === 'desktop' ? 'mouse' : 'finger') {
+      await page.waitForSelector('.filmskip.on', { timeout: 20000 });
+      const box = await page.locator('.filmskip').boundingBox();
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      if (how === 'key') await page.keyboard.down('Space');
+      else if (how === 'mouse') { await page.mouse.move(at.x, at.y); await page.mouse.down(); }
+      else await this.finger(9, at.x, at.y);
+      await page.waitForTimeout(ms);
+      if (how === 'key') await page.keyboard.up('Space');
+      else if (how === 'mouse') await page.mouse.up();
+      else await this.lift(9);
+    },
   };
 }
 

@@ -152,7 +152,6 @@ function* arrive(s: Story, gate: Point): Script {
   const { world: w, screen, flags } = s;
   const h = w.hero;
   const city = w.map.data.city!;
-  const { fort } = city;
   h.team = 'folk';
   screen.film(true);
   w.scene = true;
@@ -211,37 +210,17 @@ function* arrive(s: Story, gate: Point): Script {
     s.look(eye());
     return column.s > M.see || s.skipped;
   });
-  // Over the last hill: the wall, and the roofs behind it
-  screen.zoom(M.near, 3);
-  screen.music('midstad_reveal');
-  const [low, high] = [eye(), { x: (first.x + gate.x) / 2, y: gate.y + 9 }];
-  yield* s.wait(3, (left) => {
-    const k = 1 - left / 3;
-    const e = k * k * (3 - 2 * k);
-    s.look({ x: low.x + (high.x - low.x) * e, y: low.y + (high.y - low.y) * e });
-  });
+  // Over the last hill
+  pace = 0.6;
+  yield* s.recite('midstad_see', () => s.look(eye()));
   pace = 0.001;
-  yield* s.recite('midstad_see');
 
-  // ---- Up, over the outer wall, and slowly to the middle: walls inside walls inside walls
-  const from = high;
-  const stops = [[from.x, from.y], [gate.x, gate.y - 4], [fort.cx, fort.cy + 62], [fort.cx, fort.cy + 8]] as const;
-  screen.zoom(M.high, M.rise);
-  yield* s.wait(M.over, (left) => {
-    const k = 1 - left / M.over;
-    // Off to a slow start, slower again over the palace
-    const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2;
-    const n = e * (stops.length - 1);
-    const i = Math.min(stops.length - 2, Math.floor(n));
-    const q = n - i;
-    const [a, b] = [stops[i]!, stops[i + 1]!];
-    s.look({ x: a[0] + (b[0] - a[0]) * q, y: a[1] + (b[1] - a[1]) * q });
-  });
-  screen.news(t('area.midstad'), t('area.midstad.line'));
-  yield* s.wait(M.hold);
+  // ---- From the wheels of the cart up over the great wall, and once around everything that lies behind it
   screen.black('');
   yield* s.wait(1);
-  screen.zoom(1, 0);
+  screen.music('midstad_reveal');
+  if (!s.skipped) yield* s.film('reveal');
+  screen.black('');
 
   // ---- At the gate
   column.s = M.stop;

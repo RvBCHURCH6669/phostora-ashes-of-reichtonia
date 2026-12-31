@@ -11,6 +11,7 @@ import { paintGround } from './cityGround';
 import { paintCountry, type Country } from './country';
 import { paintPort } from './portGround';
 import { bridgePieces, rockPieces, stairPieces, wallStrip, type Piece } from './cityWalls';
+import { reel, type ReelJob, type ReelPicture } from './reel';
 
 /** Something to draw, written down so it can be sent to a worker. */
 export type Job =
@@ -18,13 +19,15 @@ export type Job =
   | { kind: 'portrait'; who: Character; size: number; whole: boolean }
   | { kind: 'stand'; who: Character; armed: boolean; w: number; h: number; ox: number; oy: number; ppm: number; facing: number }
   | { kind: 'house'; plan: BuildingPlan }
+  /** A move for one of the great films. */
+  | ({ kind: 'reel' } & ReelJob)
   /** Strips of the walls of Midstad, or, from -1, the stairs, the rock and the bridges. */
   | { kind: 'walls'; night: number; from: number; to: number }
   /** Without a night it is the ground of the map with this name. */
   /** A piece of open country, with the water in it. */
   | { kind: 'country'; map: string; night: number; open: boolean; x: number; y: number; w: number; h: number; coarse: number }
   | { kind: 'ground'; map?: string; night: number; x: number; y: number; w: number; h: number; coarse: number };
-export type Done = { country: Country; house: BuildingPicture; walls: Piece[]; ground: Uint8ClampedArray; strip: ReturnType<typeof strip>; portrait: Pick<Picture, 'w' | 'h' | 'px'>; stand: Pick<Picture, 'w' | 'h' | 'px'> };
+export type Done = { reel: ReelPicture; country: Country; house: BuildingPicture; walls: Piece[]; ground: Uint8ClampedArray; strip: ReturnType<typeof strip>; portrait: Pick<Picture, 'w' | 'h' | 'px'>; stand: Pick<Picture, 'w' | 'h' | 'px'> };
 
 /** Every second pixel of every second row. */
 function half<T extends Uint8Array | Uint8ClampedArray>(px: T, w: number, h: number, out: T): T {
@@ -37,6 +40,7 @@ let grown: { key: string; map: MapData } | null = null;
 export function doJob(job: Job): Done[Job['kind']] {
   if (job.kind === 'strip') return strip(typeof job.who === 'string' ? figureDef(job.who) : heroDef(job.who), job.clip, job.side, job.thin);
   if (job.kind === 'house') return building(job.plan);
+  if (job.kind === 'reel') return reel(job);
   if (job.kind === 'walls') {
     const c = city(midstad as unknown as CityPlan, job.night);
     if (job.from < 0) return [...stairPieces(c), ...rockPieces(c), ...bridgePieces(c)];

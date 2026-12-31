@@ -8,8 +8,12 @@ await fast(3);
 await page.waitForSelector('.talk', { timeout: 40000 });
 await fast(1);
 await talk(0, 'see');
+// The great film: from the road over the wall and once around the city
+check('the camera flies over the city', await page.waitForFunction(() => window.game.film, null, { timeout: 40000 }).then(() => true, () => false));
+const crowd = await page.evaluate(() => ({ ...window.game.film.count }));
+check('guards on every wall, and full streets', crowd.guards >= 50 && crowd.folk >= 60, JSON.stringify(crowd));
 for (const n of ['rise', 'gatehouse', 'rings', 'palace']) {
-  await g.wait(4600);
+  await g.wait(5600);
   await shot(n);
 }
 await page.waitForSelector('.talk', { timeout: 40000 });

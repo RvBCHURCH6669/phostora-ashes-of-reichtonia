@@ -1,3 +1,4 @@
+import films from '../../data/films.json';
 import { t } from '../core/strings';
 import { settings } from '../core/settings';
 import { story } from '../core/storyData';
@@ -21,8 +22,23 @@ export class Curtain {
   /** True while the picture is black. */
   isDark = false;
 
-  constructor(private readonly root: HTMLElement, onSkip: () => void) {
-    this.skip = h('button', { class: 'filmskip', type: 'button', onclick: onSkip }, t('story.skip'));
+  /** A finger or the mouse is on Skip. */
+  private finger = false;
+  /** How long it has been held, and whether this hold has already done its work. */
+  private held = 0;
+  private spent = false;
+  private readonly hold = h('span', {}, t('story.hold.touch'));
+
+  constructor(private readonly root: HTMLElement, private readonly onSkip: () => void) {
+    this.skip = h('button', { class: 'filmskip', type: 'button' }, this.hold, h('i', {}));
+    const off = (): void => void (this.finger = false);
+    this.skip.addEventListener('pointerdown', (e) => {
+      this.finger = true;
+      // A finger that slips a little is still on the button
+      if (e.isTrusted) this.skip.setPointerCapture(e.pointerId);
+    });
+    for (const e of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) this.skip.addEventListener(e, off);
+    this.skip.addEventListener('contextmenu', (e) => e.preventDefault());
     root.append(this.top, this.bottom, this.tip, this.dark, this.words, this.skip, this.saving);
   }
 
@@ -56,8 +72,22 @@ export class Curtain {
     void this.dark.offsetWidth;
     this.dark.style.transition = '';
   }
+  /** Skip has to be held for a moment, so that nobody loses a film by accident. `also` is a key or a button that is down. */
+  holding(dt: number, also: boolean, words: string): void {
+    const on = this.skip.classList.contains('on') && !this.isDark && (this.finger || also);
+    if (!on) this.spent = false;
+    if (on && !this.spent) this.held += dt;
+    else this.held = Math.max(0, this.held - dt * 3);
+    if (this.hold.textContent !== words) this.hold.textContent = words;
+    this.skip.style.setProperty('--held', String(Math.min(1, this.held / films.hold)));
+    if (this.held < films.hold) return;
+    this.held = 0;
+    this.spent = true;
+    this.onSkip();
+  }
   film(on: boolean): void {
     document.body.classList.toggle('filming', on);
+    if (!on) this.finger = false;
     this.top.classList.toggle('on', on);
     this.bottom.classList.toggle('on', on);
     this.skip.classList.toggle('on', on);

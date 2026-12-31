@@ -42,6 +42,10 @@ export class Pad {
   connected = false;
   private index = -1;
   private readonly was = new Set<PadButton>();
+  /** Is this button down right now? */
+  down(b: PadButton): boolean {
+    return this.was.has(b);
+  }
   private readonly watchers = new Set<() => void>();
   private catcher: ((b: PadButton) => void) | null = null;
   private way: Point = { x: 0, y: 0 };

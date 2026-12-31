@@ -30,6 +30,8 @@ import { story } from './core/storyData';
 import { t } from './core/strings';
 import { Hero } from './entities/hero';
 import { momentsOf } from './entities/talents';
+import type { Film } from './film/film';
+import { Projector, type FilmId } from './film/projector';
 import { Outro, prepareOutro } from './render/outro';
 import { Pincer, preparePincer } from './render/pincer';
 import { Scenery } from './render/scenery';
@@ -128,6 +130,19 @@ export class Game {
   /** The camera over Tripolis, or over the last field of the war. While it runs, nothing else is drawn. */
   private outro: Outro | Pincer | null = null;
   private stopOutro: (() => void) | null = null;
+  /** The great films: a stage of their own, with a horizon. */
+  private readonly projector = new Projector(this.root, this.music, {
+    music: (id) => this.music.scene(id),
+    caption: (words) => this.curtain.caption(words),
+    news: (title, line) => this.hud.moment('news', title, line),
+    buzz: (power, ms) => this.input.rumble?.(power, ms),
+  });
+  /** Ends the film that runs, or that is about to. */
+  private endFilm: (() => void) | null = null;
+  /** The great film that is on the screen now. */
+  get film(): Film | null {
+    return this.projector.now;
+  }
   /** Clocks that still run for such a film. */
   private outroClocks: number[] = [];
   /** Somebody leaves in the middle of a film: nothing of it may turn up later, in another place. */
@@ -135,6 +150,8 @@ export class Game {
     for (const c of this.outroClocks) clearTimeout(c);
     this.outroClocks = [];
     this.outro = this.stopOutro = null;
+    this.endFilm = null;
+    this.projector.drop();
   }
   private titleScene: TitleScene | null = null;
   private effects!: EffectArt;
@@ -167,7 +184,7 @@ export class Game {
       },
       start: () => this.onPress('pause'),
       select: () => this.onPress('map'),
-      skip: () => (document.body.classList.contains('filming') ? () => this.skipFilm() : null),
+      film: () => document.body.classList.contains('filming'),
     });
     this.pad = new Pad(this.input, this.padMenu);
     this.talk.onReady = () => this.input.device === 'gamepad' && this.padMenu.settle();
@@ -454,6 +471,7 @@ export class Game {
   private skipFilm(): void {
     if (this.director instanceof Story) this.director.skipped = true;
     this.stopOutro?.();
+    this.endFilm?.();
     if (this.talk.open) this.talk.hurry();
   }
 
@@ -514,8 +532,7 @@ export class Game {
     this.curtain.late(null);
     if (this.retried++ > 0) return startAgain();
     studio.restart();
-    this.stopOutro = null;
-    this.outro = null;
+    this.dropOutro();
     this.passage.stop();
     const save = this.saves.read('auto') ?? this.checkpoint;
     if (save) this.go(save);
@@ -584,6 +601,13 @@ export class Game {
       this.lootArt ??= makeLoot();
       if (d.area === 'the_ship') prepareOutro();
       if (d.checkpoint === 'night60') preparePincer();
+      // A great film that belongs to this part is built now, while nobody waits for it
+      const reel = !d.flags.open && chapter?.films?.[d.checkpoint];
+      if (reel) {
+        await this.projector.prepare(reel, () => this.passage.moved());
+        if (turn !== this.turn) return;
+        this.passage.step(`the film "${reel}"`);
+      }
 
       const large = !!land.city || !!land.decor || !!land.grow;
       const baked = large ? await bakeMap(land, (n, all) => {
@@ -744,6 +768,7 @@ export class Game {
       crumble: (id, seconds) => this.view?.scenery.crumble(id, seconds),
       wheels: (k) => this.music.wheels(k),
       armies: (over) => this.watchArmies(over),
+      show: (film, over) => this.showFilm(film, over),
       heaven: (seconds) => this.view?.heaven(seconds),
       pipes: () => this.music.pipes(),
       wreck: (id, burn) => this.view?.scenery.wreck(id, burn),
@@ -870,6 +895,26 @@ export class Game {
       this.music.boom();
       this.input.rumble?.(1, 600);
     }, page);
+  }
+
+  /** One of the great films. The world stands still for it, and goes on when it is over. */
+  private showFilm(id: FilmId, over: () => void): void {
+    const { turn } = this;
+    const end = (): void => {
+      if (this.endFilm !== end || turn !== this.turn) return;
+      this.endFilm = null;
+      this.curtain.caption(null);
+      this.curtain.shut();
+      this.projector.drop();
+      over();
+    };
+    this.endFilm = end;
+    void this.projector.show(id, () => this.passage.moved()).then((shown) => {
+      if (this.endFilm !== end) return;
+      // Whoever cannot see it hears no more of it, and the story goes on
+      if (!shown) return end();
+      this.curtain.black(null);
+    });
   }
 
   /** The last morning, seen from far away. The city is put aside for it, and comes back when it is over. */
@@ -1062,6 +1107,11 @@ export class Game {
   private tick(): void {
     const w = this.world;
     if (!w || (this.mode !== 'playing' && this.mode !== 'fallen')) return;
+    // A great film has the stage for itself. Nobody moves until it is over
+    if (this.projector.now) {
+      this.input.sample();
+      return;
+    }
     w.god = debug.god;
     if (this.view) w.day = this.view.sky.day;
     if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = w.hero.powers.cool[2] = w.hero.heavyCooldown = 0;
@@ -1161,13 +1211,22 @@ export class Game {
 
   private draw(alpha: number, dt: number): void {
     this.pad.poll(dt);
+    const pad = this.input.device === 'gamepad';
+    this.curtain.holding(dt, pad ? this.pad.down('b') || this.pad.down('a') : this.mode === 'playing' && this.input.holds('Space', 'Enter'), pad ? t('story.hold.pad', { b: this.pad.label('b') }) : t(this.input.device === 'touch' ? 'story.hold.touch' : 'story.hold.pc'));
     if (this.passage.running) {
-      if (this.outro || (this.mode === 'playing' && !this.curtain.isDark)) {
+      if (this.outro || this.projector.now || (this.mode === 'playing' && !this.curtain.isDark)) {
         this.passage.step('black');
         this.passage.done();
         this.curtain.late(null);
         this.retried = 0;
       } else if (this.mode !== 'paused') this.passage.tick(dt);
+    }
+    if (this.projector.now) {
+      const still = this.mode === 'paused';
+      this.projector.sound.mute(still);
+      this.projector.draw(still ? 0 : dt);
+      if (this.projector.now.done) this.endFilm?.();
+      return;
     }
     if (this.outro) {
       this.outro.draw(this.mode === 'paused' ? 0 : dt);

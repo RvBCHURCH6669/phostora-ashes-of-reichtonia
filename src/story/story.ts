@@ -1,6 +1,7 @@
 import { cast } from '../core/cast';
 import { TICK } from '../core/loop';
 import type { Point } from '../core/settings';
+import type { FilmId } from '../film/projector';
 import { t } from '../core/strings';
 import type { World } from '../combat/world';
 import type { Actor } from '../entities/actor';
@@ -74,6 +75,8 @@ export interface Screen {
   crumble(id: string, seconds: number): void;
   /** Hooves and wheels in a hurry: 0 is silence, 1 runs for its life. */
   wheels(k: number): void;
+  /** Shows one of the great films, from black to black. Calls back when it is over, or when somebody has skipped it. */
+  show(film: FilmId, over: () => void): void;
   /** The end of the war, seen from far away: the horde, the hill and the mountain. */
   armies(over: () => void): void;
   /** The camera leaves the ground and goes up into the sky within so many seconds. With 0 the sky is only painted. */
@@ -138,6 +141,12 @@ export class Story {
       left -= TICK;
     } while (left > 0 && !this.skipped);
     if (this.skipped) each?.(0);
+  }
+  /** A great film. The story waits until it is over; the picture is black before and after it. */
+  *film(id: FilmId): Script {
+    let over = false;
+    this.screen.show(id, () => (over = true));
+    while (!over) yield;
   }
   *until(done: () => boolean): Script {
     while (!done()) yield;

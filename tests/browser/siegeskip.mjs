@@ -16,8 +16,8 @@ while (!(await over()) && Date.now() - t0 < 32000) {
     // A question is never skipped
     if (await skip.isVisible()) check('no Skip over the answers', false);
     await g.press(a.first()).catch(() => {});
-  } else if (await skip.count()) {
-    await g.press(skip).catch(() => {});
+  } else if (await skip.isVisible().catch(() => false)) {
+    await g.skip(1000).catch(() => {});
     taps++;
   }
   await g.wait(250);

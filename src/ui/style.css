@@ -26,6 +26,8 @@ html, body {
   overscroll-behavior: none; touch-action: none;
 }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* The great films have a sheet of their own, over the game and under all words. */
+.filmstage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 button, input, textarea { font: inherit; color: inherit; }
@@ -409,7 +411,9 @@ textarea {
 .slow { z-index: 30; }
 .slow p { margin: 0; max-width: 440px; text-align: center; }
 
-.filmskip { position: fixed; right: calc(14px + var(--safe-r)); bottom: calc(3px + var(--safe-b)); z-index: 16; min-width: 64px; min-height: 40px; background: none; border: 0; color: #c8b490; font-size: 1.05em; opacity: 0; visibility: hidden; transition: opacity 0.8s 0.8s; cursor: pointer; }
+.filmskip { position: fixed; right: calc(14px + var(--safe-r)); bottom: calc(3px + var(--safe-b)); z-index: 16; display: flex; align-items: center; gap: 9px; min-width: 64px; min-height: 42px; padding: 0 4px 0 10px; background: none; border: 0; color: #c8b490; font-size: 1.05em; opacity: 0; visibility: hidden; transition: opacity 0.8s 0.8s; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* A ring that fills while it is held */
+.filmskip i { width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(#ffd978 calc(var(--held, 0) * 360deg), rgb(200 180 144 / 28%) 0); -webkit-mask: radial-gradient(circle, transparent 8px, #000 8.6px); mask: radial-gradient(circle, transparent 8px, #000 8.6px); }
 .dark.on ~ .filmskip { opacity: 0 !important; visibility: hidden !important; transition: none; }
 .filmskip.on { opacity: 0.75; visibility: visible; }
 .filmskip:hover, .filmskip:focus-visible { color: #ffe9a8; opacity: 1; outline: none; }

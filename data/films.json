@@ -1,0 +1,58 @@
+{
+  "note": "The great films. 'hold' is how many seconds Skip has to be held. 'units' says how many are on screen, by what draws them: 'low' for low graphics, 'phone' for phones and tablets, then medium and high on a PC. 'far' are those who are only seen from a distance; they cost nearly nothing. Every name under 'units' belongs to one film.",
+  "hold": 0.8,
+  "units": {
+    "dawn": {
+      "demons": {
+        "low": 420,
+        "phone": 900,
+        "medium": 1200,
+        "high": 2000
+      },
+      "far": {
+        "low": 3500,
+        "phone": 9000,
+        "medium": 12000,
+        "high": 22000
+      },
+      "reichtonia": {
+        "low": 260,
+        "phone": 620,
+        "medium": 800,
+        "high": 1300
+      },
+      "allies": {
+        "low": 240,
+        "phone": 560,
+        "medium": 720,
+        "high": 1200
+      },
+      "defenders": {
+        "low": 40,
+        "phone": 90,
+        "medium": 120,
+        "high": 180
+      }
+    },
+    "reveal": {
+      "guards": {
+        "low": 50,
+        "phone": 110,
+        "medium": 150,
+        "high": 230
+      },
+      "folk": {
+        "low": 60,
+        "phone": 160,
+        "medium": 220,
+        "high": 380
+      },
+      "birds": {
+        "low": 14,
+        "phone": 26,
+        "medium": 34,
+        "high": 48
+      }
+    }
+  }
+}

@@ -121,6 +121,11 @@ export class Input {
     addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** Is one of these keys down right now? */
+  holds(...codes: string[]): boolean {
+    return codes.some((c) => this.held.has(c));
+  }
+
   onDevice(fn: () => void): void {
     this.deviceListeners.add(fn);
   }

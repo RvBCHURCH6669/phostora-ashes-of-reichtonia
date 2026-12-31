@@ -33,6 +33,9 @@ class Studio {
     return this.ask(job, wanted, true) as Promise<Done['stand'] | null>;
   }
 
+  reel(job: Omit<Extract<Job, { kind: 'reel' }>, 'kind'>, wanted: () => boolean = () => true): Promise<Done['reel'] | null> {
+    return this.ask({ kind: 'reel', ...job }, wanted, false) as Promise<Done['reel'] | null>;
+  }
   house(plan: Extract<Job, { kind: 'house' }>['plan']): Promise<Done['house']> {
     return this.ask({ kind: 'house', plan }, () => true, false) as Promise<Done['house']>;
   }

@@ -34,7 +34,7 @@ for (let i = 0; i < Number(times); i++) {
           const G = window.game;
           if (document.querySelector('.reward')) { document.querySelector('.reward .crimson').click(); return 'offer'; }
           if (G.talk.open) { const b = document.querySelector('.tanswer'); G.talk.born = 0; if (b) b.click(); else { G.talk.shown = 1e4; G.talk.tap(); } return 'talk'; }
-          if (skips && document.body.classList.contains('filming')) { document.querySelector('.filmskip').click(); return 'skip'; }
+          if (document.body.classList.contains('filming')) { document.querySelector('.filmskip').dispatchEvent(new PointerEvent(skips ? 'pointerdown' : 'pointerup')); if (skips) return 'skip'; }
           if (G.world?.map.data.id === 'athanor' && G.director?.goal && G.world.use) G.world.use.act();
           return `${G.mode}:${G.world?.map.data.id}`;
         }, skips),
