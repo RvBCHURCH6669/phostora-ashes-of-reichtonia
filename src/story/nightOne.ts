@@ -1,5 +1,5 @@
 import { TICK } from '../core/loop';
-import type { Point } from '../core/settings';
+import { settings, type Point } from '../core/settings';
 import { siege as D } from '../core/siegeData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
@@ -12,6 +12,8 @@ const NORTH = -Math.PI / 2;
 const SOUTH = Math.PI / 2;
 const RAD = Math.PI / 180;
 const N = D.night1;
+/** How many of those who only stand in the field each quality draws. */
+const CROWD = { low: 0.35, medium: 0.6, high: 1 } as const;
 /** The middle of the walk on top of the outer wall. */
 const WALK = 105;
 
@@ -46,7 +48,7 @@ export function* nightOne(s: Story, city: City): Script {
   const heaps = N.heaps.map((deg) => heap(s, fort.at(107, deg * RAD), high));
   // The field behind them, as far as anybody can see
   const horde: Actor[] = [];
-  for (let i = 0; i < Math.round(46 * w.load); i++) {
+  for (let i = 0; i < Math.round(46 * CROWD[settings.quality]); i++) {
     const a = w.join(w.rng.pick(['hell_thrall', 'hell_thrall_2', 'hell_thrall_3', 'imp', 'burning_legion']), '', 'folk', 120 + w.rng.range(-24, 24), w.rng.range(236, 262), 40);
     a.ghost = true;
     a.angle = NORTH;
@@ -123,7 +125,11 @@ export function* nightOne(s: Story, city: City): Script {
     for (let k = 0; k < wave.ladders; k++) s.meanwhile(ladder(s, fort.at(107, N.ladders[(i + k) % 3]! * RAD), high, wave.climb, wave.ladders, foes, (n) => (ladders += n)));
     yield* s.wait(4);
     let left = N.patience;
-    yield* s.until(() => (up() <= N.left && !ladders) || (left -= TICK) < 0 || g.spent);
+    yield* s.until(() => {
+      // The horn waits until Rory has had his moment
+      if (rory && i < 2) g.left = Math.max(g.left, N.watch.least + 6);
+      return (up() <= N.left && !ladders) || (left -= TICK) < 0 || g.spent;
+    });
     if (i === 1 && rory) {
       screen.hint(null);
       yield* roryFalls(s, rory, d, aila, foes);
@@ -161,7 +167,7 @@ export function heap(s: Story, edge: Point, high: number): Heap {
   const rows = [7, 6, 5, 4, 4, 3, 2];
   const all: { a: Actor; x: number; y: number; z: number; k: number; row: number }[] = [];
   rows.forEach((n, row) => {
-    for (let i = 0; i < Math.max(1, Math.round(n * (w.load < 0.8 ? 0.7 : 1))); i++) {
+    for (let i = 0; i < Math.max(1, Math.round(n * (0.45 + 0.55 * CROWD[settings.quality]))); i++) {
       const x = edge.x + ((i + 0.5) / n - 0.5) * (4.8 - row * 0.52) + w.rng.range(-0.16, 0.16);
       const y = edge.y + 3 - row * 0.4 + w.rng.range(-0.1, 0.1);
       const z = (row / rows.length) * high * 0.92;

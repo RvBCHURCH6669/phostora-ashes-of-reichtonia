@@ -5,6 +5,7 @@ import { changeSettings, settings, type Settings } from '../core/settings';
 import { t } from '../core/strings';
 import { button, h, moveFocus, toast } from './dom';
 import { steers } from './focusRows';
+import { icon } from './icons';
 import { logo } from './logo';
 
 /** What the menus can ask the game to do. */
@@ -22,6 +23,8 @@ export interface MenuHost {
   bag(): HTMLElement;
   /** The character sheet. */
   sheet(): HTMLElement;
+  /** What there is to do now, and what is already done. The newest comes first. */
+  goals(): { now: string; done: string[] };
   /** Every key and button, to see and to change. */
   controls(bind: (a: Action, code: string) => void): HTMLElement;
   quit(): void;
@@ -127,7 +130,7 @@ export class Menus {
         { class: 'screen shade' },
         h(
           'div',
-          { class: 'panel', style: 'min-width:260px' },
+          { class: 'panel pausemenu', style: 'min-width:260px' },
           h('h2', {}, t('pause.title')),
           h(
             'div',
@@ -135,6 +138,7 @@ export class Menus {
             button(t('pause.resume'), () => this.host.resume(), 'crimson'),
             button(t('pause.sheet'), () => this.sheet()),
             button(t('pause.bag'), () => this.bag()),
+            button(t('pause.goals'), () => this.goals()),
             button(t('pause.save'), () => this.slots('save')),
             button(t('pause.load'), () => this.slots('load')),
             button(t('pause.settings'), () => this.settings()),
@@ -148,6 +152,11 @@ export class Menus {
   /** A screen that brings its own layout, such as the character creator. */
   whole(el: HTMLElement): void {
     this.push(el);
+  }
+
+  goals(): void {
+    const { now, done } = this.host.goals();
+    this.panel(t('pause.goals'), 'goals', h('p', { class: 'now' }, now || t('goals.none')), h('div', { class: 'scroll' }, ...done.map((g) => h('p', {}, icon('tick'), g))));
   }
 
   credits(): void {

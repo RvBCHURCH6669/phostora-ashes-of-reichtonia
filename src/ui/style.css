@@ -735,3 +735,17 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .levelup.news.loud strong { font-size: 2.5em; text-transform: uppercase; color: #ff5a4a; text-shadow: 0 3px 0 #4a0612, 0 5px 0 #08040e, 0 0 18px rgb(255 40 40 / 60%), 0 0 5px #08040e; }
 .levelup.news.loud span { max-width: none; font-size: 1.25em; }
 @media (pointer: coarse) { .levelup.news.loud { left: 4%; right: 34%; } .levelup.news.loud strong { font-size: 1.95em; } }
+/* Only the player can answer a question, so there is nothing to skip */
+#ui:has(.tanswer) .filmskip { visibility: hidden; pointer-events: none; }
+
+/* The quest log */
+.goals { width: min(520px, 94vw); }
+.goals .now { margin: 2px 8px 6px; padding: 7px 12px; color: #ffe2a0; background: rgb(255 215 106 / 9%); border-left: 3px solid var(--gold); }
+.goals .scroll p { display: flex; align-items: center; gap: 9px; margin: 3px 0; color: var(--dim); }
+.goals .scroll svg { width: 15px; height: 15px; flex: none; opacity: 0.8; }
+
+/* On a low screen the pause menu stands in two columns, so that nothing hides below the edge */
+@media (max-height: 520px) {
+  .pausemenu .col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 380px; }
+  .pausemenu .col > :first-child, .pausemenu .col > :last-child { grid-column: 1 / -1; }
+}

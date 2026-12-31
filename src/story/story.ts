@@ -71,6 +71,7 @@ export interface Screen {
 /** One chapter: a script that runs a step with every update of the game. `from` is the checkpoint to start at. */
 export type Chapter = (s: Story) => Script;
 
+const ERRANDS = new Set(['goal.arrows', 'goal.drag', 'goal.cover', 'goal.through']);
 /** Runs a chapter, and offers it everything a scene needs. */
 export class Story {
   goal = '';
@@ -221,6 +222,9 @@ export class Story {
   }
   aim(key: string): void {
     this.goal = key ? t(key) : '';
+    // The quest log remembers every goal once. Small errands in the middle of a fight do not belong there
+    const log = String(this.flags.log ?? '').split(',').filter(Boolean);
+    if (key && !ERRANDS.has(key) && !log.includes(key)) this.flags.log = [...log, key].join();
   }
   /** A checkpoint. */
   mark(place: string): void {

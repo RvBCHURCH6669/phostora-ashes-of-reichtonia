@@ -125,7 +125,7 @@ function* theyComeBack(s: Story, g: Siege, d: Actor, ewan: Actor): Script {
   screen.black(null);
   screen.news(t('siege.night', { n: 10 }), t('night10.line'));
   yield* s.wait(3.6);
-  d.say('It\'s too quiet. I hate it when it\'s—', 1.8);
+  d.say('It\'s too quiet. I hate it when it\'s...', 1.8);
   yield* s.wait(2);
   const spots: Point[] = N.dead.map(pt);
   const bodies: Actor[] = [];

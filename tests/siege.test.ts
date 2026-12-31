@@ -42,6 +42,14 @@ describe('the siege of Midstad', () => {
       expect(way / 60, place).toBeLessThan(20);
     }
   });
+  it('keeps a quest log without the small errands', { timeout: 60000 }, () => {
+    const r = tell('midstad', 'fighter', SKILLS.normal!, { place: 'night10b', level: 5, limit: 500, flags: { ...SAVED_ALL, flask: true, siege: 1, log: 'goal.midstad' } });
+    const log = String(r.flags.log).split(',');
+    expect(log.slice(0, 2)).toEqual(['goal.midstad', 'goal.night10']);
+    expect(log.filter((k) => /arrows|drag|cover|through/.test(k))).toEqual([]);
+    expect(new Set(log).size).toBe(log.length);
+    for (const k of log) expect(t(k), k).not.toBe(k);
+  });
   it('writes a name on the wall on the fiftieth day', { timeout: 60000 }, () => {
     const r = part('midstad_hall', 'day50', 50, 160);
     expect(r.to).toBe('midstad');

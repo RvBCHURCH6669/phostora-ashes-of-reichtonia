@@ -201,6 +201,14 @@ export class TalkBox {
     else this.finish();
   }
 
+  /** Skip: on to the next question, or to the end. What was passed over is still in the log. */
+  hurry(): void {
+    while (this.talk && !this.talk.choices.length) {
+      if (!this.talk.next()) return this.finish();
+      this.say();
+    }
+    this.shown = this.full.length;
+  }
   private finish(): void {
     const { over, chose } = this;
     this.close();

@@ -33,5 +33,6 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `encounters.json` | Which demons come in which wave, and where. |
 | `barks.json` | Short shouts over a demon's head, and the hints after a defeat. |
 | `midstad.json` | The whole city: rings, their parts with names, walls, gates, stairs, the river, and how much is broken after each night (`nights`). Numbers are metres from the palace and degrees, 90 is south. |
+| `siege.json` | The siege. `days`: where the traders and talkers stand. `shop`: prices. `deed`: what helping is worth. For each night: `watch` (defenders, when the horn sounds, how many are lost a minute), the waves, what is shouted, and the coins. `night35` holds the torch, lamps, oil and voices, `night50` the seconds until the horn. |
 | `maps/athanor.json` | Written by `tools/maps/athanor.py`. `decor` is what is laid out on the ground: mosaics, pools, gardens. |
 | `art.json` | Swap a code-drawn figure for your own picture file. Empty for now. |

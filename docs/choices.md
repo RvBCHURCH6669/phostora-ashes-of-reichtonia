@@ -187,7 +187,7 @@ Small things I invented or decided so the game could move forward. Tell me if an
   last checkpoint. With all 30 it usually arrives with two thirds of its strength, with nobody saved it can be very close.
 - **The old wall:** the fight on top takes about a minute. The words Fergus says besides yours are mine, and so are the two letters under his
   flask (F and D). The hero reaches level 5 here.
-- **Midstad** opens its gate, and you can walk through the whole city up to the castle. There the story stops for now.
+- **Midstad** opens its gate, and you can walk through the whole city up to the castle, where the siege begins.
 
 ## Round 3: saves, the road, the wall
 - **Slow or stuck changes of place:** after 8 seconds without a picture and without progress a message with Retry appears. Retry
@@ -207,9 +207,34 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - **The walls:** Outer, Middle and Inner Wall, and the low divider between rings two and three. You can climb all of them by the stairs
   beside the gates and walk along the top.
 - **Decimus** says that it is a beautiful city, and hates that he said it. The line is yours, the grudge is mine.
-- **The castle** stays shut. You cannot walk into the great hall yet.
-- **The nights:** cracks, fires, broken gates and dead soldiers for nights 1, 10, 20, 35, 50 and 60. The nights themselves cannot be
-  played yet. The debug menu shows the city after each of them.
+- **The castle:** its door leads into the great hall. The keep beside it stays shut.
+- **The damage:** cracks, fires, broken gates and dead soldiers after nights 1, 10, 20, 35, 50 and 60. The debug menu shows the city
+  after each of them, and starts every day and every night of the siege.
+
+## The siege
+- **The way through it:** an evening in the great hall, then day and night 1, 10 and 20, night 35, day and night 50, and the morning of day 60.
+  Between them a few lines tell what happened. The outer ring is lost and won back twice before it is gone for good.
+- **Defenders:** the green bar. It falls by itself, faster when many demons are on the wall. Arrows, wounded people and a barred gate
+  slow it down for 17 seconds and bring back a few. When it is nearly empty, or the last wave is over, the horn calls the retreat.
+- **Days:** a smith, a healer, supplies, Old Morag, people to talk to, and one fire where Decimus and Ewan sit down with you. Walking
+  to the arrow begins the night.
+- **Prices:** healing is free, a potion costs 14 coins, gear 45 to 230, bread for three more defenders 25, oil for the dark night 18,
+  and Old Morag takes 320 for spreading your points again.
+- **People I made up:** Captain Aila Muir, Rory Kerr and his mother Isla, Mairead Pike with the keys, Old Morag, Dougal Wynd, Finlay, and
+  the names of the dead Highlanders. Their words are mine, except for the lines you wrote.
+- **Night 1:** Rory is nineteen. What you tell him comes back when you meet his mother on day 10, and in the dark on night 35.
+- **Night 10:** five dead soldiers. You carry them with Ewan or stand guard. The gate falls after about a minute and a half, whatever you do.
+- **Night 20:** if the man in the alley is hanged, the line holds better that night. If you look away, there are three more defenders.
+  The dark voices remember it.
+- **Night 35:** a full torch lasts about 45 seconds, ten more for each jar of oil you bought. Jars and lamps on the way fill it. Halfway down
+  the street something blows most of it out. When it is dark, three Hellhounds come. The soldier at the gate wants to hear what
+  Fergus asked for. After three wrong answers he opens all the same.
+- **Night 50:** 170, 235 or 290 seconds until the horn, by difficulty. The Demon Lord's health stops at 7 percent. If Decimus or Ewan lies on
+  the ground for 26 seconds, the line breaks and you try again. When you have no potions left, somebody throws you one, up to 4 times.
+- **Day 60:** nobody can lose the charge. The ending film takes about a minute and a half and can be skipped.
+- **Level 6** comes at the start of night 50 at the latest.
+- **Quest log:** in the pause menu, from your first prompt. Small errands during a fight are left out.
+- **Skip** also works while people talk. It stops at every question, because only you can answer it.
 
 ## Athanor (Round 3)
 - The city is three times as large: temple, library, theatre, baths, aqueduct, market, park, ship sheds and a light on the mole.

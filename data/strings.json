@@ -10,6 +10,8 @@
   "title.fullscreen": "Full screen",
   "pause.title": "Paused",
   "pause.resume": "Resume",
+  "pause.goals": "Quest log",
+  "goals.none": "Nothing to do right now. Enjoy it",
   "pause.save": "Save",
   "pause.load": "Load",
   "pause.settings": "Settings",

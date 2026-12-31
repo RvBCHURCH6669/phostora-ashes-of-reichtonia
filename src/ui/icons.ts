@@ -7,6 +7,7 @@ const COLOURS: Record<string, string> = {
 const ART: Record<string, string[]> = {
   menu: ['..........', 'wwwwwwwwww', 'gggggggggg', '..........', 'wwwwwwwwww', 'gggggggggg', '..........', 'wwwwwwwwww', 'gggggggggg', '..........'],
   bag: ['....mmmm....', '...m....m...', '...m....m...', '..kkkkkkkk..', '.knnnnnnnnk.', 'knmnnnnnnmnk', 'knnnnnnnnnnk', 'kkkkkyykkkkk', 'knnnkyyknnnk', 'knnnnkknnnnk', 'knmnnnnnnmnk', '.kkkkkkkkkk.'],
+  tick: ['..........', '.........y', '........yy', '.......yy.', 'y.....yy..', 'yy...yy...', '.yy.yy....', '..yyy.....', '...y......', '..........'],
   coin: ['...yyyy...', '.yywwyyyo.', '.ywyyyyyo.', 'yywyyoyyoo', 'yyyyyoyyoo', 'yyyyyoyyoo', 'yyyyyoyyoo', '.yyyyyyoo.', '.yyyyyooo.', '...oooo...'],
   dodge: ['....ww......', '...wwww.....', '....ww..g...', '..cwww...g..', '.ccwwwww.g..', 'ccc.ww..gg..', 'cc..www.g...', 'c..ww.ww....', '..ww...ww...', '.ww.....w...', 'g..g..g.....', '.g..g..g..g.'],
   potion: ['....kkkk....', '....knnk....', '....kwwk....', '....kwwk....', '...kwrrwk...', '..kwrrrrwk..', '.kwrprrrrwk.', '.kwprrrrrwk.', '.kwrrrrrrwk.', '.kwrrrrrrwk.', '..kwrrrrwk..', '...kkkkkk...'],

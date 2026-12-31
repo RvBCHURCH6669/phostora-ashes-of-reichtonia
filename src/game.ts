@@ -97,10 +97,7 @@ export class Game {
   private readonly hud: Hud;
   private readonly corner: HTMLElement;
   private readonly picker = new Picker(document.getElementById('ui')!);
-  private readonly curtain = new Curtain(document.getElementById('ui')!, () => {
-    if (this.director instanceof Story) this.director.skipped = true;
-    this.stopOutro?.();
-  });
+  private readonly curtain = new Curtain(document.getElementById('ui')!, () => this.skipFilm());
   readonly talk = new TalkBox(document.getElementById('ui')!);
   readonly rewards = new Rewards(document.getElementById('ui')!);
   readonly shop = new Shop(document.getElementById('ui')!);
@@ -167,6 +164,10 @@ export class Game {
       resume: () => this.resume(),
       bag: () => bagPage(this.world!.hero),
       sheet: () => new Sheet(this.world!).el,
+      goals: () => {
+        const now = this.director?.goal ?? '';
+        return { now, done: String(this.flags.log ?? '').split(',').filter(Boolean).map((k) => t(k)).filter((g) => g !== now).reverse() };
+      },
       controls: (bind) => controlsPage(this.input, this.pad, bind),
       quit: () => this.toTitle(),
       toggleDebug: () => this.debugMenu.toggle(),
@@ -243,6 +244,7 @@ export class Game {
 
   private toTitle(): void {
     this.turn++;
+    this.music.heart(0);
     this.passage.stop();
     this.curtain.late(null);
     this.outro = this.stopOutro = null;
@@ -278,6 +280,7 @@ export class Game {
   private skipFilm(): void {
     if (this.director instanceof Story) this.director.skipped = true;
     this.stopOutro?.();
+    if (this.talk.open) this.talk.hurry();
   }
 
   /** Opens the character creator. Going back to the title and returning keeps the hero as it was. */
@@ -319,6 +322,7 @@ export class Game {
 
   private go(d: SaveData): void {
     this.turn++;
+    this.music.heart(0);
     if (!this.passage.running) this.passage.begin(`to ${d.area}/${d.checkpoint}`);
     const turn = this.turn;
     this.enter(d, turn).catch((error) => {
