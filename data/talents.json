@@ -1,0 +1,23 @@
+{
+  "note": "One talent point for every level from 2 on: 24 at level 25. All ranks together are 24, so the tree is full at the highest level. See 'levels' in tuning.json.",
+  "branches": [
+    { "id": "might", "name": "Might", "icon": "attack", "colour": "#ff8a5a", "talents": [
+      { "id": "heavy_hand", "name": "Heavy Hand", "ranks": 3, "needs": 0, "gives": { "damage": 6 }, "text": "{n}% more damage with everything you do." },
+      { "id": "keen_eye", "name": "Keen Eye", "ranks": 2, "needs": 2, "gives": { "crit": 4 }, "text": "{n}% more critical hits." },
+      { "id": "quick_arm", "name": "Quick Arm", "ranks": 2, "needs": 4, "gives": { "haste": 6 }, "text": "You attack {n}% faster." },
+      { "id": "red_harvest", "name": "Red Harvest", "ranks": 1, "needs": 6, "gives": { "reap": 4 }, "text": "Every kill gives back {n}% of your health." }
+    ] },
+    { "id": "stone", "name": "Stone", "icon": "block", "colour": "#7ab4ff", "talents": [
+      { "id": "thick_skin", "name": "Thick Skin", "ranks": 3, "needs": 0, "gives": { "health": 18 }, "text": "{n} more health." },
+      { "id": "old_scars", "name": "Old Scars", "ranks": 2, "needs": 2, "gives": { "armour": 5 }, "text": "{n}% more armour." },
+      { "id": "deep_lungs", "name": "Deep Lungs", "ranks": 2, "needs": 4, "gives": { "stamina": 15 }, "text": "{n} more stamina. Rolling comes back sooner." },
+      { "id": "not_yet", "name": "Not Yet", "ranks": 1, "needs": 6, "gives": { "potion": 50 }, "text": "Potions and food heal {n}% more." }
+    ] },
+    { "id": "lantern", "name": "Lantern", "icon": "fire", "colour": "#ffd76a", "talents": [
+      { "id": "clear_mind", "name": "Clear Mind", "ranks": 3, "needs": 0, "gives": { "recharge": 7 }, "text": "Your abilities come back {n}% sooner." },
+      { "id": "light_feet", "name": "Light Feet", "ranks": 2, "needs": 2, "gives": { "speed": 3 }, "text": "You walk {n}% faster." },
+      { "id": "full_well", "name": "Full Well", "ranks": 2, "needs": 4, "gives": { "mana": 15, "regen": 15 }, "text": "{n} more mana, and it returns faster. Without mana: more stamina returns." },
+      { "id": "lucky_find", "name": "Lucky Find", "ranks": 1, "needs": 6, "gives": { "luck": 35 }, "text": "You find {n}% more coins, and better things." }
+    ] }
+  ]
+}

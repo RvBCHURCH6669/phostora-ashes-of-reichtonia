@@ -124,6 +124,9 @@ export class PadMenu implements PadMenus {
         if (steers.has(layer)) this.first(layer);
         else now?.focus();
       }
+    } else if (b === 'y' || b === 'x') {
+      // A page can name one thing for each of these two: sorting, or a favourite
+      layer.querySelector<HTMLElement>(`[data-${b}]`)?.click();
     } else if ((b === 'lt' || b === 'rt') && layer.matches('.creator')) {
       // The triggers turn the figure
       layer.querySelectorAll<HTMLElement>('.cturn')[b === 'lt' ? 0 : 1]?.click();

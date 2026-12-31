@@ -1,14 +1,13 @@
-import { gearPicture } from '../art/loot';
 import { canLower, canRaise, pointsLeft, recommended, scoresOf } from '../core/character';
-import { gear, need, STATS, type GearData, type GearSlot } from '../core/data';
+import { gear, STATS, type GearData, type GearSlot } from '../core/data';
 import { Rng } from '../core/rng';
 import { siege as D } from '../core/siegeData';
 import { t } from '../core/strings';
 import type { Hero } from '../entities/hero';
+import type { Held } from '../entities/pack';
 import type { Flags } from '../story/talk';
-import { gearKind, gearLines, rarityColour } from './bag';
+import { gearKind, gearLines, rarityColour, thingPicture } from './bag';
 import { button, h, moveFocus } from './dom';
-import { pictureCanvas } from './hud';
 import { icon } from './icons';
 
 const S = D.shop;
@@ -24,12 +23,14 @@ interface Ware {
   no: string | null;
   buy(): void;
 }
-const priceOf = (g: GearData): number => S.prices[g.rarity as keyof typeof S.prices] ?? 60;
+const priceOf = (g: GearData): number => (g.made ? g.value : (S.prices[g.rarity as keyof typeof S.prices] ?? 60));
+/** What a trader gives for something out of the bag. */
+export const offerFor = (h: Held): number => Math.max(1, Math.round((h.gear ? priceOf(h.gear) * S.sells : h.good!.value * S.sellsGoods) * h.n));
 
 /** What the smith has on this day: always the same few things until the next one. */
 export function stock(hero: Hero, day: number): GearData[] {
   const rng = new Rng(day * 97 + 11);
-  const fits = [...gear.values()].filter((g) => (g.fits === 'any' || g.fits === hero.weapon.family) && !hero.bag.includes(g.id) && (g.rarity as string) !== 'legendary' && (day > 10 || (g.rarity as string) !== 'epic'));
+  const fits = [...gear.values()].filter((g) => (g.fits === 'any' || g.fits === hero.weapon.family) && !hero.bag.includes(g.id) && !g.story && (day > 10 || g.rarity !== 'legendary'));
   return fits.map((g) => ({ g, k: rng.next() })).sort((a, b) => a.k - b.k).slice(0, S.wares).map((x) => x.g);
 }
 
@@ -86,19 +87,33 @@ export class Shop {
     const n = (k: string): number => Number(flags[k] ?? 0);
     if (kind === 'healer') return [
       { key: 'heal', name: t('shop.heal'), line: t('shop.heal.line'), price: 0, head: icon('healing_word'), no: hero.hp >= hero.maxHp ? t('shop.healed') : null, buy: () => hero.refill() },
-      { key: 'potion', name: t('shop.potion'), line: t('shop.potion.line', { n: hero.potions }), price: S.potion, head: icon('potion'), no: hero.potions >= S.mostPotions ? t('shop.enough') : null, buy: () => void hero.potions++ },
+      { key: 'potion', name: t('shop.potion'), line: t('shop.potion.line', { n: hero.potions }), price: S.potion, head: icon('potion'), no: hero.potions >= S.mostPotions ? t('shop.enough') : hero.pack.fits('potion') ? null : t('shop.bagfull'), buy: () => void hero.pack.give('potion') },
     ];
     if (kind === 'supplies') return [
       { key: 'food', name: t('shop.food'), line: t('shop.food.line', { n: n('supplies') }), price: S.food, head: icon('bag'), no: n('supplies') >= S.mostFood ? t('shop.enough') : null, buy: () => void (flags.supplies = n('supplies') + S.foodGives) },
       { key: 'oil', name: t('shop.oil'), line: t('shop.oil.line', { n: n('oil') }), price: S.oil, head: icon('fire'), no: n('oil') >= S.mostOil ? t('shop.enough') : null, buy: () => void (flags.oil = n('oil') + 1) },
     ];
-    const buy: Ware[] = this.wares.map((g) => ({ key: `buy-${g.id}`, name: g.name, line: `${gearKind(g)}. ${gearLines(g).join(', ')}`, price: priceOf(g), head: pictureCanvas(gearPicture(g)), colour: rarityColour(g), no: hero.bag.includes(g.id) ? t('shop.yours') : null, buy: () => {
-      hero.bag.push(g.id);
-      if (hero.betters(g)) hero.wear(g.id, g.slot as GearSlot);
+    const buy: Ware[] = this.wares.map((g) => ({ key: `buy-${g.id}`, name: g.name, line: `${gearKind(g)}. ${gearLines(g).join(', ')}`, price: priceOf(g), head: thingPicture({ gear: g }), colour: rarityColour(g), no: hero.bag.includes(g.id) ? t('shop.yours') : hero.pack.full ? t('shop.bagfull') : null, buy: () => {
+      hero.pack.store(g.id);
+      if (hero.canWear(g) && hero.betters(g)) hero.wear(g.id, g.slot as GearSlot);
     } }));
-    const spare = hero.bag.filter((id) => !Object.values(hero.worn).includes(id) && !this.wares.some((g) => g.id === id)).map((id) => need(gear, id, 'gear.csv'));
-    const sell: Ware[] = spare.map((g) => ({ key: `sell-${g.id}`, name: t('shop.sell', { what: g.name }), line: gearLines(g).join(', '), price: -Math.round(priceOf(g) * S.sells), head: pictureCanvas(gearPicture(g)), colour: rarityColour(g), no: null, buy: () => void hero.bag.splice(hero.bag.indexOf(g.id), 1) }));
-    return [...buy, ...sell];
+    return [...buy, ...this.sells(hero)];
+  }
+
+  /** Everything the hero can sell: junk first and all at once, then piece by piece. Locked things are not even offered. */
+  private sells(hero: Hero): Ware[] {
+    const worn = new Set(Object.values(hero.worn));
+    const spare = hero.pack.list().filter((x) => x.id !== 'potion' && !worn.has(x.id) && hero.pack.mayGo(x) && x.good?.category !== 'quest' && !this.wares.some((g) => g.id === x.id));
+    const away = (x: Held): void => {
+      if (x.gear) hero.pack.lose(x.id);
+      else hero.pack.spend(x.id, x.n);
+    };
+    const junk = spare.filter((x) => hero.pack.marks.get(x.id)?.junk);
+    const all: Ware[] = junk.length ? [{ key: 'sell-junk', name: t('shop.junk', { n: junk.length }), line: t('shop.junk.line'), price: -junk.reduce((n, x) => n + offerFor(x), 0), head: icon('coin'), no: null, buy: () => junk.forEach(away) }] : [];
+    return [...all, ...spare.map((x): Ware => {
+      const what = (x.gear ?? x.good)!;
+      return { key: `sell-${x.id}`, name: t('shop.sell', { what: x.n > 1 ? `${what.name} x${x.n}` : what.name }), line: x.gear ? gearLines(x.gear).join(', ') : what.line, price: -offerFor(x), head: thingPicture(x), colour: rarityColour(what), no: null, buy: () => away(x) };
+    })];
   }
 
   /** Old Morag gives the points of a life back, once for every bottle. */
@@ -121,6 +136,7 @@ export class Shop {
     const done = button(t('shop.respec.done'), () => {
       c.points = own;
       this.own = null;
+      hero.talents.reset();
       hero.rescore();
       this.finish();
     }, 'crimson');

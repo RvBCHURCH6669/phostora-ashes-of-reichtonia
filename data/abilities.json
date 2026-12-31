@@ -49,7 +49,7 @@
     "dragonborn": { "resist": 0.55, "resistMagic": 0.75, "boost": 1.18, "emberChance": 0.2 },
     "aarakocra": { "glide": 1.75, "glideTime": 0.62, "highGround": 1.25, "highTime": 1.6 },
     "minotaur": { "charge": 20, "perStat": 5, "chargeAfter": 0.65, "chargeEvery": 2.2, "chargeKnock": 15, "chargeStun": 0.6 },
-    "goblin": { "evade": 0.1, "stealth": 0.6 }
+    "goblin": { "evade": 0.1, "stealth": 0.6, "bagSlots": 10 }
   },
   "statuses": {
     "burning": { "every": 1, "element": "fire" },

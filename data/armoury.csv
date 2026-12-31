@@ -1,0 +1,68 @@
+id,name,slot,sub,hands,weapon,cut,home,element,picture,colour,from,kg,gives,line
+gladius,Gladius,weapon,sword,1,sword,,reichtonian,,sword,b4bed2,1,1.2,,Short on purpose. You have to mean it.
+spatha,Cavalry Spatha,weapon,sword,1,sword,,reichtonian,,sword,c4ccdc,8,1.5,,Longer than the law allowed.
+broadsword,Clan Broadsword,weapon,sword,1,sword,,brandari,,sword,9aa8b0,3,1.7,,The basket keeps the fingers. Mostly.
+crescent_blade,Crescent Blade,weapon,sword,1,sword,,lowell,magic,sword,a8c4f0,10,1.3,,It hums before it is drawn.
+ember_sword,Ember-Forged Sword,weapon,sword,1,sword,,dwarf,fire,sword,ff9a5a,12,1.6,,It never quite cooled.
+claymore,Highland Claymore,weapon,sword,2,greatsword,,brandari,,greatsword,a4b0b8,4,3.1,,Taller than some of the men who carried one.
+bidenhander,Two-Hander of Vektoran,weapon,sword,2,greatsword,,reichtonian,,greatsword,b8bccc,14,3.4,,Made to cut a road through spears.
+hand_axe,Woodman's Axe,weapon,axe,1,handaxe,,reichtonian,,handaxe,a8b0c0,1,1.4,,It has only ever known trees. It learns fast.
+bearded_axe,Bearded Axe,weapon,axe,1,handaxe,,brandari,,handaxe,9aa4ac,6,1.6,,Hooks a shield down. The rest is quick.
+great_axe,Great Axe,weapon,axe,2,axe,,dwarf,,axe,b0a8b8,5,3.6,,It rings when it is thirsty.
+frost_axe,Rimebitten Axe,weapon,axe,2,axe,,dwarf,cold,axe,bfe4ff,16,3.8,,From the ice in the north. It has not thawed.
+flanged_mace,Flanged Mace,weapon,mace,1,mace,,reichtonian,,mace,b4b4c4,2,1.9,,Does not care about armour.
+sun_mace,Mace of the Noon Sun,weapon,mace,1,mace,,sundarian,holy,mace,ffd878,13,2.1,,At noon it throws no shadow.
+boar_spear,Boar Spear,weapon,polearm,2,spear,,reichtonian,,spear,b8bccc,1,2.2,,The bar is there for a reason. So is the boar.
+glaive,Desert Glaive,weapon,polearm,2,spear,,sundarian,,spear,e0b060,9,2.6,,Swung in a circle. Stand outside of it.
+hunting_bow,Yew Bow,weapon,bow,2,bow,,brandari,,bow,8a5a34,1,1.0,,Strung with something that was not a deer.
+vine_bow,Living-Vine Bow,weapon,bow,2,bow,,silvacin,poison,bow,4a8a4a,11,0.8,,It puts out a leaf in spring.
+long_bow,Coast Longbow,weapon,bow,2,bow,,lowell,,bow,a8804a,7,1.2,,Made in Aeriador for people who dislike close work.
+light_crossbow,Militia Crossbow,weapon,crossbow,2,crossbow,,reichtonian,,crossbow,8a6a4a,2,2.4,,Anybody can use it. That was the problem.
+dwarf_arbalest,Dwarven Arbalest,weapon,crossbow,2,crossbow,,dwarf,,crossbow,7a7480,12,3.6,,Winds up like a clock. Ends the same way.
+ash_staff,Ash Staff,weapon,stave,2,staff,,reichtonian,,staff,7a5a44,1,1.6,,It was a very good walking stick.
+rowan_staff,Rowan Staff,weapon,stave,2,staff,,brandari,holy,staff,9a5a3a,8,1.5,,Cut on the right night by the right hand.
+star_staff,Staff of Glass Stars,weapon,stave,2,staff,,silvacin,magic,staff,a89ad8,15,1.4,,There is a small sky in the head of it.
+hazel_wand,Hazel Wand,weapon,wand,1,wand,,brandari,,wand,8a6a44,1,0.3,,It points at water. And at trouble.
+bone_wand,Whalebone Wand,weapon,wand,1,wand,,lowell,cold,wand,dce8f0,9,0.3,,Cold in the hand all year.
+viper_wand,Viper Wand,weapon,wand,1,wand,,silvacin,acid,wand,8ac85a,14,0.3,,Keep it away from good clothes.
+pugio,Pair of Pugiones,weapon,dagger,1,daggers,,reichtonian,,daggers,b4bed2,1,0.8,,A senator owned one. Several senators met it.
+dirk,Highland Dirks,weapon,dagger,1,daggers,,brandari,,daggers,98a4ac,5,0.9,,For bread and for arguments.
+fang_knives,Venom-Groove Knives,weapon,dagger,1,daggers,,silvacin,poison,daggers,7ac47a,13,0.7,,The groove is not for decoration.
+round_shield,Targe,offhand,shield,1,,,brandari,,shield,3f7a52,1,2.6,,Bull hide over oak. The bull would be proud.
+legion_scutum,Scutum of the Line,offhand,shield,1,,,reichtonian,,shield,a83040,3,4.2,,Heavy. So was the empire.
+kite_shield,Kite of the Azure Guard,offhand,shield,1,,,lowell,,shield,2c56b0,9,3.6,,The stars on it are the ones over the harbour.
+hunter_quiver,Hunter's Quiver,offhand,quiver,1,,,reichtonian,,quiver,7a5a3a,1,0.8,,There is always one more in it.
+spell_tome,Bound Folio,offhand,tome,1,,,reichtonian,,tome,6a3a4a,1,1.4,,Somebody argued with it in the margins.
+seer_orb,Seer's Orb,offhand,orb,1,,,silvacin,,orb,8ad0e0,8,1.0,,It shows the back of your own head.
+kettle_helm,Kettle Helm,head,helm,1,,medium,reichtonian,,helm,9aa4b8,1,1.8,,Also a pot. Do not do both at once.
+great_helm,Closed Helm,head,helm,1,,heavy,brandari,,helm,8a94a0,8,2.8,,The world gets very small and very loud.
+leather_cap,Hunting Cap,head,helm,1,,light,reichtonian,,hood,6a5a3a,1,0.4,,Smells of dog.
+linen_hood,Linen Hood,head,helm,1,,robe,lowell,,hood,c8d0e0,1,0.3,,For rain and for thinking.
+silver_circlet,Silver Circlet,head,helm,1,,robe,lowell,,circlet,a8c8ff,9,0.3,,It is lighter than the idea of it.
+lorica,Banded Lorica,chest,chest,1,,heavy,reichtonian,,plate,a4aec4,2,11.0,,Thirty-four plates and one opinion.
+hauberk,Highland Hauberk,chest,chest,1,,heavy,brandari,,plate,7a8a90,7,12.5,,Rust on one shoulder. That one keeps the plaid.
+brigandine,Brigandine,chest,chest,1,,medium,reichtonian,,coat,7a3a3a,1,7.5,,The rivets are the pretty side of the steel.
+scale_coat,Desert Scale,chest,chest,1,,medium,sundarian,,plate,d8a04a,10,8.0,,Hot. Then hotter.
+padded_jack,Padded Jack,chest,chest,1,,light,reichtonian,,coat,8a7a5a,1,3.2,,Two shirts and a lot of hope.
+vine_jerkin,Vine-Stitched Jerkin,chest,chest,1,,light,silvacin,,coat,3c7a4a,9,2.6,,It mends itself when you sleep.
+wool_robe,Wool Robe,chest,chest,1,,robe,reichtonian,,robe,6a5a78,1,2.4,,Warm. Itches at the important moment.
+star_mantle,Night-Sky Robe,chest,chest,1,,robe,lowell,,robe,34509c,10,2.2,,Every star on it is where it was that night.
+work_gloves,Drover's Gloves,hands,gloves,1,,light,reichtonian,,gloves,8a6a44,1,0.4,,They know every gate in the valley.
+plate_gauntlets,Plate Gauntlets,hands,gloves,1,,heavy,reichtonian,,gauntlets,a4aec4,5,1.6,,Useless for buttons.
+silk_gloves,Silk Gloves,hands,gloves,1,,robe,silvacin,,gloves,b8a8d8,4,0.2,,You can feel a lie through them.
+chain_mitts,Chain Mitts,hands,gloves,1,,medium,brandari,,gauntlets,8a94a0,3,1.1,,Cold in the morning.
+wool_trews,Wool Trews,legs,legs,1,,light,brandari,,greaves,3f6a4a,1,1.2,,The tartan is older than the war.
+iron_greaves,Iron Greaves,legs,legs,1,,heavy,reichtonian,,greaves,9aa4b8,4,3.6,,They turn a sword. They also turn an ankle.
+scout_leggings,Scout's Leggings,legs,legs,1,,medium,silvacin,,greaves,4a6a5a,6,1.6,,Quiet from the knee down.
+road_boots,Road Boots,boots,boots,1,,light,reichtonian,,boots,6a4a34,1,1.3,,Two hundred miles. One hole.
+hobnail_boots,Hobnailed Boots,boots,boots,1,,heavy,reichtonian,,boots,5a4a44,4,2.1,,You hear them coming. That is the point.
+felt_shoes,Felt Shoes,boots,boots,1,,robe,lowell,,boots,8a94c0,2,0.5,,Made for libraries.
+wayfarer_cloak,Wayfarer's Cloak,cloak,cloak,1,,,reichtonian,,cloak,6a6a5a,1,1.4,,"Blanket, tent, and friend."
+plaid_cloak,Great Plaid,cloak,cloak,1,,,brandari,,cloak,2a6a48,5,2.0,,Nine yards. You sleep in it. You win in it.
+star_cloak,Cloak of the Lanterns,cloak,cloak,1,,,lowell,,cloak,2c56b0,12,1.2,,There is a candle sewn on it for everybody lost.
+copper_ring,Copper Ring,ring,ring,1,,,dwarf,,ring,e08a4a,1,0.1,any,It turns your finger green and your luck around.
+garnet_ring,Garnet Ring,ring,ring,1,,,reichtonian,,ring,d03a4a,5,0.1,damage,Red as the thing it asks for.
+moon_ring,Moonstone Ring,ring,ring,1,,,lowell,,ring,c8d8ff,10,0.1,mana,Brighter on some nights than on others.
+wolf_tooth,Wolf-Tooth Charm,trinket,amulet,1,,,brandari,,fang,e8dcc0,1,0.1,crit,The wolf wanted it back.
+saint_medal,Pilgrim's Medal,trinket,amulet,1,,,reichtonian,,charm,ffd24a,4,0.1,health,Worn smooth by somebody's thumb.
+amber_drop,Amber Drop,trinket,amulet,1,,,silvacin,,charm,ffa43a,9,0.1,stamina,Something small is asleep in it.

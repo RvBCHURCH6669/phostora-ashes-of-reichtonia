@@ -14,7 +14,11 @@ import type { Companion } from '../entities/allies';
 import type { Hero } from '../entities/hero';
 import type { Drop } from '../combat/loot';
 import { FADES } from '../combat/loot';
-import { loot, type Rarity } from '../core/data';
+import { gear, loot, type GearData, type Rarity } from '../core/data';
+import { goods } from '../core/items';
+import { gearPicture, goodPicture } from '../art/loot';
+import { weaponPicture } from '../art/people';
+import { glowOf } from '../art/atlas';
 import { debug } from '../ui/debug';
 import { Batch } from './batch';
 import { ELEMENTS, Magic } from './magic';
@@ -37,9 +41,11 @@ export interface LootArt {
   potion: Texture;
   scroll: Texture;
   gear: Record<string, Texture>;
+  /** Everything out of goods.csv, drawn the first time it lies on the ground. */
+  goods: Record<string, Texture>;
 }
 
-const RARITY_TONE: Record<Rarity, Tone> = { common: 'white', uncommon: 'green', rare: 'blue', epic: 'purple', legendary: 'orange' };
+const RARITY_TONE: Record<Rarity, Tone> = { common: 'white', fine: 'green', masterwork: 'blue', legendary: 'orange' };
 
 interface FloatingWord {
   text: string;
@@ -927,7 +933,7 @@ export class View {
       if (d.z > 0) continue;
       // Gear stands in a column of drifting sparks, in the colour of its rarity
       const tint = parseInt(loot.rarities[d.gear.rarity].colour.slice(1), 16);
-      const tall = { common: 20, uncommon: 34, rare: 46, epic: 60, legendary: 74 }[d.gear.rarity];
+      const tall = { common: 20, fine: 34, masterwork: 48, legendary: 74 }[d.gear.rarity];
       this.glow.draw(picture, X, Y, { ay: 0.8, alpha: 0.3, z: floor.y + 1 });
       this.glow.draw(this.art.dot, X, Math.round(floor.y), { ay: 1, sx: 3.5, sy: tall / 2, tint, alpha: 0.26, z: floor.y + 1 });
       this.glow.draw(this.art.dot, X, Math.round(floor.y), { ay: 1, sx: 1, sy: tall * 0.55, tint, alpha: 0.35, z: floor.y + 1 });
@@ -944,7 +950,8 @@ export class View {
 
   private pictureOf(d: Drop): Texture {
     if (d.kind === 'coin') return this.loot.coin[Math.floor(this.time * 8 + d.vx * 3 + 40) % this.loot.coin.length]!;
-    if (d.gear) return this.loot.gear[d.gear.id]!;
+    if (d.gear) return (this.loot.gear[d.gear.id] ??= single(gearPicture(d.gear)));
+    if (d.good) return (this.loot.goods[d.good] ??= single(goodPicture(goods.get(d.good)!)));
     if (d.kind === 'scroll') return this.loot.scroll;
     return d.kind === 'vial' ? this.loot.vial : this.loot.potion;
   }
@@ -1046,6 +1053,14 @@ export class View {
       // When something huge stands in front of you, your outline still shows through.
       const hidden = this.big.some((b) => b.z > z && Math.abs(b.x - X) < b.w && Y - 12 > b.y - b.h && Y - 12 < b.y);
       if (hidden) this.above.draw(frame.body, X, Y, { ...o, tint: 0x4fe0c8, alpha: 0.55 });
+      if (world.lanternLeft > 0) {
+        // A small sun that goes round the shoulder
+        const k = Math.min(1, world.lanternLeft / 3);
+        const [lx, ly] = [X + Math.cos(this.time * 1.7) * 15, Y - 34 + Math.sin(this.time * 2.3) * 3];
+        this.glow.draw(this.art.light, lx, ly, { sx: 0.3, tint: 0xffe0a0, alpha: k, z: AIR_GLOW });
+        this.glow.draw(this.art.dot, lx, ly, { sx: 2.2, tint: 0xfff4d0, alpha: k, z: AIR_GLOW });
+        this.scenery.drawLight({ x, y, z: 1.6 + up, r: 11, colour: 0xffd890, power: k, flicker: 0.1 }, this.time, this.lights);
+      }
       this.scenery.drawLight(world.torch ? { x, y, z: 1.1 + up, r: world.torch.r, colour: 0xffb060, power: 1, flicker: 1 } : { x, y, z: 0.6 + up, r: 4.6, colour: 0xb8c4ff, power: 0.42, flicker: 0 }, this.time, this.lights);
       if (!hero.isRolling && !hero.hidden && !hero.unarmed && a.clip !== 'song' && a.clip !== 'death') this.drawWeapon(hero, X, Y, z);
       if ((a.clip === 'walk' || a.clip === 'guardwalk') && this.time - this.step > 0.26) {
@@ -1070,6 +1085,17 @@ export class View {
     }
   }
 
+  /** The weapon in the hero's hand, in the colours of what they wear. Drawn once, the first time it is needed. */
+  private inHand(h: Hero): WeaponArt {
+    const id = h.worn.weapon ? `${h.worn.weapon}/${h.weapon.picture}` : h.weapon.picture;
+    let art = this.weapons[id];
+    if (!art) {
+      const p = weaponPicture(h.weapon.picture, 17, h.worn.weapon ? (gear.get(h.worn.weapon) as GearData).colour : undefined);
+      const glow = glowOf(p);
+      this.weapons[id] = art = { picture: single(p), glow: glow ? single(glow) : null, ax: p.ox / p.w, ay: p.oy / p.h };
+    }
+    return art;
+  }
   /** Small weapons hang at the belt, long ones across the back. On the way there they follow a short arc. */
   private drawSheathed(h: Hero, art: WeaponArt, X: number, Y: number, z: number): void {
     const up0 = this.gripUp;
@@ -1079,7 +1105,7 @@ export class View {
     const way = c < 0 ? -1 : 1;
     const up = !side && n < 0;
     const id = h.weapon.id;
-    const long = ['greatsword', 'axe', 'staff', 'bow'].includes(id) || h.weapon.kind !== 'melee';
+    const long = ['greatsword', 'axe', 'staff', 'bow', 'spear'].includes(id) || h.weapon.kind !== 'melee';
     // Where it rests: the place of the grip, the way it points, and whether the body hides it
     const rest = long
       ? id === 'bow'
@@ -1102,8 +1128,7 @@ export class View {
 
   private drawWeapon(h: Hero, X: number, Y: number, z: number): void {
     // A better weapon keeps the shape the hero fights with, in new colours
-    const art = this.weapons[h.worn.weapon ? `${h.worn.weapon}/${h.weapon.picture}` : h.weapon.picture];
-    if (!art) return;
+    const art = this.inHand(h);
     if (h.sheath > 0) return this.drawSheathed(h, art, X, Y, z);
     const up0 = this.gripUp;
     let a = pictureAngle(h.angle);
@@ -1123,7 +1148,7 @@ export class View {
       a = point ? rest + turnTo(rest, a) * 0.72 : h.swing > 0 ? rest + turnTo(rest, a) * 0.72 * Math.sin(Math.min(1, h.swing * 1.4) * Math.PI * 0.5) : rest + Math.sin(this.time * 2) * 0.03;
       const X2 = X + lean * 7;
       this.sorted.draw(art.picture, X2, Y - up0 + 1, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + (up ? -0.5 : 0.5) });
-      const tip = 15.5;
+      const tip = h.weapon.id === 'wand' ? 8.5 : 15.5;
       const fx = X2 + Math.cos(a) * tip;
       const fy = Y - up0 + 1 + Math.sin(a) * tip;
       if (art.glow) this.glow.draw(art.glow, X2, Y - up0 + 1, { ax: art.ax, ay: art.ay, sx: 1, sy: lean, turn: a, z: z + 0.6 });

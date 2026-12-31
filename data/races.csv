@@ -9,4 +9,4 @@ dwarf,Dwarf,dwarf,Deepborn,1,-1,3,0,0,0,10,-6,0.96,anvil,"You resist poison and 
 dragonborn,Dragonborn,dragonborn,Ember Blood,2,0,0,0,0,1,4,0,1.12,flame,You resist the element of your blood and hit harder with it. Now and then your blows carry it too.,"Red, white, green, black or blue. The scales remember which dragon it was."
 aarakocra,Aarakocra,aarakocra,Windborn,0,2,-1,0,0,0,-10,6,0.95,wing,"Your roll is a glide: much further, even over lava and water. For a moment after it your shots do more damage.",Bird folk of the high cliffs. They count the exits and then the windows.
 minotaur,Minotaur,minotaur,Labyrinth Born,2,-2,1,0,0,0,10,-3,1.25,maze,Never lost: the map shows the way back. Run straight into an enemy and you knock them flying.,"Big, strong, clumsy, and polite about doorways."
-goblin,Goblin,goblin,Warren Wits,0,2,0,1,0,0,-5,5,0.8,cog,"Small and quick. One blow in ten misses you, and demons notice you late.",Whatever you dropped was already theirs.
+goblin,Goblin,goblin,Warren Wits,0,2,0,1,0,0,-5,5,0.8,cog,"Small and quick. One blow in ten misses you, enemies notice you late, and your bag holds 10 more things.",Whatever you dropped was already theirs.

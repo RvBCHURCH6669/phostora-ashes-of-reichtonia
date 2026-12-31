@@ -109,26 +109,64 @@ textarea {
 }
 
 /* What you carry */
-.bagpanel { width: min(820px, 100%); }
-.bag { display: grid; grid-template-columns: auto 1fr minmax(180px, 0.9fr); gap: 14px; min-height: 0; }
-.bag .worn { display: grid; grid-template-columns: auto auto; gap: 4px 10px; align-content: start; }
+.bagpanel { width: min(1080px, calc(100vw - 16px)); height: calc(100% - 12px); max-height: 680px; display: flex; flex-direction: column; }
+.bag { flex: 1; display: grid; grid-template: 'top top top' auto 'worn mid info' minmax(0, 1fr) / auto minmax(0, 1fr) minmax(200px, 0.62fr); gap: 8px 14px; min-height: 0; }
+.btop { grid-area: top; display: flex; gap: 6px; align-items: center; min-width: 0; }
+.btabs { display: flex; gap: 4px; min-width: 0; flex: 1; }
+.btab { min-width: 46px; min-height: 42px; padding: 0 8px 4px; display: flex; gap: 6px; align-items: center; justify-content: center; }
+.btab svg, .sortbtn svg { width: 20px; height: 20px; shape-rendering: crispEdges; flex: none; }
+.sortbtn { display: flex; gap: 7px; align-items: center; min-height: 42px; padding-block: 0 4px; white-space: nowrap; }
+.slotsused { display: flex; gap: 6px; align-items: center; font-size: 1.12em; padding: 0 6px; color: #d8ccf4; white-space: nowrap; }
+.slotsused svg { width: 18px; height: 18px; shape-rendering: crispEdges; } .slotsused.near { color: #ffc24a; } .slotsused.full { color: #ff6a78; }
+.bag .middle { grid-area: mid; display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { font: inherit; font-size: 0.86em; color: #fff4d6; background: #3a2a6a; border: 2px solid #8d7fc0; padding: 1px 7px 3px; min-height: 30px; cursor: pointer; } .chip b { margin-left: 6px; color: #ff9aa8; font-weight: 500; } .chip.all { background: none; }
+.chip:focus-visible { outline: 2px solid var(--gold); }
+.floor { display: flex; gap: 6px; align-items: center; padding: 4px 6px; background: rgb(255 194 74 / 10%); border: 2px solid rgb(255 194 74 / 40%); overflow-x: auto; } .floor > span { color: var(--gold); font-size: 0.9em; }
+.floor .cell { width: 46px; height: 46px; flex: none; } .floor .cell canvas { width: 36px; height: 36px; }
+.none2 { grid-column: 1 / -1; color: var(--dim); text-align: center; }
+.bag .worn { grid-area: worn; display: grid; grid-template-columns: auto auto; gap: 4px 10px; align-content: start; overflow: hidden; }
+.bag .worn .cell { width: 48px; height: 48px; } .bag .worn .cell canvas { width: 38px; height: 38px; }
 .bag .worn div { display: grid; justify-items: center; }
 .bag .worn span { font-size: 0.82em; color: var(--dim); }
-.bag .grid { display: grid; grid-template-columns: repeat(auto-fill, 58px); gap: 6px; align-content: start; justify-content: center; max-height: min(300px, 52vh); padding: 4px; }
+.bag .grid { display: grid; grid-template-columns: repeat(auto-fill, 58px); gap: 6px; align-content: start; justify-content: center; flex: 1; min-height: 0; padding: 4px; }
 .cell { position: relative; width: 58px; height: 58px; padding: 0; display: grid; place-items: center; background: #140b26; border: 2px solid var(--rare, #4a4080); box-shadow: 0 0 0 2px #08040e, inset 0 0 12px color-mix(in srgb, var(--rare, #4a4080) 35%, transparent); cursor: pointer; }
 .cell.none { cursor: default; opacity: 0.7; }
 .cell.on, .cell:focus-visible { outline: 3px solid #ffe9b8; outline-offset: 1px; }
 .cell canvas { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 .cell i { position: absolute; right: 1px; bottom: 0; font-style: normal; font-size: 12px; color: #ffe2a0; text-shadow: 0 1px 0 #000, 0 0 3px #000; }
-.cell i.up { color: #6fe07a; font-size: 14px; }
-.bag .info { display: flex; flex-direction: column; gap: 2px; background: rgb(12 7 26 / 60%); padding: 8px 12px; min-height: 190px; }
+.cell i.up { color: #6fe07a; font-size: 14px; left: 2px; right: auto; }
+.cell i.n { font-size: 14px; color: #fff; }
+.cell s { position: absolute; right: 1px; top: -2px; text-decoration: none; font-size: 14px; line-height: 1.1; text-shadow: 0 1px 0 #000, 0 0 3px #000; } .cell s.star { color: #ffd24a; } .cell s.rub { color: #ff6a78; } .cell s.lock svg { width: 13px; height: 13px; margin-top: 3px; }
+.cell s.new { width: 8px; height: 8px; top: 3px; right: 3px; background: #6fc3ff; box-shadow: 0 0 6px #6fc3ff; }
+.cell.junk canvas { opacity: 0.45; } .cell u.cannot { position: absolute; inset: 0; background: rgb(120 10 30 / 34%); }
+.bag .info { grid-area: info; display: flex; flex-direction: column; gap: 2px; background: rgb(12 7 26 / 60%); padding: 8px 12px; min-height: 0; overflow-y: auto; }
+.bag .facts { display: flex; flex-wrap: wrap; gap: 2px 10px; color: #cbbbe8; font-size: 0.88em; line-height: 1.2; }
+.bag .acts { display: flex; flex-wrap: wrap; gap: 5px; } .bag .acts .btn { min-height: 42px; padding-block: 0 4px; } .bag .acts .btn:not(.mark) { flex: 1 1 auto; }
+.bag .mark { width: 42px; min-width: 42px; padding: 0 0 4px; display: grid; place-items: center; } .bag .mark svg { width: 18px; height: 18px; } .bag .mark.on { color: #ffd24a; }
+.bagfilter .panel { width: min(900px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 6px; }
+.fhead { display: flex; gap: 14px; align-items: center; } .fhead h2 { margin: 0; } .fcount { color: #a8f0a0; font-weight: 500; }
+.fsearch { font: inherit; color: #fff; background: #0d0716; border: 2px solid #8d7fc0; min-height: 38px; padding: 0 10px; margin-left: auto; width: min(260px, 40%); user-select: text; -webkit-user-select: text; } .fsearch:focus { outline: 2px solid var(--gold); }
+.frow { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: center; margin-bottom: 5px; } .frow > span { color: var(--gold); } .frow > div { display: flex; flex-wrap: wrap; gap: 4px; }
+.tagbtn { min-height: 38px; padding: 0 8px 4px; font-size: 0.94em; }
+
+/* Talents */
+.sbody.learn { display: block; } .talents { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.tleft { margin: 0 0 4px; } .tleft b { color: var(--gold); font-size: 1.4em; } .tleft small { color: var(--dim); margin-left: 12px; }
+.tcols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; flex: 1; min-height: 0; align-content: start; align-items: start; }
+.tbranch { display: flex; flex-direction: column; gap: 6px; } .tbranch h3 { display: flex; gap: 8px; align-items: center; color: var(--b); font-size: 1.1em; margin: 0; } .tbranch h3 svg { width: 22px; height: 22px; } .tbranch h3 small { margin-left: auto; color: var(--dim); }
+.talent { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; text-align: left; line-height: 1.15; padding: 2px 8px 6px; min-height: 58px; height: auto; flex: none; white-space: normal; }
+.talent b { font-weight: 500; } .talent .what { grid-column: 1 / -1; color: #cbbbe8; font-size: 0.9em; } .talent small { grid-column: 1 / -1; color: #ff9aa8; font-size: 0.84em; }
+.talent.full b { color: var(--b); } .talent.full small { color: #a8f0a0; } .talent.shut { opacity: 0.55; } .talent.can { border-image-source: var(--purple); }
+.pips { display: flex; gap: 3px; align-items: center; } .pips i { width: 10px; height: 10px; border: 2px solid #8d7fc0; background: #140b26; } .pips i.on { background: var(--b); border-color: #fff4d6; }
+.stab .points { display: inline-block; margin-left: 7px; background: #c02a3a; color: #fff; padding: 0 6px 1px; border-radius: 9px; font-weight: 500; font-size: 0.86em; }
 .bag .info b { font-weight: 600; font-size: 1.15em; line-height: 1.1; }
 .bag .info small { color: var(--dim); }
 .bag .info p { margin: 0; }
 .bag .info .good { color: #a8f0a0; }
 .bag .info .bad { color: #ff8c94; }
 .bag .info em { color: #cbbbe8; font-size: 0.92em; line-height: 1.2; margin: 4px 0 6px; }
-.bag .purse { margin-top: auto; color: var(--gold); padding-top: 6px; }
+.bag .purse { margin-top: auto; color: var(--gold); padding-top: 6px; display: flex; gap: 6px; align-items: center; } .bag .purse svg { width: 18px; height: 18px; }
 
 /* In the game */
 .corner { position: fixed; top: calc(8px + var(--safe-t)); right: calc(8px + var(--safe-r)); display: grid; grid-template-columns: 52px 52px; gap: 6px; pointer-events: none; }
@@ -749,3 +787,19 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
   .pausemenu .col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 380px; }
   .pausemenu .col > :first-child, .pausemenu .col > :last-child { grid-column: 1 / -1; }
 }
+
+/* The bag on a low screen: no title, and the way back beside the tabs */
+@media (max-height: 520px) {
+  .bagpanel h2, .bagfilter .fhead h2 { display: none; }
+  .bagpanel { position: relative; padding-block: 2px; }
+  .bagpanel > .row { position: absolute; right: 10px; top: 3px; margin: 0; } .bagpanel > .row .btn { min-height: 34px; padding-block: 0 4px; }
+  .btop { padding-right: 86px; } .btab, .sortbtn { min-height: 34px; } .btab { min-width: 38px; padding-inline: 5px; } .btab svg, .sortbtn svg { width: 17px; height: 17px; }
+  .bag { gap: 4px 10px; grid-template-columns: auto minmax(0, 1fr) minmax(190px, 0.6fr); }
+  .bag .worn { gap: 1px 6px; grid-template-columns: auto auto auto; } .bag .worn .cell { width: 40px; height: 40px; } .bag .worn .cell canvas { width: 31px; height: 31px; } .bag .worn span { font-size: 0.64em; line-height: 1.05; }
+  .bag .grid { grid-template-columns: repeat(auto-fill, 50px); gap: 5px; } .bag .grid .cell { width: 50px; height: 50px; } .bag .grid .cell canvas { width: 39px; height: 39px; }
+  .bag .info { padding: 3px 9px; font-size: 0.93em; } .bag .acts .btn { min-height: 36px; } .bag .mark { width: 38px; min-width: 38px; }
+  .frow { margin-bottom: 3px; } .tagbtn { min-height: 34px; } .bagfilter { padding-block: 6px; } .bagfilter .panel { padding-block: 0; }
+  .talent { min-height: 46px; } .tleft small { font-size: 0.8em; }
+}
+@media (max-width: 760px) { .sortbtn span, .btab span { display: none; } }
+.btn:disabled { opacity: 0.45; filter: grayscale(0.7); cursor: default; }

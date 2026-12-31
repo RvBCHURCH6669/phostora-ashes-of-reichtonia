@@ -11,15 +11,16 @@ import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
 import { copyCharacter, dressed, plainCharacter, readCharacter, weaponOf, type Character } from './core/character';
-import { barks, bosses, enemies, gear, spells, weapons, type GearSlot } from './core/data';
-import { coin, gearPicture, scrollPicture, vial } from './art/loot';
+import { barks, bosses, enemies, gear, spells, type GearSlot } from './core/data';
+import { coin, gearPicture, goodPicture, scrollPicture, vial } from './art/loot';
+import { bagRules, goods } from './core/items';
 import { showError, startAgain, wantsAgain } from './core/errors';
 import { Pad } from './core/gamepad';
 import { Input, type Action } from './core/input';
 import { Loop } from './core/loop';
 import { Passage } from './core/passage';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
-import { onSettings, settings } from './core/settings';
+import { changeSettings, frameCap, onSettings, settings } from './core/settings';
 import { SIDES } from './core/sides';
 import { midstad } from './core/midstadData';
 import { story } from './core/storyData';
@@ -162,7 +163,15 @@ export class Game {
       load: (d) => this.go(d),
       save: (slot) => this.save(slot),
       resume: () => this.resume(),
-      bag: () => bagPage(this.world!.hero),
+      bag: () => bagPage({
+        world: this.world!,
+        say: (text) => toast(this.root, text),
+        read: (id) => {
+          const k = `read_${id}`;
+          if (this.flags[k]) return false;
+          return (this.flags[k] = true);
+        },
+      }),
       sheet: () => new Sheet(this.world!).el,
       goals: () => {
         const now = this.director?.goal ?? '';
@@ -411,6 +420,7 @@ export class Game {
       hero.bag = (Array.isArray(p.bag) ? p.bag.map(String) : []).filter((id) => gear.has(id));
       for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[(slot === 'armour' ? 'chest' : slot) as GearSlot] = id;
       hero.setLevel(d.title.level);
+      hero.talents.load(p.talents);
       hero.unarmed = p.unarmed === true;
       hero.gift = String(p.gift ?? '');
       this.clothes = this.outfit(hero);
@@ -418,6 +428,7 @@ export class Game {
       if (typeof p.mana === 'number' && hero.maxMana) hero.mana = Math.min(hero.maxMana, Math.max(0, p.mana));
       if (typeof p.hp === 'number') hero.hp = Math.min(hero.maxHp, Math.max(1, p.hp));
       if (typeof p.potions === 'number') hero.potions = p.potions;
+      hero.pack.load(p.pack);
       hero.put(typeof p.x === 'number' ? p.x : map.data.start.x, typeof p.y === 'number' ? p.y : map.data.start.y);
       hero.angle = -Math.PI / 2;
       this.titleScene = null;
@@ -656,7 +667,7 @@ export class Game {
       area: this.world!.map.data.id,
       checkpoint: place,
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn } },
+      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn }, pack: hero.pack.save(), talents: hero.talents.save() },
       flags: { ...this.flags, day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
     };
   }
@@ -765,9 +776,10 @@ export class Game {
     if (this.mode === 'playing') this.director?.tick(w);
     this.music.fight(w.inCombat);
     // A phone that cannot keep up gets a smaller battle, not a slower one
-    const fps = this.loop.fps;
-    if (fps < 33 && w.actors.length > 45) w.load = Math.max(0.45, w.load - 0.12 / 60);
-    else if (fps > 48) w.load = Math.min(1, w.load + 0.03 / 60);
+    const share = this.loop.fps / this.loop.target;
+    if (share < 0.72 && this.loop.fps < 34 && w.actors.length > 45) w.load = Math.max(0.45, w.load - 0.12 / 60);
+    else if (share > 0.9 || this.loop.fps > 48) w.load = Math.min(1, w.load + 0.03 / 60);
+    this.ease();
     for (const e of w.events) {
       this.view?.react(e);
       if (e.type === 'hit' && !e.quiet && this.mode === 'playing') {
@@ -780,7 +792,13 @@ export class Game {
       if (e.type === 'menu') this.choose(e.slot);
       if (e.type === 'rest') this.rested();
       if (e.type === 'take' && e.spell && !e.coins) this.hud.card(null, spells.get(e.spell)!.name, t('take.scroll'), '#b494ff', `spell_${e.spell}`);
-      if (e.type === 'level') this.hud.moment('level', t('level.title', { n: e.level }), t('level.gain', { n: e.health }));
+      if (e.type === 'level') this.hud.moment('level', t('level.title', { n: e.level }), t('level.point', { n: e.health }));
+      if (e.type === 'full') this.hud.say(t('bag.fullItem', { what: e.name || t('bag.more'), n: w.hero.pack.used, max: w.hero.pack.size }), 3);
+      if (e.type === 'take' && e.good) {
+        const g = goods.get(e.good)!;
+        this.hud.card(null, g.name, (e.n ?? 1) > 1 ? t('take.many', { n: e.n ?? 1 }) : t('take.good'), rarityColour(g), goodPicture(g));
+      }
+      if (e.type === 'take' && (e.gear || e.good)) this.crowded(w.hero);
       if (e.type === 'take' && e.kind === 'potion') this.hud.card(null, t('take.potion'), `x${w.hero.potions}`, '#ff8fa0');
       if (e.type === 'take' && e.gear && !e.coins) {
         const kind = gearKind(e.gear);
@@ -793,6 +811,25 @@ export class Game {
       this.fallenIn += 1 / 60;
       if (this.fallenIn > 1.5) this.fall();
     }
+  }
+
+  /** Seconds in which the pictures came too slowly. After a while the graphics go down one step, if the player has not chosen them. */
+  private slow = 0;
+  private ease(): void {
+    if (!settings.autoQuality || settings.quality === 'low') return;
+    const late = this.loop.fps < Math.min(24, this.loop.target * 0.8);
+    this.slow = late ? this.slow + 1 / 60 : Math.max(0, this.slow - 1 / 30);
+    if (this.slow < 8) return;
+    this.slow = -20;
+    changeSettings({ quality: settings.quality === 'high' ? 'medium' : 'low' });
+    this.hud.say(t('note.easier'), 3);
+  }
+  /** Says it once when the bag is nearly full, and again only after it has been emptier. */
+  private warned = false;
+  private crowded(hero: Hero): void {
+    const near = hero.pack.used >= bagRules.almostFull;
+    if (near && !this.warned) this.hud.say(t(hero.pack.full ? 'bag.full' : 'bag.almost', { n: hero.pack.used, max: hero.pack.size }), 3.2);
+    this.warned = near;
   }
 
   /** Opens the little menu above an ability button. */
@@ -841,7 +878,7 @@ export class Game {
       this.parts.remove();
       this.parts = null;
     }
-    this.fps.textContent = debug.fps ? `${Math.round(this.loop.fps)} fps  ${settings.quality}  x${this.stage.scale}  ${this.world?.actors.length ?? 0} alive` : '';
+    this.fps.textContent = debug.fps ? `${Math.round(this.loop.fps)}/${frameCap() || Math.round(this.loop.target)} fps  ${settings.quality}  x${this.stage.scale}  ${this.world?.actors.length ?? 0} alive` : '';
     this.stage.render();
   }
 }
@@ -849,11 +886,6 @@ export class Game {
 /** Packs the weapon pictures, plain and special, and remembers where the hand holds each one. */
 function makeWeapons(): Record<string, WeaponArt> {
   const all = WEAPON_IDS.map((id) => ({ id, picture: weaponPicture(id, 17) }));
-  // A better weapon comes in every shape of its family: found steel becomes an axe for whoever fights with axes
-  for (const g of gear.values()) {
-    if (g.slot !== 'weapon') continue;
-    for (const p of new Set([...weapons.values()].filter((w) => w.family === g.fits).map((w) => w.picture))) all.push({ id: `${g.id}/${p}`, picture: weaponPicture(p, 17, g.colour) });
-  }
   const list: Bytes[] = [];
   const at: { body: number; glow: number | null }[] = [];
   for (const { picture } of all) {
@@ -874,5 +906,5 @@ function makeLoot(): LootArt {
   const spin = [0, 0.5, 1.05, 1.45, 2.09, 2.64];
   const t = pack([...spin.map(coin), vial(false), vial(true), scrollPicture(), ...items.map(gearPicture)]);
   const n = spin.length;
-  return { coin: t.slice(0, n), vial: t[n]!, potion: t[n + 1]!, scroll: t[n + 2]!, gear: Object.fromEntries(items.map((g, i) => [g.id, t[n + 3 + i]!])) };
+  return { coin: t.slice(0, n), vial: t[n]!, potion: t[n + 1]!, scroll: t[n + 2]!, gear: Object.fromEntries(items.map((g, i) => [g.id, t[n + 3 + i]!])), goods: {} };
 }

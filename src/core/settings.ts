@@ -11,6 +11,12 @@ export interface Settings {
   music: number;
   effects: number;
   quality: Quality;
+  /** The game chose the graphics by itself, and may choose again. */
+  autoQuality: boolean;
+  /** Pictures a second: 'auto' is 30 on phones and tablets and no limit on a PC. */
+  fps: 'auto' | '30' | '60' | 'none';
+  /** How many small animals there are. */
+  wildlife: 'normal' | 'low' | 'off';
   shake: boolean;
   difficulty: Difficulty;
   aimMode: AimMode;
@@ -36,12 +42,29 @@ export function touchDevice(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 }
 
+/** A phone or a tablet: fingers instead of a mouse, on a screen that is not a desk's. */
+export function handheld(): boolean {
+  if (typeof matchMedia !== 'function') return false;
+  const fine = matchMedia('(any-pointer: fine) and (hover: hover)').matches;
+  const small = Math.min(screen.width, screen.height) < 1100;
+  return touchDevice() && (small || !fine);
+}
+/** A phone with little memory or few cores. */
+export function weakDevice(): boolean {
+  if (!handheld()) return false;
+  const n = navigator as Navigator & { deviceMemory?: number };
+  return (n.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
+}
+
 export function defaultSettings(): Settings {
   return {
     master: 0.8,
     music: 0.7,
     effects: 0.9,
-    quality: touchDevice() ? 'medium' : 'high',
+    quality: weakDevice() ? 'low' : touchDevice() ? 'medium' : 'high',
+    autoQuality: true,
+    fps: 'auto',
+    wildlife: 'normal',
     shake: true,
     difficulty: 'normal',
     aimMode: 'auto',
@@ -72,6 +95,13 @@ function load(): Settings {
 }
 
 export const settings: Settings = load();
+
+let phone: boolean | null = null;
+/** The most pictures a second, or 0 for no limit. */
+export function frameCap(): number {
+  if (settings.fps === 'auto') return (phone ??= handheld()) ? 30 : 0;
+  return settings.fps === 'none' ? 0 : Number(settings.fps);
+}
 
 export function changeSettings(patch: Partial<Settings>): void {
   Object.assign(settings, patch);

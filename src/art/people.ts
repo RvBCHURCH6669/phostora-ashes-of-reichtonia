@@ -203,6 +203,26 @@ const WEAPONS: Record<string, Shape[]> = {
     { k: 'box', c: [0.11, 0, 0], r: [0.022, 0.035, 0.085], m: GOLD },
     { k: 'tube', a: [-0.07, 0, 0], b: [0.1, 0, 0], ra: 0.028, rb: 0.028, m: GRIP },
   ],
+  handaxe: [
+    { k: 'tube', a: [-0.14, 0, 0], b: [0.62, 0, 0], ra: 0.03, rb: 0.032, m: WOOD },
+    { k: 'box', c: [0.52, 0, 0.1], r: [0.075, 0.018, 0.08], m: STEEL },
+    { k: 'box', c: [0.51, 0, 0.2], r: [0.14, 0.012, 0.04], m: STEEL },
+    { k: 'egg', c: [0.52, 0, 0], r: [0.05, 0.05, 0.05], m: DARK },
+    { k: 'egg', c: [-0.15, 0, 0], r: [0.036, 0.036, 0.036], m: GOLD },
+  ],
+  crossbow: [
+    { k: 'tube', a: [-0.3, 0, -0.03], b: [0.5, 0, 0], ra: 0.05, rb: 0.036, m: WOOD },
+    { k: 'tube', a: [0.44, 0, 0], b: [0.32, 0, 0.36], ra: 0.036, rb: 0.018, m: STEEL },
+    { k: 'tube', a: [0.44, 0, 0], b: [0.32, 0, -0.36], ra: 0.036, rb: 0.018, m: STEEL },
+    { k: 'tube', a: [0.32, 0, 0.36], b: [0.08, 0, 0], ra: 0.01, rb: 0.01, m: mat(0xe8e0f4) },
+    { k: 'tube', a: [0.32, 0, -0.36], b: [0.08, 0, 0], ra: 0.01, rb: 0.01, m: mat(0xe8e0f4) },
+    { k: 'tube', a: [0.06, 0.05, 0], b: [0.6, 0.05, 0], ra: 0.014, rb: 0.012, m: GOLD },
+  ],
+  wand: [
+    { k: 'tube', a: [-0.1, 0, 0], b: [0.42, 0, 0], ra: 0.03, rb: 0.018, m: WOOD },
+    { k: 'box', c: [0.06, 0, 0], r: [0.02, 0.036, 0.036], m: GOLD },
+    { k: 'egg', c: [0.47, 0, 0], r: [0.05, 0.05, 0.05], m: COAL },
+  ],
   spear: [
     { k: 'tube', a: [-0.85, 0, 0], b: [0.95, 0, 0], ra: 0.03, rb: 0.028, m: WOOD },
     { k: 'tube', a: [0.93, 0, 0], b: [1.06, 0, 0], ra: 0.055, rb: 0.045, m: STEEL },
@@ -247,12 +267,16 @@ export const weaponShapes = (id: string): readonly Shape[] => WEAPONS[id]!;
 export function weaponPicture(id: string, ppm: number, colour?: number): Picture & { ox: number; oy: number } {
   const plain = WEAPONS[id];
   if (!plain) throw new Error(`There is no weapon picture called "${id}".`);
-  const paint = colour === undefined ? null : mat(colour, id === 'bow' || id === 'staff' ? {} : { shine: 0.9 });
-  const shapes = paint ? plain.map((s) => ('m' in s && (s.m === STEEL || (s.m === WOOD && (id === 'bow' || id === 'staff'))) ? { ...s, m: paint } : s)) : plain;
+  const wooden = id === 'bow' || id === 'staff' || id === 'wand' || id === 'crossbow';
+  const paint = colour === undefined ? null : mat(colour, wooden ? {} : { shine: 0.9 });
+  const shapes = paint ? plain.map((s) => ('m' in s && (wooden ? s.m === WOOD : s.m === STEEL) ? { ...s, m: paint } : s)) : plain;
+  // Thin shafts and blades would fall between the pixels
+  const thick = { spear: 1.55, wand: 1.7, daggers: 1.35, handaxe: 1.15 }[id] ?? 1;
+  const drawn = thick === 1 ? shapes : shapes.map((s): Shape => (s.k === 'tube' ? { ...s, ra: s.ra * thick, rb: s.rb * thick } : s.k === 'box' ? { ...s, r: [s.r[0], s.r[1] * thick, s.r[2] * thick] } : s));
   const w = Math.ceil(ppm * 2.3) + 4;
   const h = Math.ceil(ppm * 1.2) + 4;
   const ox = Math.round(ppm * 0.7);
   const oy = h >> 1;
-  return { ...bake(shapes, { w, h, ox, oy, ppm, camera: 0 }), ox, oy };
+  return { ...bake(drawn, { w, h, ox, oy, ppm, camera: 0 }), ox, oy };
 }
 export const WEAPON_IDS = Object.keys(WEAPONS);

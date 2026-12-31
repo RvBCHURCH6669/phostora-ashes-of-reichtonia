@@ -85,7 +85,11 @@ export type WorldEvent =
   | { type: 'ward'; actor: Actor }
   | { type: 'fallen'; actor: Actor }
   | { type: 'level'; level: number; health: number }
-  | { type: 'take'; kind: Drop['kind']; gear: GearData | null; worn: boolean; better: boolean; coins: number; spell?: string }
+  | { type: 'take'; kind: Drop['kind']; gear: GearData | null; worn: boolean; better: boolean; coins: number; spell?: string; good?: string; n?: number }
+  /** There is no room in the bag for this. */
+  | { type: 'full'; name: string }
+  /** A map was unrolled, or somebody looked down from a tower: this much of the country is known now. */
+  | { type: 'reveal'; x: number; y: number; r: number }
   | { type: 'shotEnd'; x: number; y: number; angle: number; kind: Shot['kind']; element: Element }
   | { type: 'death'; actor: Actor }
   | { type: 'roll'; actor: Actor }
@@ -244,6 +248,8 @@ export class World {
   wallTop = false;
   /** In the dark the hero carries a torch: how far it shines, in metres. */
   torch: { r: number } | null = null;
+  /** Seconds left of the small sun out of a scroll. */
+  lanternLeft = 0;
   /** Lights the story has lit. */
   lamps: { x: number; y: number; z: number; r: number; colour: number; power: number }[] = [];
   /** During a scene the hero does only what the story says. */
@@ -521,7 +527,11 @@ export class World {
     a.ward = null;
     a.on.clear();
     a.stunned = 0;
-    if (a.team === 'demon' && a.data && !a.poor && this.hero.alive) this.hero.learn(this, a.data.xp);
+    if (a.team === 'demon' && a.data && !a.poor && this.hero.alive) {
+      this.hero.learn(this, a.data.xp);
+      const reap = this.hero.talents.gives('reap');
+      if (reap) this.hero.hp = Math.min(this.hero.maxHp, this.hero.hp + (this.hero.maxHp * reap) / 100);
+    }
     if (!a.boss) {
       this.emit({ type: 'death', actor: a });
       if (a.team === 'demon' && !a.poor) spill(this, a);
@@ -547,6 +557,7 @@ export class World {
       return;
     }
     this.time += TICK;
+    this.lanternLeft = Math.max(0, this.lanternLeft - TICK);
     this.ticks++;
     this.lineUp();
     for (const a of this.actors) {

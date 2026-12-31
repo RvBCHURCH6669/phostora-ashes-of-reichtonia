@@ -8,3 +8,7 @@ daggers,Two Daggers,weapon,melee,sword,0,12,dex,0.23,1.4,110,1.4,0,0,0,daggers
 rapier,Rapier,weapon,melee,sword,0,14,dex,0.32,2.05,70,1.8,0,0,0,rapier
 bow,Hunting Bow,weapon,arrow,bow,0,13,dex,0.46,15,0,2,21,0,0,bow
 staff,Ash Staff,weapon,fire,staff,0,15,cast,0.46,13,0,2.4,14,2,1.3,staff
+handaxe,Hand Axe,weapon,melee,sword,1,16,str,0.42,1.6,120,3.8,0,0,0,handaxe
+spear,Spear,weapon,melee,sword,0,18,str,0.46,2.7,55,4.4,0,0,0,spear
+crossbow,Crossbow,weapon,arrow,bow,0,20,dex,0.78,16,0,3.4,26,0,0,crossbow
+wand,Wand,weapon,fire,staff,0,12,cast,0.34,11,0,1.8,16,1.5,1,wand

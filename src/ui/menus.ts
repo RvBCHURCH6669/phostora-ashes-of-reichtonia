@@ -42,6 +42,8 @@ export class Menus {
       if (!top) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       const slider = tag === 'INPUT' && (e.target as HTMLInputElement).type === 'range';
+      const bag = top.querySelector('.bag');
+      if (bag && tag !== 'INPUT' && !e.repeat && !e.ctrlKey && !e.metaKey) bag.dispatchEvent(new CustomEvent('bagkey', { detail: e.code }));
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
       if (dir && tag !== 'TEXTAREA' && !(slider && dir[0] !== 0)) {
         e.preventDefault();
@@ -292,7 +294,7 @@ export class Menus {
             button(
               label(v),
               () => {
-                changeSettings({ [key]: v } as unknown as Partial<Settings>);
+                changeSettings({ [key]: v, ...(key === 'quality' ? { autoQuality: false } : {}) } as unknown as Partial<Settings>);
                 draw();
               },
               settings[key] === v ? 'on' : '',
@@ -314,6 +316,8 @@ export class Menus {
       h('div', { class: 'setting' }, h('span', {}), button(t('settings.layout'), () => this.editLayout())),
       h('h3', {}, t('settings.picture')),
       choice('quality', ['low', 'medium', 'high'], opt),
+      choice('fps', ['auto', '30', '60', 'none'], (v) => t(`fps.${v}`)),
+      choice('wildlife', ['normal', 'low', 'off'], (v) => t(`wild.${v}`)),
       choice('camera', ['near', 'normal', 'far'], opt),
       choice('shake', [true, false], (v) => t(v ? 'opt.on' : 'opt.off')),
       slider('hudScale', 0.7, 1.5),

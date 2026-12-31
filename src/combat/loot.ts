@@ -5,7 +5,12 @@ import type { World } from './world';
 
 /** Something lying on the ground, waiting to be picked up. */
 export interface Drop {
-  kind: 'coin' | 'vial' | 'potion' | 'gear' | 'scroll';
+  kind: 'coin' | 'vial' | 'potion' | 'gear' | 'scroll' | 'good';
+  /** Something out of goods.csv, and how many of it. */
+  good?: string;
+  n?: number;
+  /** Somebody has just put it down, or there was no room for it. It waits until they have stepped away once. */
+  held?: boolean;
   gear: GearData | null;
   /** The spell written on a scroll. */
   spell?: string;
@@ -36,16 +41,16 @@ function toss(world: World, kind: Drop['kind'], x: number, y: number, wide: numb
 /** Picks gear this hero can use and does not have yet. */
 function pickGear(world: World): GearData | null {
   let roll = world.rng.next();
-  let rarity: Rarity = 'uncommon';
+  let rarity: Rarity = 'fine';
   for (const [name, share] of Object.entries(loot.gearOdds)) {
     rarity = name as Rarity;
     if ((roll -= share) < 0) break;
   }
   const lying = new Set(world.drops.map((d) => d.gear?.id));
   // Legendary pieces are only ever given by the story
-  const fresh = [...gear.values()].filter((g) => g.rarity !== 'legendary' && world.hero.canWear(g) && !world.hero.bag.includes(g.id) && !lying.has(g.id));
+  const fresh = [...gear.values()].filter((g) => !g.story && world.hero.canWear(g) && !world.hero.bag.includes(g.id) && !lying.has(g.id));
   const pool = fresh.filter((g) => g.rarity === rarity);
-  const list = pool.length ? pool : fresh.filter((g) => g.rarity !== 'epic');
+  const list = pool.length ? pool : fresh.filter((g) => g.rarity !== 'legendary');
   return list.length ? world.rng.pick(list) : null;
 }
 
@@ -88,6 +93,15 @@ export function spill(world: World, from: Actor): void {
   }
 }
 
+/** Puts something on the ground beside the hero, out of the bag. */
+export function putDown(world: World, what: { gear?: GearData; good?: string; n?: number }): void {
+  const h = world.hero;
+  const a = h.angle + world.rng.range(-0.5, 0.5);
+  const [x, y] = [h.x + Math.cos(a) * 0.7, h.y + Math.sin(a) * 0.7];
+  const at = world.map.blocks(x, y) ? { x: h.x, y: h.y } : { x, y };
+  world.drops.push({ kind: what.gear ? 'gear' : what.good === 'potion' ? 'potion' : 'good', gear: what.gear ?? null, good: what.good === 'potion' ? undefined : what.good, n: what.n, x: at.x, y: at.y, z: 0.4, px: at.x, py: at.y, pz: 0.4, vx: 0, vy: 0, vz: 1.5, age: 1, held: true });
+}
+
 /** Somebody throws the hero a potion. It lands beside them, on the side it came from. */
 export function throwPotion(world: World, from: { x: number; y: number }): void {
   const { hero: h } = world;
@@ -121,13 +135,22 @@ export function tickDrops(world: World): void {
     }
     if (d.age < PULL_AFTER || !h.alive) continue;
     const far = Math.hypot(h.x - d.x, h.y - d.y);
+    if (d.held) {
+      if (far > 1.7) d.held = false;
+      else continue;
+    }
     const wants = d.kind !== 'vial' || h.hp < h.maxHp;
-    if (wants && d.kind !== 'gear' && d.kind !== 'scroll' && far < PULL && far > 0.01) {
+    if (wants && d.kind !== 'gear' && d.kind !== 'scroll' && far < PULL && far > 0.01 && h.accepts(d)) {
       const v = Math.min(far, (3 + (PULL - far) * 5) * TICK);
       d.x += ((h.x - d.x) / far) * v;
       d.y += ((h.y - d.y) / far) * v;
     }
     if (wants && far < (d.kind === 'gear' || d.kind === 'scroll' ? 0.8 : 0.45)) {
+      if (!h.accepts(d)) {
+        d.held = true;
+        world.emit({ type: 'full', name: d.gear?.name ?? '' });
+        continue;
+      }
       d.age = 1e6;
       h.take(world, d);
     }

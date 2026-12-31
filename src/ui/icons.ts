@@ -82,6 +82,17 @@ Object.assign(ART, {
   gift_laugh_it_off: ['.....yy.....', '.y..yyyy..y.', '..yyyyyyyy..', '..ykkyykky..', '.yyyyyyyyyy.', 'yyykkkkkkyyy', 'yyykwwwwkyyy', '.yyykrrkyyy.', '..yyykkyyy..', '..yyyyyyyy..', '.y..yyyy..y.', '.....yy.....'],
   gift_spirit_of_mysterium: ['........ff..', '......ffef..', '....ffeef...', '...feewef...', '..feewef..c.', '.ffeeeef.c..', '.feeewef....', '.feeeff...c.', '.fefff..cc..', '..ff........', '.f...c......', 'f...cc......'],
 });
+/** The bag, the map and the journal. */
+Object.assign(ART, {
+  lock: ['...kkkkk....', '..kwggdk....', '.kwk..kgk...', '.kgk..kgk...', 'kkkkkkkkkk..', 'kyyyyyyymk..', 'kyyykkyymk..', 'kyyykkyymk..', 'kyyyykyymk..', 'kyyyyyyymk..', 'kmmmmmmmmk..', 'kkkkkkkkkk..'],
+  filter: ['kkkkkkkkkkkk', 'kyyyyyyyyyok', '.kyyyyyyyok.', '..kyyyyyok..', '...kyyyok...', '....kyok....', '....kyok....', '....kyok....', '....kyok....', '....kyk.....', '....kk......', '............'],
+  herb: ['......ee....', '..ee.eefe...', '.eefe.ffe...', '.effe.fe.ee.', '..fe..feeffe', '...f.ffeffe.', '...fff.ff...', '....ff......', '....ff......', '....ff......', '...nnn......', '....f.......'],
+  key: ['.kkkk.......', 'kyyyok......', 'kykkyok.....', 'kyk.kok.....', 'kykkyok.....', 'kyyyoykk....', '.kkkkyyokk..', '....kkyyyok.', '......kkyyok', '.......kyoyk', '.......kokk.', '........k...'],
+  goal: ['....kkkk....', '...kyyyok...', '...kyyyok...', '...kyyyok...', '...kyyyok...', '....kyok....', '....kyok....', '....kyok....', '.....kk.....', '....kyok....', '....kyok....', '.....kk.....'],
+  map: ['kk......kk..', 'kwwkkkkwwskk', 'kwwssswwwssk', 'kwfwsswrwssk', 'kffwsswrwssk', 'kwfwswwwrssk', 'kwwbswrrwssk', 'kwbbswwwwssk', 'kwwbbswwwssk', 'kwwssswwwssk', 'kwwkkkkwwskk', 'kk......kk..'],
+  pin: ['...kkkkk....', '..krrrrrk...', '.krrppprrk..', '.krrpwprrk..', '.krrppprrk..', '.krrrrrrrk..', '..krrrrrk...', '...krrrk....', '....krk.....', '....krk.....', '.....k......', '............'],
+  journal: ['.kkkkkkkkkk.', 'krrkwwwwwwwk', 'krrkwdddddwk', 'krrkwwwwwwwk', 'krrkwdddwwwk', 'krrkwwwwwwwk', 'krrkwdddddwk', 'krrkwwwwwwwk', 'krrkwddddwwk', 'krrkwwwwwwwk', 'krrkkkkkkkkk', '.kkkkkkkkkk.'],
+});
 /** What the story hands over. */
 Object.assign(ART, {
   save: ['kkkkkkkkkk..', 'kbkwwwwkbk..', 'kbkwwwwkbbk.', 'kbkwwwwkbbk.', 'kbbkkkkbbbk.', 'kbbbbbbbbbk.', 'kbyyyyyyybk.', 'kbywwwwwybk.', 'kbyggggyybk.', 'kbywwwwwybk.', 'kkkkkkkkkkk.'],

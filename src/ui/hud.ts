@@ -228,8 +228,8 @@ export class Hud {
   }
 
   /** A card that slides in for something worth reading: gear, or a potion. */
-  card(g: GearData | null, name: string, line: string, colour: string, picture = 'potion'): void {
-    const el = h('div', { class: 'gotcard' }, g ? pictureCanvas(gearPicture(g)) : icon(picture), h('div', {}, h('b', {}, name), h('small', {}, line)));
+  card(g: GearData | null, name: string, line: string, colour: string, picture: string | Picture = 'potion'): void {
+    const el = h('div', { class: 'gotcard' }, g ? pictureCanvas(gearPicture(g)) : typeof picture === 'string' ? icon(picture) : pictureCanvas(picture), h('div', {}, h('b', {}, name), h('small', {}, line)));
     el.style.setProperty('--rare', colour);
     this.cards.append(el);
     while (this.cards.children.length > 3) this.cards.firstChild!.remove();
@@ -257,9 +257,9 @@ export class Hud {
     this.goalText = '';
   }
 
-  say(text: string): void {
+  say(text: string, seconds = 1.4): void {
     this.note.textContent = text;
-    this.noteLeft = 1.4;
+    this.noteLeft = seconds;
   }
 
   private set(b: Bar, value: number, max: number, text: string): void {

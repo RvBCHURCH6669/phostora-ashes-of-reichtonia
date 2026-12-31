@@ -111,7 +111,7 @@ export class Powers {
   }
   /** How fast abilities come back. */
   get recharge(): number {
-    return this.trait('recharge', 1) * (this.hero.inspired > 0 ? A.inspiring_song.recharge : 1) * (this.on('innate_sorcery') ? A.innate_sorcery.recharge : 1);
+    return this.trait('recharge', 1) * (1 + this.hero.talents.gives('recharge') / 100) * (this.hero.inspired > 0 ? A.inspiring_song.recharge : 1) * (this.on('innate_sorcery') ? A.innate_sorcery.recharge : 1);
   }
   get healing(): number {
     return this.trait('healing', 1) * this.blood('healing', 1);

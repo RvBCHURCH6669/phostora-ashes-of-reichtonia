@@ -14,7 +14,9 @@ import namesJson from '../../data/names.json';
 import racesCsv from '../../data/races.csv?raw';
 import spellsCsv from '../../data/spells.csv?raw';
 import tuningJson from '../../data/tuning.json';
+import talentsJson from '../../data/talents.json';
 import { num, parseCsv, type Row } from './csv';
+import { Armoury, tagsOf, type Tags } from './items';
 
 export type Stat = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 export const STATS: readonly Stat[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
@@ -122,11 +124,11 @@ export const GEAR_SLOTS = ['weapon', 'offhand', 'head', 'chest', 'hands', 'legs'
 export type GearSlot = (typeof GEAR_SLOTS)[number];
 /** Where a piece can go. */
 export const placesFor = (g: { slot: GearSlot }): GearSlot[] => (g.slot === 'ring' ? ['ring', 'ring2'] : [g.slot]);
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
+export type Rarity = 'common' | 'fine' | 'masterwork' | 'legendary';
 /** What a piece of gear gives. Armour, damage, crit and speed are in percent. */
 export const BONUSES = ['health', 'armour', 'damage', 'crit', 'speed', 'mana', 'stamina'] as const;
 export type Bonus = (typeof BONUSES)[number];
-export interface GearData {
+export interface GearData extends Tags {
   id: string;
   name: string;
   slot: GearSlot;
@@ -137,7 +139,36 @@ export interface GearData {
   colour: number;
   bonus: Record<Bonus, number>;
   line: string;
+  /** Only the story gives this one away. */
+  story: boolean;
+  /** Made from a plain thing, a tier and a level, instead of having a row of its own. */
+  made: boolean;
+  hands: 1 | 2;
+  /** The row of items.csv that says how it fights. Empty: like the weapon the hero's class starts with. */
+  weapon: string;
+  /** light, medium, heavy or robe. */
+  cut: string;
+  /** The people whose work it is. */
+  home: string;
+  element: Element | '';
 }
+export interface TalentData {
+  id: string;
+  name: string;
+  ranks: number;
+  /** Points that have to be in the same branch first. */
+  needs: number;
+  gives: Record<string, number>;
+  text: string;
+}
+export interface TalentBranch {
+  id: string;
+  name: string;
+  icon: string;
+  colour: string;
+  talents: TalentData[];
+}
+export const talents = (talentsJson as unknown as { branches: TalentBranch[] }).branches;
 export interface LootRow {
   coins: [number, number];
   /** Chances from 0 to 1. For a boss these are how many. */
@@ -299,19 +330,22 @@ export const spells = table<SpellData>('spells.csv', spellsCsv, (r, n) => ({
   text: r.text!,
 }));
 
-export const gear = table<GearData>('gear.csv', gearCsv, (r, n) => ({
+export const gear: Map<string, GearData> = new Armoury(table<GearData>('gear.csv', gearCsv, (r, n) => ({
   id: r.id!,
   name: r.name!,
   slot: r.slot as GearSlot,
   rarity: r.rarity as Rarity,
   fits: r.fits!,
   picture: r.picture!,
+  story: r.story === '1',
+  made: false,
+  ...tagsOf({ slot: r.slot as GearSlot, rarity: r.rarity as Rarity, fits: r.fits!, picture: r.picture! }),
   colour: parseInt(r.colour!, 16),
   bonus: Object.fromEntries(BONUSES.map((b) => [b, n(b)])) as Record<Bonus, number>,
   line: r.line!,
-}));
+})));
 /** Experience needed to reach each level. The first entry is level 1. */
-export const levels: readonly number[] = parseCsv(levelsCsv).map((r) => num(r, 'xp', 'levels.csv'));
+export const levels: readonly number[] = parseCsv(levelsCsv).map((r) => num(r, 'xp', 'levels.csv')).slice(0, tuningJson.levels.cap);
 export const loot = lootJson as unknown as {
   rarities: Record<Rarity, { name: string; colour: string }>;
   vialHeal: number;

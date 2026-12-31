@@ -1,5 +1,5 @@
 import rewards from '../../data/rewards.json';
-import { classChoices, classes, looks, names, peoples, STATS, tuning, type FeatureData, type PeopleData, type Scores, type Stat } from './data';
+import { classChoices, classes, gear, looks, names, peoples, STATS, tuning, type FeatureData, type PeopleData, type Scores, type Stat } from './data';
 
 /** Everything the player decides in the character creator. It drives the sprite, the portrait, the numbers and the talk. */
 /** What a face can show. `tears` is sadness with a tear running down one cheek. */
@@ -54,6 +54,8 @@ export interface Dress {
   carried?: boolean;
   /** Holds its weapon and shield. */
   armed?: boolean;
+  /** The row of items.csv for what the hero holds, when it is not the weapon of their class. It decides about the shield. */
+  hand?: string;
   /** Holds this instead of the weapon of its class: a farmer with a spear, for one. */
   weapon?: string;
   /** Cut and pattern of another people than its own: tartan on somebody who was not born in it. */
@@ -86,8 +88,10 @@ export interface Dress {
 /** The hero in the clothes of the people they stand with, if they wear them. */
 export function dressed(c: Character, worn: Partial<Record<string, string>>): Character {
   const side = Object.values(rewards.sides).find((s) => 'dress' in s && Object.values(s.gear).some((g) => typeof g === 'object' && 'ids' in g && g.ids.some((id) => id === worn.chest)));
-  if (!side || !('dress' in side)) return c;
-  return { ...c, dress: { ...side.dress, cloak: !!worn.cloak || undefined } } as Npc;
+  const hand = (worn.weapon && gear.get(worn.weapon)?.weapon) || undefined;
+  const other = hand && hand !== weaponOf(c) ? { hand } : {};
+  if (!side || !('dress' in side)) return hand && 'hand' in other ? ({ ...c, dress: other } as Npc) : c;
+  return { ...c, dress: { ...side.dress, cloak: !!worn.cloak || undefined, ...other } } as Npc;
 }
 export interface Npc extends Character {
   dress: Dress;

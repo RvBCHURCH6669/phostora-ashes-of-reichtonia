@@ -1,0 +1,42 @@
+id,name,category,sub,stack,value,kg,use,power,picture,colour,quality,line
+strong_potion,Strong Healing Potion,consumable,potion,10,40,0.4,heal,0.7,potion,ff5a3a,fine,Seventy parts in a hundred of you comes back.
+antidote,Antidote,consumable,potion,10,18,0.3,cure,1,potion,6ad07a,common,Poison and bleeding stop. The taste does not.
+mana_draught,Blue Draught,consumable,potion,10,30,0.4,mana,0.6,potion,4a8aff,fine,For those who burn what they cannot see.
+bread,Loaf of Bread,consumable,food,20,3,0.5,eat,0.25,bread,c8904a,common,Still warm on one side.
+cheese,Mountain Cheese,consumable,food,20,5,0.4,eat,0.3,cheese,f0c850,common,It has opinions. Good ones.
+apple,Apple,consumable,food,20,1,0.2,eat,0.12,apple,d84a3a,common,From a tree that lived through it.
+smoked_fish,Smoked Fish,consumable,food,20,4,0.3,eat,0.3,fish,a88a6a,common,The coast in one bite.
+venison,Roast Venison,consumable,food,20,8,0.8,eat,0.5,meat,9a4a34,fine,It takes two hands.
+scroll_mending,Scroll of Mending,consumable,scroll,10,60,0.1,mend,1,scroll,9affa0,fine,Read it aloud and everybody with you is whole again.
+scroll_light,Scroll of the Lantern,consumable,scroll,10,35,0.1,light,60,scroll,ffd890,common,A small sun walks beside you for a minute.
+explorer_map,Explorer's Map,consumable,scroll,10,55,0.1,reveal,42,map,d8b878,fine,Somebody walked all of this so that you do not have to.
+yarrow,Yarrow,material,herb,50,3,0.05,,0,herb,f0f0e0,common,White heads by the roadside. Closes a cut.
+heartleaf,Heartleaf,material,herb,50,4,0.05,,0,herb,5aa84a,common,Grows where it is wet and nobody walks.
+moonwort,Moonwort,material,herb,50,9,0.05,,0,herb,b0a8f0,fine,Pick it at night or it is only grass.
+wolf_pelt,Wolf Pelt,material,hide,20,12,1.5,,0,pelt,7e7f92,common,Thick. The moths will be pleased.
+bear_pelt,Bear Pelt,material,hide,20,34,5,,0,pelt,5a3a28,fine,It covers a bed. Or a mistake.
+boar_tusk,Boar Tusk,material,bone,50,8,0.3,,0,tusk,e8dcc0,common,Sharper than it needs to be.
+antler,Shed Antler,material,bone,50,6,0.9,,0,tusk,b89a6a,common,Nobody had to die for this one.
+iron_scrap,Iron Scrap,material,metal,50,4,0.6,,0,ingot,8a90a0,common,It was a ploughshare. Then it was a sword.
+silver_ore,Silver Ore,material,metal,50,14,0.8,,0,ingot,d8e0f0,fine,The dwarves would call this gravel.
+linen_cloth,Bolt of Linen,material,cloth,50,5,0.4,,0,bundle,e8e0cc,common,Enough for a shirt or two bandages.
+goose_feather,Goose Feathers,material,feather,50,1,0.02,,0,feather,f4f4f0,common,For arrows. The goose is fine. The goose is furious.
+arrow_bundle,Bundle of Arrows,material,arrows,100,2,0.3,,0,arrows,a87a4a,common,Hunters pay for these.
+letter,Sealed Letter,quest,letter,1,0,0.05,,0,letter,f0e2bc,common,It is not addressed to you.
+parcel,Tied Parcel,quest,parcel,1,0,1,,0,bundle,b89a72,common,It rattles. You have been asked not to ask.
+lost_doll,Rag Doll,quest,keepsake,1,0,0.2,,0,doll,c05a5a,common,One button eye. It has seen things.
+old_ring,Grandmother's Ring,quest,keepsake,1,0,0.05,,0,ring,f0d060,common,There is a name inside it.
+cart_wheel,Cart Wheel,quest,part,1,0,9,,0,wheel,8a6040,common,Heavy and round and yours for now.
+mill_gear,Mill Cog,quest,part,1,0,6,,0,wheel,8a7a5a,common,Oak teeth. Two of them new.
+healing_herbs,Basket of Herbs,quest,parcel,1,0,1,,0,herb,8ad06a,common,Yarrow on top. Something bitter below.
+rusty_key,Rusty Key,key,key,1,0,0.1,,0,key,a07a4a,common,It fits something out here.
+silver_key,Small Silver Key,key,key,1,0,0.1,,0,key,d8e0f0,fine,Too good for a barn.
+book_fables,Fables for Winter,book,book,1,16,0.6,read,60,book,7a3a4a,common,Every story ends with somebody lighting a lamp.
+book_marches,Marches of the Third Legion,book,book,1,22,0.9,read,90,book,8a2434,common,Most of it is about boots.
+book_herbs,A Short Herbal,book,book,1,20,0.5,read,80,book,3f7a4a,common,Do not eat page forty.
+book_clans,Clans and Tartans,book,book,1,24,0.7,read,100,book,1f7a3c,fine,Every page has been corrected by a different angry hand.
+book_stars,Lamps of the Azure Coast,book,book,1,28,0.6,read,120,book,2c56b0,fine,They light one for every ship. Then they wait.
+old_coin,Old Imperial Coin,misc,trinket,50,6,0.02,,0,coin,d8b060,common,The face on it has been scratched out.
+glass_bead,Glass Beads,misc,trinket,50,3,0.02,,0,bead,7ac8d8,common,Blue. Always blue.
+broken_blade,Broken Blade,misc,trinket,20,5,0.8,,0,shard,a0a8b8,common,Half of something brave.
+carved_horse,Carved Horse,misc,trinket,20,9,0.2,,0,horse,a8744a,common,One leg is newer than the others.

@@ -21,7 +21,7 @@ await page.evaluate(async () => {
   window.game.go(d);
 });
 await page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 30000 });
-await page.evaluate(() => { window.game.director.finished = true; const h = window.game.world.hero; h.bag.push('hunters_hood', 'hunters_coat'); });
+await page.evaluate(() => { window.game.director.finished = true; const h = window.game.world.hero; h.bag.push('sun_medal', 'lantern_charm'); });
 
 // ---- Settings: every row of choices is drawn again after a choice
 for (let i = 0; i < 4 && !(await page.evaluate(() => window.game.mode === 'paused')); i++) { await tap('start'); await g.wait(200); }
@@ -44,8 +44,7 @@ await tap('b'); await tap('b'); await g.wait(200);
 
 // ---- The bag and the character page
 await page.evaluate(() => window.game.openBag()); await g.wait(200);
-const cells = await page.locator('.bag .grid .cell:not(.none)').count();
-await at('.bag .grid .cell:not(.none)', cells - 1);
+await at('.bag .grid .cell[data-key^="bag-lantern"]', 0);
 const cell = (await here()).text;
 await tap('a'); await g.wait(90);
 check('bag: the cursor stays on the piece that was chosen', (await here()).text === cell && (await here()).on, `${cell}, then ${JSON.stringify(await here())}`);

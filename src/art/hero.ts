@@ -177,7 +177,7 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   const j = skeleton(b, q);
   const w = wearOf(c);
   const job = classes.get(c.job)!;
-  const weapon = weapons.get(weaponOf(c))!;
+  const weapon = weapons.get(dressOf(c).hand ?? weaponOf(c))!;
   const s: Shape[] = [];
   const dress = dressOf(c);
   const ctx: Ctx = { c, q, b, j, w, s, d: dress, fine, f: c.body === 'f', g: b.girth, skin: w.blood ? veins(hide(c), w.blood[0]!) : hide(c), weight: dress.weight ?? job.weight, sway: q.cloak ?? 0, at: (p) => add(j.chest, j.body(p)), on: (p) => add(j.pelvis, j.body(p)) };

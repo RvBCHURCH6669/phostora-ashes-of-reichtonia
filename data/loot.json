@@ -4,17 +4,13 @@
       "name": "Common",
       "colour": "#e8e0f4"
     },
-    "uncommon": {
-      "name": "Uncommon",
+    "fine": {
+      "name": "Fine",
       "colour": "#6fe07a"
     },
-    "rare": {
-      "name": "Rare",
+    "masterwork": {
+      "name": "Masterwork",
       "colour": "#62a8ff"
-    },
-    "epic": {
-      "name": "Epic",
-      "colour": "#c77bff"
     },
     "legendary": {
       "name": "Legendary",
@@ -109,9 +105,9 @@
     }
   },
   "gearOdds": {
-    "uncommon": 0.68,
-    "rare": 0.27,
-    "epic": 0.05
+    "fine": 0.68,
+    "masterwork": 0.27,
+    "legendary": 0.05
   },
   "crowd": {
     "coin": 0.4,

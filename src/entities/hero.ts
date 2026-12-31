@@ -7,9 +7,12 @@ import type { Drop } from '../combat/loot';
 import { cast } from '../combat/spells';
 import { afflict, stun } from '../combat/status';
 import { levelFor, maxHealth, maxMana, maxStamina, modifier, weapon, weaponDamage, worth } from '../combat/stats';
+import { bagRules } from '../core/items';
 import type { World } from '../combat/world';
 import { Actor } from './actor';
+import { Pack } from './pack';
 import { Powers, type How } from './powers';
+import { Talents } from './talents';
 
 const RAD = Math.PI / 180;
 
@@ -23,6 +26,8 @@ export class Hero extends Actor {
   mana: number;
   maxMana: number;
   weapon: WeaponData;
+  /** The weapon the class learns first. A weapon in the hand may be of another kind. */
+  readonly own: WeaponData;
   /** What the hero carries for somebody else. It makes every step slower. */
   load: '' | 'arrows' | 'wounded' | 'dead' | 'torch' = '';
   coins = 0;
@@ -71,17 +76,21 @@ export class Hero extends Actor {
 
   readonly job: ClassData;
   readonly powers: Powers;
+  readonly pack: Pack;
+  readonly talents: Talents;
 
   constructor(readonly who: Character) {
     const job = need(classes, who.job, 'classes.csv');
     super('hero', 'hero', who.name, 'hero', 1, tuning.hero.radius * peopleOf(who).size, 0, 1.2, job.armour);
     this.job = job;
     this.scores = scoresOf(who);
-    this.weapon = weapon(weaponOf(who));
+    this.weapon = this.own = weapon(weaponOf(who));
     this.maxHp = this.hp = this.healthNow();
     this.maxStamina = this.stamina = maxStamina(this.scores);
     this.maxMana = this.mana = maxMana(job, this.scores);
     this.powers = new Powers(this);
+    this.pack = new Pack(this);
+    this.talents = new Talents(this);
   }
 
   /** A plain hero of a class, for tests and quick visits. */
@@ -107,7 +116,10 @@ export class Hero extends Actor {
 
   /** Works out the numbers again after a new level or new gear. */
   refresh(): void {
-    for (const b of BONUSES) this.bonus[b] = GEAR_SLOTS.reduce((n, s) => n + (this.worn[s] ? need(gear, this.worn[s]!, 'gear.csv').bonus[b] : 0), 0);
+    for (const b of BONUSES) this.bonus[b] = GEAR_SLOTS.reduce((n, s) => n + (this.worn[s] ? need(gear, this.worn[s]!, 'gear.csv').bonus[b] : 0), 0) + this.talents.gives(b);
+    const hand = this.worn.weapon ? need(gear, this.worn.weapon, 'gear.csv') : null;
+    this.weapon = hand?.weapon ? weapon(hand.weapon) : this.own;
+    this.edge = hand?.element || null;
     this.maxHp = Math.max(1, this.healthNow() + this.bonus.health);
     this.maxStamina = maxStamina(this.scores) + this.bonus.stamina;
     this.maxMana = this.job.castingStat ? maxMana(this.job, this.scores) + this.bonus.mana : 0;
@@ -138,15 +150,33 @@ export class Hero extends Actor {
     this.refresh();
     this.refill();
   }
-  canWear(g: GearData): boolean {
-    return g.fits === 'any' || g.fits === this.weapon.family;
+  /** What the weapon in the hand leaves in a wound besides steel. */
+  private edge: Element | null = null;
+  /** Whether somebody of this class can use such a thing at all. */
+  mayUse(g: GearData): boolean {
+    if (!g.made) return g.fits === 'any' || g.fits === this.own.family;
+    const C = bagRules.classes[this.who.job as keyof typeof bagRules.classes];
+    if (g.category === 'weapons') return C.subs.includes(g.sub) || (g.hands === 1 && C.subs.includes(`${g.sub}1`));
+    return !g.cut || C.cuts.includes(g.cut);
   }
-  wear(id: string | null, slot: GearSlot): void {
+  canWear(g: GearData): boolean {
+    return g.level <= this.level && this.mayUse(g);
+  }
+  /** Puts something on, or takes it off. Returns false when the bag has no room for what comes off. */
+  wear(id: string | null, slot: GearSlot): boolean {
+    if (!id && this.worn[slot] && this.pack.full) return false;
+    const g = id ? need(gear, id, 'gear.csv') : null;
+    // Two hands on one weapon leave none for a shield, and the other way round
+    const off = this.worn.offhand ? need(gear, this.worn.offhand, 'gear.csv') : null;
+    const now = this.worn.weapon ? need(gear, this.worn.weapon, 'gear.csv') : null;
+    if (slot === 'weapon' && g?.made && g.hands === 2 && off?.sub === 'shield') delete this.worn.offhand;
+    if (slot === 'offhand' && g?.sub === 'shield' && now?.made && now.hands === 2) delete this.worn.weapon;
     // One piece cannot be in two places
     if (id) for (const s of GEAR_SLOTS) if (this.worn[s] === id) delete this.worn[s];
     if (id) this.worn[slot] = id;
     else delete this.worn[slot];
     this.refresh();
+    return true;
   }
   /** True when this piece beats the one worn now. */
   betters(g: GearData): boolean {
@@ -156,13 +186,25 @@ export class Hero extends Actor {
     });
   }
 
+  /** Whether there is room for what lies there. Coins, vials and spells never need any. */
+  accepts(d: Drop): boolean {
+    if (d.kind === 'potion') return this.pack.fits('potion') > 0;
+    if (d.good) return this.pack.fits(d.good) > 0;
+    if (!d.gear || this.bag.includes(d.gear.id)) return true;
+    return !this.pack.full || (this.canWear(d.gear) && placesFor(d.gear).some((s) => !this.worn[s]));
+  }
   /** Picks something up off the ground. */
   take(world: World, d: Drop): void {
     let worn = false;
     let better = false;
     let coins = 0;
     if (d.kind === 'coin') coins = 1;
-    else if (d.kind === 'potion') this.potions++;
+    else if (d.kind === 'potion') this.pack.give('potion');
+    else if (d.good) {
+      const n = this.pack.give(d.good, d.n ?? 1);
+      // Whatever did not fit stays where it is
+      if (n < (d.n ?? 1)) world.drops.push({ ...d, n: (d.n ?? 1) - n, age: 0, held: true });
+    }
     else if (d.kind === 'vial') {
       const amount = Math.max(1, Math.round(this.maxHp * loot.vialHeal));
       this.hp = Math.min(this.maxHp, this.hp + amount);
@@ -172,9 +214,9 @@ export class Hero extends Actor {
       if (this.bag.includes(d.gear.id)) coins = loot.duplicateCoins;
       else {
         better = this.betters(d.gear);
-        this.bag.push(d.gear.id);
+        this.pack.store(d.gear.id, true);
         // An empty place on the body is filled at once. Swapping is the player's choice.
-        const free = placesFor(d.gear).find((s) => !this.worn[s]);
+        const free = this.canWear(d.gear) ? placesFor(d.gear).find((s) => !this.worn[s]) : undefined;
         if (free) {
           this.wear(d.gear.id, free);
           worn = true;
@@ -182,11 +224,12 @@ export class Hero extends Actor {
       }
     }
     this.coins += coins;
-    world.emit({ type: 'take', kind: d.kind, gear: d.gear, worn, better, coins, spell: d.spell });
+    world.emit({ type: 'take', kind: d.kind, gear: d.gear, worn, better, coins, spell: d.spell, good: d.good, n: d.n });
   }
 
   /** Health that comes back over some seconds. */
-  mend(world: World, amount: number, seconds: number): void {
+  mend(world: World, given: number, seconds: number, medicine = false): void {
+    const amount = given * (medicine ? 1 + this.talents.gives('potion') / 100 : 1);
     this.mends.push({ left: amount, rate: amount / seconds });
     world.emit({ type: 'heal', actor: this, amount: Math.round(Math.min(amount, this.maxHp - this.hp)) });
   }
@@ -224,7 +267,7 @@ export class Hero extends Actor {
     const P = this.powers;
     P.tick(world);
     this.posing -= TICK;
-    this.attackCooldown -= TICK * P.haste;
+    this.attackCooldown -= TICK * P.haste * (1 + this.talents.gives('haste') / 100);
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - TICK);
     this.potionCooldown = Math.max(0, this.potionCooldown - TICK);
     this.wantDodge = Math.max(0, this.wantDodge - TICK);
@@ -232,8 +275,8 @@ export class Hero extends Actor {
     this.swing = Math.max(0, this.swing - TICK / this.swingTime);
     this.steady -= TICK;
     this.staminaDelay -= TICK;
-    if (this.staminaDelay <= 0) this.stamina = Math.min(this.maxStamina, this.stamina + T.hero.staminaRegen * TICK);
-    if (this.maxMana) this.mana = Math.min(this.maxMana, this.mana + T.hero.manaRegen * P.manaRate * TICK);
+    if (this.staminaDelay <= 0) this.stamina = Math.min(this.maxStamina, this.stamina + T.hero.staminaRegen * (1 + (this.talents.gives('stamina') + (this.maxMana ? 0 : this.talents.gives('regen'))) / 100) * TICK);
+    if (this.maxMana) this.mana = Math.min(this.maxMana, this.mana + T.hero.manaRegen * P.manaRate * (1 + this.talents.gives('regen') / 100) * TICK);
     for (const m of this.mends) {
       const step = Math.min(m.left, m.rate * TICK);
       m.left -= step;
@@ -377,6 +420,11 @@ export class Hero extends Actor {
     this.staminaDelay = tuning.hero.staminaDelay;
   }
 
+  /** Out of the bag, with the game standing still: no waiting for the last one. */
+  drinkNow(world: World): void {
+    this.potionCooldown = 0;
+    this.drink(world);
+  }
   private drink(world: World): void {
     if (this.potionCooldown > 0 || this.hp >= this.maxHp) return;
     if (this.powers.on('rage')) {
@@ -389,7 +437,7 @@ export class Hero extends Actor {
     }
     this.potions--;
     this.potionCooldown = tuning.potion.cooldown;
-    this.mend(world, this.maxHp * tuning.potion.heal, tuning.potion.time);
+    this.mend(world, this.maxHp * tuning.potion.heal, tuning.potion.time, true);
   }
 
   /** The spell in hand: the one chosen from the book, or the one in the blood. Anyone else holding a staff throws fire. */
@@ -486,9 +534,19 @@ export class Hero extends Actor {
     const unaware = !target.alert || P.surprise > 0;
     const sneak = unaware ? 1 + tuning.hero.sneakBonus + (this.who.job === 'rogue' ? abilities.sneak.rogue : 0) : 1;
     const times = sure ? abilities.cutthroat.critDamage : crit ? tuning.hero.critDamage : 1;
+    if (this.edge && !how.element && !how.spell) how = { ...how, element: this.edge };
     const dealt = world.strike(target, { amount: damage * P.damage(world, how) * sneak * times, x, y, knock, by: this, crit, kind: how.element, pierce: sure });
+    this.bite(world, target, dealt, how);
     if (sure) afflict(world, target, 'bleeding', abilities.cutthroat.bleedTime, abilities.cutthroat.bleed, this);
     this.leave(world, target, dealt, how);
+  }
+
+  /** Fire, frost and venom that somebody has worked into a blade. */
+  private bite(world: World, target: Actor, dealt: number, how: How): void {
+    const E = bagRules.gear.edge;
+    if (!this.edge || how.spell || dealt <= 0 || how.element !== this.edge || !world.rng.chance(E.chance)) return;
+    const status = E.status[this.edge as keyof typeof E.status];
+    if (status) afflict(world, target, status as 'burning', E.seconds, E.power * (1 + this.level * 0.08), this);
   }
 
   /** The edge of a burst, or one touch of a ray: no critical hits, but everything else counts. */

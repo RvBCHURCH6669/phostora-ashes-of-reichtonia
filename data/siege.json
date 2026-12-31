@@ -27,11 +27,13 @@
   ],
   "shop": {
     "prices": {
-      "uncommon": 45,
-      "rare": 110,
-      "epic": 230
+      "common": 20,
+      "fine": 45,
+      "masterwork": 110,
+      "legendary": 230
     },
     "sells": 0.3,
+    "sellsGoods": 0.5,
     "wares": 6,
     "potion": 14,
     "mostPotions": 9,
