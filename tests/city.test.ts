@@ -1,3 +1,7 @@
+import { ATHANOR } from '../src/art/athanor';
+import { HOUSES } from '../src/art/houses';
+import { MIDSTAD } from '../src/art/midstad';
+import { WHITE_CITY } from '../src/art/whiteCity';
 import { describe, expect, it } from 'vitest';
 import { midstad } from '../src/core/midstadData';
 import { census, city, cityMap, type CityPlan } from '../src/world/city';
@@ -53,5 +57,9 @@ describe('Midstad', () => {
       expect(count(few, small)).toBeLessThan(count(all, small) * 0.65);
       for (const type of ['building', 'tower', 'signpost', 'lamp', 'flag', 'stall']) expect(count(few, (t) => t === type)).toBe(count(all, (t) => t === type));
     }
+  });
+  it('never shares the name of a house with another city, or one of them gets the wrong houses', () => {
+    const names = [ATHANOR, WHITE_CITY, HOUSES, MIDSTAD].flatMap((x) => Object.keys(x));
+    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   });
 });

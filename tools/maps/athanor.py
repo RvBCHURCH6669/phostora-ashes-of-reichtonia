@@ -36,7 +36,7 @@ fill(20, 108, 24, 114, 'q'); fill(150, 108, 153, 113, 'q'); fill(162, 108, 165, 
 # ---- The upper city, which can only be looked at: it lies behind its wall
 fill(0, 0, W, 52, 'T')
 for x in range(0, 200, 20): B('aqueduct', x, 24, 20, 2, 9, x // 20)
-for i, x in enumerate(range(20, 180, 20)): B('terrace', x, 52, 20, 1, 3, i)
+for i, x in enumerate(range(20, 180, 20)): B('upper_wall', x, 52, 20, 1, 3, i)
 fill(84, 40, 116, 52, 'H'); fill(30, 45, 170, 47, 'H'); fill(54, 33, 86, 35, 'H'); fill(114, 33, 146, 35, 'H'); fill(20, 34, 54, 36, 'H'); fill(146, 34, 180, 36, 'H')
 B('great_temple', 87, 44, 26, 11, 8)
 B('library', 56, 45, 20, 8, 7.6, 1)

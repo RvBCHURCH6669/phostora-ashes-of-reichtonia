@@ -11,7 +11,7 @@ import { blank, dot } from './tiles';
 /** Houses, temples and gates of Tripolis: Roman stone among steep northern roofs. Drawn from the front, a little from above. */
 export interface BuildingPlan {
   style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire' | 'clanhall' | 'deephall' | 'sunhouse' | 'glasshouse' | 'legate'
-    | 'great_temple' | 'library' | 'tholos' | 'longhall' | 'townhouse' | 'gallery' | 'lighthouse' | 'shipshed' | 'arch' | 'aqueduct' | 'theatre' | 'terrace' | 'baths' | 'monument' | 'pergola'
+    | 'upper_wall' | 'great_temple' | 'library' | 'tholos' | 'longhall' | 'townhouse' | 'gallery' | 'lighthouse' | 'shipshed' | 'arch' | 'aqueduct' | 'theatre' | 'terrace' | 'baths' | 'monument' | 'pergola'
     | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'terrace' | 'cathedral' | 'roundtower' | 'castle' | 'bastion' | 'gatetower';
   /** Width, depth and height of the walls, in metres. */
   w: number;
