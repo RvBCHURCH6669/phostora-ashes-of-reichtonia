@@ -42,6 +42,8 @@ export interface Screen {
   zoom(far: number, seconds: number): void;
   /** Shows what a people offers. Calls back with true when the hero stands with them. */
   side(id: string, over: (chosen: boolean) => void): void;
+  /** Down to the great map on the table. It fills the screen until the player has seen enough. */
+  atlas(at: Point, over: () => void): void;
   /** Opens a trader's table. */
   shop(kind: 'smith' | 'healer' | 'supplies' | 'seer', over: () => void): void;
   /** Draws the hero again, in what they wear now. */
@@ -163,6 +165,17 @@ export class Story {
       this.talking = true;
       this.world.scene = true;
       this.screen.shop(kind, () => {
+        this.talking = false;
+        this.world.scene = false;
+      });
+    } });
+  }
+  /** The map on the council's table can be looked at from here on. */
+  atlasAt(at: Point, r: number): void {
+    this.world.uses.push({ x: at.x, y: at.y, r, label: 'use.atlas', act: () => {
+      this.talking = true;
+      this.world.scene = true;
+      this.screen.atlas(at, () => {
         this.talking = false;
         this.world.scene = false;
       });

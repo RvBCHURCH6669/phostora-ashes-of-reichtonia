@@ -1,4 +1,6 @@
 import type { PadButton, PadMenus } from '../core/gamepad';
+import type { Point } from '../core/settings';
+import { charts } from './chart';
 import { moveFocus } from './dom';
 import { steers } from './focusRows';
 import type { Picker } from './picker';
@@ -37,6 +39,14 @@ export class PadMenu implements PadMenus {
     return screens.at(-1) ?? null;
   }
 
+  /** The chart in front, unless something on it has the highlight. */
+  sticks(left: Point, right: Point, dt: number): boolean {
+    const layer = this.host.talk.open || this.host.picker.open ? null : this.layer();
+    const chart = layer && charts.get(layer);
+    if (!chart?.canvas.isConnected) return false;
+    chart.sticks(left, right, dt);
+    return true;
+  }
   move(dx: number, dy: number): void {
     const { talk, picker } = this.host;
     if (picker.open) return picker.pad(dx, dy);
@@ -107,6 +117,8 @@ export class PadMenu implements PadMenus {
     if (b === 'back') return host.select();
     const layer = this.layer();
     if (!layer) return;
+    const chart = charts.get(layer);
+    if (chart?.canvas.isConnected && chart.button(b)) return;
     if (b === 'b') {
       const close = layer.matches('.cover') ? null : layer.querySelector<HTMLElement>('[data-back]');
       if (close) close.click();

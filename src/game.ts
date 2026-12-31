@@ -11,12 +11,13 @@ import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
 import { copyCharacter, dressed, plainCharacter, readCharacter, weaponOf, type Character } from './core/character';
-import { barks, bosses, enemies, gear, spells, type GearSlot } from './core/data';
+import { barks, bosses, enemies, gear, spells, tuning, type GearSlot } from './core/data';
 import { coin, gearPicture, goodPicture, scrollPicture, vial } from './art/loot';
 import { bagRules, goods } from './core/items';
 import { showError, startAgain, wantsAgain } from './core/errors';
 import { Pad } from './core/gamepad';
 import { Input, type Action } from './core/input';
+import { Journal, type Explored } from './core/journal';
 import { Loop } from './core/loop';
 import { Passage } from './core/passage';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
@@ -45,6 +46,8 @@ import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
 import { keepPlace } from './ui/keepPlace';
+import { AtlasScreen } from './ui/atlas';
+import { MapScreen } from './ui/mapscreen';
 import { Menus } from './ui/menus';
 import { PadMenu } from './ui/padmenus';
 import { Rewards } from './ui/rewards';
@@ -152,7 +155,8 @@ export class Game {
       if (this.input.device === 'gamepad') this.padMenu.settle();
     });
     this.hud = new Hud(this.input, this.touch, this.pad);
-    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('sheet.title'), onclick: () => this.openSheet() }, icon('person')), h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openBag() }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')));
+    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('sheet.title'), onclick: () => this.openSheet() }, icon('person')), h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openBag() }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')), h('button', { class: 'btn icon-btn', 'aria-label': t('map.open'), onclick: () => this.openMap() }, icon('map')));
+    this.hud.onMap = () => this.openMap();
     keepPlace(this.root);
     this.root.append(this.hud.el, this.touch.el, this.corner, this.fps, h('div', { class: 'rotate' }, t('rotate')));
     this.menus = new Menus({
@@ -177,6 +181,7 @@ export class Game {
         const now = this.director?.goal ?? '';
         return { now, done: String(this.flags.log ?? '').split(',').filter(Boolean).map((k) => t(k)).filter((g) => g !== now).reverse() };
       },
+      map: () => this.showMap(),
       controls: (bind) => controlsPage(this.input, this.pad, bind),
       quit: () => this.toTitle(),
       toggleDebug: () => this.debugMenu.toggle(),
@@ -253,6 +258,7 @@ export class Game {
 
   private toTitle(): void {
     this.turn++;
+    this.closing = null;
     this.music.heart(0);
     this.passage.stop();
     this.curtain.late(null);
@@ -278,6 +284,91 @@ export class Game {
     this.setMode('paused');
     this.menus.closeAll();
     this.menus.bag();
+  }
+
+  /** What the hero remembers of the world. */
+  journal = new Journal();
+  private explored: Explored | null = null;
+  private chartPage: MapScreen | null = null;
+  /** Straight from the game to the map, and back again. Only a film or a talk is in the way. */
+  private openMap(): void {
+    if (this.mode !== 'playing' || !this.world || this.talk.open || document.body.classList.contains('filming') || this.curtain.isDark) return;
+    this.setMode('paused');
+    this.menus.closeAll();
+    this.showMap();
+  }
+  private showMap(): void {
+    const w = this.world;
+    if (!w || !this.explored) return;
+    this.chartPage?.dispose();
+    const page = (this.chartPage = new MapScreen({
+      journal: this.journal,
+      world: w,
+      explored: this.explored,
+      load: (area) => this.areaMap(area),
+      name: (area) => t(`area.${area}`),
+      travel: null,
+      whyNot: t('map.noTravel'),
+      back: () => void (this.menus.back() || this.resume()),
+      say: (text) => toast(this.root, text),
+    }));
+    this.menus.whole(page.el);
+  }
+  /** Other areas as maps, made once and kept as long as the page is open. */
+  private readonly otherMaps = new Map<string, GameMap>();
+  private areaMap(area: string): GameMap {
+    let m = this.otherMaps.get(area);
+    if (!m) this.otherMaps.set(area, (m = new GameMap(mapData(area, area === 'midstad' ? Number(this.flags.siege ?? 0) : 0))));
+    return m;
+  }
+  /** Uncovers the map around the hero, and writes down the places they come to. */
+  private seenAt = { x: -99, y: -99 };
+  private look(w: World): void {
+    const h = w.hero;
+    if (!this.explored || !h.alive || w.scene || Math.hypot(h.x - this.seenAt.x, h.y - this.seenAt.y) < 0.8) return;
+    this.seenAt = { x: h.x, y: h.y };
+    this.explored.reveal(h.x, h.y, w.map.data.city ? tuning.map.city : tuning.map.reveal);
+    const area = w.map.data.id;
+    for (const p of w.map.data.places ?? []) if (Math.hypot(p.x - h.x, p.y - h.y) < (p.r ?? 9)) this.journal.note(area, { id: p.id, name: p.name, kind: p.kind, x: p.x, y: p.y });
+    for (const o of w.map.data.objects) if (o.type === 'waystone' && Math.hypot(o.x - h.x, o.y - h.y) < 9) this.journal.note(area, { id: String(o.id ?? `stone-${Math.round(o.x)}-${Math.round(o.y)}`), name: String(o.name ?? t('map.stone')), kind: 'stone', x: o.x, y: o.y });
+  }
+
+  /** What has to happen before the game goes on: the camera comes back up from the table. */
+  private closing: (() => void) | null = null;
+  /** The camera swoops down to the table, and into the map. Any button skips the way there. */
+  private openAtlas(at: { x: number; y: number }, over: () => void): void {
+    const w = this.world!;
+    const { turn } = this;
+    this.input.release();
+    this.touch.setActive(false);
+    w.lookAt = { x: at.x, y: at.y - 0.4 };
+    this.view?.zoom(0.36, 1.05);
+    this.music.unroll();
+    let shown = false;
+    const page = new AtlasScreen({ journal: this.journal, flags: this.flags, back: () => this.resume() });
+    const show = (): void => {
+      if (shown || turn !== this.turn) return;
+      shown = true;
+      for (const e of ['keydown', 'pointerdown'] as const) removeEventListener(e, show, true);
+      this.setMode('paused');
+      this.menus.closeAll();
+      this.menus.whole(page.el);
+      this.closing = () => {
+        this.music.unroll(0.5);
+        this.view?.zoom(1, 0.8);
+        w.lookAt = null;
+        page.leave(() => {
+          if (turn !== this.turn) return;
+          this.menus.closeAll();
+          this.setMode('playing');
+          over();
+        });
+      };
+    };
+    setTimeout(show, 900);
+    setTimeout(() => {
+      if (!shown) for (const e of ['keydown', 'pointerdown'] as const) addEventListener(e, show, true);
+    }, 120);
   }
 
   private openSheet(): void {
@@ -463,7 +554,11 @@ export class Game {
       this.hud.portrait(who);
       this.hud.fresh();
       this.view.gripUp = Math.round((13 * measure(who, false).grip) / 0.95);
-      this.hud.drawMapBase(map);
+      this.journal = Journal.load(d.journal);
+      this.journal.visit(map.data.id);
+      this.explored = this.journal.explored(map.data.id, map.w, map.h);
+      this.seenAt = { x: -99, y: -99 };
+      this.hud.map.show(map, this.explored);
       this.setMode('playing');
       this.music.scene(map.data.id);
       if (chapter && d.checkpoint === 'start') this.curtain.shut();
@@ -544,6 +639,7 @@ export class Game {
         });
         this.padMenu.settle();
       },
+      atlas: (at, over) => this.openAtlas(at, over),
       redress: () => this.redress(),
       banners: (state, kind) => this.view?.scenery.banners(state, kind),
       alarm: (side) => {
@@ -660,6 +756,8 @@ export class Game {
 
   private snapshot(place: string): SaveData {
     const hero = this.world!.hero;
+    const { map } = this.world!;
+    if (this.explored) this.journal.share.set(map.data.id, this.explored.share((x, y) => !map.blocks(x, y)));
     return {
       version: SAVE_VERSION,
       savedAt: Date.now(),
@@ -669,6 +767,7 @@ export class Game {
       seed: this.world!.rng.int(0, 1e9),
       player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn }, pack: hero.pack.save(), talents: hero.talents.save() },
       flags: { ...this.flags, day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
+      journal: this.journal.save(),
     };
   }
 
@@ -717,6 +816,10 @@ export class Game {
       return;
     }
     if (a === 'debug') this.debugMenu.toggle();
+    if (a === 'map') {
+      if (this.mode === 'playing') this.openMap();
+      else if (this.mode === 'paused' && this.root.querySelector('.mapscreen')) this.menus.back() || this.resume();
+    }
     if (a === 'inventory') {
       if (this.mode === 'playing') this.openBag();
       else if (this.mode === 'paused' && this.root.querySelector('.bagpanel')) this.menus.back() || this.resume();
@@ -745,6 +848,11 @@ export class Game {
   }
 
   private resume(): void {
+    if (this.closing) {
+      const end = this.closing;
+      this.closing = null;
+      return end();
+    }
     this.menus.closeAll();
     this.setMode('playing');
     this.redress();
@@ -774,6 +882,7 @@ export class Game {
     }
     w.tick(this.input.sample(), this.input.device === 'touch');
     if (this.mode === 'playing') this.director?.tick(w);
+    this.look(w);
     this.music.fight(w.inCombat);
     // A phone that cannot keep up gets a smaller battle, not a slower one
     const share = this.loop.fps / this.loop.target;
@@ -793,6 +902,7 @@ export class Game {
       if (e.type === 'rest') this.rested();
       if (e.type === 'take' && e.spell && !e.coins) this.hud.card(null, spells.get(e.spell)!.name, t('take.scroll'), '#b494ff', `spell_${e.spell}`);
       if (e.type === 'level') this.hud.moment('level', t('level.title', { n: e.level }), t('level.point', { n: e.health }));
+      if (e.type === 'reveal') this.explored?.reveal(e.x, e.y, e.r);
       if (e.type === 'full') this.hud.say(t('bag.fullItem', { what: e.name || t('bag.more'), n: w.hero.pack.used, max: w.hero.pack.size }), 3);
       if (e.type === 'take' && e.good) {
         const g = goods.get(e.good)!;

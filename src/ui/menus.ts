@@ -3,6 +3,7 @@ import type { Saves, SaveData, Slot } from '../core/save';
 import { SLOTS } from '../core/save';
 import { changeSettings, settings, type Settings } from '../core/settings';
 import { t } from '../core/strings';
+import { charts } from './chart';
 import { button, h, moveFocus, toast } from './dom';
 import { steers } from './focusRows';
 import { icon } from './icons';
@@ -25,6 +26,8 @@ export interface MenuHost {
   sheet(): HTMLElement;
   /** What there is to do now, and what is already done. The newest comes first. */
   goals(): { now: string; done: string[] };
+  /** The large map. */
+  map(): void;
   /** Every key and button, to see and to change. */
   controls(bind: (a: Action, code: string) => void): HTMLElement;
   quit(): void;
@@ -41,6 +44,8 @@ export class Menus {
       const top = this.stack.at(-1);
       if (!top) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
+      const chart = charts.get(top);
+      if (chart?.canvas.isConnected && !e.ctrlKey && !e.metaKey && chart.key(e.code)) return e.preventDefault();
       const slider = tag === 'INPUT' && (e.target as HTMLInputElement).type === 'range';
       const bag = top.querySelector('.bag');
       if (bag && tag !== 'INPUT' && !e.repeat && !e.ctrlKey && !e.metaKey) bag.dispatchEvent(new CustomEvent('bagkey', { detail: e.code }));
@@ -140,6 +145,7 @@ export class Menus {
             button(t('pause.resume'), () => this.host.resume(), 'crimson'),
             button(t('pause.sheet'), () => this.sheet()),
             button(t('pause.bag'), () => this.bag()),
+            button(t('pause.map'), () => this.host.map()),
             button(t('pause.goals'), () => this.goals()),
             button(t('pause.save'), () => this.slots('save')),
             button(t('pause.load'), () => this.slots('load')),

@@ -1,0 +1,52 @@
+{
+  "note": "Every place on the great map in the council chamber, and the regions of the travel map. x and y go from 0 to 256 and from 0 to 192. 'known' says when a place is no longer hidden: always, or once one of these maps was visited. 'beats' are things that happened to the player there; 'if' is a map that was visited or a flag of the story.",
+  "seas": [
+    { "name": "Sea of Shattered Whispers", "x": 139, "y": 135, "size": 1.15, "turn": 0.12 },
+    { "name": "Bay of Sundar", "x": 100, "y": 78, "size": 0.7, "turn": 0.35 },
+    { "name": "Bay of Beasts", "x": 47, "y": 134, "size": 0.7, "turn": 0.1 }
+  ],
+  "lands": [
+    { "name": "REICHTONIA", "x": 103, "y": 105, "size": 1, "turn": 0.16 },
+    { "name": "BRANDARIA", "x": 46, "y": 111, "size": 1, "turn": 0.42 },
+    { "name": "SONDARIA", "x": 60, "y": 68, "size": 1, "turn": -0.38 },
+    { "name": "AERIADOR", "x": 194, "y": 158, "size": 1.3, "turn": -0.42 },
+    { "name": "FROZEN WASTES", "x": 80, "y": 27, "size": 0.85, "turn": 0.2 },
+    { "name": "JAGGED ROCK MOUNTAINS", "x": 198, "y": 37, "size": 0.6, "turn": 0.05 }
+  ],
+  "whirls": [[136, 125], [162, 135], [115, 143], [132, 141], [147, 146]],
+  "places": [
+    { "id": "athanor", "name": "Athanor", "kind": "capital", "flag": "aeriador", "x": 149, "y": 161, "known": ["athanor", "athanor_hall"], "who": "Lowell, half-elves, humans, dwarves, and everybody else who was ever turned away somewhere", "text": "The white harbour of Aeriador. A light burns in every window for people who have not arrived yet.", "beats": [ { "if": "athanor", "text": "Your ship came in here, with Tripolis still burning behind it." }, { "if": "athanor_hall", "text": "In this room Joseph freed his people, and Reichtonia became an empire of its own." }, { "if": "the_crossing", "text": "You sailed from here again, under Brandari sails." } ] },
+    { "id": "aeriador", "name": "Aeriador", "kind": "land", "flag": "aeriador", "x": 190, "y": 150, "known": ["athanor", "athanor_hall"], "who": "Lowell, half-elves, and all thirteen peoples of the council", "text": "Nolan's country. Green plains in the middle, deep forest in the south, a pale desert in the east.", "beats": [] },
+    { "id": "tripolis", "name": "Tripolis", "kind": "capital", "flag": "empire", "x": 97, "y": 95, "known": ["tripolis_jail", "tripolis_street", "tripolis_docks"], "who": "Reichtonians", "text": "The capital of Reichtonia, at the end of a narrow inlet. The sky opened over it.", "beats": [ { "if": "tripolis_jail", "text": "You woke up here, in a cell, on the day the world ended." }, { "if": "tripolis_docks", "text": "You held the pier until the last ship had cast off." } ] },
+    { "id": "reichtonia", "name": "Reichtonia", "kind": "land", "flag": "empire", "x": 112, "y": 109, "known": ["tripolis_jail", "tripolis_street", "tripolis_docks", "march"], "who": "Reichtonians, and a few Brandari and wood elves", "text": "Farms, vineyards and old straight roads. Its people build like Romans and pray like people who mean it.", "beats": [ { "if": "march", "text": "You took the villagers of the valley with you, house by house." } ] },
+    { "id": "cove", "name": "The hidden beach", "kind": "village", "flag": "brandaria", "x": 116, "y": 121, "known": ["cove"], "who": "Nobody. That was the point of it", "text": "A beach without a name between two cliffs. Lucian's boats landed here at night.", "beats": [ { "if": "cove", "text": "You waded ashore here in the dark." } ] },
+    { "id": "pass", "name": "The pass", "kind": "tower", "flag": "brandaria", "x": 82, "y": 112, "known": ["pass"], "who": "Highland rangers", "text": "One road between two mountains. Snow comes early and stays late.", "beats": [ { "if": "pass", "text": "You were the last to get through before the demons did." } ] },
+    { "id": "wall", "name": "The Highlanders' wall", "kind": "keep", "flag": "brandaria", "x": 74, "y": 110, "known": ["the_wall"], "who": "Highlanders", "text": "It had never fallen.", "beats": [ { "if": "the_wall", "text": "Fergus and his clan stood here for you. You drank to him." } ] },
+    { "id": "midstad", "name": "Midstad", "kind": "capital", "flag": "brandaria", "x": 65, "y": 106, "known": ["midstad", "midstad_hall"], "who": "Brandari: Highlanders and Lowlanders", "text": "Walls inside walls inside walls, and a castle on a rock in the middle. Lucian was a boy here.", "beats": [ { "if": "midstad", "text": "You came through the gate on the king's own cart." }, { "if": "done", "text": "Sixty nights. You were on the wall for every one of them." } ] },
+    { "id": "brandaria", "name": "Brandaria", "kind": "land", "flag": "brandaria", "x": 50, "y": 116, "known": ["the_wall", "midstad", "midstad_hall", "old_road"], "who": "Highlanders of the clans, and Lowlanders", "text": "\"Highland or Lowland, we all stand on the same land.\"", "beats": [] },
+    { "id": "vektoran", "name": "Vektoran", "kind": "city", "flag": "", "x": 91, "y": 125, "known": ["always"], "who": "Fishers and river traders", "text": "A town at the mouth of the great river, in yellow dry country.", "beats": [] },
+    { "id": "phosteria", "name": "Phosteria", "kind": "city", "flag": "", "x": 37, "y": 84, "known": ["always"], "who": "Miners and herders", "text": "Far in the west, right under the mountains that keep the desert out.", "beats": [] },
+    { "id": "deldacia", "name": "Del'Dacia", "kind": "capital", "flag": "sundarians", "x": 60, "y": 74, "known": ["athanor", "athanor_hall"], "who": "Sundarians, and the Sun Warriors", "text": "The golden city of the Sundarians. The sun does not ask who deserves it.", "beats": [] },
+    { "id": "sundaria", "name": "Sondaria", "kind": "land", "flag": "sundarians", "x": 71, "y": 66, "known": ["athanor", "athanor_hall"], "who": "Sundarians", "text": "A desert as yellow as a bell. Slow to anger. Slow to everything.", "beats": [] },
+    { "id": "silverwood", "name": "Silverwood", "kind": "city", "flag": "", "x": 55, "y": 51, "known": ["always"], "who": "Trappers, and those who do not want to be found", "text": "Snow on black trees, under the chain of grey mountains.", "beats": [] },
+    { "id": "silvacin", "name": "Silvacin", "kind": "land", "flag": "silvacin", "x": 192, "y": 74, "known": ["athanor", "athanor_hall"], "who": "Tieflings of the glass cities, and those who live in the deep woods", "text": "\"You did not see us. That was a kindness.\"", "beats": [] },
+    { "id": "eldoria", "name": "Eldoria", "kind": "city", "flag": "", "x": 179, "y": 73, "known": ["always"], "who": "Sailors and woodcutters", "text": "The harbour on the west coast of the green continent, with Short Island in front of it.", "beats": [] },
+    { "id": "holds", "name": "The dwarven holds", "kind": "keep", "flag": "dwarves", "x": 200, "y": 45, "known": ["athanor", "athanor_hall"], "who": "Dwarves", "text": "\"Stone remembers who stood on it.\" Doors like vaults, copper, and forges that never go out.", "beats": [ { "if": "done", "text": "They came down from the mountain with Nolan when nobody else was left to come." } ] },
+    { "id": "elven", "name": "The Elven Isles", "kind": "isle", "flag": "", "x": 25, "y": 34, "known": ["athanor", "athanor_hall"], "who": "High elves. No half-elf may stay", "text": "Children with the wrong ears are put in a boat with one lantern. Nobody who left has found the way back.", "beats": [] },
+    { "id": "zenith", "name": "Port Zenith", "kind": "city", "flag": "", "x": 82, "y": 146, "known": ["always"], "who": "Traders from everywhere", "text": "The largest of the southern islands, and the last harbour before the open sea.", "beats": [] }
+  ],
+  "routes": {
+    "tripolis_jail": "tripolis", "tripolis_street": "tripolis", "tripolis_docks": "tripolis", "the_ship": "", "athanor": "athanor", "athanor_hall": "athanor", "the_crossing": "", "cove": "cove", "march": "reichtonia", "pass": "pass", "the_wall": "wall", "old_road": "brandaria", "midstad": "midstad", "midstad_hall": "midstad"
+  },
+  "regions": [
+    { "id": "tripolis", "place": "tripolis", "areas": ["tripolis_jail", "tripolis_street", "tripolis_docks"] },
+    { "id": "sea", "place": "", "name": "On the water", "x": 122, "y": 118, "areas": ["the_ship", "the_crossing"] },
+    { "id": "athanor", "place": "athanor", "areas": ["athanor", "athanor_hall"] },
+    { "id": "coast", "place": "cove", "areas": ["cove"] },
+    { "id": "valley", "place": "reichtonia", "areas": ["march"] },
+    { "id": "pass", "place": "pass", "areas": ["pass"] },
+    { "id": "wall", "place": "wall", "areas": ["the_wall"] },
+    { "id": "glen", "place": "brandaria", "areas": ["old_road"] },
+    { "id": "midstad", "place": "midstad", "areas": ["midstad", "midstad_hall"] }
+  ]
+}

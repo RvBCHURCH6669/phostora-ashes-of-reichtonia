@@ -10,9 +10,9 @@ import { glyph, glyphEl } from './controls';
 
 import type { World } from '../combat/world';
 import { bloodColours } from '../entities/powers';
-import type { GameMap } from '../world/map';
 import { h } from './dom';
 import { icon } from './icons';
+import { MiniMap } from './minimap';
 import type { TouchControls } from './touch';
 
 export function pictureCanvas(p: Picture): HTMLCanvasElement {
@@ -32,13 +32,6 @@ export function pictureCanvas(p: Picture): HTMLCanvasElement {
   c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.px), p.w, p.h), -x0, -y0);
   return c;
 }
-
-const MAP_COLOURS: Record<string, [number, number, number, number]> = {
-  floor: [112, 102, 150, 235], brick: [132, 72, 98, 235], wall: [38, 28, 56, 235], lava: [240, 92, 36, 255], void: [0, 0, 0, 0],
-  grass: [84, 128, 84, 235], road: [176, 116, 112, 245], water: [120, 130, 214, 245], thicket: [44, 58, 62, 235],
-  straw: [150, 122, 96, 235], carpet: [150, 50, 70, 235], bars: [120, 160, 200, 255], gate: [230, 190, 110, 255], paving: [140, 126, 132, 240], cobble: [112, 100, 112, 235], planks: [140, 100, 76, 240], fence: [70, 80, 104, 240], sea: [44, 60, 110, 240], building: [58, 34, 44, 240],
-  sand: [196, 172, 128, 235], snow: [208, 216, 232, 235], field: [120, 92, 66, 235], rock: [116, 112, 130, 235], abyss: [24, 28, 48, 235], rampart: [226, 214, 190, 255],
-};
 
 /** One long bar the story shows: how full it is, from 0 to 1. */
 export interface Gauge {
@@ -65,7 +58,6 @@ export class Hud {
   private readonly prompt = h('div', { class: 'prompt' });
   /** Where the next demons come from. */
   private readonly alarmEl = h('div', { class: 'alarm', role: 'status' });
-  private trail: { x: number; y: number }[] = [];
   private readonly shown = new Map<string, string>();
   private denied: [number, number] = [0, 0];
   private readonly bars: Record<'health' | 'stamina' | 'mana', Bar>;
@@ -93,17 +85,15 @@ export class Hud {
   private readonly potionCount = h('span', { class: 'count' });
   private readonly touchCount = h('span', { class: 'count' });
   private readonly slots = new Map<string, HTMLElement>();
-  private readonly map = h('canvas', { class: 'minimap', 'aria-hidden': 'true' });
+  readonly map = new MiniMap();
+  /** Opens the large map. */
+  onMap: () => void = () => undefined;
   private readonly face = h('div', { class: 'face' });
   private readonly hotbar = h('div', { class: 'hotbar' });
   /** The small signs on the hotbar, and what each is for. */
   private readonly keys: [HTMLElement, Action | null][] = [];
   private readonly commandName = h('span', { class: 'cmdname' });
   private commandShown = '?';
-  /** How many metres the small map shows. */
-  private span = 56;
-  private mapBase: HTMLCanvasElement | null = null;
-  private mapNext = 0;
   private noteLeft = 0;
   private weapon = '';
   private place = '';
@@ -141,7 +131,7 @@ export class Hud {
       h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el, h('div', { class: 'xp' }, this.xp), h('div', { class: 'coins' }, icon('coin'), this.purse))),
       this.boss.el,
       this.gauges,
-      h('div', { class: 'side' }, h('div', { class: 'mapbox' }, h('div', {}, this.map)), this.goal, this.cards),
+      h('div', { class: 'side' }, h('button', { class: 'mapbox', type: 'button', tabindex: '-1', 'aria-label': t('map.open'), onclick: () => this.onMap() }, h('div', {}, this.map.canvas)), this.goal, this.cards),
       this.bannerEl,
       this.levelEl,
       this.note,
@@ -157,20 +147,8 @@ export class Hud {
   }
 
   portrait(who: Character): void {
-    this.trail = [];
     this.shown.clear();
     this.face.replaceChildren(pictureCanvas(portrait(who, 44)));
-  }
-
-  drawMapBase(map: GameMap): void {
-    const c = h('canvas', {});
-    c.width = map.w;
-    c.height = map.h;
-    const g = c.getContext('2d')!;
-    const d = g.createImageData(map.w, map.h);
-    for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) d.data.set(MAP_COLOURS[map.cell(x, y)]!, (y * map.w + x) * 4);
-    g.putImageData(d, 0, 0);
-    this.mapBase = c;
   }
 
   /** Writes the keys or buttons of whatever the player is holding right now. */
@@ -178,10 +156,8 @@ export class Hud {
     for (const [el, action] of this.keys) el.replaceChildren(...(action ? (this.input.device === 'gamepad' ? [glyphEl(action, this.input, this.pad)] : [glyph(action, this.input, this.pad)]) : []));
     this.shown.delete('prompt');
   }
-  zoomMap(): void {
-    this.span = this.span === 56 ? 104 : 56;
-    this.mapNext = 0;
-    this.map.parentElement!.parentElement!.classList.toggle('wide', this.span > 56);
+  zoomMap(by = 0): void {
+    this.map.zoom(by);
   }
   /** Shows a command for a moment, so it can be read. */
   private command(world: World): void {
@@ -352,10 +328,7 @@ export class Hud {
     this.nextMoment(dt);
     this.noteLeft -= dt;
     this.note.style.opacity = this.noteLeft > 0 ? String(Math.min(1, this.noteLeft * 3)) : '0';
-    if ((this.mapNext -= dt) <= 0) {
-      this.mapNext = 0.12;
-      this.drawMap(world);
-    }
+    this.map.update(world, dt);
   }
 
   /** Where the little menu of an ability should point. */
@@ -422,11 +395,6 @@ export class Hud {
       if (rescue) this.prompt.replaceChildren(t(this.input.device === 'touch' ? 'prompt.tap' : 'prompt.press'), sign(), t(rest));
       else this.prompt.replaceChildren(...(rest ? [this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)), use?.hold ? t('use.hold', { what: t(rest) }) : t(rest)] : []));
     }
-    const last = this.trail.at(-1);
-    if (!last || Math.hypot(last.x - hero.x, last.y - hero.y) > 1.6) {
-      this.trail.push({ x: hero.x, y: hero.y });
-      if (this.trail.length > 240) this.trail.splice(1, 1);
-    }
   }
 
   /** Darkens a button while it recovers. */
@@ -434,59 +402,4 @@ export class Hud {
     const v = `${Math.round(Math.max(0, Math.min(1, share)) * 100)}%`;
     for (const el of [this.slots.get(id), this.touch.buttonElement(id)]) if (el && el.style.getPropertyValue('--cool') !== v) el.style.setProperty('--cool', v);
   }
-
-  private drawMap(world: World): void {
-    if (!this.mapBase) return;
-    const n = this.span;
-    const c = this.map;
-    if (c.width !== n) c.width = c.height = n;
-    const g = c.getContext('2d')!;
-    g.imageSmoothingEnabled = false;
-    g.clearRect(0, 0, n, n);
-    const ox = Math.round(n / 2 - world.hero.x);
-    const oy = Math.round(n / 2 - world.hero.y);
-    g.drawImage(this.mapBase, ox, oy);
-    const { hero } = world;
-    const mark = (x: number, y: number, s: number, c: string): void => {
-      g.fillStyle = c;
-      g.fillRect(Math.round(ox + x - s / 2), Math.round(oy + y - s / 2), s, s);
-    };
-    if (hero.who.people === 'minotaur') {
-      // Never lost: the way you came, and where it began
-      for (const p of this.trail) mark(p.x, p.y, 1, 'rgb(255 226 160 / 75%)');
-      const s = this.trail[0]!;
-      const inside = (v: number, o: number): number => Math.min(n - 3 - o, Math.max(3 - o, v));
-      mark(inside(s.x, ox), inside(s.y, oy), 3, '#f4c667');
-    }
-    // Places to go to stay on the map: at its edge, if they are too far away
-    for (const k of world.marks) {
-      const x = Math.min(n - 4, Math.max(4, ox + k.x));
-      const y = Math.min(n - 4, Math.max(4, oy + k.y));
-      g.fillStyle = '#1a0c14';
-      g.fillRect(Math.round(x) - 3, Math.round(y) - 3, 7, 7);
-      g.fillStyle = k.kind === 'village' || k.kind === 'house' || k.kind === 'rescue' || k.kind === 'task' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
-      g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
-      if (k.kind === 'rescue' && Math.floor(world.time * 2.4) % 2) {
-        g.strokeStyle = '#ffd24a';
-        g.strokeRect(Math.round(x) - 4.5, Math.round(y) - 4.5, 10, 10);
-      }
-      if (k.kind === 'village' || k.kind === 'rescue') {
-        g.fillStyle = '#7a1c14';
-        g.fillRect(Math.round(x), Math.round(y) - 1, 1, 2);
-        g.fillRect(Math.round(x), Math.round(y) + 2, 1, 1);
-      }
-    }
-    const b = world.beacon;
-    if (b) mark(Math.min(n - 4 - ox, Math.max(3 - ox, b.x)), Math.min(n - 4 - oy, Math.max(3 - oy, b.y)), Math.floor(world.time * 3) % 2 ? 4 : 3, '#ffe88a');
-    const all = world.pet?.aloft || hero.powers.on('wildsight');
-    for (const a of world.actors) {
-      if (!a.alive) continue;
-      // Demons show once they fight or come close. A hawk sees them all.
-      if (a.team === 'demon' && !all && !a.alert && !a.boss && Math.hypot(a.x - hero.x, a.y - hero.y) > 9) continue;
-      const s = a.boss ? 4 : 2;
-      g.fillStyle = a === world.hero ? '#4fe0c8' : a.team === 'hero' ? '#8fd0ff' : a.team === 'folk' ? '#f0e0b0' : '#ff3355';
-      g.fillRect(Math.round(ox + a.x - s / 2), Math.round(oy + a.y - s / 2), s, s);
-    }
-  }
 }
-

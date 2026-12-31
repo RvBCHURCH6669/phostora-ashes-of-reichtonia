@@ -8,7 +8,7 @@ export type PadKind = 'xbox' | 'playstation' | 'switch';
 
 /** What each action needs pressed, unless the player chose something else. */
 export const PAD_DEFAULTS: Partial<Record<Action, PadButton>> = {
-  interact: 'a', block: 'b', dodge: 'x', potion: 'y', commandUse: 'lb', commandCycle: 'rb', ability2: 'lt', ability1: 'rt', sheet: 'back', pause: 'start', mapZoom: 'ls', inventory: 'rs',
+  interact: 'a', block: 'b', dodge: 'x', potion: 'y', commandUse: 'lb', commandCycle: 'rb', ability2: 'lt', ability1: 'rt', sheet: 'back', pause: 'start', mapZoom: 'ls', inventory: 'rs', map: 'up',
 };
 export const PAD_ACTIONS = Object.keys(PAD_DEFAULTS) as Action[];
 export const padFor = (a: Action): PadButton | undefined => (settings.pad[a] as PadButton | undefined) ?? PAD_DEFAULTS[a];
@@ -33,6 +33,8 @@ export interface PadMenus {
   busy(): boolean;
   move(dx: number, dy: number): void;
   press(b: PadButton): void;
+  /** A map that is steered with both sticks. Returns true when there is one. */
+  sticks?(left: Point, right: Point, dt: number): boolean;
 }
 
 /** Reads the first controller that somebody touches. Works with everything that the browser knows, over cable or Bluetooth. */
@@ -127,7 +129,9 @@ export class Pad {
     }
     if (this.menus.busy()) {
       this.input.pad = null;
-      this.browse(dt, down, left);
+      const cross = { x: Number(down.has('right')) - Number(down.has('left')), y: Number(down.has('down')) - Number(down.has('up')) };
+      if (this.menus.sticks?.(cross.x || cross.y ? cross : left, right, dt)) this.way = { x: 0, y: 0 };
+      else this.browse(dt, down, left);
       for (const b of fresh) if (!/^(up|down|left|right)$/.test(b)) this.menus.press(b);
       return;
     }

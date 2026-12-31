@@ -40,6 +40,8 @@ export interface MapData {
   decor?: Decor[];
   /** Midstad is built from a plan as well. */
   city?: City;
+  /** Places with a name. They are written on the map once the hero has been there. */
+  places?: { id: string; name: string; kind: string; x: number; y: number; r?: number }[];
   /** Countryside is grown from a plan instead of being drawn letter by letter. */
   grow?: GrowPlan;
 }

@@ -14,6 +14,8 @@ export interface SaveData {
   seed: number;
   player: Record<string, unknown>;
   flags: Record<string, number | string | boolean>;
+  /** What the hero has seen of the world, and what they wrote on their map. */
+  journal?: unknown;
 }
 
 export interface Store {

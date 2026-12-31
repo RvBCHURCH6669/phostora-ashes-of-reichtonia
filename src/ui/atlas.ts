@@ -1,0 +1,228 @@
+import type { FlagKind } from '../art/flags';
+import { worldSheet, WORLD_H, WORLD_W } from '../art/parchment';
+import type { Journal } from '../core/journal';
+import type { Point } from '../core/settings';
+import { t } from '../core/strings';
+import { Chart } from './chart';
+import { h } from './dom';
+import { icon } from './icons';
+import { atlas, crest, mapWords as words, route, type AtlasPlace } from './mapscreen';
+
+export interface AtlasHost {
+  journal: Journal;
+  flags: Record<string, unknown>;
+  back(): void;
+}
+
+const flags = new Map<string, HTMLCanvasElement>();
+/** A small flag on a pin, as generals put them on a table. */
+function pennant(g: CanvasRenderingContext2D, kind: string, x: number, y: number, s: number, lift: number): void {
+  let c = flags.get(kind);
+  if (!c) flags.set(kind, (c = crest(kind as FlagKind)));
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.fillStyle = 'rgb(40 20 10 / 35%)';
+  g.beginPath();
+  g.ellipse(5, 1, 9, 3, 0, 0, 7);
+  g.fill();
+  g.strokeStyle = '#3a2014';
+  g.lineWidth = 2.2;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(0, -34 - lift);
+  g.stroke();
+  g.fillStyle = '#e8c060';
+  g.beginPath();
+  g.arc(0, -35 - lift, 2.6, 0, 7);
+  g.fill();
+  g.imageSmoothingEnabled = false;
+  g.drawImage(c, 1, -33 - lift, 24, 22);
+  g.strokeRect(1, -33 - lift, 24, 22);
+  g.restore();
+}
+
+/** The great map on the table of the council: the whole known world, to be walked over with a finger. */
+class WorldChart extends Chart {
+  chosen: AtlasPlace | null = null;
+  private started = false;
+  constructor(el: HTMLElement, private readonly host: AtlasHost, private readonly pick: (p: AtlasPlace | null) => void) {
+    super(el, WORLD_W, WORLD_H);
+  }
+  known(p: AtlasPlace): boolean {
+    return p.known.some((k) => k === 'always' || this.host.journal.has(k));
+  }
+  protected override get limits(): [number, number] {
+    // Never so far away that the table shows
+    const fill = Math.max(this.w / this.wide, this.h / this.high);
+    return [fill, fill * 6];
+  }
+  protected override keepIn(): void {
+    super.keepIn();
+    const [hw, hh] = [this.w / 2 / this.zoom, this.h / 2 / this.zoom];
+    this.x = Math.min(this.wide - hw, Math.max(hw, this.x));
+    this.y = Math.min(this.high - hh, Math.max(hh, this.y));
+  }
+  protected begin(): void {
+    if (this.started) return this.keepIn();
+    this.started = true;
+    this.zoom = 0;
+    this.x = this.wide / 2;
+    this.y = this.high * 0.55;
+    this.keepIn();
+  }
+  /** Where the names stand depends on how near one looks. */
+  protected paint(g: CanvasRenderingContext2D): void {
+    const sheet = worldSheet();
+    this.under2(g, sheet.canvas, sheet.k);
+    const k = this.zoom;
+    for (const [x, y] of atlas.whirls) {
+      const p = this.at(x, y);
+      g.strokeStyle = 'rgb(30 70 86 / 75%)';
+      g.lineWidth = Math.max(1, k * 0.22);
+      g.beginPath();
+      for (let i = 0; i < 40; i++) {
+        const a = i * 0.42 - this.time * 0.7;
+        const r = i * 0.085 * k;
+        g.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.62);
+      }
+      g.stroke();
+    }
+    for (const l of atlas.lands) words(g, l.name, ...this.pair(l.x, l.y), k * 3.6 * l.size, l.turn, 'rgb(74 36 20 / 82%)', k * 0.7 * l.size);
+    for (const l of atlas.seas) words(g, l.name, ...this.pair(l.x, l.y), k * 3.1 * l.size, l.turn, '#1f4c5c', k * 0.25);
+    // The way that was travelled, dot by dot
+    const way = route(this.host.journal);
+    if (way.length > 1) {
+      g.strokeStyle = 'rgb(170 30 24 / 85%)';
+      g.lineWidth = Math.max(2, k * 0.42);
+      g.setLineDash([k * 1.4, k * 1.1]);
+      g.lineDashOffset = -this.time * k * 1.2;
+      g.beginPath();
+      way.forEach((q, i) => {
+        const p = this.at(q.x, q.y);
+        if (!i) return g.moveTo(p.x, p.y);
+        const o = this.at(way[i - 1]!.x, way[i - 1]!.y);
+        // Over the sea nobody sails in a straight line
+        g.quadraticCurveTo((o.x + p.x) / 2 + (p.y - o.y) * 0.16, (o.y + p.y) / 2 - (p.x - o.x) * 0.16, p.x, p.y);
+      });
+      g.stroke();
+      g.setLineDash([]);
+    }
+    const near = k > 7.5;
+    const s = Math.min(1.5, 0.55 + k * 0.05);
+    for (const q of [...atlas.places].sort((a, b) => a.y - b.y)) {
+      const p = this.at(q.x, q.y);
+      if (p.x < -60 || p.y < -60 || p.x > this.w + 60 || p.y > this.h + 80) continue;
+      const on = this.chosen?.id === q.id;
+      if (!this.known(q)) {
+        g.beginPath();
+        g.arc(p.x, p.y, 9 * s, 0, 7);
+        g.fillStyle = on ? '#c8a878' : 'rgb(200 172 124 / 80%)';
+        g.strokeStyle = 'rgb(74 46 28 / 70%)';
+        g.lineWidth = 1.6;
+        g.fill();
+        g.stroke();
+        words(g, '?', p.x, p.y + 1, 14 * s);
+        continue;
+      }
+      if (on) {
+        g.beginPath();
+        g.arc(p.x, p.y, 15 * s + Math.sin(this.time * 4) * 2, 0, 7);
+        g.strokeStyle = '#c02a3a';
+        g.lineWidth = 3;
+        g.stroke();
+      }
+      if (q.kind !== 'land') this.town(g, q.kind, p, s);
+      if (q.flag) pennant(g, q.flag, p.x + (q.kind === 'land' ? 0 : 10 * s), p.y, s * (on ? 1.18 : 1), on ? 3 : 0);
+      if (q.kind !== 'land' && (near || q.kind === 'capital' || on)) words(g, q.name, p.x, p.y + 17 * s, 14 * Math.min(1.5, s * 1.05), 0, '#2c1710');
+    }
+  }
+  private pair(x: number, y: number): [number, number] {
+    const p = this.at(x, y);
+    return [p.x, p.y];
+  }
+  private town(g: CanvasRenderingContext2D, kind: string, p: Point, s: number): void {
+    g.save();
+    g.translate(p.x, p.y);
+    g.scale(s, s);
+    g.strokeStyle = '#2c1710';
+    g.lineWidth = 1.5;
+    const house = (x: number, w: number, tall: number, roof: string): void => {
+      g.fillStyle = '#e8d4a8';
+      g.fillRect(x - w / 2, -tall, w, tall);
+      g.strokeRect(x - w / 2, -tall, w, tall);
+      g.beginPath();
+      g.moveTo(x - w / 2 - 1.5, -tall);
+      g.lineTo(x, -tall - w * 0.8);
+      g.lineTo(x + w / 2 + 1.5, -tall);
+      g.closePath();
+      g.fillStyle = roof;
+      g.fill();
+      g.stroke();
+    };
+    const red = '#b8462c';
+    if (kind === 'capital') { house(-8, 6, 6, red); house(8, 6, 6, red); house(0, 7, 12, '#7a3420'); }
+    else if (kind === 'keep' || kind === 'tower') { house(0, kind === 'keep' ? 11 : 6, 10, '#7a7482'); }
+    else if (kind === 'isle') { g.beginPath(); g.arc(0, 0, 4.5, 0, 7); g.fillStyle = '#c8d8c0'; g.fill(); g.stroke(); }
+    else { house(-4, 6, 5, red); if (kind === 'city') house(4, 6, 8, red); }
+    g.restore();
+  }
+  protected tap(p: Point): void {
+    let best: AtlasPlace | null = null;
+    let near = 30 / this.zoom;
+    for (const q of atlas.places) {
+      // The flag can be touched as well as the town under it
+      const d = Math.min(Math.hypot(q.x - p.x, q.y - p.y), q.flag ? Math.hypot(q.x + 14 / this.zoom - p.x, q.y - 24 / this.zoom - p.y) : 99);
+      if (d < near) [near, best] = [d, q];
+    }
+    this.choose(best);
+  }
+  choose(p: AtlasPlace | null): void {
+    this.chosen = p;
+    this.pick(p);
+    if (p) {
+      // Beside the words about it, not under them
+      const zoom = Math.max(this.zoom, Math.min(this.limits[1], this.limits[0] * 1.9));
+      this.goTo(p.x - (this.w * 0.2) / zoom, p.y, zoom);
+    }
+    this.wake();
+  }
+  /** From one place to the next, for keys and shoulder buttons that do not want to search. */
+  next(by: number): void {
+    const list = atlas.places;
+    const at = this.chosen ? list.indexOf(this.chosen) : -1;
+    this.choose(list[(at + by + list.length) % list.length]!);
+  }
+}
+
+/** The map in the council chamber, filling the screen. */
+export class AtlasScreen {
+  readonly el = h('div', { class: 'screen mapscreen atlas' });
+  private readonly chart: WorldChart;
+  constructor(private readonly host: AtlasHost) {
+    const info = h('div', { class: 'mapinfo' });
+    const chart = (this.chart = new WorldChart(this.el, host, (p) => this.info(info, p)));
+    const tool = (name: string, sign: Node | string, act: () => void): HTMLElement => h('button', { class: 'btn icon-btn', type: 'button', 'aria-label': t(`map.${name}`), title: t(`map.${name}`), onclick: act }, sign);
+    this.el.append(chart.canvas, h('div', { class: 'mapbar' }, h('div', { class: 'mapname' }, h('b', {}, t('atlas.title')), h('small', {}, t('atlas.line'))), h('div', { class: 'maptools' }, tool('out', '−', () => chart.step(1 / 1.5)), tool('in', '+', () => chart.step(1.5)), tool('nextPlace', icon('command_next'), () => chart.next(1)), h('button', { class: 'btn', type: 'button', 'data-back': '1', onclick: () => host.back() }, t('close')))), info);
+    const key = chart.key.bind(chart);
+    chart.key = (code) => (code === 'KeyN' || code === 'Tab' ? (chart.next(1), true) : key(code));
+    const press = chart.button.bind(chart);
+    chart.button = (b) => (b === 'y' ? (chart.next(1), true) : b === 'x' ? (chart.next(-1), true) : press(b));
+  }
+  private info(box: HTMLElement, p: AtlasPlace | null): void {
+    box.classList.toggle('open', !!p);
+    if (!p) return void box.replaceChildren();
+    if (!this.chart.known(p)) return void box.replaceChildren(h('b', {}, t('atlas.unknown')), h('p', {}, t('atlas.unknown.line')));
+    const { journal, flags: told } = this.host;
+    const beats = p.beats.filter((b) => journal.has(b.if) || !!told[b.if]);
+    box.replaceChildren(...[p.flag ? crest(p.flag as FlagKind, 38) : null, h('b', {}, p.name), h('p', {}, p.text), h('p', { class: 'who' }, h('i', {}, `${t('atlas.who')} `), p.who), ...beats.map((b) => h('p', { class: 'beat' }, b.text))].filter((e) => e !== null));
+  }
+  /** Out of the picture, back down to the table. */
+  leave(done: () => void): void {
+    this.el.classList.add('rise');
+    setTimeout(() => {
+      this.chart.dispose();
+      done();
+    }, 480);
+  }
+}

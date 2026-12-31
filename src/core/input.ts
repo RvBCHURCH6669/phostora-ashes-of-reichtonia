@@ -4,7 +4,7 @@ import { settings, touchDevice, type Point } from './settings';
 export const ACTIONS = [
   'up', 'down', 'left', 'right',
   'ability1', 'ability2', 'dodge', 'block', 'potion', 'interact',
-  'commandCycle', 'commandUse', 'inventory', 'sheet', 'mapZoom', 'pause', 'debug',
+  'commandCycle', 'commandUse', 'inventory', 'sheet', 'map', 'mapZoom', 'pause', 'debug',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -23,7 +23,8 @@ const DEFAULT_KEYS: Record<Action, string[]> = {
   commandUse: ['KeyX'],
   inventory: ['Tab', 'KeyI'],
   sheet: ['KeyC'],
-  mapZoom: ['KeyM'],
+  map: ['KeyM'],
+  mapZoom: ['KeyN'],
   pause: ['Escape'],
   debug: ['Backquote', 'F1'],
 };

@@ -268,6 +268,39 @@ export class Music {
     blow(0.4, 1.15, 220);
   }
 
+  /** Old paper that is rolled out, and air that rushes past the ears. */
+  unroll(power = 1): void {
+    const c = this.ctx;
+    if (!c || this.asleep) return;
+    const now = c.currentTime;
+    const long = 1.5;
+    const loud = Math.max(0.001, settings.master * settings.effects * 0.5 * power);
+    const n = c.sampleRate * long;
+    const noise = c.createBuffer(1, n, c.sampleRate);
+    const d = noise.getChannelData(0);
+    let crackle = 0;
+    for (let i = 0; i < n; i++) {
+      // Every now and then a fibre gives way
+      if (Math.random() < 0.0016) crackle = 1;
+      crackle *= 0.992;
+      d[i] = (Math.random() * 2 - 1) * (0.35 + crackle);
+    }
+    const src = c.createBufferSource();
+    src.buffer = noise;
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 0.8;
+    f.frequency.setValueAtTime(500, now);
+    f.frequency.exponentialRampToValueAtTime(3200, now + long * 0.55);
+    f.frequency.exponentialRampToValueAtTime(700, now + long);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(loud, now + long * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + long);
+    src.connect(f).connect(g).connect(c.destination);
+    src.start(now);
+    src.stop(now + long);
+  }
   /** A horde that has just been let loose: a wall of voices and feet that swells and rolls over everything. */
   roar(power = 0.9): void {
     const c = this.ctx;

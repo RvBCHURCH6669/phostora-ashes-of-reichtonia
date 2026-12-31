@@ -166,6 +166,9 @@ export class TouchControls {
     zone.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' || id !== -1) return;
       e.preventDefault();
+      // Things of the display under the thumb: the small map can be touched
+      const under = document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.closest('.hud button'));
+      if (under) return under.closest('button')!.click();
       this.input.use('touch');
       id = e.pointerId;
       zone.setPointerCapture(id);

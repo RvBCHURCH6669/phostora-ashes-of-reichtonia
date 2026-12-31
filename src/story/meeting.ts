@@ -230,6 +230,8 @@ export function* meeting(s: Story): Script {
   s.once(council.find((a) => a.kind === 'sen_goblin_m')!, 'hall_krunt');
   s.once(council.find((a) => a.kind === 'sen_aarakocra_f')!, 'hall_selyne');
   s.once(s.get('reich_elder'), 'hall_consul');
+  // The talking is done. The map on the table is free for whoever wants to know where all of this lies
+  s.atlasAt({ x: MID.x, y: 19.75 }, 3.7);
   w.beacon = { x: 20, y: 28.6 };
   yield* s.until(() => s.near(20, 28.8, 1.7));
   w.beacon = null;

@@ -36,7 +36,7 @@ for (const [label, pick] of [['Difficulty', 'Grim'], ['Graphics quality', 'High'
 await page.evaluate(() => { const row = [...document.querySelectorAll('.setting')].find((r) => r.firstChild.textContent === 'Camera distance'); [...row.querySelectorAll('button')][2].focus(); });
 await page.keyboard.press('Enter'); await g.wait(90);
 check('settings, keyboard: the cursor stays', (await here()).text === 'Far' && (await here()).on, JSON.stringify(await here()));
-const top = await page.evaluate(() => { const s = document.querySelector('.settings .scroll'); s.scrollTop = 120; return s.scrollTop; });
+const top = await page.evaluate(() => { const s = document.querySelector('.settings .scroll'); [...document.querySelectorAll('.setting')].find((e) => e.textContent.includes('Camera distance')).scrollIntoView({ block: 'center' }); return s.scrollTop; });
 const wide = page.locator('.setting', { hasText: 'Camera distance' }).getByRole('button', { name: 'Normal' });
 await g.press(wide); await g.wait(90);
 check(`settings, ${size === 'desktop' ? 'mouse' : 'touch'}: the list does not jump`, Math.abs((await page.evaluate(() => document.querySelector('.settings .scroll').scrollTop)) - top) < 60 && (await wide.evaluate((b) => b.classList.contains('on'))));
