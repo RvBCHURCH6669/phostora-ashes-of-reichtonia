@@ -17,7 +17,7 @@ import { mapData } from '../src/world/maps';
 import { SKILLS } from './bot';
 import { tell } from './player';
 
-const intent = (o: Partial<Intent> = {}): Intent => ({ move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set(), ...o });
+const intent = (o: Partial<Intent> = {}): Intent => ({ move: { x: 0, y: 0 }, aim: null, block: false, pressed: new Set(), ...o });
 
 describe('the jail', () => {
   it('sends the guard after about half of the first delay, and the number is in the data', () => {
@@ -84,7 +84,7 @@ describe('peaceful places', () => {
       const swings = (n: number): number => {
         let acts = 0;
         for (let i = 0; i < n; i++) {
-          w.tick(intent({ aim: { x: 0, y: -1 }, attack: true, pressed: new Set(['ability1', 'ability2']) }), false);
+          w.tick(intent({ aim: { x: 0, y: -1 }, pressed: new Set(['attack1', 'attack2', 'attack3', 'attack4', 'attack5'] as const) }), false);
           acts += w.events.filter((e) => (e.type === 'swing' && e.actor === h) || e.type === 'shoot').length + w.shots.length;
           w.events.length = 0;
         }

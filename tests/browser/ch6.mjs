@@ -59,7 +59,7 @@ if (area === 'the_crossing') {
   await shot('sign');
   await page.evaluate((d) => { window.game.world.hero.put(d.x, d.y + 1.4); }, door);
   await g.wait(300);
-  if (size === 'desktop') await page.keyboard.press('KeyF');
+  if (size === 'desktop') await page.keyboard.press('KeyE');
   else await g.press(page.locator('.tbtn[data-id=interact]'));
   await talk(0);
   await g.wait(700);

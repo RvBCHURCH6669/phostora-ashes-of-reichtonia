@@ -303,7 +303,13 @@
   "level": [8, 25],
   "chest": 3
  },
- "ahead": 1,
+ "market": {
+  "wares": 12,
+  "odds": {"common": 0.36, "fine": 0.36, "masterwork": 0.21, "legendary": 0.07},
+  "dear": 1.6,
+  "healer": ["potion", "strong_potion", "antidote", "mana_draught", "scroll_mending"],
+  "supplies": ["bread", "cheese", "smoked_fish", "venison", "scroll_light", "explorer_map", "arrow_bundle", "linen_cloth"]
+ },
  "areas": {
   "tripolis_street": {
    "name": "Tripolis",

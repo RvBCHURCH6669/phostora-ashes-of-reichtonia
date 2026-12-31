@@ -1,3 +1,4 @@
+import { STRIKE, WINDUP } from '../art/skeleton';
 import { bosses, type BossAttack, type BossPhase, type EnemyData } from '../core/data';
 import { TICK } from '../core/loop';
 import type { Rng } from '../core/rng';
@@ -49,7 +50,7 @@ export function walk(self: Actor, world: World, to: Point, speed: number, face =
   let a = Math.atan2(to.y - self.y, to.x - self.x);
   const d = Math.hypot(to.x - self.x, to.y - self.y);
   if (d < 0.12) return;
-  if (d > 1.5 && !world.map.clearPath(self, to)) a = world.flow.way(self) ?? a;
+  if (d > 1.5 && !world.map.wayClear(self, to)) a = world.flow.way(self) ?? a;
   // Lean away from neighbours, so a pack spreads out instead of queueing.
   let sx = Math.cos(a);
   let sy = Math.sin(a);
@@ -176,7 +177,7 @@ class SwarmBrain implements Brain {
         return;
       case 'windup': {
         turn(self, toward(self, t), 6);
-        self.clipT = Math.min(self.clipT, 0.05);
+        self.clipT = Math.min(self.clipT, WINDUP);
         if (d.leap) self.flush = Math.max(0, 1 - this.timer / d.windup) * 0.8;
         if (this.timer > 0) return;
         self.flush = 0;
@@ -186,13 +187,13 @@ class SwarmBrain implements Brain {
           self.angle = toward(self, t);
           self.kx = Math.cos(self.angle) * far * 9;
           self.ky = Math.sin(self.angle) * far * 9;
-          self.clipT = 0.09;
+          self.clipT = STRIKE;
           this.state = 'leap';
           this.timer = 0.24;
           return;
         }
         // The blow: a short lunge that hits only what is still in front.
-        self.clipT = 0.09;
+        self.clipT = STRIKE;
         self.kx += Math.cos(self.angle) * 3.4;
         self.ky += Math.sin(self.angle) * 3.4;
         const now = t.gap(self.x, self.y) - self.r;

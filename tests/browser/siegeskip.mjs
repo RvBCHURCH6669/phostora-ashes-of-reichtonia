@@ -27,7 +27,7 @@ await g.shot(`skip-${part}`);
 if (part === 'ending') {
   check('the five other paths are listed', (await page.locator('.theend .paths li').count()) === 5);
   check('and who made it', /Nick/.test(await page.locator('.theend .credits').innerText()));
-  await g.press(page.locator('.theend button').first());
+  await g.press(page.getByRole('button', { name: 'Back to the title' }));
   await page.waitForSelector('.title .logo canvas', { timeout: 15000 });
   check('the title comes back', (await page.locator('.theend').count()) === 0);
 }

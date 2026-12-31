@@ -30,7 +30,7 @@ await page.evaluate(() => {
     let a = go ? Math.atan2(go.y - h.y, go.x - h.x) : 0;
     if (go && !w.map.clearPath(h, go)) { w.flow2 ??= null; }
     const move = go && d > near ? { x: Math.cos(a), y: Math.sin(a) * 0.75 } : { x: 0, y: 0 };
-    return { ...i, move, aim: foe ? { x: foe.x - h.x, y: (foe.y - h.y) * 0.75 } : i.aim, attack: !!foe && d < (h.weapon.kind === 'melee' ? 2.2 : 9), pressed: h.hp < h.maxHp * 0.4 ? new Set([...i.pressed, 'potion']) : i.pressed };
+    return { ...i, move, aim: foe ? { x: foe.x - h.x, y: (foe.y - h.y) * 0.75 } : i.aim, pressed: new Set([...i.pressed, ...(h.hp < h.maxHp * 0.4 ? ['potion'] : []), ...(foe && d < (h.weapon.kind === 'melee' ? 2.2 : 9) && w.ticks % 9 === 0 ? [h.heavyCooldown <= 0 && h.stamina > 45 ? 'attack2' : 'attack1'] : [])]) };
   };
 });
 const wish = (to) => page.evaluate((to) => { window.wish.to = to; }, to);

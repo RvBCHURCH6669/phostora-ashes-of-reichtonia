@@ -1,6 +1,5 @@
 export type Quality = 'low' | 'medium' | 'high';
 export type Difficulty = 'story' | 'normal' | 'grim';
-export type AimMode = 'auto' | 'manual';
 export interface Point {
   x: number;
   y: number;
@@ -19,7 +18,10 @@ export interface Settings {
   wildlife: 'normal' | 'low' | 'off';
   shake: boolean;
   difficulty: Difficulty;
-  aimMode: AimMode;
+  /** Which set of controls the chosen keys belong to. When the controls change, old choices are forgotten. */
+  controls: number;
+  /** The small map: how large it is, or whether it is there at all. */
+  minimap: 'small' | 'medium' | 'large' | 'off';
   buttonSize: number;
   hudScale: number;
   textScale: number;
@@ -56,6 +58,7 @@ export function weakDevice(): boolean {
   return (n.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4;
 }
 
+const CONTROLS = 2;
 export function defaultSettings(): Settings {
   return {
     master: 0.8,
@@ -67,7 +70,8 @@ export function defaultSettings(): Settings {
     wildlife: 'normal',
     shake: true,
     difficulty: 'normal',
-    aimMode: 'auto',
+    controls: CONTROLS,
+    minimap: 'medium',
     buttonSize: 1,
     hudScale: 1,
     textScale: 1,
@@ -88,6 +92,7 @@ function load(): Settings {
   const base = defaultSettings();
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+    if ((saved.controls ?? 1) < CONTROLS) Object.assign(saved, { keys: {}, pad: {}, touchLayout: {}, controls: CONTROLS });
     return { ...base, ...saved };
   } catch {
     return base;

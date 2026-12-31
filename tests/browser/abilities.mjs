@@ -10,7 +10,7 @@ const ALL = [
 const g = await open(size);
 const { page } = g;
 const touch = size !== 'desktop';
-const use = async (slot) => (touch ? page.locator(`.tbtn[data-id="ability${slot}"]`).tap() : page.keyboard.press(slot === 1 ? 'KeyQ' : 'KeyE'));
+const use = async (slot) => (touch ? page.locator(`.tbtn[data-id="attack${slot + 2}"]`).tap() : page.keyboard.press(`Digit${slot + 2}`));
 const hero = (f) => page.evaluate(`(() => { const w = window.game.world, h = w.hero, P = h.powers; return (${f})(h, P, w); })()`);
 const ring = (n = 6, id = 'hell_thrall') => page.evaluate(([n, id]) => {
   const w = window.game.world;
@@ -102,7 +102,7 @@ for (const [job, people, body, path] of ALL.slice(Number(group) * 3, Number(grou
     for (const s of ['lightning', 'frost', 'roots', 'venom', 'bolt', 'ward']) {
       await ring(6);
       await page.evaluate((s) => { const w = window.game.world, h = w.hero; h.mana = h.maxMana; h.angle = 0.2; h.powers.choose(w, 0, s); }, s);
-      await page.evaluate((s) => { window.casting?.(); if (s === 'ward') return; const { input } = window.game; const old = input.sample.bind(input); input.sample = () => ({ ...old(), aim: { x: 1, y: 0.15 }, attack: true }); window.casting = () => { input.sample = old; window.casting = null; }; }, s);
+      await page.evaluate((s) => { window.casting?.(); if (s === 'ward') return; const { input } = window.game; const old = input.sample.bind(input); input.sample = () => ({ ...old(), aim: { x: 1, y: 0.15 }, pressed: new Set(['attack1']) }); window.casting = () => { input.sample = old; window.casting = null; }; }, s);
       await g.wait(s === 'venom' ? 900 : s === 'roots' ? 420 : 320);
       await shot(s);
     }
@@ -125,7 +125,7 @@ for (const [job, people, body, path] of ALL.slice(Number(group) * 3, Number(grou
     await use(2);
     await g.wait(300);
     check('Innate Sorcery runs', await hero('(h, P) => P.on("innate_sorcery")'));
-    await page.evaluate(() => { const { input } = window.game; const old = input.sample.bind(input); input.sample = () => ({ ...old(), aim: { x: 1, y: 0 }, attack: true }); setTimeout(() => { input.sample = old; }, 700); });
+    await page.evaluate(() => { const { input } = window.game; const old = input.sample.bind(input); input.sample = () => ({ ...old(), aim: { x: 1, y: 0 }, pressed: new Set(['attack1']) }); setTimeout(() => { input.sample = old; }, 700); });
     await g.wait(300);
     await shot(2);
   } else if (job === 'cleric') {
@@ -155,7 +155,7 @@ if (group === '0') {
   await g.wait(900);
   await g.shot('a-rest');
   if (touch) await page.locator('.tbtn[data-id="interact"]').tap();
-  else await page.keyboard.press('KeyF');
+  else await page.keyboard.press('KeyE');
   await g.wait(200);
   check('resting by the fire heals', await hero('(h) => h.hp === h.maxHp'));
 }

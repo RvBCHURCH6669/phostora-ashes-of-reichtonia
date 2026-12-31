@@ -7,6 +7,8 @@ export interface DrawOptions {
   sx?: number;
   sy?: number;
   turn?: number;
+  /** Bends the picture sideways, around the spot it stands on. */
+  skew?: number;
   tint?: number;
   alpha?: number;
   z?: number;
@@ -40,6 +42,7 @@ export class Batch {
     s.anchor.set(o.ax ?? 0.5, o.ay ?? 0.5);
     s.position.set(x, y);
     s.scale.set(o.sx ?? 1, o.sy ?? o.sx ?? 1);
+    s.skew.set(o.skew ?? 0, 0);
     s.rotation = o.turn ?? 0;
     s.tint = o.tint ?? 0xffffff;
     s.alpha = o.alpha ?? 1;

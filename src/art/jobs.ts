@@ -14,7 +14,7 @@ import { bridgePieces, rockPieces, stairPieces, wallStrip, type Piece } from './
 
 /** Something to draw, written down so it can be sent to a worker. */
 export type Job =
-  | { kind: 'strip'; who: string | Character; clip: string; side: Side }
+  | { kind: 'strip'; who: string | Character; clip: string; side: Side; thin: boolean }
   | { kind: 'portrait'; who: Character; size: number; whole: boolean }
   | { kind: 'stand'; who: Character; armed: boolean; w: number; h: number; ox: number; oy: number; ppm: number; facing: number }
   | { kind: 'house'; plan: BuildingPlan }
@@ -35,7 +35,7 @@ function half<T extends Uint8Array | Uint8ClampedArray>(px: T, w: number, h: num
 let grown: { key: string; map: MapData } | null = null;
 
 export function doJob(job: Job): Done[Job['kind']] {
-  if (job.kind === 'strip') return strip(typeof job.who === 'string' ? figureDef(job.who) : heroDef(job.who), job.clip, job.side);
+  if (job.kind === 'strip') return strip(typeof job.who === 'string' ? figureDef(job.who) : heroDef(job.who), job.clip, job.side, job.thin);
   if (job.kind === 'house') return building(job.plan);
   if (job.kind === 'walls') {
     const c = city(midstad as unknown as CityPlan, job.night);

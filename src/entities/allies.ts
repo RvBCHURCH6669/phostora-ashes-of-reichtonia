@@ -1,3 +1,4 @@
+import { WINDUP } from '../art/skeleton';
 import { TICK } from '../core/loop';
 import type { Point } from '../core/settings';
 import { TAU } from '../core/space';
@@ -238,7 +239,7 @@ export class Soldier implements Brain {
           return;
         }
         this.cooldown = this.f.every * world.rng.range(0.85, 1.2);
-        this.windup = 0.1;
+        this.windup = WINDUP;
         self.play('attack', 1, true);
         return;
       }

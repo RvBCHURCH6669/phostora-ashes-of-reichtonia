@@ -1,3 +1,4 @@
+import { STRIKE, WINDUP } from '../art/skeleton';
 import json from '../../data/outlaws.json';
 import type { EnemyData } from '../core/data';
 import { TICK } from '../core/loop';
@@ -66,7 +67,7 @@ class ArcherBrain extends Scripted {
       const n = prey(self, world);
       if (n && rest > 0.22) turn(self, toward(self, n), 5);
       Object.assign(lane, { angle: self.angle, x: self.x, y: self.y });
-      self.clipT = Math.min(self.clipT, 0.1);
+      self.clipT = Math.min(self.clipT, WINDUP);
       self.flush = 1 - rest / d.windup;
     });
     self.flush = 0;
@@ -127,7 +128,7 @@ class SlamBrain extends Scripted {
     const long = wide ? time * 0.82 : time;
     yield* this.wait(long, (left) => {
       self.flush = 1 - left / long;
-      if (!d.length) self.clipT = Math.min(self.clipT, 0.05);
+      if (!d.length) self.clipT = Math.min(self.clipT, WINDUP);
       else if (left < 0.12) self.play('attack');
     });
     self.flush = 0;
@@ -272,12 +273,12 @@ class CaptainBrain extends Scripted {
       yield* this.wait(time, (left) => {
         const p = prey(self, world);
         if (p && left > 0.16) turn(self, toward(self, p), 5);
-        self.clipT = Math.min(self.clipT, 0.05);
+        self.clipT = Math.min(self.clipT, WINDUP);
         self.flush = 1 - left / time;
       });
       self.flush = 0;
       this.striking = false;
-      self.clipT = 0.09;
+      self.clipT = STRIKE;
       self.kx += Math.cos(self.angle) * 4;
       self.ky += Math.sin(self.angle) * 4;
       world.emit({ type: 'swing', actor: self, angle: self.angle, dir: n % 2 ? -1 : 1, reach: d.reach, heavy: true });

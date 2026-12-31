@@ -8,7 +8,7 @@ export type PadKind = 'xbox' | 'playstation' | 'switch';
 
 /** What each action needs pressed, unless the player chose something else. */
 export const PAD_DEFAULTS: Partial<Record<Action, PadButton>> = {
-  interact: 'a', block: 'b', dodge: 'x', potion: 'y', commandUse: 'lb', commandCycle: 'rb', ability2: 'lt', ability1: 'rt', sheet: 'back', pause: 'start', mapZoom: 'ls', inventory: 'rs', map: 'up',
+  attack1: 'rb', attack2: 'rt', attack3: 'lb', attack4: 'lt', attack5: 'y', dodge: 'b', potion: 'x', interact: 'a', lock: 'rs', commandUse: 'right', commandCycle: 'left', talents: 'up', inventory: 'down', mapZoom: 'ls', map: 'back', pause: 'start',
 };
 export const PAD_ACTIONS = Object.keys(PAD_DEFAULTS) as Action[];
 export const padFor = (a: Action): PadButton | undefined => (settings.pad[a] as PadButton | undefined) ?? PAD_DEFAULTS[a];
@@ -21,9 +21,8 @@ const LABELS: Record<PadKind, Record<PadButton, string>> = {
 };
 export const kindOf = (id: string): PadKind => (/xbox|xinput|045e/i.test(id) ? 'xbox' : /playstation|dualshock|dualsense|054c|^wireless controller/i.test(id) ? 'playstation' : /nintendo|switch|joy-?con|057e|pro controller/i.test(id) ? 'switch' : 'xbox');
 
-/** How far a trigger goes down before it counts, and how far to push the right stick before it attacks. */
+/** How far a trigger goes down before it counts. */
 const TRIGGER = 0.45;
-const ATTACK_ZONE = 0.42;
 const HOLD = 0.36;
 const REPEAT = 0.13;
 
@@ -141,18 +140,16 @@ export class Pad {
       return !!b && down.has(b);
     };
     const push = Math.hypot(right.x, right.y);
-    const auto = settings.aimMode === 'auto';
     this.input.pad = {
       move: left,
+      // The right stick only turns the hero. Blows have their own buttons
       aim: push > 0.02 ? right : null,
-      // With "aim only", pressing the stick in is the attack
-      attack: auto ? push >= ATTACK_ZONE : down.has('rs'),
       block: held('block'),
       held: held('interact'),
     };
     for (const b of fresh) {
       const a = PAD_ACTIONS.find((x) => padFor(x) === b);
-      if (a && a !== 'block' && !(a === 'inventory' && !auto && b === 'rs')) this.input.press(a);
+      if (a && a !== 'block') this.input.press(a);
     }
   }
 

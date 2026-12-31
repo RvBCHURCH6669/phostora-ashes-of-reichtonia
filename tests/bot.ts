@@ -14,8 +14,10 @@ export interface Skill {
   react: number;
   /** How often it drinks in time, dodges well and so on, from 0 to 1. */
   care: number;
+  /** Updates between two presses of the same button: nobody's thumb is a machine. */
+  thumb: number;
 }
-export const SKILLS: Record<string, Skill> = { new: { react: 0.6, care: 0.45 }, normal: { react: 0.36, care: 0.8 }, good: { react: 0.22, care: 1 } };
+export const SKILLS: Record<string, Skill> = { new: { react: 0.6, care: 0.45, thumb: 19 }, normal: { react: 0.36, care: 0.8, thumb: 16 }, good: { react: 0.22, care: 1, thumb: 11 } };
 
 export function arena(job: string, wave = 0, seed = 1, people = 'reichtonian'): { world: World; director: Director } {
   const map = new GameMap(mapData('proving_ground'));
@@ -91,10 +93,22 @@ export function think(w: World, skill: Skill, home = { x: 23, y: 17 }, reach = 9
       cutthroat: near > 0, vanish: share < 0.3, animal_companion: true, wildsight: false, arcane_recovery: h.mana < h.maxMana * 0.25, innate_sorcery: fight, channel_divinity: near >= 2 || (!!w.boss() && near > 0), healing_word: share < 0.7,
       inspiring_song: false, vicious_mockery: true, metamagic: false, spellbook: false,
     };
-    if (wants[P.ids[0]] && P.cool[0] <= 0) pressed.add('ability1');
-    if (wants[P.ids[1]] && P.cool[1] <= 0) pressed.add('ability2');
+    if (wants[P.ids[0]] && P.cool[0] <= 0) pressed.add('attack3');
+    if (wants[P.ids[1]] && P.cool[1] <= 0) pressed.add('attack4');
     if (P.ids[0] === 'metamagic' && !P.bent && P.cool[0] <= 0 && h.mana > 30) P.choose(w, 0, near > 2 ? 'bigger' : 'faster');
     if (P.ids[0] === 'spellbook' && share < 0.7 && P.wardIn <= 0 && h.mana > 30) P.choose(w, 0, 'ward');
+  }
+  if (f && !dodge) {
+    const gap = f.gap(h.x, h.y);
+    const reach = melee ? h.weapon.reach * 1.02 : h.weapon.reach * 0.92;
+    const crowd = foes.filter((a) => a.gap(h.x, h.y) < (melee ? 3 : 8)).length;
+    const danger = w.warnings.some((v) => inside(v, h.x, h.y, h.r + 0.4));
+    if (gap < reach && w.ticks % skill.thumb === 0) {
+      // A heavy blow when there is time for it, a light one otherwise
+      if (h.heavyCooldown <= 0 && !danger && (h.stamina > 48 || h.weapon.kind === 'fire') && careful(Math.floor(w.time))) pressed.add('attack2');
+      else pressed.add('attack1');
+    }
+    if (h.powers.special && h.powers.cool[2] <= 0 && gap < (melee ? 3 : 9) && (crowd >= 2 || !!w.boss() || f.hp > h.power * 6) && w.ticks % skill.thumb === 5) pressed.add('attack5');
   }
   if (dodge) pressed.add('dodge');
   if (h.hp < h.maxHp * 0.45 * (0.6 + skill.care * 0.4)) pressed.add('potion');
@@ -102,7 +116,6 @@ export function think(w: World, skill: Skill, home = { x: 23, y: 17 }, reach = 9
   return {
     move: { x: mx / n, y: (my / n) * SQUASH },
     aim: f ? { x: f.x - h.x, y: (f.y - h.y) * SQUASH } : null,
-    attack: !!f,
     block: false,
     pressed,
   };

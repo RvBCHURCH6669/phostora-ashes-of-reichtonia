@@ -1,8 +1,9 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
 import overrides from '../../data/art.json';
 import type { Character } from '../core/character';
+import { settings } from '../core/settings';
 import { pack } from './atlas';
-import { DOWN, figureDef, FIGURES, heroDef, SIDE, UP, type Bytes, type FigureDef, type Side } from './defs';
+import { DOWN, figureDef, FIGURES, heroDef, SIDE, thinned, UP, type Bytes, type FigureDef, type Side } from './defs';
 import { studio } from './studio';
 
 export { DOWN, FIGURES, heroDef, SIDE, UP, type FigureDef, type Side };
@@ -36,10 +37,12 @@ export class Figure {
 
 /** Sculpts every frame of a figure in the background. If data/art.json names an image file for it, that is used instead. */
 export async function makeFigure(who: string | Character): Promise<Figure> {
-  const def = typeof who === 'string' ? figureDef(who) : heroDef(who);
+  const full = typeof who === 'string' ? figureDef(who) : heroDef(who);
+  const thin = settings.quality === 'low';
+  const def = thin ? { ...full, clips: Object.fromEntries(Object.entries(full.clips).map(([k, c]) => [k, thinned(c)])) } : full;
   const custom = (overrides as Record<string, string>)[def.id];
-  if (custom) return fromImage(def, custom);
-  const jobs = Object.keys(def.clips).flatMap((clip) => (def.sides ?? ([DOWN, SIDE, UP] as const)).map((side) => ({ name: `${clip}/${side}`, strip: studio.strip(who, clip, side) })));
+  if (custom) return fromImage(full, custom);
+  const jobs = Object.keys(def.clips).flatMap((clip) => (def.sides ?? ([DOWN, SIDE, UP] as const)).map((side) => ({ name: `${clip}/${side}`, strip: studio.strip(who, clip, side, thin) })));
   const pictures: Bytes[] = [];
   const at: { name: string; body: number; glow: number | null }[] = [];
   for (const job of jobs) for (const p of await job.strip) at.push({ name: job.name, body: pictures.push(p.body) - 1, glow: p.glow ? pictures.push(p.glow) - 1 : null });

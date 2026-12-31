@@ -8,7 +8,7 @@ const g = await open(size);
 await g.press(g.page.getByRole('button', { name: "Gravemaw's Lair" }));
 await g.press(g.page.locator('.card').nth(card));
 await g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });
-// Keeps the hero alive, faces the boss, and holds the attack button through the game's own controls
+// Keeps the hero alive, faces the boss, and presses the attack buttons through the game's own controls
 await g.page.evaluate(() => {
   const { input } = window.game;
   window.fight = { attack: true };
@@ -18,8 +18,9 @@ await g.page.evaluate(() => {
     w.hero.hp = Math.max(w.hero.hp, w.hero.maxHp * 0.7);
     const f = window.fight.target?.() ?? w.boss() ?? w.foes()[0];
     if (f) input.touch.aim = { x: f.x - w.hero.x, y: (f.y - w.hero.y) * 0.75 };
-    input.touch.attack = window.fight.attack && !!f;
     input.device = 'touch';
+    // A thumb that taps, with a heavy blow whenever there is one
+    if (window.fight.attack && f && (window.taps = (window.taps ?? 0) + 1) % 9 === 0) input.press(w.hero.heavyCooldown <= 0 ? 'attack2' : 'attack1');
   }, 16);
 });
 const until = (fn, ms = 25000) => g.page.waitForFunction(fn, null, { timeout: ms, polling: 30 });

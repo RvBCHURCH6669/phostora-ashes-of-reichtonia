@@ -316,7 +316,7 @@ describe('chapters', () => {
   });
   it('never walls the hero in behind a line of guards', () => {
     const w = new World(new GameMap(mapData('tripolis_street')), 3, new Hero(plainCharacter('fighter')));
-    const still = (y: number): Intent => ({ move: { x: 0, y }, aim: null, attack: false, block: false, pressed: new Set() });
+    const still = (y: number): Intent => ({ move: { x: 0, y }, aim: null, block: false, pressed: new Set() });
     const wall = [70, 71, 72, 73, 74, 75, 76].map((x) => {
       const a = new Actor('hero', 'guard', '', 'azure', 220, 0.42);
       a.x = a.px = x;

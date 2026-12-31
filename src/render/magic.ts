@@ -184,6 +184,20 @@ export class Magic {
   }
 
   private auras(world: World, h: Hero, X: number, Y: number, up: number, z: number): void {
+    if (h.drawback > 0) {
+      // The heavy blow gathers in the hand
+      const k = h.drawback;
+      this.on.glow.draw(this.art.light, X - Math.cos(h.angle) * 9, Y - up * 0.7, { sx: 0.16 + 0.26 * k, tint: 0xffd890, alpha: 0.4 + 0.5 * k, z: z + 1 });
+    }
+    if (h.powers.on('lantern_choir')) for (let i = 0; i < 5; i++) {
+      // Five small lights that go round
+      const q = this.time * 2.2 + (i / 5) * TAU;
+      const [lx, ly] = [X + Math.cos(q) * 34, Y - 13 + Math.sin(q) * 21];
+      const front = Math.sin(q) > 0 ? 1 : -1;
+      this.on.glow.draw(this.art.light, lx, ly, { sx: 0.24, tint: 0xffe0a0, alpha: 0.9, z: z + front });
+      this.on.sorted.draw(this.art.dot, lx, ly, { sx: 1.6, sy: 1.6, tint: 0xfff8e0, z: z + front });
+      if (Math.random() < 0.2) this.particles.add({ x: h.x + (Math.cos(q) * 34) / 16, y: h.y + (Math.sin(q) * 21) / 12, z: 0.8, vz: -0.4, tint: 0xfff0c0, tint2: 0xe0a040, glow: true, life: 0.5, size: 0.8 });
+    }
     const P = h.powers;
     const { x, y } = h;
     const t = this.time;

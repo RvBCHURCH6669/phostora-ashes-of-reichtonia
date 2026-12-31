@@ -18,7 +18,7 @@ await page.evaluate((n) => { const { input } = window.game; const old = input.sa
     const d = to ? Math.hypot(to.x - h.x, to.y - h.y) : 0;
     const a = to ? Math.atan2(to.y - h.y, to.x - h.x) : 0;
     const press = new Set(i.pressed); if (use && !use.hold && w.ticks % 40 === 0) press.add('interact');
-    return { ...i, move: to && d > (to === foe ? 1 : 0.5) ? { x: Math.cos(a), y: Math.sin(a) * 0.75 } : { x: 0, y: 0 }, aim: foe ? { x: foe.x - h.x, y: (foe.y - h.y) * 0.75 } : i.aim, attack: !!near && !use?.hold && h.load !== 'wounded', held: !!use?.hold, pressed: press }; };
+    return { ...i, move: to && d > (to === foe ? 1 : 0.5) ? { x: Math.cos(a), y: Math.sin(a) * 0.75 } : { x: 0, y: 0 }, aim: foe ? { x: foe.x - h.x, y: (foe.y - h.y) * 0.75 } : i.aim, held: !!use?.hold, pressed: near && !use?.hold && h.load !== 'wounded' && w.ticks % 9 === 0 ? new Set([...press, h.heavyCooldown <= 0 && h.stamina > 45 ? 'attack2' : 'attack1']) : press }; };
   if (n > 1) setInterval(() => { for (let i = 1; i < n; i++) window.game.tick(); }, 1000 / 60); }, Number(speed));
 const t0 = Date.now(); let k = 0; let last = '';
 const said = [];

@@ -317,7 +317,7 @@ export class Menus {
       h('h3', {}, t('settings.play')),
       choice('difficulty', ['story', 'normal', 'grim'], opt, true),
       h('h3', {}, t('settings.touch')),
-      choice('aimMode', ['auto', 'manual'], opt, true),
+      choice('minimap', ['small', 'medium', 'large', 'off'], opt),
       slider('buttonSize', 0.7, 1.6),
       h('div', { class: 'setting' }, h('span', {}), button(t('settings.layout'), () => this.editLayout())),
       h('h3', {}, t('settings.picture')),

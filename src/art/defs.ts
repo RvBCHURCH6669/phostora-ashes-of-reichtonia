@@ -1,5 +1,5 @@
 import { cast, inCast } from '../core/cast';
-import { dressOf, weaponOf, type Character } from '../core/character';
+import { dressOf, plainCharacter, weaponOf, type Character } from '../core/character';
 import { weapons } from '../core/data';
 import { ANGEL_CLIPS, fallenAngel, headAlone } from './angel';
 import { hawk, wolf } from './beasts';
@@ -48,7 +48,7 @@ export function heroDef(c: Character): FigureDef {
   const tall = measure(c, false).top;
   const half = Math.max(26, Math.ceil(tall * 16.4 + 2));
   const shield = weapons.get(weaponOf(c))!.shield;
-  const own: Record<string, Clip> = { ...PERSON_CLIPS, power: { frames: 3, fps: 9, loop: false }, ...(c.job === 'bard' ? { song: { frames: 4, fps: 6, loop: true } } : {}) };
+  const own: Record<string, Clip> = { ...PERSON_CLIPS, run: EXTRA_CLIPS.run!, power: { frames: 3, fps: 9, loop: false }, ...(c.job === 'bard' ? { song: { frames: 4, fps: 6, loop: true } } : {}) };
   const { armed = false, clips: only } = dressOf(c);
   const all: Record<string, Clip> = shield ? { ...own, guard: { frames: 1, fps: 1, loop: true }, guardwalk: PERSON_CLIPS.walk! } : own;
   const clips = only ? Object.fromEntries(only.map((k) => [k, (all[k] ?? EXTRA_CLIPS[k])!])) : all;
@@ -74,6 +74,11 @@ export function heroDef(c: Character): FigureDef {
 export function figureDef(id: string): FigureDef {
   const f = FIGURES[id];
   if (f) return f;
+  if (id.startsWith('hero:')) {
+    // Somebody of this class and people, for the stage in the debug menu
+    const [, job, people, body] = id.split(':');
+    return { ...heroDef(plainCharacter(job!, people!, body as 'm')), id };
+  }
   if (inCast(id)) {
     const c = cast(id);
     if (c.dress.half) return { id, w: 48, h: 40, ox: 24, oy: 24, ppm: 17.5, sides: [DOWN], clips: { idle: { frames: 2, fps: 1.4, loop: true }, talk: { frames: 4, fps: 3, loop: true } }, shapes: (clip, t, f) => halved(c, c.dress.half === 'up', clip, t, f) };
@@ -162,9 +167,13 @@ export const FIGURES: Record<string, FigureDef> = {
 };
 
 /** Every picture of one move seen from one side, with its glow. */
-export function strip(def: FigureDef, clip: string, side: Side): { body: Bytes; glow: Bytes | null }[] {
+/** A weak phone gets every second picture of the long moves. They take the same time. */
+export const thinned = (c: Clip): Clip => (c.frames > 4 ? { ...c, frames: Math.ceil(c.frames / 2), fps: (c.fps * Math.ceil(c.frames / 2)) / c.frames } : c);
+export function strip(def: FigureDef, clip: string, side: Side, thin = false): { body: Bytes; glow: Bytes | null }[] {
   const n = def.clips[clip]!.frames;
-  return Array.from({ length: n }, (_, f) => {
+  const step = thin && n > 4 ? 2 : 1;
+  return Array.from({ length: Math.ceil(n / step) }, (_, i) => {
+    const f = i * step;
     const p = bake(def.shapes(clip, f / n, f), { ...def, facing: FACING[side] });
     return { body: { w: p.w, h: p.h, px: p.px }, glow: glowOf(p) };
   });

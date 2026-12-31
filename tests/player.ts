@@ -147,15 +147,19 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   let still = 0;
   let detour = 0;
   let side = 1;
+  let aim: Point = { x: 0, y: 0 };
+  let best = 99;
+  let since = 0;
   while (w.time < (o.limit ?? 260) && hero.alive && !out.to) {
     const to = goal();
     const hurry = area === 'tripolis_docks' && story.goal === t('goal.fall');
     let i: Intent = think(w, skill, to ?? hero, hurry || story.goal === t('goal.gate') ? 1.4 : area === 'tripolis_docks' ? 7 : 8);
-    if (!i.attack || (siege && w.beacon)) {
+    const fights = !!w.foes().find((a) => !a.shy && !a.untouchable && a.gap(hero.x, hero.y) < (hurry || story.goal === t('goal.gate') ? 1.4 : area === 'tripolis_docks' ? 7 : 8));
+    if (!fights || (siege && w.beacon)) {
       const d = to ? Math.hypot(to.x - hero.x, to.y - hero.y) : 0;
       if (to && d > 0.6) {
         flow.aim(to, w.time);
-        const a = (map.clearPath(hero, to) ? undefined : flow.way(hero)) ?? Math.atan2(to.y - hero.y, to.x - hero.x);
+        const a = (map.wayClear(hero, to) ? undefined : flow.way(hero)) ?? Math.atan2(to.y - hero.y, to.x - hero.x);
         // Around crates and fallen beams
         still = Math.hypot(hero.x - was.x, hero.y - was.y) < 0.03 ? still + 1 : 0;
         was = { x: hero.x, y: hero.y };
@@ -163,14 +167,20 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
           detour = 40;
           side = -side;
         }
+        // Walking to and fro without getting anywhere? A person would try another way
+        if (Math.hypot(to.x - aim.x, to.y - aim.y) > 1.5 || d < best - 0.5) [aim, best, since] = [{ x: to.x, y: to.y }, d, w.time];
+        else if (w.time - since > 4) {
+          [best, since, detour] = [d, w.time, 50 + ((w.ticks * 7) % 50)];
+          side = (w.ticks % 5) - 2 || 1;
+        }
         const bend = detour-- > 0 ? side * 1.5 : 0;
         i = { ...i, move: { x: Math.cos(a + bend), y: Math.sin(a + bend) * SQUASH } };
       }
     }
     if (area === 'athanor' && story.goal === t('goal.sides') && w.use?.on?.kind === (LEADERS[out.sides.length] ?? 'lucian')) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
-    if (siege && !w.scene && w.use && !/shop|talk|sit|look/.test(w.use.label) && (w.beacon || hero.load || !w.foes().some((a) => a.gap(hero.x, hero.y) < 3))) i = { ...i, move: { x: 0, y: 0 }, attack: false, held: true, pressed: w.use.hold ? new Set() : new Set(['interact']) };
+    if (siege && !w.scene && w.use && !/shop|talk|sit|look/.test(w.use.label) && (w.beacon || hero.load || !w.foes().some((a) => a.gap(hero.x, hero.y) < 3))) i = { ...i, move: { x: 0, y: 0 }, held: true, pressed: w.use.hold ? new Set() : new Set(['interact']) };
     if (area === 'the_wall' && w.use) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
-    if (area === 'march' && w.use && !w.foes().some((a) => a.alert && a.gap(hero.x, hero.y) < 5)) i = { ...i, move: { x: 0, y: 0 }, held: true, pressed: new Set(['interact']) };
+    if (area === 'march' && w.use && w.use.label !== 'rest.prompt' && !w.foes().some((a) => a.alert && a.gap(hero.x, hero.y) < 5)) i = { ...i, move: { x: 0, y: 0 }, held: true, pressed: new Set(['interact']) };
     w.tick(i, false);
     story.tick();
     o.watch?.(story);

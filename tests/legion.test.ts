@@ -12,7 +12,7 @@ import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';
 import type { Intent } from '../src/core/input';
 
-const STAND: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
+const STAND: Intent = { move: { x: 0, y: 0 }, aim: null, block: false, pressed: new Set() };
 const field = (job = 'fighter', seed = 1): World => new World(new GameMap(mapData('proving_ground')), seed, new Hero(plainCharacter(job)).put(23, 17));
 const run = (w: World, seconds: number, each: () => void = () => undefined): void => {
   for (let i = 0; i < seconds * 60; i++) {
@@ -157,7 +157,7 @@ describe('gear', () => {
 
 describe('controls', () => {
   it('have the character menu on C and the commands on Z and X', () => {
-    expect([keysFor('sheet'), keysFor('commandCycle'), keysFor('commandUse'), keysFor('inventory')]).toEqual([['KeyC'], ['KeyZ'], ['KeyX'], ['Tab', 'KeyI']]);
+    expect([keysFor('sheet'), keysFor('commandCycle'), keysFor('commandUse'), keysFor('inventory'), keysFor('lock'), keysFor('interact'), keysFor('potion')]).toEqual([['KeyC'], ['KeyZ'], ['KeyX'], ['KeyI'], ['Tab'], ['KeyE'], ['KeyR']]);
   });
   it('know the makers of controllers', () => {
     expect(kindOf('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)')).toBe('xbox');
@@ -175,8 +175,8 @@ describe('controls', () => {
     changeSettings({ padDead: 0.18, padSense: 1 });
   });
   it('swap two actions when one button is asked for twice', () => {
-    bindPad('potion', 'x');
-    expect([padFor('potion'), padFor('dodge')]).toEqual(['x', 'y']);
+    bindPad('potion', 'b');
+    expect([padFor('potion'), padFor('dodge')]).toEqual(['b', 'x']);
     changeSettings({ pad: {} });
   });
 });

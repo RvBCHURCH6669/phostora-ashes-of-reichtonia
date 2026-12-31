@@ -19,7 +19,7 @@ interface Kind {
 }
 export const KINDS = json.kinds as Record<string, Kind>;
 /** Every animal that may turn up in the open. Their pictures have to be there before the first one does. */
-export const WILD = Object.keys(KINDS);
+export const WILD = [...Object.keys(KINDS)];
 
 /** Grazes, looks up, goes a few steps, and is gone when somebody comes too close. */
 class Grazer implements Brain {
@@ -145,12 +145,32 @@ export class Wildlife {
     return trees > 1 ? 'wood' : 'meadow';
   }
 
+  /** At night one of them sits in a tree and looks at everybody. */
+  private owl: Actor | null = null;
+  private watch(): void {
+    const { world: w } = this;
+    const night = w.day < 0.2 || w.day > 0.84;
+    const far = this.owl ? Math.hypot(this.owl.x - w.hero.x, this.owl.y - w.hero.y) : 99;
+    if (this.owl && (!night || far > 40 || !this.share())) {
+      this.owl.gone = true;
+      this.owl = null;
+    }
+    if (this.owl || !night || !this.share() || !w.map.data.grow) return;
+    const trees = w.map.data.objects.filter((o) => o.type === 'tree' && Math.abs(Math.hypot(o.x - w.hero.x, o.y - w.hero.y) - 15) < 7);
+    if (!trees.length) return;
+    const t = w.rng.pick(trees);
+    const a = (this.owl = w.enter(new Actor('folk', 'owl', 'Owl', 'owl', 9, 0.1), t.x, t.y + 0.06));
+    a.z = 2.5;
+    a.aloft = a.untouchable = a.ghost = true;
+  }
+
   tick(): void {
     if ((this.wait -= TICK) > 0) return;
     this.wait = 0.3;
     const { world: w } = this;
     const { rng, hero: h } = w;
     const share = this.share();
+    this.watch();
     // ---- The yards: only those the hero is near
     for (const p of this.pens) {
       const far = Math.hypot(p.pen.x - h.x, p.pen.y - h.y);

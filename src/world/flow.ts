@@ -36,7 +36,7 @@ export class Flow {
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const nx = x + dx;
         const ny = y + dy;
-        if (map.blocks(nx, ny)) continue;
+        if (map.shut(nx, ny)) continue;
         const j = ny * map.w + nx;
         if (steps[j]! <= n) continue;
         steps[j] = n;
@@ -68,8 +68,8 @@ export class Flow {
     let to: Point | null = null;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
-        if (dx && dy && (map.blocks(x + dx, y) || map.blocks(x, y + dy))) continue;
-        if (map.blocks(x + dx, y + dy)) continue;
+        if (dx && dy && (map.shut(x + dx, y) || map.shut(x, y + dy))) continue;
+        if ((dx || dy) && map.shut(x + dx, y + dy)) continue;
         const s = steps[(y + dy) * map.w + x + dx] ?? FAR;
         if (s < best) {
           best = s;

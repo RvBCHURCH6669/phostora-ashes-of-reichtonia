@@ -21,6 +21,8 @@ export interface Build {
 export interface Pose {
   up?: number;
   lean?: number;
+  /** Leaning to the figure's left (above 0) or right: the weight goes from one foot to the other. */
+  tip?: number;
   twist?: number;
   legL?: [number, number];
   legR?: [number, number];
@@ -62,8 +64,12 @@ const SIDES = [1, -1] as const;
 export function skeleton(b: Build, q: Pose): Joints {
   const lean = b.hunch + (q.lean ?? 0);
   const twist = q.twist ?? 0;
-  const pelvis: V3 = [0, 0, b.hip + (q.up ?? 0)];
-  const body = (p: V3): V3 => yaw(pitch(p, lean), twist);
+  const tip = q.tip ?? 0;
+  const pelvis: V3 = [tip * 0.16, 0, b.hip + (q.up ?? 0)];
+  const body = (p: V3): V3 => {
+    const v = yaw(pitch(p, lean), twist);
+    return tip ? tilt(v, tip) : v;
+  };
   const face = (p: V3): V3 => yaw(pitch(p, lean * 0.35 + (q.nod ?? 0)), twist * 0.4);
   const chest = add(pelvis, body([0, 0, b.torso]));
   const neck = add(chest, body([0, 0, b.neck]));
@@ -102,14 +108,17 @@ export interface Clip {
 
 /** The moves every upright figure has. `t` runs from 0 to 1 through the move. */
 export const PERSON_CLIPS: Record<string, Clip> = {
-  idle: { frames: 4, fps: 4, loop: true },
-  walk: { frames: 6, fps: 11, loop: true },
-  attack: { frames: 3, fps: 12, loop: false },
-  cast: { frames: 3, fps: 9, loop: false },
-  roll: { frames: 5, fps: 13, loop: false },
-  hurt: { frames: 2, fps: 10, loop: false },
-  death: { frames: 5, fps: 8, loop: false },
+  idle: { frames: 6, fps: 4.4, loop: true },
+  walk: { frames: 8, fps: 12.5, loop: true },
+  attack: { frames: 6, fps: 16, loop: false },
+  cast: { frames: 4, fps: 11, loop: false },
+  roll: { frames: 6, fps: 15.5, loop: false },
+  hurt: { frames: 3, fps: 13, loop: false },
+  death: { frames: 6, fps: 9, loop: false },
 };
+/** The blow of `attack` comes with its third picture. Whoever winds up waits just before it. */
+export const WINDUP = 0.11;
+export const STRIKE = 0.13;
 /** Moves that only some people need: praying on both knees, and climbing over the side of a boat. */
 export const EXTRA_CLIPS: Record<string, Clip> = {
   pray: { frames: 2, fps: 1.6, loop: true },
@@ -144,16 +153,19 @@ export function personPose(clip: string, t: number, frame: number): Pose {
   const c = Math.cos(t * TAU);
   switch (clip) {
     case 'walk':
+      // Two steps. The hips go down with each of them, the shoulders turn against the hips, and the weight changes sides
       return {
         frame,
-        up: Math.abs(c) * 0.045 - 0.02,
-        lean: 0.12,
-        twist: s * 0.16,
-        legL: [s * 0.72, c > 0 ? 0.75 * c : 0.1],
-        legR: [-s * 0.72, c < 0 ? -0.75 * c : 0.1],
-        armL: [-s * 0.6, 0.22, 0.5],
-        armR: [s * 0.6, 0.22, 0.5],
-        cloak: 0.24 + 0.08 * Math.sin(t * TAU * 2),
+        up: Math.abs(c) * 0.055 - 0.03,
+        lean: 0.12 + Math.abs(s) * 0.03,
+        tip: -c * 0.055,
+        twist: s * 0.2,
+        nod: -0.03 + Math.abs(s) * 0.05,
+        legL: [s * 0.74, c > 0 ? 0.95 * c : 0.08],
+        legR: [-s * 0.74, c < 0 ? -0.95 * c : 0.08],
+        armL: [-s * 0.72, 0.2, 0.42 + Math.max(0, -s) * 0.35],
+        armR: [s * 0.72, 0.2, 0.42 + Math.max(0, s) * 0.35],
+        cloak: 0.24 + 0.1 * Math.sin(t * TAU * 2 + 0.6),
       };
     case 'run':
       return {
@@ -236,22 +248,32 @@ export function personPose(clip: string, t: number, frame: number): Pose {
     case 'climb':
       return { frame, up: 0.05 * Math.abs(s), lean: 0.34, nod: -0.3, legL: [0.7 + s * 0.65, 1.2 + s * 0.3], legR: [0.7 - s * 0.65, 1.2 - s * 0.3], armL: [2.2 + s * 0.45, 0.1, 0.5], armR: [2.2 - s * 0.45, 0.1, 0.5], cloak: 0.05 };
     case 'attack': {
-      const k = frame / 2;
-      return { frame, lean: 0.05 + 0.25 * k, twist: 0.6 - 1.1 * k, legL: [0.35, 0.1], legR: [-0.35, 0.2], armR: [2.3 - 1.6 * k, 0.35, 0.35], armL: [0.3, 0.5, 0.7], cloak: 0.1 + 0.15 * k };
+      // Back over the shoulder, then all at once down and across, then slowly up again
+      const wind = [0.55, 1, 0, 0, 0, 0][frame]!;
+      const go = [0, 0, 0.72, 1, 0.7, 0.25][frame]!;
+      return {
+        frame, up: -0.03 * wind - 0.05 * go, lean: -0.12 * wind + 0.36 * go, tip: 0.07 * wind - 0.06 * go, twist: 0.75 * wind - 0.85 * go, nod: 0.05 * wind - 0.08 * go,
+        legL: [0.2 + 0.3 * go, 0.12 + 0.3 * go], legR: [-0.22 - 0.24 * go - 0.12 * wind, 0.16 + 0.16 * wind], armR: [1.1 + 1.5 * wind - 0.35 * go, 0.55 * wind + 0.12 - 0.3 * go, 0.4 + 0.7 * wind - 0.25 * go], armL: [0.35 + 0.35 * wind - 0.6 * go, 0.4 + 0.25 * go, 0.8],
+        cloak: 0.08 + 0.3 * go, hold: ([[-0.25, 0.1, 0.95], [-0.1, -0.5, 0.85], [-0.5, 0.85, 0.15], [0.35, 0.85, -0.4], [0.1, 0.9, -0.1], [-0.3, 0.5, 0.8]] as V3[])[frame]!,
+      };
     }
     case 'cast': {
-      const k = Math.sin((frame / 2) * Math.PI * 0.5);
-      return { frame, up: 0.02 * k, lean: -0.08 + 0.2 * k, armR: [0.6 + 1.1 * k, 0.25, 0.3], armL: [0.6 + 1.0 * k, 0.3, 0.3], legL: [0.2, 0.05], legR: [-0.2, 0.1], cloak: 0.18 * k };
+      const k = [0.35, 0.8, 1.05, 0.9][frame]!;
+      return { frame, up: 0.03 * k - 0.02, lean: -0.14 + 0.28 * k, tip: 0.03 * k, armR: [0.5 + 1.2 * k, 0.32 - 0.1 * k, 0.9 - 0.65 * k], armL: [0.5 + 1.1 * k, 0.34 - 0.08 * k, 0.9 - 0.65 * k], legL: [0.24, 0.1], legR: [-0.24, 0.14], nod: -0.12 * k, cloak: 0.24 * k };
     }
     case 'roll':
-      return { frame, spin: t * TAU, up: -0.12, lean: 0.9, nod: 0.5, legL: [1.5, 1.9], legR: [1.3, 1.8], armL: [1.2, 0.2, 1.2], armR: [1.2, 0.2, 1.2], cloak: 0 };
+      // Down over one shoulder, a ball, and up on one knee
+      return { frame, spin: (t + 0.06) * TAU, up: -0.12 - 0.1 * Math.sin(t * Math.PI), lean: 0.7 + 0.35 * Math.sin(t * Math.PI), nod: 0.55, legL: [1.25 + 0.4 * Math.sin(t * Math.PI), 1.6 + 0.4 * Math.sin(t * Math.PI)], legR: [1.0 + 0.5 * Math.sin(t * Math.PI), 1.5 + 0.4 * Math.sin(t * Math.PI)], armL: [1.35, 0.2, 1.1], armR: [1.2, 0.25, 1.3], cloak: 0.1 * Math.sin(t * Math.PI) };
     case 'hurt':
-      return { frame, lean: -0.3 + 0.12 * frame, nod: -0.25, legL: [0.3, 0.3], legR: [-0.2, 0.25], armL: [0.4, 0.8, 0.5], armR: [0.3, 0.8, 0.6], cloak: -0.04 };
+      return { frame, up: [-0.04, -0.07, -0.02][frame]!, lean: [-0.4, -0.22, 0.05][frame]!, tip: [0.14, 0.08, 0][frame]!, nod: [-0.35, 0.1, 0.12][frame]!, twist: [0.3, 0.16, 0][frame]!, legL: [0.34, 0.4], legR: [-0.3, 0.3], armL: [[0.7, 0.45, 0.2][frame]!, [0.95, 0.7, 0.3][frame]!, 0.5], armR: [[0.5, 0.4, 0.2][frame]!, [0.95, 0.65, 0.3][frame]!, 0.6], cloak: -0.05 };
     case 'death': {
-      const k = Math.min(1, frame / 3.4);
-      return { frame, fall: k * k, lean: -0.15 * k, nod: -0.2 * k, legL: [0.35 * k, 0.4 * k], legR: [0.1 * k, 0.2], armL: [0.5 * k, 0.3 + 0.9 * k, 0.3], armR: [0.3 * k, 0.3 + 0.8 * k, 0.2], cloak: 0 };
+      // The knees give way first
+      const sink = [0.4, 0.9, 0.7, 0.3, 0.1, 0][frame]!;
+      const k = [0, 0.12, 0.45, 0.82, 1, 1][frame]!;
+      return { frame, fall: k, up: -0.2 * sink, lean: 0.22 * sink - 0.15 * k, tip: 0.12 * sink, nod: 0.35 * sink - 0.2 * k, legL: [0.55 * sink + 0.35 * k, 1.1 * sink + 0.4 * k], legR: [0.2 * sink + 0.1 * k, 1.0 * sink + 0.2], armL: [0.3 * sink + 0.5 * k, 0.3 + 0.9 * k, 0.3], armR: [0.4 * sink + 0.3 * k, 0.3 + 0.8 * k, 0.2], cloak: 0.1 * sink };
     }
     default:
-      return { frame, up: 0.018 * s, lean: 0.02 * s, armL: [0.05, 0.2 + 0.03 * s, 0.35], armR: [0.12, 0.2 + 0.03 * s, 0.45], cloak: 0.03 + 0.03 * s };
+      // Breathes in and out, and shifts the weight a little
+      return { frame, up: 0.02 * s - 0.004, lean: 0.03 * s, tip: 0.028 * Math.sin(t * TAU + 1), nod: -0.03 * s, twist: 0.03 * c, legL: [0.05, 0.03], legR: [-0.06, 0.05], armL: [0.06 - 0.03 * s, 0.22 + 0.05 * s, 0.38 + 0.05 * s], armR: [0.13 - 0.03 * s, 0.22 + 0.05 * s, 0.47 + 0.05 * s], cloak: 0.035 + 0.04 * c };
   }
 }

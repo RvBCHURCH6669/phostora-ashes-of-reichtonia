@@ -54,6 +54,20 @@ export interface Shot {
   /** Shot from the top of a wall: it flies over whatever stands below. */
   high?: boolean;
   team: Actor['team'];
+  /** Goes through this many more bodies. */
+  through?: number;
+  /** Leaves a wound that bleeds. */
+  cut?: { power: number; time: number };
+}
+/** A piece of ground that shines for a while: holy ground, or the place something is about to fall on. */
+export interface Zone {
+  x: number;
+  y: number;
+  r: number;
+  left: number;
+  life: number;
+  colour: number;
+  kind: 'holy' | 'aim';
 }
 
 /** Things that happened this update. Drawing, sound and the interface react to them. */
@@ -94,6 +108,8 @@ export type WorldEvent =
   | { type: 'full'; name: string }
   /** A map was unrolled, or somebody looked down from a tower: this much of the country is known now. */
   | { type: 'reveal'; x: number; y: number; r: number }
+  /** Arrows that fall from the sky, or go up into it. */
+  | { type: 'rain'; x: number; y: number; r: number; up: boolean }
   | { type: 'shotEnd'; x: number; y: number; angle: number; kind: Shot['kind']; element: Element }
   | { type: 'death'; actor: Actor }
   | { type: 'roll'; actor: Actor }
@@ -164,7 +180,7 @@ export interface Mark {
   /** The place is somewhere in this circle, in metres. */
   r?: number;
 }
-const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
+const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, block: false, pressed: new Set() };
 
 /** A step on a deck: along it, across it, and around whoever stands there. */
 function stroll(a: Actor, s: Seat): void {
@@ -189,6 +205,7 @@ export class World {
   readonly shots: Shot[] = [];
   warnings: Warning[] = [];
   hazards: Hazard[] = [];
+  zones: Zone[] = [];
   drops: Drop[] = [];
   readonly folk: Folk[];
   /** True while a boss is raging. The light turns red. */
@@ -639,6 +656,8 @@ export class World {
     this.move();
     this.fly();
     tickHazards(this, TICK);
+    for (const z of this.zones) z.left -= TICK;
+    if (this.zones.length) this.zones = this.zones.filter((z) => z.left > 0);
     tickDrops(this);
     this.finish();
     this.scorch();
@@ -784,8 +803,16 @@ export class World {
           if (gone || !a.alive || a.team === s.team || a.team === 'folk' || (a.team === 'wild' && s.by !== this.hero) || a.gap(s.x, s.y) > 0.16) continue;
           if (s.by === this.hero) this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });
           else this.strike(a, { amount: s.damage, x: s.x - s.vx, y: s.y - s.vy, knock: s.knock, by: s.by });
+          if (s.cut && a.alive) afflict(this, a, 'bleeding', s.cut.time, s.cut.power, s.by);
           struck = a;
-          gone = true;
+          if (s.through) {
+            // On to the next one, but not twice through the same body
+            s.through--;
+            s.damage *= 0.8;
+            s.x += (s.vx * TICK) * 1.6 + Math.sign(s.vx) * a.r * 1.6 * Math.abs(Math.cos(Math.atan2(s.vy, s.vx)));
+            s.y += (s.vy * TICK) * 1.6 + Math.sign(s.vy) * a.r * 1.6 * Math.abs(Math.sin(Math.atan2(s.vy, s.vx)));
+            struck = null;
+          } else gone = true;
         }
       }
       if (gone) {

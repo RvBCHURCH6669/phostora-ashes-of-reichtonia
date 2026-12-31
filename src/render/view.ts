@@ -177,6 +177,15 @@ export class View {
     const P = this.particles;
     if (this.magic.react(e)) return;
     switch (e.type) {
+      case 'rain':
+        // Arrows on their way up, or coming down
+        for (let i = 0; i < (e.up ? 2 : 7); i++) {
+          const q = Math.random() * TAU;
+          const r = Math.sqrt(Math.random()) * e.r;
+          P.add({ x: e.x + Math.cos(q) * r, y: e.y + Math.sin(q) * r, z: e.up ? 1.2 : 6 + Math.random() * 1.5, vz: e.up ? 17 : -19, life: 0.34, picture: this.art.arrow, turn: e.up ? -Math.PI / 2 : Math.PI / 2, tint: 0xffffff, size: 1 });
+        }
+        if (!e.up) for (let i = 0; i < 4; i++) P.burst(2, e.x + (Math.random() - 0.5) * e.r * 1.6, e.y + (Math.random() - 0.5) * e.r * 1.3, 0.05, 1, { ...DUST, life: 0.4, alpha: 0.4 });
+        return;
       case 'splash': {
         const k = e.power;
         P.burst(Math.round(5 + k * 5), e.x, e.y, 0.1, 1.2 + k, { tint: 0xe8f6ff, tint2: 0x7ab0cc, fall: 9, vz: 2 + k, life: 0.4, size: 1 });
@@ -416,7 +425,33 @@ export class View {
     }
   }
   /** Signs above places worth a visit. */
+  /** Ground that shines, and the enemy the hero has locked eyes with. */
+  private drawZones(world: World): void {
+    for (const z of world.zones) {
+      const p = toFloor(z.x, z.y);
+      const k = Math.min(1, z.left * 2) * Math.min(1, (z.life - z.left) * 5);
+      const beat = 0.5 + 0.5 * Math.sin(this.time * 5);
+      const wide = (z.r * 2 * PPM) / this.art.ring.width;
+      this.glow.draw(this.art.ring, p.x, p.y, { sx: wide, sy: wide * SQUASH, tint: z.colour, alpha: k * (0.55 + 0.25 * beat), z: FLOOR_GLOW });
+      this.glow.draw(this.art.light, p.x, p.y, { sx: (z.r * 2.3 * PPM) / this.art.light.width, sy: (z.r * 2.3 * PPM * SQUASH) / this.art.light.width, tint: z.colour, alpha: k * (z.kind === 'holy' ? 0.34 : 0.2), z: FLOOR_GLOW });
+      this.scenery.drawLight({ x: z.x, y: z.y, z: 0.4, r: z.r * 1.5, colour: z.colour, power: 0.6 * k, flicker: 0.1 }, this.time, this.lights);
+      if (z.kind === 'holy' && Math.random() < 0.6) {
+        const q = Math.random() * TAU;
+        const r = Math.sqrt(Math.random()) * z.r;
+        this.particles.add({ x: z.x + Math.cos(q) * r, y: z.y + Math.sin(q) * r, z: 0.05, vz: 1 + Math.random(), tint: 0xfff4d0, tint2: z.colour, glow: true, life: 0.9, size: 1 });
+      }
+    }
+    const a = world.hero.lock;
+    if (!a?.alive || this.film) return;
+    const p = toFloor(a.x, a.y);
+    const wide = ((a.r + a.length * 0.4 + 0.35) * 2 * PPM) / this.art.ring.width;
+    this.glow.draw(this.art.ring, p.x, p.y, { sx: wide, sy: wide * SQUASH, tint: 0xffe08a, alpha: 0.85, z: FLOOR_GLOW });
+    const y = Math.round(p.y - (a.boss ? 92 : a.length > 0 ? 34 : a.r * 62 + 22) - Math.abs(Math.sin(this.time * 4)) * 3);
+    this.labels.draw((this.eye ??= rows(['k.......k', 'kyk...kyk', '.kyk.kyk.', '..kykyk..', '...kyk...', '....k....'], { k: 0x1c0c14, y: 0xffd24a })), Math.round(p.x), y, { sx: 1.2, sy: 1.2 });
+  }
+  private eye: Texture | null = null;
   private drawMarks(world: World): void {
+    this.drawZones(world);
     if (this.film) return;
     for (const m of world.marks) {
       if (m.kind === 'rescue') this.drawRescue(m);
@@ -1007,8 +1042,9 @@ export class View {
       if (seen) this.magic.pointer(a);
       return;
     }
-    const c = Math.cos(a.angle);
-    const s = Math.sin(a.angle) * SQUASH;
+    const facing = a.angle + (hero?.spin ?? 0);
+    const c = Math.cos(facing);
+    const s = Math.sin(facing) * SQUASH;
     const side: Side = Math.abs(c) > Math.abs(s) * 0.95 ? SIDE : s > 0 ? DOWN : UP;
     const flip = side === SIDE && c < 0 ? -1 : 1;
     const seconds = a.clipT < 0 ? 1000 + a.clipT : a.clipT;
@@ -1017,7 +1053,11 @@ export class View {
     const Y = Math.round(p.y);
     const fade = a.hidden ? 0.45 + 0.08 * Math.sin(this.time * 6) : (a.team === 'demon' || a.team === 'wild') && a.dead > 4.5 ? Math.max(0, 1 - (a.dead - 4.5) / 1.4) : 1;
     const z = toPicture(x, y).y + (a.alive ? 0 : -6);
-    const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: flip, sy: 1, alpha: fade };
+    // The body leans into its way, and gives way under a blow. This costs nothing: it is the same picture, a little bent
+    const lean = a.alive && !a.riding && !a.boss ? Math.max(-0.085, Math.min(0.085, a.wx * 0.016 + a.kx * 0.02)) : 0;
+    a.sway += (lean - a.sway) * 0.16;
+    const hit = a.flash > 0 && a.alive && !a.boss ? a.flash / 0.14 : 0;
+    const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: flip * (1 + hit * 0.07), sy: 1 - hit * 0.07, skew: Math.abs(a.sway) > 0.006 ? -a.sway * flip : 0, alpha: fade };
     const ground = Math.round(toPicture(x, y, world.map.uneven && !a.riding ? world.map.rise(x, y, a.z) : 0).y);
     const wide = a.length > 0 && side === SIDE ? a.r + a.length * 0.42 : a.r * 1.15;
     // In a great battle small lights and shadows are only drawn close to the hero
@@ -1086,7 +1126,7 @@ export class View {
       }
       this.scenery.drawLight(world.torch ? { x, y, z: 1.1 + up, r: world.torch.r, colour: 0xffb060, power: 1, flicker: 1 } : { x, y, z: 0.6 + up, r: 4.6, colour: 0xb8c4ff, power: 0.42, flicker: 0 }, this.time, this.lights);
       if (!hero.isRolling && !hero.hidden && !hero.unarmed && a.clip !== 'song' && a.clip !== 'death') this.drawWeapon(hero, X, Y, z);
-      if ((a.clip === 'walk' || a.clip === 'guardwalk') && this.time - this.step > 0.26) {
+      if ((a.clip === 'walk' || a.clip === 'run' || a.clip === 'guardwalk') && this.time - this.step > 0.26) {
         this.step = this.time;
         this.particles.burst(2, x, y, 0.05, 0.6, { ...DUST, life: 0.4, alpha: 0.35 });
       }
@@ -1278,6 +1318,11 @@ export class View {
       }
       if (Math.random() < 0.34) this.particles.add({ ...spot(), z: 3 + Math.random() * 3, vx: wind.way * wind.power * (1 + Math.random()), vz: -0.55, life: 6, tint: Math.random() < 0.5 ? 0xb8acb0 : 0x786c74, tint2: 0x5a5058, alpha: 0.7 });
       if (Math.random() < 0.3) this.particles.add({ ...EMBERS, ...spot(), z: 0.4 + Math.random() * 2, vx: wind.way * wind.power * (1 + Math.random() * 1.6), vz: 0.7 + Math.random(), life: 3 });
+    }
+    if (this.sky.shadow > 0.35 && !this.scenery.theme.ash && settings.quality !== 'low' && Math.random() < 0.3 * this.sky.shadow) {
+      // Pollen and dust in the shafts of light
+      const k = 1 / (PPM * SQUASH);
+      this.particles.add({ x: (this.cam.x + (Math.random() - 0.5) * this.stage.viewW) / PPM, y: (this.cam.y + (Math.random() - 0.5) * this.stage.viewH) * k, z: 0.4 + Math.random() * 2.4, vx: wind.way * wind.power * 0.5 + (Math.random() - 0.5) * 0.2, vy: (Math.random() - 0.5) * 0.15, vz: (Math.random() - 0.4) * 0.16, life: 5, tint: 0xfff0c0, tint2: 0xe8c878, glow: true, alpha: 0.55, size: Math.random() < 0.3 ? 1 : 0.6 });
     }
     const leaves = this.scenery.theme.leaves;
     if (leaves && Math.random() < 0.3) {

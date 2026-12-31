@@ -16,7 +16,7 @@ await page.evaluate(() => { const h = window.game.world.hero; h.put(20, 22.6); h
 await g.wait(500);
 check('the table can be used after the talking', (await page.evaluate(() => window.game.world.use?.label)) === 'use.atlas');
 await g.shot('atlas-table');
-if (size === 'desktop') await page.keyboard.press('KeyF');
+if (size === 'desktop') await page.keyboard.press('KeyE');
 else await g.press(page.locator('.tbtn[data-id=interact]'));
 await g.wait(500);
 await g.shot('atlas-dive');

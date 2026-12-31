@@ -12,7 +12,7 @@ await page.waitForFunction(() => !window.game.world.scene, null, { timeout: 1500
 await drop();
 await page.evaluate(() => { const w = window.game.world; const a = w.actors.find((x) => x.kind === 'citizen_d' && Math.hypot(x.x - 89.4, x.y - 82.6) < 2); w.hero.put(a.x + 0.8, a.y + 0.4); });
 await g.wait(400);
-if (size === 'desktop') await page.keyboard.press('KeyF');
+if (size === 'desktop') await page.keyboard.press('KeyE');
 else await g.press(page.locator('.tbtn[data-id=interact]'));
 await talk(0);
 await g.wait(150);

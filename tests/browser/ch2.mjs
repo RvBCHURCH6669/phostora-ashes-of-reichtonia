@@ -40,7 +40,7 @@ await shot('stirs');
 await g.wait(1900);
 await shot('second');
 check('level 2 and the second power', await S('(G, w, h) => h.level === 2 && h.powers.learned === 2'));
-await page.evaluate(() => window.game.input.press('ability2'));
+await page.evaluate(() => window.game.input.press('attack4'));
 await g.wait(900);
 await shot('fight');
 await fast(3);

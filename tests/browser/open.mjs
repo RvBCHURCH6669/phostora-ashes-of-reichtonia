@@ -76,7 +76,7 @@ const visit = async (kind) => {
   // Walks up to whoever has this sign, and uses the button
   await page.evaluate((kind) => { const w = window.game.world; const m = w.marks.find((q) => q.kind === kind && q.name === 'White Heads by the Roadside'); w.hero.put(m.x + 0.9, m.y + 0.7); }, kind);
   await page.waitForFunction(() => window.game.world.use?.label === 'use.talk', null, { timeout: 9000 });
-  if (size === 'desktop') await page.keyboard.press('KeyF');
+  if (size === 'desktop') await page.keyboard.press('KeyE');
   else await g.press(page.locator('.tbtn[data-id=interact]'));
 };
 await visit('quest');

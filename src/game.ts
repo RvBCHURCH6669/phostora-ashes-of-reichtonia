@@ -35,6 +35,7 @@ import { TitleScene } from './render/title';
 import { wind } from './render/wind';
 import { View, type LootArt, type WeaponArt } from './render/view';
 import { CHAPTERS, LINES, type ChapterPlan } from './story/chapters';
+import { PARADE } from './story/parade';
 import { openPlan } from './open/roam';
 import { OpenState } from './open/state';
 import { OPEN } from './world/open';
@@ -207,9 +208,11 @@ export class Game {
       givePotions: (n) => this.world && (this.world.hero.potions += n),
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
-      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...SIEGE_PARTS.map(([place, night]) => ({ id: `midstad/${night}/${place}`, name: t('midstad.part', { part: place === 'ending' ? t('midstad.ending') : t(place.startsWith('night') ? 'siege.night' : 'siege.day', { n: place.replace(/\D/g, '') }) }), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, { id: 'midstad_hall/50/day50', name: t('midstad.part', { part: t('siege.day', { n: 50 }) }), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })), ...Object.keys(OPEN).map((id) => ({ id: `open/${id}`, name: t('debug.open', { where: OPEN[id]!.name }), ready: true }))],
+      places: () => [{ id: 'parade', name: t('debug.parade'), ready: true }, ...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...SIEGE_PARTS.map(([place, night]) => ({ id: `midstad/${night}/${place}`, name: t('midstad.part', { part: place === 'ending' ? t('midstad.ending') : t(place.startsWith('night') ? 'siege.night' : 'siege.day', { n: place.replace(/\D/g, '') }) }), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, { id: 'midstad_hall/50/day50', name: t('midstad.part', { part: t('siege.day', { n: 50 }) }), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })), ...Object.keys(OPEN).map((id) => ({ id: `open/${id}`, name: t('debug.open', { where: OPEN[id]!.name }), ready: true }))],
       goTo: (id) => {
         const [area, night, place] = id.split('/');
+        this.show = id === 'parade';
+        if (this.show) return this.go({ ...this.fresh(this.world?.hero.who ?? plainCharacter(), 'proving_ground'), checkpoint: 'start' });
         if (area === 'open') {
           const d = this.fresh(this.world?.hero.who ?? plainCharacter(), 'midstad');
           const save = this.setFree({ ...d, title: { ...d.title, level: Math.max(6, this.world?.hero.level ?? 6) } });
@@ -267,6 +270,7 @@ export class Game {
   }
 
   private toTitle(): void {
+    this.show = false;
     this.turn++;
     this.closing = null;
     this.music.heart(0);
@@ -475,13 +479,15 @@ export class Game {
 
   /** Loads the pictures a place needs, builds it, and puts the hero there. */
   /** Draws the people and the houses of the next place in the background. Whatever is not ready in time is drawn on the way. */
+  /** The stage of the debug menu, where everybody shows how they move. */
+  private show = false;
   /** The name of an area. After the war some of them have a better one. */
   private nameOf(area: string): string {
     return (this.flags.open && OPEN[area]?.name) || t(`area.${area}`);
   }
   /** What runs in an area: a chapter of the story, or the open world. */
   private plan(area: string, open: boolean): ChapterPlan | undefined {
-    return open ? openPlan(area) : CHAPTERS[area];
+    return this.show ? PARADE : open ? openPlan(area) : CHAPTERS[area];
   }
   private async ahead(area: string): Promise<void> {
     const { turn } = this;
@@ -621,10 +627,26 @@ export class Game {
     }, showError);
   }
 
+  private hintText(key: string): string {
+    const how = { touch: 'touch', keyboard: 'pc', gamepad: 'pad' }[this.input.device];
+    return t(`hint.${key}.${how}`, Object.fromEntries((['dodge', 'attack1', 'attack2', 'attack3', 'attack4', 'attack5', 'interact', 'lock', 'potion', 'commandCycle', 'commandUse'] as const).map((a) => [a, glyph(a, this.input, this.pad)])));
+  }
+  /** Seconds left of a small lesson that comes once, in the middle of a fight. */
+  private teaching = 0;
+  private blows = 0;
+  private teach(w: World): void {
+    if (this.teaching > 0 && (this.teaching -= 1 / 60) <= 0) this.curtain.hint(null);
+    const h = w.hero;
+    if (this.teaching > 0 || w.scene || h.unarmed || !w.inCombat || !(this.director instanceof Story) || this.curtain.hinting) return;
+    const lesson = !this.flags.taughtHeavy && this.blows > 6 ? 'heavy' : !this.flags.taughtLock && this.blows > 24 && w.foes().length > 1 ? 'lock' : !this.flags.taughtSpecial && h.powers.special ? 'special' : '';
+    if (!lesson) return;
+    this.flags[{ heavy: 'taughtHeavy', lock: 'taughtLock', special: 'taughtSpecial' }[lesson as 'lock']] = true;
+    this.curtain.hint(this.hintText(lesson));
+    this.teaching = 6;
+  }
+
   /** What the story may do to the screen. */
   private screen(): Screen {
-    const pc = (): string => ({ touch: 'touch', keyboard: 'pc', gamepad: 'pad' })[this.input.device];
-    const signs = (): Record<string, string> => Object.fromEntries((['dodge', 'ability2', 'interact'] as const).map((a) => [a, glyph(a, this.input, this.pad)]));
     return {
       talk: (lines, over) => {
         const { hero } = this.world!;
@@ -673,7 +695,7 @@ export class Game {
           this.redress();
           this.reach(this.place());
           over();
-        });
+        }, { area: this.world!.map.data.id, day: this.view?.sky.day ?? 0 });
         this.padMenu.settle();
       },
       atlas: (at, over) => this.openAtlas(at, over),
@@ -699,7 +721,10 @@ export class Game {
       finale: () => this.finale(),
       roar: () => this.music.roar(),
       doors: (id, shut) => this.view?.scenery.doors(id, shut),
-      hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
+      hint: (key) => {
+        this.teaching = 0;
+        this.curtain.hint(key ? this.hintText(key) : null);
+      },
       save: (place, area) => this.reach(place, area),
       go: (area, place) => {
         // Until the next chapter is written, the story pauses here
@@ -890,7 +915,8 @@ export class Game {
       else if (this.mode === 'paused' && this.root.querySelector('.sheetpanel')) this.menus.back() || this.resume();
     }
     if (this.mode === 'playing' && this.world && !this.talk.open) {
-      if (a === 'mapZoom') this.hud.zoomMap();
+      if (a === 'mapZoom') this.hud.zoomMap(this.input.device === 'keyboard' ? 1 : 0);
+      if (a === 'mapOut') this.hud.zoomMap(-1);
       if (a === 'commandCycle' && !this.world.peace && this.world.crew().length) {
         this.world.nextCommand();
         this.hud.say(t(`command.${this.world.command}`));
@@ -936,13 +962,13 @@ export class Game {
     if (!w || (this.mode !== 'playing' && this.mode !== 'fallen')) return;
     w.god = debug.god;
     if (this.view) w.day = this.view.sky.day;
-    if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = 0;
+    if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = w.hero.powers.cool[2] = w.hero.heavyCooldown = 0;
     // The world holds its breath while a spell is chosen
     if (this.picker.open || this.talk.open || this.covered) {
       this.input.sample();
       return;
     }
-    w.tick(this.input.sample(), this.input.device === 'touch');
+    w.tick(this.input.sample(), this.input.device !== 'keyboard');
     if (this.mode === 'playing') this.director?.tick(w);
     this.look(w);
     this.music.fight(w.inCombat);
@@ -951,8 +977,10 @@ export class Game {
     if (share < 0.72 && this.loop.fps < 34 && w.actors.length > 45) w.load = Math.max(0.45, w.load - 0.12 / 60);
     else if (share > 0.9 || this.loop.fps > 48) w.load = Math.min(1, w.load + 0.03 / 60);
     this.ease();
+    this.teach(w);
     for (const e of w.events) {
       this.view?.react(e);
+      if (e.type === 'swing' && e.actor === w.hero) this.blows++;
       if (e.type === 'hit' && !e.quiet && this.mode === 'playing') {
         // Big blows are felt in the hands
         if (e.target === w.hero && e.amount > w.hero.maxHp * 0.06) this.pad.rumble(Math.min(1, 0.35 + e.amount / w.hero.maxHp * 2.4), 200);

@@ -7,49 +7,47 @@ import { icon } from './icons';
 interface ButtonSpec {
   id: string;
   action?: Action;
-  hold?: 'attack' | 'block';
+  hold?: 'block';
   icon: string;
-  small?: boolean;
+  size?: 'small' | 'big' | 'huge';
   /** Distance of the button's centre from the right and bottom edges, before scaling. */
   at: Point;
 }
 
-/** The default places: a ring around the right thumb. The player can drag them anywhere. */
+/** The default places: the light blow under the thumb, the others in a ring around it, and the roll where the thumb falls next. */
 const BUTTONS: ButtonSpec[] = [
-  { id: 'dodge', action: 'dodge', icon: 'dodge', at: { x: 216, y: 52 } },
-  { id: 'ability1', action: 'ability1', icon: 'ability1', at: { x: 226, y: 130 } },
-  { id: 'ability2', action: 'ability2', icon: 'ability2', at: { x: 178, y: 200 } },
-  { id: 'potion', action: 'potion', icon: 'potion', at: { x: 96, y: 226 } },
-  { id: 'attack', hold: 'attack', icon: 'attack', at: { x: 292, y: 92 } },
-  { id: 'block', hold: 'block', icon: 'block', at: { x: 296, y: 176 }, small: true },
-  { id: 'interact', action: 'interact', icon: 'interact', at: { x: 300, y: 250 } },
-  { id: 'command', action: 'commandUse', icon: 'command_attack', at: { x: 34, y: 262 }, small: true },
-  { id: 'commandCycle', action: 'commandCycle', icon: 'command_next', at: { x: 90, y: 292 }, small: true },
+  { id: 'attack1', action: 'attack1', icon: 'attack', at: { x: 72, y: 72 }, size: 'huge' },
+  { id: 'attack2', action: 'attack2', icon: 'heavy', at: { x: 168, y: 46 } },
+  { id: 'attack3', action: 'attack3', icon: 'ability1', at: { x: 158, y: 124 } },
+  { id: 'attack4', action: 'attack4', icon: 'ability2', at: { x: 100, y: 176 } },
+  { id: 'attack5', action: 'attack5', icon: 'special', at: { x: 36, y: 166 } },
+  { id: 'dodge', action: 'dodge', icon: 'dodge', at: { x: 252, y: 58 }, size: 'big' },
+  { id: 'potion', action: 'potion', icon: 'potion', at: { x: 38, y: 238 } },
+  { id: 'lock', action: 'lock', icon: 'lock', at: { x: 226, y: 132 }, size: 'small' },
+  { id: 'block', hold: 'block', icon: 'block', at: { x: 326, y: 96 }, size: 'small' },
+  { id: 'interact', action: 'interact', icon: 'interact', at: { x: 176, y: 202 } },
+  { id: 'command', action: 'commandUse', icon: 'command_attack', at: { x: 108, y: 250 }, size: 'small' },
+  { id: 'commandCycle', action: 'commandCycle', icon: 'command_next', at: { x: 164, y: 262 }, size: 'small' },
 ];
-const AIM_HOME: Point = { x: 104, y: 104 };
 const DEAD_ZONE = 0.16;
-/** How far to push the right stick before it attacks. Less than this only aims. */
-const ATTACK_ZONE = 0.42;
 
 /** The on-screen sticks and buttons. Several fingers can use them at the same time. */
 export class TouchControls {
   readonly el = h('div', { class: 'touch' });
   private readonly buttons = new Map<string, HTMLElement>();
   private readonly shown = new Map<string, boolean>([['interact', false], ['block', false], ['command', false], ['commandCycle', false]]);
-  private readonly aimHome = h('div', { class: 'stick aim idle' });
   private active = false;
 
   constructor(private readonly input: Input) {
     const left = h('div', { class: 'zone l' });
     const right = h('div', { class: 'zone r' });
-    this.el.append(left, right, this.aimHome);
+    this.el.append(left, right);
     this.stick(left, 'stick', (v) => {
       input.touch.move = v ?? { x: 0, y: 0 };
     });
-    this.stick(right, 'stick aim', (v, raw) => {
-      this.aimHome.style.visibility = v ? 'hidden' : '';
+    // The right side only turns the hero. Nothing strikes by itself
+    this.stick(right, 'stick aim', (v) => {
       input.touch.aim = v;
-      if (settings.aimMode === 'auto') input.touch.attack = v !== null && raw >= ATTACK_ZONE;
     });
     for (const spec of BUTTONS) this.addButton(spec);
     onSettings(() => this.place());
@@ -84,7 +82,7 @@ export class TouchControls {
   private refresh(): void {
     this.el.style.display = this.active && this.input.device === 'touch' ? '' : 'none';
     for (const [id, el] of this.buttons) {
-      const on = id === 'attack' ? settings.aimMode === 'manual' : (this.shown.get(id) ?? true);
+      const on = this.shown.get(id) ?? true;
       el.style.display = on ? '' : 'none';
     }
   }
@@ -94,27 +92,25 @@ export class TouchControls {
     return settings.touchLayout[id] ?? { x: fallback.x * s, y: fallback.y * s };
   }
 
-  private put(el: HTMLElement, p: Point, centred: boolean): void {
+  private put(el: HTMLElement, p: Point): void {
     const w = innerWidth;
     const hh = innerHeight;
     const x = Math.min(Math.max(p.x, 30), w - 30);
     const y = Math.min(Math.max(p.y, 30), hh - 30);
     el.style.left = `calc(${w - x}px - var(--safe-r))`;
     el.style.top = `calc(${hh - y}px - var(--safe-b))`;
-    if (centred) el.style.translate = '-50% -50%';
+    el.style.translate = '-50% -50%';
   }
 
   private place(): void {
-    for (const spec of BUTTONS) this.put(this.buttons.get(spec.id)!, this.position(spec.id, spec.at), true);
-    this.put(this.aimHome, this.position('aim', AIM_HOME), false);
+    for (const spec of BUTTONS) this.put(this.buttons.get(spec.id)!, this.position(spec.id, spec.at));
     this.refresh();
   }
 
   private addButton(spec: ButtonSpec): void {
-    const el = h('div', { class: `tbtn${spec.small ? ' small' : ''}`, 'data-id': spec.id, role: 'button' }, icon(spec.icon));
+    const el = h('div', { class: `tbtn ${spec.size ?? ''}`, 'data-id': spec.id, role: 'button' }, icon(spec.icon));
     const set = (down: boolean): void => {
       el.classList.toggle('down', down);
-      if (spec.hold === 'attack') this.input.touch.attack = down;
       if (spec.hold === 'block') this.input.touch.block = down;
       if (spec.id === 'interact') this.input.touch.held = down;
     };
@@ -132,7 +128,7 @@ export class TouchControls {
   }
 
   /** A stick that appears wherever the thumb lands inside its half of the screen. */
-  private stick(zone: HTMLElement, cls: string, write: (v: Point | null, raw: number) => void): void {
+  private stick(zone: HTMLElement, cls: string, write: (v: Point | null) => void): void {
     let id = -1;
     let base: HTMLElement | null = null;
     let cx = 0;
@@ -153,15 +149,14 @@ export class TouchControls {
       }
       base!.style.setProperty('--x', `${x * reach}px`);
       base!.style.setProperty('--y', `${y * reach}px`);
-      const raw = Math.min(1, len);
-      write(raw < DEAD_ZONE ? null : { x, y }, raw);
+      write(Math.min(1, len) < DEAD_ZONE ? null : { x, y });
     };
     const end = (e: PointerEvent): void => {
       if (e.pointerId !== id) return;
       id = -1;
       base?.remove();
       base = null;
-      write(null, 0);
+      write(null);
     };
     zone.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' || id !== -1) return;
@@ -203,7 +198,7 @@ export class TouchControls {
           const drag = (m: PointerEvent): void => {
             const p = { x: Math.round(innerWidth - m.clientX), y: Math.round(innerHeight - m.clientY) };
             settings.touchLayout = { ...settings.touchLayout, [id]: p };
-            this.put(el, p, id !== 'aim');
+            this.put(el, p);
           };
           const drop = (): void => {
             el.removeEventListener('pointermove', drag);
@@ -217,7 +212,6 @@ export class TouchControls {
       );
     };
     for (const [id, el] of this.buttons) grab(el, id);
-    grab(this.aimHome, 'aim');
     const bar = h(
       'div',
       { class: 'layout-bar' },

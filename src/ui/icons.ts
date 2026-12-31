@@ -100,6 +100,27 @@ Object.assign(ART, {
   survivors: ['...ss.......', '..ssss..ss..', '..ssss.ssss.', '...ss..ssss.', '..nnnn..ss..', '.nnnnnnbbbb.', '.nnnnnbbbbbb', '.nnnn.bbbbbb', '..nn..bbbbb.', '..nn...bbb..', '..nn...bbb..', '..kk...kkk..'],
 });
 
+/** The heavy blow, the specials, and the pages of the menu. */
+Object.assign(ART, {
+  heavy: ['..kkkkkkkk..', '.kwwwwwwgdk.', 'kwwwggggggdk', 'kwwggggggddk', 'kwggggggdddk', '.kgggggdddk.', '..kkknnkkk..', '....knmk....', '....knmk....', '....knmk....', '....knnk....', '....kkkk....'],
+  heavy_arrow: ['........yyyy', '.......yywwy', '......y.wwwy', '.....y.wwwyy', '....y.www.y.', '...y.www.y..', '..y.www.y...', '.y.nnw.y....', '.g.nn.y.....', 'gg.n........', 'ggg.........', 'gg.g........'],
+  heavy_fire: ['...r....r...', '..rr.r..rr..', '.ror.rr.ror.', '.roorrorrooo', 'rroyooooyorr', 'royyyooyyyor', 'royywyyywyor', 'royywwwwwyor', 'rroywwwwyorr', '.rroywwyorr.', '..rrooooor..', '....rrrr....'],
+  special: ['.....yy.....', '....ywwy....', '....ywwy....', 'yyyyywwyyyyy', '.ywwwwwwwwy.', '..ywwwwwwy..', '...ywwwwy...', '..ywwwwwwy..', '..ywwyywwy..', '.ywwy..ywwy.', '.yyy....yyy.', '............'],
+  lock: ['.rr......rr.', 'rr........rr', 'r..kkkkkk..r', '..kwwwwwwk..', '.kwwrkkrwwk.', '.kwrkwwkrwk.', '.kwrkwwkrwk.', '.kwwrkkrwwk.', '..kwwwwwwk..', 'r..kkkkkk..r', 'rr........rr', '.rr......rr.'],
+  blade_storm: ['...ggww.....', '.gg...www...', 'g.......ww..', '......k..ww.', '..k..kyk..w.', 'w.kykkykk.w.', 'w..kykyk...g', 'ww..kyk...gg', '.ww..k...gg.', '..www..ggg..', '....www.....', '............'],
+  earthshaker: ['....nn......', '...nnnn.....', '...nssn.....', '....ss......', '..rrrrrr....', '.r.rrrr.r...', '...r..r.....', '..rr..rr....', 'y..y..y..y..', '.nn.nnn.nnn.', 'nn.kk.nn.nnn', 'n.k..kk.nn.n'],
+  hallowed_ground: ['....yyyy....', '.....ww.....', '.....ww.....', '...wwwwww...', '.....ww.....', '.....ww.....', '..yyyyyyyy..', '.yy.y..y.yy.', 'yy.y.yy.y.yy', 'y.y.yyyy.y.y', 'yy.y.yy.y.yy', '..yyyyyyyy..'],
+  knife_fan: ['w....w....w.', '.w...w...w..', '.gw..w..wg..', '..g..g..g...', '..gw.g.wg...', 'w..y.y.y..w.', '.ww.yyy.ww..', '..ggyyygg...', '....nnn.....', '...nn.nn....', '............', '............'],
+  arrow_rain: ['w...w....w..', '.w...w....w.', '.g..wg...wg.', '..w..g..w.g.', '..g.w..wg...', '.wg..g..g.w.', '..g.w.g..wg.', 'w...g..w..g.', '.w.....g....', 'ffffffffffff', 'f.f.ff.f.ff.', '............'],
+  falling_star: ['.........oo.', '........ooy.', '.......oyy..', '......oyyo..', '.....oywo...', '..rroywwo...', '.roowwwwo...', 'royywwwyo...', 'roywwwyo....', 'royywyyr....', '.rooyor.....', '..rrr.......'],
+  wellspring: ['....v..v....', 'v..v.vv.v..v', '.v..vwwv..v.', '..vvwwwwvv..', 'v..wwllww..v', '.vvwlllwlvv.', '.vvwllllwvv.', 'v..wwllww..v', '..vvwwwwvv..', '.v..vwwv..v.', 'v..v.vv.v..v', '....v..v....'],
+  lantern_choir: ['....yy......', '...ywwy...y.', '....yy...ywy', 'yy........y.', 'wwy...kk....', 'yy...kwwk...', '.....kwwk..y', '..y...kk..yw', '.ywy.......y', '..y...yy....', '.....ywwy...', '......yy....'],
+  crescendo: ['.........kk.', '......kkkyk.', '......kyyyk.', '......kykkk.', '......kyk...', '...kkkkyk..y', '..kyyyyyk.y.', '..kyyyyyk...', '...kkkkk..y.', 'v.v....v.y..', '.v.vv.v..v.v', 'v.v..v.vv.v.'],
+  talents: ['.....yy.....', '....yooy....', '....yooy....', '.....yy.....', '....g..g....', '...g....g...', '..bb....rr..', '.bllb..rppr.', '.bllb..rppr.', '..bb....rr..', '..g......g..', '.e........v.'],
+  quest: ['..kkkkkkkk..', '.kwwwwwwwwk.', '.kwwkkkkwwk.', '.kwwwwwwwwk.', '.kwwkkkwwwk.', '.kwwwwwwwwk.', '.kwwkkkkwwk.', '.kwwwwwwwwk.', '..kkkkkkkkk.', '....krrk....', '....kr.rk...', '....k...k...'],
+  options: ['.....gg.....', '.g..gggg..g.', 'gggggggggggg', '.gggddddggg.', '..gdd..ddg..', 'gggd....dggg', 'gggd....dggg', '..gdd..ddg..', '.gggddddggg.', 'gggggggggggg', '.g..gggg..g.', '.....gg.....'],
+});
+
 export function icon(name: string): SVGSVGElement {
   const rows = ART[name] ?? ART.menu!;
   const ns = 'http://www.w3.org/2000/svg';

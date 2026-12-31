@@ -197,7 +197,9 @@ textarea {
   position: absolute; width: calc(66px * var(--btn)); height: calc(66px * var(--btn)); pointer-events: auto; touch-action: none;
   border: 10px solid transparent; border-image: var(--frame-slot) 8 fill / 16px; image-rendering: pixelated; display: grid; place-items: center; opacity: 0.92;
 }
-.tbtn.small { width: calc(54px * var(--btn)); height: calc(54px * var(--btn)); }
+.tbtn.small { width: calc(50px * var(--btn)); height: calc(50px * var(--btn)); }
+.tbtn.big { width: calc(82px * var(--btn)); height: calc(82px * var(--btn)); }
+.tbtn.huge { width: calc(104px * var(--btn)); height: calc(104px * var(--btn)); border-image-source: var(--frame-gold); }
 .tbtn.down { border-image-source: var(--frame-gold); transform: scale(0.94); }
 .tbtn svg, .tbtn canvas { width: 74%; height: 74%; image-rendering: pixelated; pointer-events: none; }
 .tbtn .count { position: absolute; right: -4px; bottom: -8px; font-size: 15px; text-shadow: 0 0 3px #000, 0 2px 0 #000; }
@@ -303,7 +305,7 @@ textarea {
 @keyframes level { 0% { opacity: 0; transform: scale(1.7); } 7% { opacity: 1; transform: scale(0.95); } 11%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14px); } }
 .hotbar { position: absolute; left: 50%; bottom: calc(14px + var(--safe-b)); translate: -50% 0; display: flex; gap: 7px; zoom: var(--hud); }
 .slot-box { position: relative; width: 66px; height: 66px; border: 10px solid transparent; border-image: var(--frame-slot) 8 fill / 16px; image-rendering: pixelated; display: grid; place-items: center; --cool: 0%; }
-.slot-box.attack { border-image-source: var(--frame-gold); }
+.slot-box.attack1 { border-image-source: var(--frame-gold); }
 .slot-box.potion { width: 52px; }
 .slot-box svg { width: 38px; height: 38px; }
 .slot-box.potion svg { width: 30px; height: 30px; margin-top: -12px; }
@@ -684,7 +686,7 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 
 /* A peaceful place: the weapon is put away, and so are the buttons that need it */
 .slot-box, .tbtn { transition: opacity 0.4s, filter 0.4s; }
-.atpeace .slot-box:is(.attack, .ability1, .ability2), .atpeace .tbtn:is([data-id='ability1'], [data-id='ability2'], [data-id='block']) { opacity: 0.38; filter: saturate(0.2); }
+.atpeace .slot-box[class*='attack'], .atpeace .tbtn:is([data-id^='attack'], [data-id='block']) { opacity: 0.38; filter: saturate(0.2); }
 .swatch.wheel:focus-within { outline: 3px solid #fff4d6; outline-offset: 2px; }
 
 /* Long bars of the story: how near the hunt is, how the column is doing */

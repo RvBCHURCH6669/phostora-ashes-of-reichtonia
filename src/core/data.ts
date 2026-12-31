@@ -1,3 +1,4 @@
+import attacksJson from '../../data/attacks.json';
 import abilitiesJson from '../../data/abilities.json';
 import barksJson from '../../data/barks.json';
 import bossesJson from '../../data/bosses.json';
@@ -61,6 +62,7 @@ export interface ClassData {
   /** The recommended way to spend the points. */
   scores: Scores;
   line: string;
+  /** The two class abilities, and the special that comes later. */
   abilities: { id: string; name: string; text: string }[];
 }
 /** A question a class asks in the character creator, such as the sorcerer's bloodline. */
@@ -257,6 +259,11 @@ function table<T extends { id: string }>(file: string, text: string, read: (r: R
   return out;
 }
 
+const special = (job: string): { id: string; name: string; text: string } => {
+  const s = (attacksJson.specials as unknown as Record<string, { id: string; name: string; text: string }>)[job];
+  if (!s) throw new Error(`data/attacks.json has no special for the class "${job}".`);
+  return { id: s.id, name: s.name, text: s.text };
+};
 export const classes = table<ClassData>('classes.csv', classesCsv, (r, n) => ({
   id: r.id!,
   name: r.name!,
@@ -267,7 +274,7 @@ export const classes = table<ClassData>('classes.csv', classesCsv, (r, n) => ({
   weapon: r.start_weapon!,
   weight: r.armour_type as ClassData['weight'],
   line: r.line!,
-  abilities: [{ id: r.ability1_id!, name: r.ability1!, text: r.ability1_text! }, { id: r.ability2_id!, name: r.ability2!, text: r.ability2_text! }],
+  abilities: [{ id: r.ability1_id!, name: r.ability1!, text: r.ability1_text! }, { id: r.ability2_id!, name: r.ability2!, text: r.ability2_text! }, special(r.id!)],
   scores: { str: n('str'), dex: n('dex'), con: n('con'), int: n('int'), wis: n('wis'), cha: n('cha') },
 }));
 

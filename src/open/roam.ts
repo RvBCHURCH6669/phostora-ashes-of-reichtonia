@@ -7,7 +7,9 @@ import type { Actor } from '../entities/actor';
 import { Bystander } from '../entities/allies';
 import { MIDFOLK, populate as fillMidstad, settle, WATCH } from '../story/citizens';
 import type { ChapterPlan } from '../story/chapters';
+import { TICK } from '../core/loop';
 import { arm } from '../story/party';
+import { Road } from '../story/road';
 import type { Script, Story } from '../story/story';
 import type { Line } from '../story/talk';
 import { populate as fillTown, townsfolk } from '../story/townsfolk';
@@ -59,7 +61,7 @@ export function openPlan(area: string): ChapterPlan | undefined {
   const list = residents(map, o.mix).map((r) => r.figure);
   const plan: ChapterPlan = {
     area, run: roam,
-    cast: [...new Set(['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'chest', 'chest_open', ...list, ...figures(foes), ...taskFigures(area), ...wildHere(area), ...pensOf(map).flatMap((p) => p.kinds), ...(o.harbour ? ['sailor'] : []), ...(o.traders ?? []).map(([kind, , who]) => traderFace(o, kind, who)), ...(o.people ?? []).map((p) => p.who), ...(area === 'midstad' ? [...MIDFOLK, ...WATCH, 'highlander_calm', 'highlander_calm_f'] : [])])],
+    cast: [...new Set(['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'chest', 'chest_open', ...list, ...figures(foes), ...taskFigures(area), ...wildHere(area), ...pensOf(map).flatMap((p) => p.kinds), ...(map.grow ? ['owl'] : []), ...(area === 'march' ? ['wagon'] : []), ...(o.harbour ? ['sailor'] : []), ...(o.traders ?? []).map(([kind, , who]) => traderFace(o, kind, who)), ...(o.people ?? []).map((p) => p.who), ...(area === 'midstad' ? [...MIDFOLK, ...WATCH, 'highlander_calm', 'highlander_calm_f'] : [])])],
     speakers: ['decimus', 'ewan', ...(o.people ?? []).map((p) => p.who)],
     crowd: () => (o.crowd && area !== 'midstad' ? townsfolk(o.crowd) : []),
     /** Demons only come when a rift opens: their pictures are drawn when that is so. */
@@ -167,6 +169,7 @@ export function* roam(s: Story): Script {
     })()) });
   }
   things(s, state, now);
+  if (id === 'march') s.meanwhile(carter(s));
 
   yield* s.wait(0.2);
   if (id === 'midstad') settle(w);
@@ -241,6 +244,32 @@ export function* roam(s: Story): Script {
       if (!state.rift) w.marks = w.marks.filter((m) => m.kind !== 'danger');
     }
     flags.potions = h.potions;
+    yield;
+  }
+}
+
+/** A farmer's wagon that is always on the road, from one end of the valley to the other. */
+function* carter(s: Story): Script {
+  const { world: w } = s;
+  const road = new Road((w.map.data.grow!.roads[0]!.points as [number, number][]).map(([x, y]) => ({ x, y })));
+  let at = w.rng.range(road.length * 0.2, road.length * 0.8);
+  let way = 1;
+  const wagon = w.join('wagon', '', 'folk', 0, 0, 400);
+  wagon.r = 0.7;
+  wagon.untouchable = true;
+  while (true) {
+    // Waits for whoever stands in the way, and does not work at night
+    const p = road.at(at, 0.6 * way);
+    const ahead = road.at(at + way * 2.2, 0.6 * way);
+    const stands = w.actors.some((a) => a !== wagon && a.alive && !a.ghost && Math.hypot(a.x - ahead.x, a.y - ahead.y) < 1.3);
+    const works = w.day > 0.26 && w.day < 0.82 && !stands && !w.inCombat;
+    if (works) at += way * TICK * 1.5;
+    if (at > road.length - 14 || at < 14) way = -way;
+    wagon.x = p.x;
+    wagon.y = p.y;
+    wagon.wx = wagon.wy = 0;
+    wagon.angle = p.angle + (way < 0 ? Math.PI : 0);
+    wagon.play(works ? 'walk' : 'idle', 0.6);
     yield;
   }
 }

@@ -63,6 +63,8 @@ const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building', 'rampart'
 const STALL = [[-0.7, 0, 0.5], [0, 0, 0.5], [0.7, 0, 0.5]] as const;
 const ROW = [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]] as const;
 const COLUMN = [[0, -0.8, 0.22], [0, -0.27, 0.22], [0, 0.27, 0.22], [0, 0.8, 0.22]] as const;
+/** What stands in rows. */
+const FENCES = new Set(['drywall', 'drywall_v', 'parapet', 'parapet_v', 'railing', 'railing_v', 'railside', 'wattle', 'vines_0', 'vines_1', 'vines_2']);
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
   menhir_0: 0.34, menhir_1: 0.34, menhir_2: 0.34, cairn: 0.55, high_cross: 0.45, mercat_cross: 1.45, dummy: 0.26, anvil: 0.3, peat: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], laundry_0: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], laundry_1: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], woodpile: [[-0.45, 0, 0.32], [0.45, 0, 0.32]], sacks: 0.45, signpost: 0.12, basket: 0.3,
@@ -140,7 +142,10 @@ export class GameMap {
     for (const o of data.objects) {
       const r = SOLID_OBJECTS[o.type];
       if (typeof r === 'number') this.obstacles.push({ x: o.x, y: o.y, r });
-      else for (const [dx, dy, k] of r ?? []) this.obstacles.push({ x: o.x + dx, y: o.y + dy, r: k });
+      else for (const [dx, dy, k] of r ?? []) {
+        this.obstacles.push({ x: o.x + dx, y: o.y + dy, r: k });
+        if (FENCES.has(o.type)) this.rail(o.x + dx, o.y + dy, k);
+      }
       if (o.type === 'tower') this.obstacles.push({ x: o.x + Number(o.w) / 2, y: o.y - Number(o.w) * 0.31, r: Number(o.w) * 0.44 });
       // A building fills its ground. `x` is its left edge and `y` its front.
       if (o.type === 'building') for (let y = Math.round(o.y - Number(o.d)); y < o.y; y++) for (let x = Math.round(o.x); x < o.x + Number(o.w); x++) {
@@ -250,6 +255,23 @@ export class GameMap {
     return hit;
   }
 
+  /** Squares with a fence, a low wall or the side of a bridge in them. One can look over it, but not walk through it. */
+  private readonly fenced = new Set<number>();
+  private rail(x: number, y: number, r: number): void {
+    for (let cy = Math.floor(y - 1); cy <= y + 1; cy++) for (let cx = Math.floor(x - 1); cx <= x + 1; cx++) if (Math.hypot(cx + 0.5 - x, cy + 0.5 - y) < r + 0.36) this.fenced.add(cy * this.w + cx);
+  }
+  /** Nobody on foot gets through this square. */
+  shut(x: number, y: number): boolean {
+    return this.blocks(x, y) || this.fenced.has(Math.floor(y) * this.w + Math.floor(x));
+  }
+  /** True when somebody on foot can go straight from one place to the other: no water, no fence. */
+  wayClear(a: Point & { z?: number }, b: Point & { z?: number }): boolean {
+    if (!this.clearPath(a, b)) return false;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.ceil(d * 2);
+    for (let i = 1; i < steps; i++) if (this.shut(a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps)) return false;
+    return true;
+  }
   /** True when nothing tall stands between two places. */
   clearPath(a: Point & { z?: number }, b: Point & { z?: number }): boolean {
     if (this.fort) {

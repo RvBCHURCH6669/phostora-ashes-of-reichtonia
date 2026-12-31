@@ -94,7 +94,7 @@ class Tail implements Brain {
     }
     const v = Math.min(this.speed, 1 + d);
     let a = toward(self, h);
-    if (!world.map.clearPath(self, h)) a = world.flow.way(self) ?? a;
+    if (!world.map.wayClear(self, h)) a = world.flow.way(self) ?? a;
     self.wx = Math.cos(a) * v;
     self.wy = Math.sin(a) * v;
     this.feet.steer(self);

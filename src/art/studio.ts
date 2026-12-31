@@ -23,8 +23,8 @@ class Studio {
   private readonly later: Wait[] = [];
   private inline = false;
 
-  strip(who: string | Character, clip: string, side: Side): Promise<Done['strip']> {
-    return this.ask({ kind: 'strip', who, clip, side }, () => true, false) as Promise<Done['strip']>;
+  strip(who: string | Character, clip: string, side: Side, thin: boolean): Promise<Done['strip']> {
+    return this.ask({ kind: 'strip', who, clip, side, thin }, () => true, false) as Promise<Done['strip']>;
   }
   portrait(who: Character, size: number, whole: boolean, wanted: () => boolean): Promise<Done['portrait'] | null> {
     return this.ask({ kind: 'portrait', who, size, whole }, wanted, false) as Promise<Done['portrait'] | null>;

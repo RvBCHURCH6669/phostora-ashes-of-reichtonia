@@ -45,7 +45,7 @@ const stand = async (u) => {
 };
 const press = async () => {
   if (how === 'pad') await hit(await S(() => ({ KeyF: 2 })[''] ?? 0));
-  else if (size === 'desktop') await page.keyboard.press('KeyF');
+  else if (size === 'desktop') await page.keyboard.press('KeyE');
   else await g.press(page.locator('.tbtn[data-id=interact]'));
   await g.wait(450);
 };

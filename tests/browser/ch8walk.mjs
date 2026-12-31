@@ -6,7 +6,7 @@ await page.waitForFunction(() => !window.game.world.scene && window.game.world.u
 await fast(3);
 const use = async () => {
   await page.waitForFunction(() => /Read|Talk/.test(document.querySelector('.prompt')?.textContent ?? '') || document.querySelector('.tbtn[data-id=interact]')?.classList.contains('hot'), null, { timeout: 4000 }).catch(() => {});
-  await (size === 'desktop' ? page.keyboard.press('KeyF') : g.press(page.locator('.tbtn[data-id=interact]')));
+  await (size === 'desktop' ? page.keyboard.press('KeyE') : g.press(page.locator('.tbtn[data-id=interact]')));
 };
 const sign = await S('(G, w) => { const u = w.uses.filter((u) => u.label === "use.read").sort((a, b) => Math.hypot(a.x - w.hero.x, a.y - w.hero.y) - Math.hypot(b.x - w.hero.x, b.y - w.hero.y))[0]; return { x: u.x, y: u.y + 0.8 }; }');
 await route([sign]);

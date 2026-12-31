@@ -3,28 +3,37 @@ import { settings, touchDevice, type Point } from './settings';
 /** Things the player can do. The names are also used in the settings and strings files. */
 export const ACTIONS = [
   'up', 'down', 'left', 'right',
-  'ability1', 'ability2', 'dodge', 'block', 'potion', 'interact',
-  'commandCycle', 'commandUse', 'inventory', 'sheet', 'map', 'mapZoom', 'pause', 'debug',
+  'attack1', 'attack2', 'attack3', 'attack4', 'attack5', 'dodge', 'block', 'potion', 'interact', 'lock',
+  'commandCycle', 'commandUse', 'sheet', 'inventory', 'talents', 'journal', 'map', 'mapZoom', 'mapOut', 'pause', 'debug',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
+/** The five attacks, in the order of their buttons. */
+export const ATTACKS = ['attack1', 'attack2', 'attack3', 'attack4', 'attack5'] as const;
 
 const DEFAULT_KEYS: Record<Action, string[]> = {
   up: ['KeyW', 'ArrowUp'],
   down: ['KeyS', 'ArrowDown'],
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
-  ability1: ['Digit1', 'KeyQ'],
-  ability2: ['Digit2', 'KeyE'],
+  attack1: ['Digit1'],
+  attack2: ['Digit2'],
+  attack3: ['Digit3'],
+  attack4: ['Digit4'],
+  attack5: ['Digit5'],
   dodge: ['Space'],
   block: ['ShiftLeft'],
-  potion: ['KeyR', 'KeyH'],
-  interact: ['KeyF'],
+  potion: ['KeyR'],
+  interact: ['KeyE'],
+  lock: ['Tab'],
   commandCycle: ['KeyZ'],
   commandUse: ['KeyX'],
-  inventory: ['Tab', 'KeyI'],
   sheet: ['KeyC'],
+  inventory: ['KeyI'],
+  talents: ['KeyT'],
+  journal: ['KeyJ'],
   map: ['KeyM'],
-  mapZoom: ['KeyN'],
+  mapZoom: ['Equal', 'NumpadAdd'],
+  mapOut: ['Minus', 'NumpadSubtract'],
   pause: ['Escape'],
   debug: ['Backquote', 'F1'],
 };
@@ -39,14 +48,14 @@ export interface Intent {
   move: Point;
   /** Direction to aim, or null when the player is not aiming at anything right now. */
   aim: Point | null;
-  attack: boolean;
   block: boolean;
   /** The button for using things is down. */
   held?: boolean;
+  /** Every button that went down since the last update. One press is one blow: holding a button does nothing more. */
   pressed: ReadonlySet<Action>;
 }
 
-const IDLE: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
+const IDLE: Intent = { move: { x: 0, y: 0 }, aim: null, block: false, pressed: new Set() };
 
 function clampStick(x: number, y: number): Point {
   const len = Math.hypot(x, y);
@@ -62,13 +71,13 @@ export class Input {
   enabled = false;
 
   /** Written by the controller. Null while there is none, or while it steers a menu. */
-  pad: { move: Point; aim: Point | null; attack: boolean; block: boolean; held: boolean } | null = null;
+  pad: { move: Point; aim: Point | null; block: boolean; held: boolean } | null = null;
 
   /** Written by the on-screen sticks. */
-  readonly touch = { move: { x: 0, y: 0 }, aim: null as Point | null, attack: false, block: false, held: false };
+  readonly touch = { move: { x: 0, y: 0 }, aim: null as Point | null, block: false, held: false };
 
   private readonly held = new Set<string>();
-  private readonly mouse = { x: 0, y: 0, down: false, right: false, seen: false };
+  private readonly mouse = { x: 0, y: 0, seen: false };
   private pressed = new Set<Action>();
   private readonly deviceListeners = new Set<() => void>();
   private readonly pressListeners = new Set<(a: Action) => void>();
@@ -100,14 +109,14 @@ export class Input {
       this.mouse.x = e.clientX;
       this.mouse.y = e.clientY;
       this.mouse.seen = true;
-      if (e.button === 0) this.mouse.down = true;
-      if (e.button === 2) this.mouse.right = true;
+      // The mouse buttons are the first two attacks, once for every click
+      if (e.button === 0) this.press('attack1');
+      if (e.button === 2) this.press('attack2');
+      if (e.button === 1) this.press('lock');
     });
-    addEventListener('pointerup', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      if (e.button === 0) this.mouse.down = false;
-      if (e.button === 2) this.mouse.right = false;
-    });
+    canvas.addEventListener('wheel', (e) => {
+      if (this.enabled) this.press(e.deltaY < 0 ? 'mapZoom' : 'mapOut');
+    }, { passive: true });
     addEventListener('touchstart', () => this.use('touch'), { passive: true });
     addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -134,10 +143,9 @@ export class Input {
 
   release(): void {
     this.held.clear();
-    this.mouse.down = this.mouse.right = false;
     this.touch.move = { x: 0, y: 0 };
     this.touch.aim = null;
-    this.touch.attack = this.touch.block = this.touch.held = false;
+    this.touch.block = this.touch.held = false;
     this.pad = null;
     this.pressed.clear();
   }
@@ -159,8 +167,8 @@ export class Input {
     this.pressed = new Set();
     if (this.device === 'gamepad') return this.pad ? { ...this.pad, pressed } : { ...IDLE, pressed };
     if (this.device === 'touch') {
-      const { move, aim, attack, block, held } = this.touch;
-      return { move, aim, attack, block, held, pressed };
+      const { move, aim, block, held } = this.touch;
+      return { move, aim, block, held, pressed };
     }
     const move = clampStick(
       Number(this.down('right')) - Number(this.down('left')),
@@ -172,6 +180,6 @@ export class Input {
       const dy = this.mouse.y - this.aimOrigin.y;
       if (Math.hypot(dx, dy) > 3) aim = { x: dx, y: dy };
     }
-    return { move, aim, attack: this.mouse.down, block: this.mouse.right || this.down('block'), held: this.down('interact'), pressed };
+    return { move, aim, block: this.down('block'), held: this.down('interact'), pressed };
   }
 }

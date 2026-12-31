@@ -18,7 +18,7 @@ const visit = async (kind) => {
   await page.evaluate((kind) => { const w = window.game.world; const a = w.actors.find((x) => x.kind === kind); w.hero.put(a.x - 0.5, a.y + 0.8); }, kind);
   await g.wait(450);
   await shot(`door-${kind}`);
-  if (size === 'desktop') await page.keyboard.press('KeyF');
+  if (size === 'desktop') await page.keyboard.press('KeyE');
   else await g.press(page.locator('.tbtn[data-id=interact]'));
   await talk(0);
   await page.waitForSelector('.reward', { timeout: 6000 });

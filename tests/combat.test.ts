@@ -4,14 +4,14 @@ import type { Intent } from '../src/core/input';
 import { inside, warning } from '../src/combat/hazards';
 import { arena, play, SKILLS } from './bot';
 
-const still = (more: Partial<Intent> = {}): Intent => ({ move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set(), ...more });
+const still = (more: Partial<Intent> = {}): Intent => ({ move: { x: 0, y: 0 }, aim: null, block: false, pressed: new Set(), ...more });
 beforeEach(() => changeSettings({ difficulty: 'normal' }));
 
 describe('the hero', () => {
   it('runs one way and aims the other', () => {
     const { world: w } = arena('ranger');
     const x = w.hero.x;
-    for (let i = 0; i < 30; i++) w.tick(still({ move: { x: -1, y: 0 }, aim: { x: 1, y: 0 }, attack: true }), false);
+    for (let i = 0; i < 30; i++) w.tick(still({ move: { x: -1, y: 0 }, aim: { x: 1, y: 0 }, pressed: new Set(['attack1'] as const) }), false);
     expect(w.hero.x).toBeLessThan(x - 1.5);
     expect(Math.cos(w.hero.angle)).toBeCloseTo(1);
     expect(w.shots.some((s) => s.vx > 0)).toBe(true);

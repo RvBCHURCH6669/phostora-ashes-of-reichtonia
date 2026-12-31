@@ -212,7 +212,8 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
   if (view.armed && (!dress.plain || dress.weapon) && dress.armed !== false) {
     const pair = weapon.id === 'twin' || weapon.id === 'daggers';
     for (const i of pair ? ([1, 0] as const) : held === 'bow' ? ([0] as const) : ([1] as const)) {
-      const d = q.hold ?? TOOLS[held] ?? HOLD[held] ?? HOLD[weapon.id] ?? HOLD.sword!;
+      // Bows and spears keep their line, everything else goes round with the arm
+      const d = (/bow|spear/.test(held) ? undefined : q.hold) ?? TOOLS[held] ?? HOLD[held] ?? HOLD[weapon.id] ?? HOLD.sword!;
       const dir: V3 = i === 0 ? [-d[0], d[1], d[2]] : d;
       const [ax, ay, az] = along(dir, [0, 1, 0]);
       const turn = (p: V3): V3 => add(add([az[0] * p[0], az[1] * p[0], az[2] * p[0]], [ay[0] * p[1], ay[1] * p[1], ay[2] * p[1]]), [ax[0] * p[2], ax[1] * p[2], ax[2] * p[2]]);

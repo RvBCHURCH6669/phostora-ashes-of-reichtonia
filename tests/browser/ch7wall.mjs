@@ -1,7 +1,7 @@
 // Fergus, the throw and the flask. node tests/browser/ch7wall.mjs phone [people] [job] [body]
 process.argv.splice(3, 0, 'the_wall', 'start');
 const { check, finish, g, page, S, safe, said, shot, talk, fast, size } = await import('./story.mjs');
-const use = async () => (size === 'desktop' ? page.keyboard.press('KeyF') : g.press(page.locator('.tbtn[data-id=interact]')));
+const use = async () => (size === 'desktop' ? page.keyboard.press('KeyE') : g.press(page.locator('.tbtn[data-id=interact]')));
 await safe();
 await page.waitForFunction(() => window.game.director.goal, null, { timeout: 20000 });
 await page.evaluate(() => { window.wish.to = { x: 30, y: 24.6 }; });

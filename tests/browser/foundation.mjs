@@ -30,14 +30,14 @@ if (size === 'desktop') {
   const { width: w, height: h } = g.page.viewportSize();
   await g.finger(1, 150, h - 150);
   await g.finger(1, 100, h - 150);
-  await g.finger(2, w - 104, h - 104);
-  await g.finger(2, w - 54, h - 104);
+  await g.finger(2, w - 380, h - 230);
+  await g.finger(2, w - 330, h - 230);
   await g.wait(500);
   await g.shot('two-thumbs');
   const b = await hero();
-  const mid = await g.page.evaluate(() => ({ attack: window.game.input.touch.attack }));
+  const mid = await g.page.evaluate(() => { const h = window.game.world.hero; return { swing: h.swing, cool: h.attackCooldown }; });
   check('left thumb walks left while right thumb aims right', b.x < a.x - 1 && b.ax > 0.5, `${(b.x - a.x).toFixed(1)} m`);
-  check('right thumb attacks at the same time', mid.attack === true);
+  check('and nothing strikes by itself', mid.swing <= 0 && mid.cool <= 0, JSON.stringify(mid));
   const box = await g.page.locator('.tbtn[data-id=dodge]').boundingBox();
   await g.page.evaluate(() => { window.seen = []; window.game.input.onPress((x) => window.seen.push(x)); });
   await g.finger(3, box.x + box.width / 2, box.y + box.height / 2);

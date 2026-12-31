@@ -1,6 +1,7 @@
+import { STRIKE, WINDUP } from '../art/skeleton';
 import { peopleOf, plainCharacter, scoresOf, weaponOf, type Character } from '../core/character';
 import { abilities, BONUSES, classes, gear, GEAR_SLOTS, levels, loot, need, placesFor, spells, tuning, type Bonus, type ClassData, type GearData, type GearSlot, type Element, type Scores, type SpellData, type WeaponData } from '../core/data';
-import type { Intent } from '../core/input';
+import { ATTACKS, type Intent } from '../core/input';
 import { TICK } from '../core/loop';
 import { clamp, SQUASH, turnTo } from '../core/space';
 import type { Drop } from '../combat/loot';
@@ -12,6 +13,7 @@ import type { World } from '../combat/world';
 import { Actor } from './actor';
 import { Pack } from './pack';
 import { Powers, type How } from './powers';
+import { ATTACK_RULES as R, type Act } from './specials';
 import { Talents } from './talents';
 
 const RAD = Math.PI / 180;
@@ -64,6 +66,31 @@ export class Hero extends Actor {
   private posing = 0;
   private still = '';
   private strikeIn = -1;
+  /** A press that came a moment too early: which attack, and how long it still counts. */
+  private want: { slot: number; left: number } | null = null;
+  /** The blow under way is a heavy one. */
+  private heavy = false;
+  /** Seconds until the heavy blow that is being drawn back comes down, or below zero. */
+  private drawing = -1;
+  private drawn = 1;
+  /** Seconds until the next heavy blow, and how many that were. */
+  heavyCooldown = 0;
+  heavyFull = 1;
+  /** Whom the hero keeps in sight. */
+  lock: Actor | null = null;
+  /** How far the body has turned on the spot, for a blade storm. */
+  spin = 0;
+  /** Seconds in which half of every blow glances off. */
+  guarded = 0;
+  /** Specials that go on for a while. */
+  private readonly acts: Act[] = [];
+  begin(act: Act): void {
+    this.acts.push(act);
+  }
+  /** From 0 to 1: how far a heavy blow is drawn back. */
+  get drawback(): number {
+    return this.drawing >= 0 ? 1 - this.drawing / this.drawn : 0;
+  }
   /** Seconds left of holding a steady ray. */
   steady = 0;
 
@@ -260,7 +287,7 @@ export class Hero extends Actor {
     const T = tuning;
     // Where nobody fights, aiming only turns the hero. No swings, no spells, no raised shield.
     const peace = world.peace;
-    const intent = peace ? { ...given, attack: false, block: false } : given;
+    const intent = peace ? { ...given, block: false } : given;
     this.sheath = clamp(this.sheath + (peace ? TICK / T.sheathe.away : -TICK / T.sheathe.draw), 0, 1);
     if (this.led) return;
     this.wx = this.wy = 0;
@@ -269,6 +296,10 @@ export class Hero extends Actor {
     this.posing -= TICK;
     this.attackCooldown -= TICK * P.haste * (1 + this.talents.gives('haste') / 100);
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - TICK);
+    this.heavyCooldown = Math.max(0, this.heavyCooldown - TICK * P.haste * (1 + this.talents.gives('haste') / 100));
+    this.guarded -= TICK;
+    for (let i = this.acts.length - 1; i >= 0; i--) if (this.acts[i]!.next().done) this.acts.splice(i, 1);
+    this.watchLock(world);
     this.potionCooldown = Math.max(0, this.potionCooldown - TICK);
     this.wantDodge = Math.max(0, this.wantDodge - TICK);
     if ((this.comboLeft -= TICK) <= 0) this.combo = 0;
@@ -288,7 +319,8 @@ export class Hero extends Actor {
     if (fear && this.rolling <= 0) {
       // Legs decide now. It passes quickly.
       this.blocking = false;
-      this.strikeIn = -1;
+      this.strikeIn = this.drawing = -1;
+      this.want = null;
       this.swing = 0;
       P.hush();
       world.flee(this, fear.from ?? { x: this.x, y: this.y - 1 }, T.hero.speed * 0.8);
@@ -299,21 +331,30 @@ export class Hero extends Actor {
     const my = intent.move.y;
     const push = Math.min(1, Math.hypot(mx, my));
     const moveAngle = Math.atan2(my / SQUASH, mx);
-    if (intent.aim) this.angle = this.assist(world, Math.atan2(intent.aim.y / SQUASH, intent.aim.x), touch && intent.attack);
-    else if (touch && push > 0.1) this.angle = moveAngle;
+    const pressed = ATTACKS.findIndex((a) => intent.pressed.has(a));
+    // The aim turns the hero, and with sticks the way they walk. Whom they have locked eyes with comes before both
+    if (intent.aim) this.angle = Math.atan2(intent.aim.y / SQUASH, intent.aim.x);
+    else if (push > 0.1) this.angle = moveAngle;
+    if (intent.pressed.has('lock')) this.toggleLock(world);
+    if (this.lock) this.angle = Math.atan2(this.lock.y - this.y, this.lock.x - this.x);
+    if (pressed >= 0 && !this.lock && touch && !peace) this.angle = this.assist(world, this.angle, !intent.aim);
 
     if (intent.pressed.has('potion')) this.drink(world);
     if (intent.pressed.has('dodge')) this.wantDodge = 0.15;
-    if (!this.unarmed && !peace) {
-      if (intent.pressed.has('ability1')) P.press(world, 0);
-      if (intent.pressed.has('ability2') && P.learned > 1) P.press(world, 1);
+    if (!this.unarmed && !peace && pressed >= 0) {
+      // The class abilities answer at once. A blow waits its turn for a moment
+      if (pressed < 2) this.want = { slot: pressed, left: R.buffer };
+      else if (pressed === 2) P.press(world, 0);
+      else if (pressed === 3 && P.learned > 1) P.press(world, 1);
+      else if (pressed === 4 && P.special) P.press(world, 2);
     }
+    if (this.want && (this.want.left -= TICK) < 0) this.want = null;
     const use = intent.pressed.has('interact') ? world.use : null;
     if (use && !use.hold && world.time - world.usedAt > 0.1) {
       world.usedAt = world.time;
       use.act();
     }
-    if (push > 0.1 || intent.attack || intent.block) P.hush();
+    if (push > 0.1 || ((pressed === 0 || pressed === 1 || pressed === 4) && !peace) || intent.block) P.hush();
     if (this.wantDodge > 0 && this.rolling <= 0 && this.dodgeCooldown <= 0) this.roll(world, push > 0.1 ? moveAngle : this.angle);
 
     if (this.rolling > 0) {
@@ -331,42 +372,80 @@ export class Hero extends Actor {
       return;
     }
 
-    this.blocking = intent.block && !this.unarmed && this.weapon.shield && this.stamina > 0;
+    // With an enemy in the eye the shield comes up by itself between two blows
+    const wary = !!this.lock && this.swing <= 0 && this.drawing < 0 && this.sinceBlow > 0.4 && this.lock.gap(this.x, this.y) < 5 && this.stamina > this.maxStamina * 0.2;
+    this.sinceBlow += TICK;
+    this.blocking = (intent.block || wary) && !peace && !this.unarmed && this.weapon.shield && this.stamina > 0;
     if (this.strikeIn >= 0 && (this.strikeIn -= TICK) < 0) this.cut(world);
-    if (intent.attack && !this.unarmed && !this.blocking && this.attackCooldown <= 0) this.attack(world);
+    if (this.drawing >= 0 && (this.drawing -= TICK) < 0) this.release(world);
+    if (this.want && !this.unarmed && this.drawing < 0 && this.attackCooldown <= 0) {
+      const { slot } = this.want;
+      if (slot === 0) {
+        this.want = null;
+        this.attack(world);
+      } else if (this.heavyCooldown <= 0) {
+        this.want = null;
+        this.draw(world);
+      } else if (this.heavyCooldown > this.want.left) {
+        this.want = null;
+        P.denied[3]++;
+      }
+    }
     P.move(world, push, moveAngle, false);
 
     const busy = this.swing > 0 || this.attackCooldown > 0.1;
-    const speed = T.hero.speed * (1 + (this.bonus.speed + peopleOf(this.who).speed) / 100) * P.pace * push * (this.load === 'wounded' ? 0.55 : this.load === 'torch' ? 0.66 : this.load ? 0.82 : 1) * (this.blocking ? T.block.moveSpeed : busy ? T.hero.attackMoveSpeed : 1);
+    const speed = T.hero.speed * (1 + (this.bonus.speed + peopleOf(this.who).speed) / 100) * P.pace * push * (this.load === 'wounded' ? 0.55 : this.load === 'torch' ? 0.66 : this.load ? 0.82 : 1) * (this.blocking ? (intent.block ? T.block.moveSpeed : 0.8) : this.drawing >= 0 ? 0.45 : busy ? T.hero.attackMoveSpeed : 1);
     if (push > 0.1) {
       this.wx = Math.cos(moveAngle) * speed;
       this.wy = Math.sin(moveAngle) * speed;
       // Walking away from the aim plays the steps backwards.
       const back = Math.cos(turnTo(this.angle, moveAngle)) < -0.2 ? -1 : 1;
-      this.play(this.blocking ? 'guardwalk' : 'walk', back * Math.max(0.6, speed / T.hero.speed));
+      // A light push of the stick is a walk, a full one a run
+      const runs = !this.blocking && !this.load && back > 0 && speed > T.hero.speed * 0.72;
+      this.play(this.blocking ? 'guardwalk' : runs ? 'run' : 'walk', back * Math.max(0.6, speed / T.hero.speed));
     } else if (P.on('inspiring_song')) this.play('song');
     else if (this.steady > 0) this.play('cast');
     else if (this.posing > 0) this.play(this.still);
-    else if (this.swing > 0) this.play('attack', 1);
+    else if (this.drawing >= 0) {
+      this.play('attack', 1);
+      this.clipT = Math.min(this.clipT, WINDUP);
+    } else if (this.swing > 0) this.play('attack', 1);
     else this.play(this.blocking ? 'guard' : 'idle');
   }
 
-  /** On a phone the aim leans a little toward the nearest demon, because thumbs are not mice. */
-  private assist(world: World, angle: number, on: boolean): number {
-    if (!on) return angle;
-    let best = tuning.combat.aimAssistDegrees * RAD;
+  private sinceBlow = 9;
+  /** With sticks a blow leans toward whoever is meant: the closest one in front, or the one right beside. */
+  private assist(world: World, angle: number, wide: boolean): number {
+    const reach = this.weapon.kind === 'melee' ? 4.2 : this.weapon.reach;
+    let best = Infinity;
     let out = angle;
     for (const a of world.actors) {
-      if (a.team !== 'demon' || !a.alive) continue;
-      const d = Math.hypot(a.x - this.x, a.y - this.y);
-      if (d > (this.weapon.kind === 'melee' ? 4 : this.weapon.reach)) continue;
+      if (a.team !== 'demon' || !a.alive || a.shy) continue;
+      const d = a.gap(this.x, this.y);
+      if (d > reach) continue;
       const off = turnTo(angle, Math.atan2(a.y - this.y, a.x - this.x));
-      if (Math.abs(off) < best) {
-        best = Math.abs(off);
-        out = angle + off;
-      }
+      const most = wide ? (d < 2.6 ? Math.PI : (R.lock.assist * 2 * Math.PI) / 180) : tuning.combat.aimAssistDegrees * RAD;
+      if (Math.abs(off) > most) continue;
+      const score = Math.abs(off) * 2.2 + d * 0.6;
+      if (score < best) [best, out] = [score, angle + off];
     }
     return out;
+  }
+  /** Locks eyes with the closest enemy in front, or lets go. */
+  toggleLock(world: World): void {
+    if (this.lock) {
+      this.lock = null;
+      return;
+    }
+    this.lock = world.aimed(this, this.angle, R.lock.reach, 75) ?? world.nearestFoe(this, R.lock.reach);
+    if (!this.lock) world.emit({ type: 'note', key: 'note.noTarget' });
+  }
+  private watchLock(world: World): void {
+    const a = this.lock;
+    if (!a) return;
+    if (a.alive && !a.gone && !a.untouchable && Math.hypot(a.x - this.x, a.y - this.y) < R.lock.lose && !world.scene) return;
+    // The next one, if there is one close by
+    this.lock = world.scene || a.alive ? null : world.nearestFoe(this, R.lock.next);
   }
 
   /** The end of a roll or a glide. Nobody lands in lava: the wings carry a little further, or back. */
@@ -408,7 +487,7 @@ export class Hero extends Actor {
     this.ghost = true;
     this.blocking = false;
     this.swing = 0;
-    this.strikeIn = -1;
+    this.strikeIn = this.drawing = -1;
     this.angle = angle;
     this.play('roll', 1, true);
     world.emit({ type: 'roll', actor: this });
@@ -445,8 +524,10 @@ export class Hero extends Actor {
     return this.weapon.family === 'staff' ? need(spells, this.powers.spell || 'fire', 'spells.csv') : null;
   }
 
+  /** The light blow: quick, cheap, and stronger with the third in a row. */
   private attack(world: World): void {
     const w = this.weapon;
+    const L = R.light;
     const spell = this.spell;
     const mana = spell?.mana ?? w.mana;
     if (mana > this.mana && this.maxMana > 0) {
@@ -456,35 +537,97 @@ export class Hero extends Actor {
     }
     if (this.maxMana > 0) this.mana -= mana;
     this.powers.reveal(true);
+    this.heavy = false;
+    this.sinceBlow = 0;
+    this.combo = (this.combo % 3) + 1;
+    const wait = L.wait[this.combo - 1]!;
     if (spell) {
-      // Every third fireball, and everything else that bursts, is a great one
-      this.combo = (this.combo % 3) + 1;
-      const done = cast(world, this, spell, spell.blast > 0 && spell.kind === 'shot' && this.combo === 3);
+      const done = cast(world, this, spell, false);
       this.attackCooldown = done.cooldown;
-      this.comboLeft = done.cooldown + 0.6;
+      this.comboLeft = done.cooldown + L.chain;
       this.swingTime = done.swing;
       if (done.steady) {
         this.steady = 0.22;
         return;
       }
     } else if (w.kind === 'melee') {
-      this.attackCooldown = w.cooldown;
-      this.combo = (this.combo % 3) + 1;
-      this.comboLeft = w.cooldown + 0.5;
-      const heavy = this.combo === 3;
-      if (heavy) this.attackCooldown *= 1.45;
+      // Quick weapons take less breath for each blow. Nobody is ever too tired for a light one
+      const breath = L.stamina * w.cooldown;
+      if (this.stamina > breath) this.spend(breath);
+      this.attackCooldown = w.cooldown * wait;
+      this.comboLeft = this.attackCooldown + L.chain;
       this.swingDir = -this.swingDir;
-      this.swingTime = (heavy ? 0.28 : 0.2) / Math.min(1.5, this.powers.haste);
+      this.swingTime = 0.2 / Math.min(1.5, this.powers.haste);
       this.strikeIn = 0.06;
-      world.emit({ type: 'swing', actor: this, angle: this.angle, dir: this.swingDir, reach: w.reach, heavy });
-      if (heavy && this.who.job === 'cleric') this.prayer(world);
+      world.emit({ type: 'swing', actor: this, angle: this.angle, dir: this.swingDir, reach: w.reach, heavy: false });
+      if (this.combo === 3 && this.who.job === 'cleric') this.prayer(world);
     } else {
       this.attackCooldown = w.cooldown;
+      this.comboLeft = this.attackCooldown + L.chain;
       this.swingTime = 0.2;
-      this.loose(world, 'arrow', 'blow', this.power, w.knock, w.shotSpeed, w.reach, 0);
+      this.loose(world, 'arrow', 'blow', this.power * L.damage[this.combo - 1]!, w.knock, w.shotSpeed, w.reach, 0);
     }
     this.swing = 1;
     this.play('attack', 1, true);
+  }
+
+  /** Draws back for a heavy blow. It costs breath, and there is no going back but a roll. */
+  private draw(world: World): void {
+    const w = this.weapon;
+    const H = R.heavy[w.kind === 'bolt' ? 'fire' : w.kind];
+    const spell = this.spell;
+    const mana = (spell?.mana ?? 0) * ('mana' in H ? H.mana : 0);
+    if (mana > this.mana && this.maxMana > 0) return world.emit({ type: 'note', key: 'note.noMana' });
+    if (H.stamina > this.stamina && !this.powers.on('action_surge')) return world.emit({ type: 'note', key: 'note.noStamina' });
+    if (this.maxMana > 0) this.mana -= mana;
+    this.spend(H.stamina);
+    this.drawing = this.drawn = H.windup / Math.min(1.6, this.powers.haste);
+    this.heavyCooldown = this.heavyFull = H.cooldown;
+    this.sinceBlow = 0;
+    this.swingDir = 1;
+    this.play('attack', 1, true);
+  }
+  /** And lets it go. */
+  private release(world: World): void {
+    const w = this.weapon;
+    this.powers.reveal(true);
+    this.heavy = true;
+    this.combo = 0;
+    this.swing = 1;
+    this.sinceBlow = 0;
+    this.play('attack', 1, true);
+    this.clipT = STRIKE;
+    const spell = this.spell;
+    if (spell) {
+      const done = cast(world, this, spell, spell.blast > 0 && spell.kind === 'shot');
+      this.attackCooldown = Math.max(R.heavy.fire.again, done.cooldown * 0.8);
+      this.swingTime = 0.3;
+      if (done.steady) this.steady = 0.3;
+      // Rays and chains do not burst: they simply come twice as strong
+      if (!(spell.blast > 0 && spell.kind === 'shot')) cast(world, this, spell, false);
+      return;
+    }
+    if (w.kind === 'melee') {
+      this.attackCooldown = w.cooldown * 1.25;
+      this.swingTime = 0.28;
+      this.strikeIn = 0.02;
+      world.emit({ type: 'swing', actor: this, angle: this.angle, dir: this.swingDir, reach: w.reach * R.heavy.melee.reach, heavy: true });
+      this.kx += Math.cos(this.angle) * 4;
+      this.ky += Math.sin(this.angle) * 4;
+      if (this.who.job === 'cleric') this.prayer(world);
+      return;
+    }
+    const A = R.heavy.arrow;
+    this.attackCooldown = w.cooldown * 1.2;
+    this.swingTime = 0.26;
+    this.loose(world, 'arrow', 'blow', this.power * A.damage * this.might('heavy'), w.knock * A.knock, w.shotSpeed * A.speed, w.reach * 1.1, 0);
+    const s = world.shots.at(-1)!;
+    s.through = A.pierce;
+    s.big = true;
+  }
+  /** What talents add to one of the five attacks. */
+  might(what: 'light' | 'heavy' | 'special'): number {
+    return 1 + this.talents.gives(what) / 100;
   }
 
   private loose(world: World, kind: 'arrow' | 'bolt', element: Element, damage: number, knock: number, speed: number, reach: number, blast: number): void {
@@ -511,9 +654,11 @@ export class Hero extends Actor {
   /** The blade reaches everyone inside the arc in front of the hero. */
   private cut(world: World): void {
     const w = this.weapon;
-    const heavy = this.combo === 3;
-    const reach = w.reach * (heavy ? 1.18 : 1);
-    const arc = this.powers.arc ?? w.arc;
+    const { heavy } = this;
+    const H = R.heavy.melee;
+    const reach = w.reach * (heavy ? H.reach : 1);
+    const arc = this.powers.arc ?? w.arc * (heavy ? H.arc : 1);
+    const times = heavy ? H.damage * this.might('heavy') : R.light.damage[Math.max(0, this.combo - 1)]! * this.might('light');
     for (const a of world.actors) {
       if ((a.team !== 'demon' && a.team !== 'wild') || !a.alive || a.high || a.gap(this.x, this.y) > reach) continue;
       const gap = a.gap(this.x, this.y);
@@ -521,8 +666,12 @@ export class Hero extends Actor {
       const inArc = off < arc / 2 + Math.asin(clamp(a.r / Math.max(a.r, Math.hypot(a.x - this.x, a.y - this.y)), 0, 1)) + (a.length > 0 ? 0.5 : 0);
       if (!inArc && gap > 0.1) continue;
       if (!world.map.clearPath(this, a)) continue;
-      this.land(world, a, this.power * (heavy ? 1.6 : 1), w.knock * (heavy ? 2 : 1), this.x, this.y);
-      if (heavy) world.emit({ type: 'shake', power: 1.4 });
+      this.land(world, a, this.power * times, w.knock * (heavy ? H.knock : 1), this.x, this.y);
+      if (heavy) {
+        world.emit({ type: 'shake', power: 1.8 });
+        // A heavy blow knocks the wind out of anybody who is not a giant
+        if (!a.boss && a.r < 0.8) stun(world, a, H.stagger);
+      }
     }
   }
 

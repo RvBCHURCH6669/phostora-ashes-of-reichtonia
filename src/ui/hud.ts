@@ -59,7 +59,7 @@ export class Hud {
   /** Where the next demons come from. */
   private readonly alarmEl = h('div', { class: 'alarm', role: 'status' });
   private readonly shown = new Map<string, string>();
-  private denied: [number, number] = [0, 0];
+  private denied: [number, number, number, number] = [0, 0, 0, 0];
   private readonly bars: Record<'health' | 'stamina' | 'mana', Bar>;
   private readonly boss: Bar;
   private readonly bossName = h('div', { class: 'boss-name' });
@@ -111,9 +111,10 @@ export class Hud {
     this.bars = { health: bar('health'), stamina: bar('stamina'), mana: bar('mana') };
     this.boss = bar('boss');
     this.boss.el.prepend(this.bossName, this.lag);
-    for (const [id, action] of [['attack', null], ['ability1', 'ability1'], ['ability2', 'ability2'], ['dodge', 'dodge'], ['potion', 'potion'], ['command', 'commandUse']] as const) {
+    for (const [id, action] of [['attack1', 'attack1'], ['attack2', 'attack2'], ['attack3', 'attack3'], ['attack4', 'attack4'], ['attack5', 'attack5'], ['dodge', 'dodge'], ['potion', 'potion'], ['command', 'commandUse']] as const) {
       const key = h('b', {});
-      const el = h('div', { class: `slot-box ${id}` }, icon(id), key, h('em', {}), id === 'potion' ? this.potionCount : null, action?.startsWith('ability') ? h('span', { class: 'count' }) : null, action?.startsWith('ability') ? h('s', {}) : null);
+      const own = id.startsWith('attack');
+      const el = h('div', { class: `slot-box ${id}` }, icon({ attack1: 'attack', attack2: 'heavy', attack3: 'ability1', attack4: 'ability2', attack5: 'special' }[id as string] ?? id), key, h('em', {}), id === 'potion' ? this.potionCount : null, own ? h('span', { class: 'count' }) : null, own ? h('s', {}) : null);
       this.keys.push([key, action]);
       this.slots.set(id, el);
       this.hotbar.append(el);
@@ -123,7 +124,7 @@ export class Hud {
     input.onDevice(() => this.relabel());
     pad.onChange(() => this.relabel());
     this.touch.buttonElement('potion')?.append(this.touchCount);
-    for (const id of ['ability1', 'ability2']) this.touch.buttonElement(id)?.append(h('span', { class: 'count' }), h('s', {}));
+    for (const id of ['attack1', 'attack2', 'attack3', 'attack4', 'attack5']) this.touch.buttonElement(id)?.append(h('span', { class: 'count' }), h('s', {}));
     this.el.append(
       this.vignette,
       this.edge,
@@ -320,7 +321,8 @@ export class Hud {
     if (this.weapon !== hero.weapon.id) {
       this.weapon = hero.weapon.id;
       this.touch.setShown('block', hero.weapon.shield);
-      this.slots.get('attack')?.querySelector('svg')?.replaceWith(icon(hero.weapon.family === 'sword' ? 'attack' : hero.weapon.family));
+      for (const el of [this.slots.get('attack1'), this.touch.buttonElement('attack1')]) el?.querySelector('svg')?.replaceWith(icon(hero.weapon.family === 'sword' ? 'attack' : hero.weapon.family));
+      for (const el of [this.slots.get('attack2'), this.touch.buttonElement('attack2')]) el?.querySelector('svg')?.replaceWith(icon(hero.weapon.kind === 'melee' ? 'heavy' : hero.weapon.kind === 'arrow' ? 'heavy_arrow' : 'heavy_fire'));
     }
     this.hotbar.style.display = this.input.device === 'touch' ? 'none' : '';
     const low = hero.alive ? Math.max(0, 1 - hero.hp / hero.maxHp / 0.35) : 1;
@@ -333,7 +335,7 @@ export class Hud {
 
   /** Where the little menu of an ability should point. */
   anchor(slot: 0 | 1): DOMRect {
-    const id = `ability${slot + 1}`;
+    const id = `attack${slot + 3}`;
     return ((this.input.device === 'touch' ? this.touch.buttonElement(id) : this.slots.get(id)) ?? this.hotbar).getBoundingClientRect();
   }
 
@@ -341,9 +343,22 @@ export class Hud {
   private powers(world: World): void {
     const { hero } = world;
     const P = hero.powers;
-    for (const slot of [0, 1] as const) {
-      const id = `ability${slot + 1}`;
-      const ready = !hero.unarmed && slot < P.learned;
+    // The heavy blow has a pause of its own
+    for (const id of ['attack1', 'attack2'] as const) {
+      const box = this.slots.get(id);
+      const gone = hero.unarmed ? 'none' : '';
+      if (box && box.style.display !== gone) box.style.display = gone;
+      this.touch.setShown(id, !hero.unarmed);
+    }
+    this.touch.setShown('lock', !hero.unarmed && !world.peace);
+    this.cool('attack2', hero.heavyCooldown / hero.heavyFull);
+    if (this.denied[3] !== P.denied[3]) {
+      this.denied[3] = P.denied[3];
+      this.refuse('attack2');
+    }
+    for (const slot of [0, 1, 2] as const) {
+      const id = `attack${slot + 3}`;
+      const ready = !hero.unarmed && (slot === 2 ? !!P.special : slot < P.learned);
       const gone = ready ? '' : 'none';
       const box = this.slots.get(id);
       if (box && box.style.display !== gone) box.style.display = gone;
@@ -364,12 +379,8 @@ export class Hud {
         el.classList.toggle('live', v.live);
         el.querySelector('.count')!.textContent = v.count;
         el.querySelector('s')!.textContent = text;
-        if (shake) {
-          el.classList.remove('no');
-          void el.offsetWidth;
-          el.classList.add('no');
-        }
       }
+      if (shake) this.refuse(id);
     }
     const mood = hero.on.has('feared') ? 'fear' : P.on('rage') ? 'rage' : P.on('reckless_attack') ? 'reckless' : P.on('action_surge') ? 'surge' : hero.hidden ? 'vanish' : P.on('innate_sorcery') ? 'innate' : P.on('wildsight') ? 'sight' : '';
     if (this.shown.get('edge') !== mood) {
@@ -394,6 +405,16 @@ export class Hud {
       const sign = (): Node => (this.input.device === 'touch' ? icon('interact') : this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)));
       if (rescue) this.prompt.replaceChildren(t(this.input.device === 'touch' ? 'prompt.tap' : 'prompt.press'), sign(), t(rest));
       else this.prompt.replaceChildren(...(rest ? [this.input.device === 'gamepad' ? glyphEl('interact', this.input, this.pad) : h('b', {}, glyph('interact', this.input, this.pad)), use?.hold ? t('use.hold', { what: t(rest) }) : t(rest)] : []));
+    }
+  }
+
+  /** A button that shakes its head: not yet. */
+  private refuse(id: string): void {
+    for (const el of [this.slots.get(id), this.touch.buttonElement(id)]) {
+      if (!el) continue;
+      el.classList.remove('no');
+      void el.offsetWidth;
+      el.classList.add('no');
     }
   }
 

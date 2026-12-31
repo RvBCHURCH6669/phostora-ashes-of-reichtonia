@@ -1,0 +1,23 @@
+{
+  "note": "The five attacks of every hero. 1 is a light blow, 2 a heavy one, 3 and 4 are the class abilities (their numbers are in abilities.json), 5 is the special of the class. One press is one blow: nothing here repeats by itself. Times are in seconds, distances in metres, 'damage' is a multiple of the weapon's own. The stamina of a light blow is for one second of blows: quick weapons take less for each. 'buffer' is how long a press that comes a moment too early is remembered.",
+  "buffer": 0.3,
+  "special": 4,
+  "light": { "stamina": 8, "damage": [1.2, 1.25, 1.65], "wait": [1, 1, 1.2], "chain": 0.6 },
+  "heavy": {
+    "melee": { "stamina": 18, "windup": 0.22, "damage": 2.8, "reach": 1.18, "arc": 1.1, "knock": 2.2, "cooldown": 1.6, "stagger": 0.35 },
+    "arrow": { "stamina": 24, "windup": 0.42, "damage": 2.6, "speed": 1.35, "knock": 2.4, "cooldown": 2.4, "pierce": 3 },
+    "fire": { "stamina": 0, "windup": 0.3, "mana": 2, "cooldown": 1.9, "again": 0.6 }
+  },
+  "lock": { "reach": 13, "lose": 17, "next": 9, "assist": 38 },
+  "specials": {
+    "fighter": { "id": "blade_storm", "name": "Blade Storm", "text": "You turn on the spot four times, and everything around you learns why nobody stands there.", "cooldown": 26, "turns": 4, "every": 0.24, "damage": 1.05, "reach": 2.5, "knock": 4 },
+    "barbarian": { "id": "earthshaker", "name": "Earthshaker", "text": "A great leap. Whatever stands where you come down does not stand there any more.", "cooldown": 28, "leap": 6.5, "time": 0.55, "radius": 3, "damage": 3.4, "stun": 1.4, "knock": 9 },
+    "paladin": { "id": "hallowed_ground", "name": "Hallowed Ground", "text": "The ground around you shines for eight seconds. Friends heal on it, and enemies burn.", "cooldown": 32, "lasts": 8, "radius": 3.6, "heal": 0.028, "damage": 0.42, "every": 0.5 },
+    "rogue": { "id": "knife_fan", "name": "Fan of Knives", "text": "Nine knives, all at once. They were in your sleeves the whole time.", "cooldown": 20, "knives": 9, "spreadDegrees": 95, "damage": 0.95, "speed": 19, "reach": 9, "bleed": 4, "bleedTime": 5 },
+    "ranger": { "id": "arrow_rain", "name": "Rain of Arrows", "text": "You shoot at the sky. The sky shoots back at the place you were looking at.", "cooldown": 26, "radius": 3.2, "waves": 7, "every": 0.32, "damage": 0.72, "reach": 12, "delay": 0.45 },
+    "wizard": { "id": "falling_star", "name": "Falling Star", "text": "You point at the ground, and a star agrees with you.", "cooldown": 30, "mana": 24, "radius": 3.5, "delay": 0.85, "damage": 5.2, "reach": 11, "knock": 9 },
+    "sorcerer": { "id": "wellspring", "name": "Wellspring", "text": "Everything in your blood wants out at once. It goes in all directions, and Metamagic is ready again.", "cooldown": 30, "mana": 16, "radius": 5, "damage": 3, "knock": 10, "mana_back": 0 },
+    "cleric": { "id": "lantern_choir", "name": "Choir of Lights", "text": "Five small lights circle you for ten seconds. They burn whoever comes close, and mend whoever stands with you.", "cooldown": 34, "mana": 18, "lasts": 10, "radius": 2.7, "damage": 0.5, "every": 0.4, "heal": 0.012 },
+    "bard": { "id": "crescendo", "name": "Crescendo", "text": "Three notes, each louder than the last. The third one can be felt in the teeth.", "cooldown": 26, "mana": 12, "waves": 3, "every": 0.38, "radius": 5.5, "damage": [0.7, 1, 1.9], "stun": 1.2, "knock": 5 }
+  }
+}

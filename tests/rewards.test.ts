@@ -6,7 +6,7 @@ import { levelFor, worth } from '../src/combat/stats';
 import type { World, WorldEvent } from '../src/combat/world';
 import { arena } from './bot';
 
-const still = (more: Partial<Intent> = {}): Intent => ({ move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set(), ...more });
+const still = (more: Partial<Intent> = {}): Intent => ({ move: { x: 0, y: 0 }, aim: null, block: false, pressed: new Set(), ...more });
 beforeEach(() => changeSettings({ difficulty: 'normal' }));
 
 /** Runs until `done` or the time is up, and hands back everything that happened. */
@@ -25,21 +25,21 @@ describe('the burning staff', () => {
     const { world: w } = arena('wizard');
     const { x, y } = w.hero;
     const [hit, near, far] = [w.spawn('hell_thrall', x + 5, y), w.spawn('hell_thrall', x + 5.6, y + 0.8), w.spawn('hell_thrall', x + 5, y + 5)];
-    const seen = run(w, 1.5, () => hit.hp < hit.maxHp, still({ aim: { x: 1, y: 0 }, attack: true }));
+    const seen = run(w, 1.5, () => hit.hp < hit.maxHp, still({ aim: { x: 1, y: 0 }, pressed: new Set(['attack1'] as const) }));
     expect(seen.some((e) => e.type === 'blast')).toBe(true);
     expect(near.hp).toBeLessThan(near.maxHp);
     expect(near.maxHp - near.hp).toBeLessThan(hit.maxHp - hit.hp);
     expect(far.hp).toBe(far.maxHp);
   });
-  it('makes every third cast a great ball of fire', () => {
+  it('throws plain fire with the light blow, and a great ball of fire with the heavy one', () => {
     const { world: w } = arena('wizard');
     const big: boolean[] = [];
-    for (let i = 0; i < 240 && big.length < 6; i++) {
+    for (let i = 0; i < 240 && big.length < 4; i++) {
       const before = new Set(w.shots);
-      w.tick(still({ aim: { x: 1, y: 0 }, attack: true }), false);
+      w.tick(still({ aim: { x: 1, y: 0 }, pressed: new Set([big.length === 2 ? 'attack2' : 'attack1'] as const) }), false);
       for (const s of w.shots) if (!before.has(s)) big.push(s.big);
     }
-    expect(big).toEqual([false, false, true, false, false, true]);
+    expect(big).toEqual([false, false, true, false]);
   });
 });
 

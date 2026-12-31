@@ -6,6 +6,7 @@ import { modifier } from '../combat/stats';
 import type { World } from '../combat/world';
 import type { Actor } from './actor';
 import type { Hero } from './hero';
+import { ATTACK_RULES, specialOf, SPECIALS, type Special } from './specials';
 
 const PEOPLES = A.peoples as Record<string, Record<string, number>>;
 const BLOOD = A.bloodlines as Record<string, Record<string, number | string>>;
@@ -29,14 +30,15 @@ export interface SlotView {
   live: boolean;
   count: string;
 }
-type Slot = 0 | 1;
+/** 0 and 1 are the class abilities, 2 is the special of the class. */
+export type Slot = 0 | 1 | 2;
 
 /** Everything special about one hero: the two class abilities, the gift of their people, and a sorcerer's blood. */
 export class Powers {
-  readonly ids: readonly [string, string];
+  readonly ids: readonly [string, string, string];
   /** Seconds until each ability is ready again. */
-  readonly cool: [number, number] = [0, 0];
-  private readonly full: [number, number] = [1, 1];
+  readonly cool: [number, number, number] = [0, 0, 0];
+  private readonly full: [number, number, number] = [1, 1, 1];
   /** What is switched on right now, and for how many seconds. */
   readonly live = new Map<string, number>();
   /** Holy Smite: charges, and blows toward the next one. */
@@ -65,11 +67,15 @@ export class Powers {
   /** Seconds in which blows out of hiding still surprise. */
   surprise = 0;
   /** Counts refused presses, so the button can shake. */
-  denied: [number, number] = [0, 0];
+  denied: [number, number, number, number] = [0, 0, 0, 0];
+  /** The special of the class, once the hero is far enough. */
+  get special(): Special | null {
+    return this.hero.level >= ATTACK_RULES.special ? specialOf(this.hero.who.job) : null;
+  }
 
   constructor(private readonly hero: Hero) {
     const [one, two] = hero.job.abilities;
-    this.ids = [one!.id, two!.id];
+    this.ids = [one!.id, two!.id, specialOf(hero.who.job).id];
     if (hero.who.job === 'wizard') {
       this.book.push(...A.spellbook.start);
       this.spell = this.book[0]!;
@@ -154,7 +160,7 @@ export class Powers {
   /** What the hero takes of a blow, as a share. */
   taken(world: World, kind: Element): number {
     const h = this.hero;
-    let k = this.blood('taken', 1);
+    let k = this.blood('taken', 1) * (h.guarded > 0 ? 0.5 : 1);
     if (this.on('rage')) k *= A.rage.taken;
     if (this.on('reckless_attack')) k *= A.reckless_attack.taken;
     if (kind === 'poison') k *= this.trait('poison', 1);
@@ -202,6 +208,7 @@ export class Powers {
     const rate = TICK * this.recharge;
     this.cool[0] = Math.max(0, this.cool[0] - rate);
     this.cool[1] = Math.max(0, this.cool[1] - rate);
+    this.cool[2] = Math.max(0, this.cool[2] - rate);
     this.wardIn = Math.max(0, this.wardIn - rate);
     this.savedIn -= TICK;
     this.chargeIn -= TICK;
@@ -332,9 +339,10 @@ export class Powers {
       this.denied[slot]++;
       if (key) world.emit({ type: 'note', key });
     };
-    if (id === 'spellbook') return world.emit({ type: 'menu', slot });
-    if (id === 'metamagic') return this.cool[slot] > 0 && !this.bent ? deny() : world.emit({ type: 'menu', slot });
+    if (id === 'spellbook') return world.emit({ type: 'menu', slot: slot as 0 });
+    if (id === 'metamagic') return this.cool[slot] > 0 && !this.bent ? deny() : world.emit({ type: 'menu', slot: slot as 0 });
     if (this.cool[slot] > 0) return deny();
+    if (slot === 2) return this.unleash(world, deny);
     const rules = (A as unknown as Record<string, { cooldown?: number; mana?: number }>)[id]!;
     if ((rules.mana ?? 0) > this.hero.mana && this.hero.maxMana > 0 && id !== 'arcane_recovery') return deny('note.noMana');
     const problem = this.use(world, id);
@@ -342,6 +350,21 @@ export class Powers {
     if (id !== 'arcane_recovery') this.hero.mana = Math.max(0, this.hero.mana - (this.hero.maxMana > 0 ? (rules.mana ?? 0) : 0));
     this.cool[slot] = this.full[slot] = rules.cooldown ?? 0;
     world.emit({ type: 'power', id, actor: this.hero });
+  }
+
+  /** The special of the class. */
+  private unleash(world: World, deny: (key?: string) => void): void {
+    const h = this.hero;
+    const s = this.special;
+    if (!s) return deny();
+    const mana = h.maxMana > 0 ? (s.mana ?? 0) : 0;
+    if (mana > h.mana) return deny('note.noMana');
+    h.mana -= mana;
+    this.cool[2] = this.full[2] = s.cooldown;
+    this.reveal(true);
+    h.pose('power', 0.35);
+    h.begin(SPECIALS[s.id]!(world, h, h.power * h.might('special')));
+    world.emit({ type: 'power', id: s.id, actor: h });
   }
 
   /** Does the thing. Returns null when it worked, or the note that says why it did not. */
@@ -509,7 +532,7 @@ export class Powers {
     this.pool = A.lay_on_hands.pool;
     this.rested = true;
     this.charges = Math.max(this.charges, 1);
-    this.cool[0] = this.cool[1] = this.wardIn = 0;
+    this.cool[0] = this.cool[1] = this.cool[2] = this.wardIn = 0;
   }
 
   view(slot: Slot): SlotView {
@@ -543,7 +566,7 @@ export class Powers {
     if (!value || typeof value !== 'object') return;
     const v = value as Record<string, unknown>;
     const n = (x: unknown, low: number, high: number, plain: number): number => (Number.isFinite(Number(x)) ? Math.min(high, Math.max(low, Number(x))) : plain);
-    if (Array.isArray(v.cool)) for (const i of [0, 1] as const) this.cool[i] = this.full[i] = n(v.cool[i], 0, 200, 0);
+    if (Array.isArray(v.cool)) for (const i of [0, 1, 2] as const) this.cool[i] = this.full[i] = n(v.cool[i], 0, 200, 0);
     this.learned = n(v.learned, 1, 2, 2);
     this.charges = n(v.charges, 0, A.holy_smite.charges, 0);
     this.pool = n(v.pool, 0, A.lay_on_hands.pool, A.lay_on_hands.pool);

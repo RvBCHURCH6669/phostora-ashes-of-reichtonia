@@ -1,3 +1,4 @@
+import { STRIKE, WINDUP } from '../art/skeleton';
 import demons from '../../data/demons.json';
 import type { EnemyData } from '../core/data';
 import { TICK } from '../core/loop';
@@ -93,12 +94,12 @@ export class LineBrain extends Scripted {
     self.play('attack', 1, true);
     yield* this.wait(d.windup, (left) => {
       if (left > 0.2) turn(self, toward(self, t), 4);
-      self.clipT = Math.min(self.clipT, 0.05);
+      self.clipT = Math.min(self.clipT, WINDUP);
       self.flush = 1 - left / d.windup;
     });
     self.flush = 0;
     this.striking = false;
-    self.clipT = 0.09;
+    self.clipT = STRIKE;
     self.kx += Math.cos(self.angle) * 3;
     self.ky += Math.sin(self.angle) * 3;
     world.emit({ type: 'swing', actor: self, angle: self.angle, dir: 1, reach: d.reach, heavy: true });

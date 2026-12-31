@@ -5,6 +5,8 @@ import { siege as D } from '../core/siegeData';
 import { t } from '../core/strings';
 import type { Hero } from '../entities/hero';
 import type { Held } from '../entities/pack';
+import { asks, provisions, wares } from '../open/market';
+import { goods, POTION } from '../core/items';
 import type { Flags } from '../story/talk';
 import { gearKind, gearLines, rarityColour, thingPicture } from './bag';
 import { button, h, moveFocus } from './dom';
@@ -39,6 +41,8 @@ export class Shop {
   private el: HTMLElement | null = null;
   private over: () => void = () => undefined;
   private wares: GearData[] = [];
+  /** The war is over: other things are sold now. */
+  private free = false;
 
   constructor(private readonly root: HTMLElement) {
     addEventListener('keydown', (e) => this.key(e), true);
@@ -47,10 +51,12 @@ export class Shop {
     return !!this.el;
   }
 
-  show(kind: ShopKind, hero: Hero, flags: Flags, over: () => void): void {
+  /** `place` is where the trader stands: in the open world every land has its own things. */
+  show(kind: ShopKind, hero: Hero, flags: Flags, over: () => void, place = { area: '', day: 0 }): void {
     this.close();
     this.over = over;
-    this.wares = kind === 'smith' ? stock(hero, Number(flags.siege ?? 0)) : [];
+    this.free = flags.open === true;
+    this.wares = kind !== 'smith' ? [] : this.free ? wares(hero, place.area, flags, place.day) : stock(hero, Number(flags.siege ?? 0));
     this.el = h('div', { class: 'screen shade reward shop' });
     this.root.append(this.el);
     this.draw(kind, hero, flags);
@@ -85,6 +91,15 @@ export class Shop {
 
   private list(kind: ShopKind, hero: Hero, flags: Flags): Ware[] {
     const n = (k: string): number => Number(flags[k] ?? 0);
+    if (this.free && kind !== 'smith' && kind !== 'seer') {
+      const things = provisions(kind).map((id): Ware => {
+        const g = id === 'potion' ? POTION : goods.get(id)!;
+        const price = Math.ceil(g.value * S.dearGoods);
+        return { key: `buy-${id}`, name: g.name, line: `${g.line} ${t('shop.have', { n: hero.pack.count(id) })}`, price, head: thingPicture({ good: g }), colour: rarityColour(g), no: hero.pack.fits(id) ? null : t('shop.bagfull'), buy: () => void hero.pack.give(id) };
+      });
+      const heal: Ware[] = kind === 'healer' ? [{ key: 'heal', name: t('shop.heal'), line: t('shop.heal.line'), price: 0, head: icon('healing_word'), no: hero.hp >= hero.maxHp ? t('shop.healed') : null, buy: () => hero.refill() }] : [];
+      return [...heal, ...things, ...this.sells(hero)];
+    }
     if (kind === 'healer') return [
       { key: 'heal', name: t('shop.heal'), line: t('shop.heal.line'), price: 0, head: icon('healing_word'), no: hero.hp >= hero.maxHp ? t('shop.healed') : null, buy: () => hero.refill() },
       { key: 'potion', name: t('shop.potion'), line: t('shop.potion.line', { n: hero.potions }), price: S.potion, head: icon('potion'), no: hero.potions >= S.mostPotions ? t('shop.enough') : hero.pack.fits('potion') ? null : t('shop.bagfull'), buy: () => void hero.pack.give('potion') },
@@ -93,7 +108,7 @@ export class Shop {
       { key: 'food', name: t('shop.food'), line: t('shop.food.line', { n: n('supplies') }), price: S.food, head: icon('bag'), no: n('supplies') >= S.mostFood ? t('shop.enough') : null, buy: () => void (flags.supplies = n('supplies') + S.foodGives) },
       { key: 'oil', name: t('shop.oil'), line: t('shop.oil.line', { n: n('oil') }), price: S.oil, head: icon('fire'), no: n('oil') >= S.mostOil ? t('shop.enough') : null, buy: () => void (flags.oil = n('oil') + 1) },
     ];
-    const buy: Ware[] = this.wares.map((g) => ({ key: `buy-${g.id}`, name: g.name, line: `${gearKind(g)}. ${gearLines(g).join(', ')}`, price: priceOf(g), head: thingPicture({ gear: g }), colour: rarityColour(g), no: hero.bag.includes(g.id) ? t('shop.yours') : hero.pack.full ? t('shop.bagfull') : null, buy: () => {
+    const buy: Ware[] = this.wares.map((g) => ({ key: `buy-${g.id}`, name: g.name, line: `${gearKind(g)}. ${gearLines(g).join(', ')}`, price: this.free ? asks(g) : priceOf(g), head: thingPicture({ gear: g }), colour: rarityColour(g), no: hero.bag.includes(g.id) ? t('shop.yours') : hero.pack.full ? t('shop.bagfull') : null, buy: () => {
       hero.pack.store(g.id);
       if (hero.canWear(g) && hero.betters(g)) hero.wear(g.id, g.slot as GearSlot);
     } }));

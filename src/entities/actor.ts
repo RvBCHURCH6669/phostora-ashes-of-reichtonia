@@ -57,6 +57,8 @@ export class Actor {
   clip = 'idle';
   clipT = 0;
   clipSpeed = 1;
+  /** How far the picture is bent right now. Only for drawing. */
+  sway = 0;
   /** White flash after a hit, and red flush while winding up a big attack. */
   flash = 0;
   flush = 0;

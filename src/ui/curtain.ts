@@ -62,6 +62,9 @@ export class Curtain {
     this.bottom.classList.toggle('on', on);
     this.skip.classList.toggle('on', on);
   }
+  get hinting(): boolean {
+    return this.tip.classList.contains('on');
+  }
   hint(text: string | null): void {
     // The words stay while the box fades away
     if (text) this.tip.textContent = text;
