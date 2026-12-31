@@ -13,6 +13,12 @@ describe('music list', () => {
       if (!['title', 'farewell', 'empire', 'last_stand', 'horde', 'flask', 'midstad_reveal', 'midstad_siege', 'night35', 'night50', 'dawn', 'credits'].includes(scene)) expect(mapData(scene.replace(/^open_/, '')).id).toBe(scene.replace(/^open_/, ''));
     }
   });
+  it('plays the recordings Nick gave, also in the public version', () => {
+    for (const [track, file] of [['menu', 'menu.m4a'], ['fight', 'places.m4a'], ['calm', 'calm-1.m4a'], ['calm2', 'calm-2.m4a']] as const) {
+      const open = tracks[track]!.files.filter((f) => !f.startsWith('private/'));
+      expect([track, open[0], shared.includes(`../music/${file}`)]).toEqual([track, file, true]);
+    }
+  });
   it('always ends with music that belongs to the game and is on GitHub', () => {
     for (const t of Object.values(tracks)) {
       const last = t.files.at(-1)!;

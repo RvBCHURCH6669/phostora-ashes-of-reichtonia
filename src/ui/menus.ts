@@ -173,7 +173,7 @@ export class Menus {
 
   credits(): void {
     const lines = t('credits.body').split('\n').map((l) => h('p', { style: 'margin:4px 0;font-size:1.2em' }, l));
-    this.panel(t('title.credits'), '', h('div', { style: 'text-align:center;padding:6px 16px' }, ...lines, h('p', { style: 'color:var(--dim);font-size:.85em' }, t('credits.font'))));
+    this.panel(t('title.credits'), '', h('div', { style: 'text-align:center;padding:6px 16px' }, ...lines, ...['credits.music', 'credits.font'].map((k) => h('p', { style: 'color:var(--dim);font-size:.85em' }, t(k)))));
   }
 
   slots(mode: 'save' | 'load'): void {

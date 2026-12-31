@@ -6,11 +6,13 @@ into `music/`. The list the game reads is `data/audio.json`.
 
 ## Nick's own songs
 
+Public since 31 December 2026, on Nick's word that all of them are for public use.
+
 | File | Where it plays |
 | --- | --- |
-| `private/menu.m4a` | Main menu, and the cheer in Latin in the council |
-| `private/places.m4a` | Every ordinary fight: prison, streets, cove, march, the old wall |
-| `private/calm-1.m4a`, `private/calm-2.m4a` | Prison while it is quiet, the old road, the Proving Ground, the council hall |
+| `menu.m4a` | Main menu, and the cheer in Latin in the council |
+| `places.m4a` | Every ordinary fight: prison, streets, cove, march, the old wall |
+| `calm-1.m4a`, `calm-2.m4a` | Prison while it is quiet, the old road, the Proving Ground, the council hall |
 
 ## Made for the game (calculated by `tools/themes.mjs`, instruments in `tools/band.mjs`)
 

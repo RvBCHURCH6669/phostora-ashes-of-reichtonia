@@ -255,9 +255,9 @@ Small things I invented or decided so the game could move forward. Tell me if an
 - Your chant is really two pieces of six minutes. The first plays on the menu and in the creator, the second in fights.
 - Your two calm songs play in turn while no demon is near. After a fight they go on from where they stopped. They are
   recorded from a screen, so I took out noise and made them louder. The real files would sound better.
-- All your tracks stay on your own computer (`music/private/`), because GitHub is public and the music belongs to
-  the people who made it (Strings of Eternity, for one). Everybody else hears what I wrote in the same mood: a chant with
-  war drums, and a calm piece for harp and whistle.
+- Your four recordings are in the public version since 31 December 2026: you said all of them are for public use. I could not
+  find a page with their licence. The credits name what I know: "An Ode to the Moon" by Strings of Eternity and "Grove of
+  Slumbering Gods". My own chant and calm piece only play where a browser cannot play yours.
 - **Fifteen themes** are new and calculated: `docs/music.md` lists which scene plays which, and what to order as a real recording.
   Your own songs keep the menu, ordinary fights, the prison, the old road and the council hall.
 - While people talk the music steps back to 42 percent.
