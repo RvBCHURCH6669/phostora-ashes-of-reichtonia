@@ -775,14 +775,6 @@
       120,
       166
     ],
-    "seconds": {
-      "story": 170,
-      "normal": 235,
-      "grim": 290
-    },
-    "floor": 0.07,
-    "bleed": 26,
-    "coins": 200,
     "words": [
       [
         "aila",
@@ -795,6 +787,10 @@
       [
         "lucian",
         "If it sits on my castle, I'm sending it the bill!"
+      ],
+      [
+        "aila",
+        "Nobody's coming! There's only US! Then let it be US!"
       ],
       [
         "d",
@@ -813,15 +809,7 @@
         "Don't you dare die in front of my door!"
       ]
     ],
-    "tough": 2.1,
     "gifts": {
-      "below": 0.4,
-      "every": 26,
-      "most": {
-        "story": 6,
-        "normal": 4,
-        "grim": 2
-      },
       "words": [
         [
           "lucian",
@@ -844,8 +832,6 @@
   },
   "night60": {
     "weak": 0.5,
-    "horde": 58,
-    "riders": 15,
     "groups": [
       {
         "at": 160,

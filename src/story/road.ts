@@ -55,6 +55,8 @@ export class Column {
   /** How far along the road its head has come. */
   s: number;
   moving = false;
+  /** How hard the road shakes those who sit on the wagons, from 0 to 1. */
+  jolt = 0;
   halted = false;
   readonly walkers: Walker[] = [];
   readonly wagons: Walker[] = [];
@@ -183,6 +185,7 @@ export class Column {
       const n = Math.sin(r.wagon.angle);
       seat.u = c * r.along - n * r.across;
       seat.v = -(n * r.along + c * r.across) - 0.06;
+      seat.high = 0.64 + (this.jolt ? Math.abs(Math.sin(this.w.time * 15 + r.along * 5)) * 0.13 * this.jolt : 0);
       r.a.angle = r.wagon.angle;
     }
   }

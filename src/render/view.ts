@@ -1,4 +1,4 @@
-import { Graphics, type Texture } from 'pixi.js';
+import { Graphics, Sprite, type Texture } from 'pixi.js';
 import { single } from '../art/atlas';
 import { FLAME_SIZE, type EffectArt } from '../art/effects';
 import { DOWN, SIDE, UP, type Figure, type Side } from '../art/figures';
@@ -14,11 +14,13 @@ import type { Companion } from '../entities/allies';
 import type { Hero } from '../entities/hero';
 import type { Drop } from '../combat/loot';
 import { FADES } from '../combat/loot';
-import { gear, loot, type GearData, type Rarity } from '../core/data';
+import { bosses, gear, loot, type GearData, type Rarity } from '../core/data';
 import { goods } from '../core/items';
 import { gearPicture, goodPicture } from '../art/loot';
 import { weaponPicture } from '../art/people';
 import { glowOf } from '../art/atlas';
+import { billow } from '../art/dust';
+import { heavenPicture } from '../art/heaven';
 import { debug } from '../ui/debug';
 import { Batch } from './batch';
 import { ELEMENTS, Magic } from './magic';
@@ -150,6 +152,12 @@ export class View {
     private readonly loot: LootArt,
   ) {
     this.particles = new Particles(art.dot);
+    // A piece of a great wall hits the ground: dust in every direction, and stones that fly
+    scenery.onSlab = (x, y, far) => {
+      this.shake = Math.max(this.shake, far > 1 ? 7 : 4.5);
+      for (let i = 0; i < (far > 1 ? 3 : 1); i++) if (this.clouds.length < 90) this.clouds.push({ x: x + (Math.random() - 0.5) * 2, y: y + Math.random(), r: 2.2 + Math.random() * 2, vx: (Math.random() - 0.5) * 3, vy: 1.8 + Math.random() * 3, age: 0, life: 3 + Math.random() * 2, pic: Math.floor(Math.random() * 4), turn: Math.random() * 6 });
+      if (far > 1) this.particles.burst(16, x, y, 1.2, 5.5, { tint: 0x9a92a0, tint2: 0x4a4450, fall: 13, vz: 5, life: 1.2, size: 2.6, turn: 1 });
+    };
     this.sky = new Sky(stage, scenery);
     // Where there is no war, small things fly about
     this.flutter = (scenery.map.data.grow || scenery.map.data.open) && !scenery.theme.ash ? new Flutter(stage, scenery, scenery.map) : null;
@@ -192,6 +200,9 @@ export class View {
         this.rings.push({ x: e.x, y: e.y, r: 0.6 + k * 0.5, age: 0, life: 0.6, tint: 0xd8f0ff, broken: false });
         return;
       }
+      case 'cloud':
+        if (this.clouds.length < 130) this.clouds.push({ x: e.x, y: e.y, r: e.r, vx: e.vx, vy: e.vy, age: 0, life: e.life, pic: Math.floor(Math.random() * 4), turn: Math.random() * 6 });
+        return;
       case 'dust':
         // Grit trickles from the ceiling
         for (let i = 0; i < 7; i++) P.add({ x: e.x + (Math.random() - 0.5) * 1.2, y: e.y + (Math.random() - 0.5) * 0.6, z: 2.6 + Math.random(), vz: -1.4 - Math.random() * 2, fall: 4, tint: 0xb8b0c0, tint2: 0x6a6274, life: 1.1, alpha: 0.8 });
@@ -393,6 +404,19 @@ export class View {
       const k = Math.min(1, f.age / f.time);
       if (f.age > f.time) {
         this.thrown.splice(i, 1);
+        if (f.what === 'stone') this.particles.burst(5, f.tx, f.ty, 0.2, 2.6, { tint: 0xb8b0b0, tint2: 0x6a6470, fall: 9, vz: 3, life: 0.6, size: 1.8, turn: 1 });
+        // Every drop breaks into a few smaller ones, and they fade
+        if (f.what === 'drop') for (let n = 0; n < 3; n++) this.particles.add({ x: f.tx, y: f.ty, z: f.tz + 0.1, vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 0.8, vz: 1 + Math.random() * 1.4, tint: 0xc87828, tint2: 0x5a300e, fall: 7, life: 0.55, size: 1.1 });
+        continue;
+      }
+      if (f.what === 'drop') {
+        // A clear thin arc: out of the bottle first, and then only down
+        const e = k * k;
+        const q = toPicture(f.x + (f.tx - f.x) * (0.55 * k + 0.45 * Math.sqrt(k)), f.y + (f.ty - f.y) * k, f.z + (f.tz - f.z) * e + Math.sin(Math.min(1, k * 2.2) * Math.PI) * 0.12);
+        const fade = k < 0.6 ? 1 : 1 - (k - 0.6) * 1.3;
+        this.above.draw(this.art.dot, q.x, q.y, { sx: 1.6, sy: 1.7 + e * 1.9, tint: 0x4e2608, alpha: fade });
+        this.above.draw(this.art.dot, q.x, q.y - 0.5, { sx: 1, sy: 1.1 + e * 1.2, tint: 0xc06c1c, alpha: fade });
+        this.glow.draw(this.art.dot, q.x, q.y, { sx: 0.6, sy: 0.7, tint: 0xd88430, alpha: 0.45 * fade, z: AIR_GLOW });
         continue;
       }
       const p = toPicture(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, f.z + (f.tz - f.z) * k + Math.sin(k * Math.PI) * 1.8);
@@ -407,9 +431,10 @@ export class View {
         }
         continue;
       }
-      if (f.what === 'drop') {
-        this.above.draw(this.art.dot, p.x, p.y, { sx: 1.1, sy: 1.5, tint: 0xd8922c });
-        this.glow.draw(this.art.dot, p.x, p.y, { sx: 0.8, sy: 1, tint: 0xffc060, alpha: 0.5, z: AIR_GLOW });
+      if (f.what === 'stone') {
+        const size = 2.6 + ((i * 7) % 5) * 0.9;
+        this.above.draw(this.art.dot, p.x, p.y, { sx: size + 1, sy: size * 0.8 + 1, turn: f.age * 9, tint: 0x1c1820 });
+        this.above.draw(this.art.dot, p.x, p.y, { sx: size, sy: size * 0.8, turn: f.age * 9, tint: 0x9a92a0 });
         continue;
       }
       const own = f.what ? this.figures[f.what] : null;
@@ -646,7 +671,10 @@ export class View {
     this.sky.draw(this.time, dt, world.fury);
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.begin();
     this.camera(world, alpha, dt);
+    this.ascend(dt);
     this.scenery.draw(this.time, this.sorted, this.glow, this.lights, world.hero);
+    this.drawHorde(world);
+    this.drawClouds(dt);
     this.drawFloor(world, dt);
     this.drawHazards(world);
     this.big = world.actors.filter((a) => a.alive && a.r > 0.7).map((a) => {
@@ -708,6 +736,33 @@ export class View {
     this.stage.zoom(k >= 1 ? r.to : at === 1 ? 1.0001 : at);
     if (k >= 1) this.rise = null;
   }
+  private sky2: { s: Sprite; age: number; time: number; from: number } | null = null;
+  /** Up, and away from the ground: a sky hangs over the upper edge of the picture, and the camera goes there. */
+  heaven(seconds: number): void {
+    if (!this.sky2) {
+      const [w, h] = [Math.ceil(this.stage.viewW) + 6, Math.ceil(this.stage.viewH * 1.3)];
+      const s = new Sprite(single(heavenPicture(w, h)));
+      s.visible = false;
+      this.stage.labels.addChild(s);
+      this.sky2 = { s, age: 0, time: 0, from: 0 };
+    }
+    if (seconds <= 0) return;
+    const q = this.sky2;
+    q.time = seconds;
+    q.age = 0;
+    q.from = this.cam.y;
+    q.s.visible = true;
+    q.s.width = Math.max(q.s.width, this.stage.viewW + 6);
+    q.s.position.set(Math.round(this.cam.x - q.s.width / 2), Math.round(this.cam.y - this.stage.viewH / 2 - q.s.height));
+  }
+  private ascend(dt: number): void {
+    const q = this.sky2;
+    if (!q?.time) return;
+    q.age = Math.min(q.time, q.age + dt);
+    const k = q.age / q.time;
+    const e = k * k * (3 - 2 * k);
+    this.stage.cam.y = this.cam.y = q.from - e * (q.s.height - 2);
+  }
   private camera(world: World, alpha: number, dt: number): void {
     this.climb(dt);
     const h = world.hero;
@@ -767,7 +822,10 @@ export class View {
       l.clear();
     }
     this.painted = busy;
-    if (!this.film) for (const w of world.warnings) this.drawWarning(w, g, l);
+    if (!this.film) for (const w of world.warnings) {
+      this.drawWarning(w, g, l);
+      if (w.owner && bosses[w.owner.kind]?.loud) this.drawLoud(w, g, l);
+    }
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i]!;
       r.age += dt;
@@ -798,6 +856,45 @@ export class View {
   }
 
   /** Crimson fill, pale edge, and a brighter part that grows until the blow lands. */
+  /**
+   * The greatest enemy warns the loudest: a broad black and white rim around the red, which closes in as the blow comes
+   * nearer. It can be read in the dark, in the snow, and in the middle of a crowd.
+   */
+  private drawLoud(w: Warning, g: Graphics, l: Graphics): void {
+    if (w.time >= w.windup) return;
+    const k = clamp(w.time / w.windup, 0, 1);
+    const seen = clamp(w.time / 0.12, 0, 1);
+    const blink = k > 0.7 ? 0.5 + 0.5 * Math.sin(w.time * 34) : 1;
+    const p = toFloor(w.x, w.y);
+    const dark = { width: 7, color: 0x1a0208, alpha: 0.85 * seen };
+    const line = { width: 3, color: k > 0.7 ? 0xffffff : 0xff5a6a, alpha: seen * blink };
+    if (w.shape === 'circle') {
+      const r = w.r * PPM;
+      g.ellipse(p.x, p.y, r + 2, (r + 2) * SQUASH).stroke(dark);
+      g.ellipse(p.x, p.y, r + 2, (r + 2) * SQUASH).stroke(line);
+      const out = r * (1 + (1 - k) * 0.5);
+      g.ellipse(p.x, p.y, out, out * SQUASH).stroke({ width: 2, color: 0xffb0b8, alpha: 0.7 * seen });
+      l.ellipse(p.x, p.y, r + 8, (r + 8) * SQUASH).fill({ color: 0xffd0d4, alpha: 0.5 * seen });
+      return;
+    }
+    const at = (along: number, across: number): Point => {
+      const [c, s] = [Math.cos(w.angle), Math.sin(w.angle)];
+      return toFloor(w.x + c * along - s * across, w.y + s * along + c * across);
+    };
+    const rim: Point[] = [];
+    if (w.shape === 'lane') rim.push(at(0, -w.width / 2), at(w.length, -w.width / 2), at(w.length, w.width / 2), at(0, w.width / 2));
+    else {
+      rim.push(p);
+      for (let i = 0; i <= 14; i++) {
+        const a = -w.spread / 2 + (w.spread * i) / 14;
+        rim.push(at(Math.cos(a) * w.length, Math.sin(a) * w.length));
+      }
+    }
+    const flat = rim.flatMap((q) => [q.x, q.y]);
+    g.poly(flat).stroke(dark);
+    g.poly(flat).stroke(line);
+    l.poly(flat).fill({ color: 0xffd0d4, alpha: 0.5 * seen });
+  }
   private drawWarning(w: Warning, g: Graphics, l: Graphics): void {
     const k = clamp(w.time / w.windup, 0, 1);
     const landed = w.time >= w.windup;
@@ -1030,6 +1127,61 @@ export class View {
     }
   }
 
+  private readonly clouds: { x: number; y: number; r: number; vx: number; vy: number; age: number; life: number; pic: number; turn: number }[] = [];
+  private billow: Texture[] | null = null;
+  private get billows(): Texture[] {
+    return (this.billow ??= [1, 2, 3, 4].map((n) => single(billow(n))));
+  }
+  /** Great clouds of dust: they roll, grow, and take their time to settle. */
+  private drawClouds(dt: number): void {
+    for (let i = this.clouds.length - 1; i >= 0; i--) {
+      const c = this.clouds[i]!;
+      if ((c.age += dt) > c.life) {
+        this.clouds.splice(i, 1);
+        continue;
+      }
+      const k = c.age / c.life;
+      c.x += c.vx * dt * (1 - k * 0.6);
+      c.y += c.vy * dt * (1 - k * 0.6);
+      const p = toPicture(c.x, c.y, c.r * (0.4 + k * 0.5));
+      if (!this.stage.sees(p.x, p.y, c.r * PPM * 2)) continue;
+      const size = ((c.r * PPM) / 38) * (0.6 + k * 0.75);
+      const alpha = Math.min(1, c.age * 6) * Math.min(1, (1 - k) * 1.7);
+      this.above.draw(this.billows[c.pic % this.billows.length]!, p.x, p.y, { sx: c.turn > 3 ? size : -size, sy: size * 0.86, turn: Math.sin(c.turn) * 0.3 + k * 0.25, tint: c.pic % 2 ? 0xcfc6c4 : 0xb4aaa8, alpha: alpha * 0.92 });
+    }
+  }
+  /** Those who stand around and wait: hundreds of them, without a thought of their own. */
+  private readonly crowd: { x: number; y: number; kind: string; seed: number; flip: number }[] = [];
+  private drawHorde(world: World): void {
+    const q = world.horde;
+    if (!q) return void (this.crowd.length = 0);
+    if (this.crowd.length !== q.n) {
+      this.crowd.length = 0;
+      const kinds = ['hell_thrall', 'hell_thrall_2', 'hell_thrall_3', 'imp', 'burning_legion', 'burning_legion', 'imp', 'pit_brute'].filter((k) => this.figures[k]);
+      for (let i = 0; this.crowd.length < q.n && i < q.n * 12; i++) {
+        const a = q.south ? Math.random() * Math.PI * 1.24 - Math.PI * 0.12 : Math.random() * Math.PI * 2;
+        const far = q.from + (q.to - q.from) * Math.random() ** 0.8;
+        const [x, y] = [q.x + Math.cos(a) * far * 1.25, q.y + Math.sin(a) * far];
+        if (world.map.blocks(x, y)) continue;
+        const near = far < q.from + 1.6;
+        this.crowd.push({ x, y, kind: near && i % 9 ? kinds[i % 5]! : kinds[i % kinds.length]!, seed: Math.random() * 9, flip: x > q.x ? -1 : 1 });
+      }
+      while (this.crowd.length < q.n) this.crowd.push({ x: -99, y: -99, kind: 'imp', seed: 0, flip: 1 });
+    }
+    for (const c of this.crowd) {
+      const p = toPicture(c.x, c.y);
+      if (!this.stage.sees(p.x, p.y, 40)) continue;
+      const f = this.figures[c.kind]!;
+      const wide = Math.abs(c.x - q.x) > Math.abs(c.y - q.y) * 1.1;
+      // Every now and then one of them shakes its weapon
+      const rage = Math.sin(this.time * 0.8 + c.seed * 7) > 0.93;
+      const frame = f.at(rage ? 'attack' : 'idle', wide ? SIDE : UP, this.time * (rage ? 0.7 : 0.9) + c.seed);
+      const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: wide ? c.flip : 1, sy: 1 };
+      const y = p.y + Math.sin(this.time * 3 + c.seed * 5) * 0.7;
+      this.sorted.draw(frame.body, Math.round(p.x), Math.round(y), { ...o, z: p.y, tint: 0xb0a0a8 });
+      if (frame.glow && settings.quality !== 'low') this.glow.draw(frame.glow, Math.round(p.x), Math.round(y), { ...o, alpha: 0.7, z: p.y + 0.1 });
+    }
+  }
   /** How much the hero is lost behind a wall, from 0 to 1. */
   private lost = 0;
   private drawActor(world: World, a: Actor, hero: Hero | null, alpha: number): void {

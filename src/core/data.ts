@@ -236,6 +236,8 @@ export interface BossPhase {
 }
 export interface BossData {
   title: string;
+  /** Its warnings on the floor get a broad rim that nobody can overlook. */
+  loud?: boolean;
   roar: number;
   /** Extra damage it takes while stunned, as a share. */
   stunBonus: number;
@@ -405,6 +407,13 @@ const enemyRow = (r: Record<string, string>, n: (c: string) => number): EnemyDat
 export const enemies: Map<string, EnemyData> = new Map([...table<EnemyData>('enemies.csv', enemiesCsv, enemyRow), ...table<EnemyData>('outlaws.csv', outlawsCsv, enemyRow)]);
 
 export const bosses = bossesJson as unknown as Record<string, BossData>;
+{
+  // Everything about the Demon Lord that decides how hard he is stands in tuning.json
+  const D = tuningJson.demonLord;
+  const lord = bosses.demon_lord!;
+  lord.phases = D.phases as unknown as BossPhase[];
+  for (const a of Object.values(lord.attacks)) for (const k of ['damage', 'burnDamage']) if (typeof a[k] === 'number') a[k] = Math.round(Number(a[k]) * D.damage * 10) / 10;
+}
 export const encounters = encountersJson as unknown as Record<string, Encounter>;
 export const barks = barksJson as Record<string, string[]>;
 export const tuning = tuningJson;

@@ -21,7 +21,7 @@ function hang(a: Actor, x: number, y: number, z: number): void {
  * What the carts leave behind: the village burns, the road is black with demons, and the Highlanders are the last line
  * there is. Then something with black wings comes down for the man who commands them. Nothing is hidden.
  */
-export function* lastStand(s: Story, line: Actor[], fergus: Actor, cart: () => Point): Script {
+export function* lastStand(s: Story, line: Actor[], fergus: Actor, cart: () => Point, unseen: () => void): Script {
   const { world: w, screen } = s;
   const { rng } = w;
   const top = W.top;
@@ -210,6 +210,8 @@ export function* lastStand(s: Story, line: Actor[], fergus: Actor, cart: () => P
   yield* s.wait(0.55);
   angel.play('raise');
   s.look({ x: step.x, y: top - 1 });
+  // Nobody looks at the road now
+  unseen();
   yield* s.wait(L.raise);
 
   // ---- That was the signal
@@ -259,17 +261,35 @@ export function* lastStand(s: Story, line: Actor[], fergus: Actor, cart: () => P
       a.play('walk', 1.8);
       yield;
     }
-    a.gone = true;
+    if (!over) a.gone = true;
   }
-  yield* s.wait(L.flow + 1);
-  screen.black('');
-  yield* s.wait(1.6);
+  yield* s.wait(L.flow + 0.6);
 
-  // ---- Nobody comes back from there
+  // ---- Nobody comes back from there. Whoever stands on the wall goes down with it
   over = true;
-  for (const a of mine) a.gone = true;
+  const falls = story.wall.flee;
   for (const a of line) a.gone = true;
   fergus.gone = true;
-  screen.zoom(1, 0);
-  s.look(null);
+  for (const a of mine) {
+    if (a.gone) continue;
+    if (!a.riding || a.y < north || a.high) {
+      if (a.high || a.y > north - 2) a.gone = true;
+      continue;
+    }
+    if (a.y > W.front) {
+      a.gone = true;
+      continue;
+    }
+    s.meanwhile((function* (): Script {
+      const [x, y] = [a.riding!.u, -a.riding!.v];
+      yield* s.wait(falls.tremble + (Math.abs(x - W.gate) / 24) * falls.fall * 0.7);
+      a.play('roll', 1);
+      for (let k = 0; k < 1; k += TICK / 0.7) {
+        hang(a, x, y + k * k * 5, 0);
+        yield;
+      }
+      a.gone = true;
+      w.emit({ type: 'dust', x, y: y + 5 });
+    })());
+  }
 }

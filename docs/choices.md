@@ -296,3 +296,26 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 - **Barley** (invented): on day 20 a sergeant sends you into the lost ring for four sacks. It can be refused. Every sack gives
   2 supplies, which make the defenders last longer that night. After 100 seconds you are dragged back in.
 - The hunt of night 35 and the last charge also go through lost rings. They are missions and work as before.
+
+## The falling wall, the last night and the ending (Round 6)
+
+- **The old wall.** After Fergus falls the film does not stop any more. The game saves, the wall comes down from its gate outward,
+  everybody sits on a cart and the carts run. The dust swallows the picture. Later, on the quiet road, the flask goes to Lucian by
+  itself: the button "Give the flask to Lucian" is gone. The film goes on to the walls of Midstad. Skip ends all of it at once.
+  How long and how fast: `story.json`, `wall.flee` and `wall.rest`.
+- **Everybody arrives on a cart.** The people who walked beside the carts at Midstad's gate sit on carts now. The more you saved,
+  the more carts.
+- **The Demon Lord can be killed.** 18000 health, 25 % more damage, shorter pauses, and bold rims around his red zones. The fight
+  stays on the square in front of the last gate, because the roofs south of it would hide his warnings. All numbers: `tuning.json`,
+  `demonLord`. A computer player with the Highland gear and seven talent points needs 137 to 213 seconds for him, and a wizard does
+  not quite manage it before the sun comes up after 240 seconds. A person will be slower, so for most players both ends come at
+  about the same time.
+- **One end for both ways.** `src/story/endOfSiege.ts` is the only way out of night 50. Experience and coins are the same for both.
+  The debug menu has "Boss nearly dead".
+- **Nobody knows that help is coming.** The counter says "Day 50" and not "Day 50 of 60". The clock in the last night says "Until
+  dawn". The armies come on the morning after night 50. Nolan says they came to bury everybody, and that they brought shovels.
+- **The two armies.** A film of 34 seconds with its own small figures: up to 3800 demons, 1400 from Reichtonia and 820 from Aeriador
+  and the dwarves. On Low it is 1100, 380 and 240. Numbers: `tuning.json`, `armies`. The game saves before it.
+- **After the charge** the city is loaded once more, with its own banners on the gates again and without the dead.
+- **Lucian and the flask.** He has five movements of his own for it. The sky at the end is painted, because the game looks down and
+  has none. The pipes are calculated, like the horns.

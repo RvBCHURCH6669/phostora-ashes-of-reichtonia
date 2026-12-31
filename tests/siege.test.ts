@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { tuning } from '../src/core/data';
 import { t } from '../src/core/strings';
 import { SAVED_ALL } from '../src/story/chapters';
 import type { Story } from '../src/story/story';
@@ -56,19 +57,62 @@ describe('the siege of Midstad', () => {
     expect(r.said).toContain("decimus: 'Decimus Varro. Not dead yet. Ask me tomorrow.'");
     expect(r.said).toContain("ewan: 'Tell them I was bonny.'");
   });
-  it('holds until the horn, and the Demon Lord never dies', { timeout: 120000 }, () => {
-    let low = 1;
+  // The two ways out of the last night, and both have to lead to the same morning
+  const last = (each: (w: Told['world'], lord: Told['world']['actors'][number]) => void): Told & { horde: number; killed: boolean } => {
+    let horde = 0;
+    let killed = false;
     const r = part('midstad', 'night50b', 50, 420, { level: 6, each: (w: Told['world']) => {
+      horde = Math.max(horde, w.horde?.n ?? 0);
       const lord = w.actors.find((a) => a.kind === 'demon_lord');
-      if (lord) low = Math.min(low, lord.hp / lord.maxHp);
+      // Whoever plays this test is meant to see the end of the night, not to be good at fighting
+      for (const a of w.actors) if (a.team === 'hero' && a.alive) a.hp = Math.max(a.hp, a.maxHp * 0.5);
+      if (lord) each(w, lord);
+      killed ||= !!lord && !lord.alive;
     } });
-    expect(low).toBeGreaterThan(0);
-    expect(r.fell).toBe(false);
-    expect(r.said.at(-1)).toBe("captain_aila: No. No, it's not.");
+    return Object.assign(r, { horde, killed });
+  };
+  const END = "lucian: Don't. Don't anybody say it. I couldn't bear it if it isn't true.";
+  it('ends the last night in the same way with the horn and with a dead Demon Lord', { timeout: 120000 }, () => {
+    const horn = last((_, lord) => void (lord.hp = Math.max(lord.hp, lord.maxHp * 0.5)));
+    const dead = last((w, lord) => void (w.time > 20 && lord.alive && (lord.hp = Math.min(lord.hp, lord.maxHp * 0.01))));
+    expect(horn.killed).toBe(false);
+    expect(dead.killed).toBe(true);
+    expect(horn.time).toBeGreaterThan(tuning.demonLord.seconds.normal);
+    expect(dead.time).toBeLessThan(120);
+    for (const r of [horn, dead]) {
+      expect(r.fell).toBe(false);
+      expect(r.to).toBe('midstad');
+      expect(r.said.at(-1)).toBe(END);
+      expect(r.said.filter((x) => x === END).length).toBe(1);
+      expect(r.saves).toEqual(['night50b']);
+      expect(r.horde).toBeGreaterThan(100);
+    }
+    // Only what was earned on the way there may be different, never what the night itself leaves behind
+    const kept = (r: Told): unknown => ({ ...r.flags, held: 0, log: 0 });
+    expect(kept(dead)).toEqual(kept(horn));
+    expect(dead.level).toBe(horn.level);
+  });
+  it('lets the Demon Lord be killed, but not easily', { timeout: 120000 }, () => {
+    let most = 0;
+    let at = 0;
+    const r = last((w, lord) => {
+      most = lord.maxHp;
+      if (lord.alive) at = w.time;
+    });
+    expect(most).toBe(tuning.demonLord.health);
+    // Somebody without gear or talents, who fights well enough, needs nearly the whole night for it
+    expect(r.killed).toBe(true);
+    expect(at).toBeGreaterThan(tuning.demonLord.seconds.normal * 0.5);
   });
   it('ends with the flask, and then with the title', { timeout: 120000 }, () => {
-    const r = part('midstad', 'night60', 60, 420, { level: 6 });
-    expect(r.fell).toBe(false);
+    const morning = part('midstad', 'night60', 60, 420, { level: 6 });
+    expect(morning.fell).toBe(false);
+    expect(morning.flown.filter((x) => x === 'armies').length).toBe(1);
+    expect(morning.saves).toEqual(['night60', 'night60b']);
+    expect(morning.to).toBe('midstad');
+    expect(morning.flags.siege).toBe(61);
+    const r = part('midstad', 'ending', 61, 420, { level: 6 });
+    expect(r.saves).toEqual(['ending']);
     expect(r.said.at(-1)).toBe("lucian: He'd have asked for more.");
     expect(r.to).toBe('end');
   });

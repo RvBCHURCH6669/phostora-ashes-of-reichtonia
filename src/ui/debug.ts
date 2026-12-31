@@ -15,6 +15,8 @@ export interface DebugHost {
   places(): { id: string; name: string; ready: boolean }[];
   goTo(id: string): void;
   say(text: string): void;
+  /** The great enemy has almost no health left. */
+  weaken(): void;
 }
 
 /** The hidden test menu. Backquote (`) or F1 on PC, or hold the title on a phone. */
@@ -54,7 +56,7 @@ export class DebugMenu {
       h(
         'div',
         { class: 'scroll' },
-        h('div', { class: 'grid' }, flag('fps'), flag('hitboxes'), flag('god'), flag('cooldowns'), flag('sections'), button(t('debug.heal'), () => this.host.heal()), button(t('debug.potions'), () => this.host.givePotions(5))),
+        h('div', { class: 'grid' }, flag('fps'), flag('hitboxes'), flag('god'), flag('cooldowns'), flag('sections'), button(t('debug.heal'), () => this.host.heal()), button(t('debug.potions'), () => this.host.givePotions(5)), button(t('debug.weaken'), () => this.host.weaken())),
         h('h3', {}, `${t('debug.level')} ${this.host.level()}`),
         h(
           'div',

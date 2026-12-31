@@ -7,7 +7,7 @@
   ],
   "midstad_gate": [
     {"who": "ewan", "mood": "angry", "text": "Open the gate! The King is home!"},
-    {"who": "lucian", "mood": "sad", "text": "The King is late, he's filthy, and he left the good flask empty. Open it anyway."},
+    {"who": "lucian", "mood": "sad", "text": "The King is late, he's filthy, and he has drunk all but one swig of the good flask. Open it anyway."},
     {"who": "ewan", "mood": "sad", "text": "And find a cup for Fergus Mac Doran. Fill it, and let it stand."}
   ],
   "midstad_door": [

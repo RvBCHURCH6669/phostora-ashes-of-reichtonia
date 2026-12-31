@@ -31,6 +31,7 @@ import { t } from './core/strings';
 import { Hero } from './entities/hero';
 import { momentsOf } from './entities/talents';
 import { Outro, prepareOutro } from './render/outro';
+import { Pincer, preparePincer } from './render/pincer';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
@@ -88,7 +89,7 @@ const PLACES = [
 const NIGHTS = Object.keys(midstad.nights).map(Number).filter((n) => n > 0);
 
 /** The parts of the siege, and how many nights the city has seen when each of them begins. */
-const SIEGE_PARTS: [string, number][] = [['day1', 0], ['night1', 0], ['day10', 1], ['night10', 1], ['day20', 10], ['night20', 10], ['night35', 35], ['night50', 50], ['night60', 60], ['ending', 60]];
+const SIEGE_PARTS: [string, number][] = [['day1', 0], ['night1', 0], ['day10', 1], ['night10', 1], ['day20', 10], ['night20', 10], ['night35', 35], ['night50', 50], ['night60', 60], ['ending', 61]];
 
 /** Holds everything together: the title, the menus and the place the player is in. */
 export class Game {
@@ -124,8 +125,8 @@ export class Game {
   private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
-  /** The camera over Tripolis. While it runs, nothing else is drawn. */
-  private outro: Outro | null = null;
+  /** The camera over Tripolis, or over the last field of the war. While it runs, nothing else is drawn. */
+  private outro: Outro | Pincer | null = null;
   private stopOutro: (() => void) | null = null;
   private titleScene: TitleScene | null = null;
   private effects!: EffectArt;
@@ -204,7 +205,7 @@ export class Game {
       givePotions: (n) => this.world && (this.world.hero.potions += n),
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
-      places: () => [{ id: 'parade', name: t('debug.parade'), ready: true }, ...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...SIEGE_PARTS.map(([place, night]) => ({ id: `midstad/${night}/${place}`, name: t('midstad.part', { part: place === 'ending' ? t('midstad.ending') : t(place.startsWith('night') ? 'siege.night' : 'siege.day', { n: place.replace(/\D/g, '') }) }), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, { id: 'midstad_hall/50/day50', name: t('midstad.part', { part: t('siege.day', { n: 50 }) }), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })), ...Object.keys(OPEN).map((id) => ({ id: `open/${id}`, name: t('debug.open', { where: OPEN[id]!.name }), ready: true }))],
+      places: () => [{ id: 'parade', name: t('debug.parade'), ready: true }, ...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...SIEGE_PARTS.map(([place, night]) => ({ id: `midstad/${night}/${place}`, name: t('midstad.part', { part: place === 'night60' ? t('night60.title') : place === 'ending' ? t('midstad.ending') : t(place.startsWith('night') ? 'siege.night' : 'siege.day', { n: place.replace(/\D/g, '') }) }), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, { id: 'midstad_hall/50/day50', name: t('midstad.part', { part: t('siege.day', { n: 50 }) }), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true })), ...Object.keys(OPEN).map((id) => ({ id: `open/${id}`, name: t('debug.open', { where: OPEN[id]!.name }), ready: true }))],
       goTo: (id) => {
         const [area, night, place] = id.split('/');
         this.show = id === 'parade';
@@ -224,6 +225,12 @@ export class Game {
         this.go(d);
       },
       say: (text) => toast(this.root, text),
+      weaken: () => {
+        const boss = this.world?.boss();
+        if (!boss) return toast(this.root, t('debug.noBoss'));
+        boss.hp = Math.min(boss.hp, boss.maxHp * 0.01);
+        toast(this.root, t('debug.weak', { who: boss.name }));
+      },
     });
     this.loop = new Loop(() => this.tick(), (a, dt) => this.draw(a, dt), showError);
   }
@@ -270,6 +277,7 @@ export class Game {
     this.turn++;
     this.closing = null;
     this.music.heart(0);
+    this.music.wheels(0);
     this.passage.stop();
     this.curtain.late(null);
     this.outro = this.stopOutro = null;
@@ -478,12 +486,14 @@ export class Game {
     return { version: SAVE_VERSION, savedAt: Date.now(), title: { name: who.name || t('trial.name'), place: t(`area.${p.area}`), level: ready?.level ?? 1 }, area: p.area, checkpoint: String(p.wave), seed: Math.floor(Math.random() * 1e9), player, flags: { ...ready?.flags } };
   }
 
-  private go(d: SaveData): void {
+  /** `film`: a film goes on in the next place, so the way there stays black and quiet. */
+  private go(d: SaveData, film = false): void {
     this.turn++;
     this.music.heart(0);
+    if (!film) this.music.wheels(0);
     if (!this.passage.running) this.passage.begin(`to ${d.area}/${d.checkpoint}`);
     const turn = this.turn;
-    this.enter(d, turn).catch((error) => {
+    this.enter(d, turn, film).catch((error) => {
       // An old journey may fail as it likes: the player is somewhere else by now
       if (turn === this.turn) showError(error);
       else console.warn(error);
@@ -526,12 +536,12 @@ export class Game {
     }
   }
 
-  private async enter(d: SaveData, turn: number): Promise<void> {
+  private async enter(d: SaveData, turn: number, film = false): Promise<void> {
     this.menus.closeAll();
     for (const old of this.root.querySelectorAll('.loading')) old.remove();
     this.setMode('loading');
     const fill = h('i', {});
-    const cover = h('div', { class: 'loading' }, h('p', {}, t('loading.title')), h('div', { class: 'track' }, fill), h('p', { style: 'color:var(--gold)' }, `“${t('loading.line')}”`));
+    const cover = h('div', { class: film ? 'loading bare' : 'loading' }, h('p', {}, t('loading.title')), h('div', { class: 'track' }, fill), h('p', { style: 'color:var(--gold)' }, `“${t('loading.line')}”`));
     this.root.append(cover);
     try {
       const who = readCharacter(d.player.character, String(d.player.job ?? 'fighter'));
@@ -564,6 +574,7 @@ export class Game {
       if (!Object.keys(this.weaponArt).length) this.weaponArt = makeWeapons();
       this.lootArt ??= makeLoot();
       if (d.area === 'the_ship') prepareOutro();
+      if (d.checkpoint === 'night60') preparePincer();
 
       const large = !!land.city || !!land.decor || !!land.grow;
       const baked = large ? await bakeMap(land, (n, all) => {
@@ -634,6 +645,7 @@ export class Game {
       if (typeof small?.near === 'number') this.hud.map.level = small.near;
       this.award(d, typeof p.moments === 'number' ? p.moments : hero.talents.extra);
       this.setMode('playing');
+      this.music.wheels(0);
       this.music.scene(d.flags.open ? `open_${map.data.id}` : map.data.id);
       if (chapter && d.checkpoint === 'start') this.curtain.shut();
       this.passage.step('map');
@@ -692,16 +704,16 @@ export class Game {
   /** What the story may do to the screen. */
   private screen(): Screen {
     return {
-      talk: (lines, over) => {
+      talk: (lines, over, auto = false) => {
         const { hero } = this.world!;
         this.input.release();
         this.touch.setActive(false);
         this.talk.start(lines, { who: hero.who, scores: hero.scores, flags: this.flags }, (chose) => {
-          this.touch.setActive(this.mode === 'playing');
+          this.touch.setActive(this.mode === 'playing' && !document.body.classList.contains('filming'));
           over();
           // Whatever the player has answered is kept
           if (chose && this.world?.hero.alive) this.reach(this.place());
-        });
+        }, auto);
       },
       black: (words) => {
         // The way out has begun: nothing in the old place may light the picture again
@@ -720,6 +732,11 @@ export class Game {
       sails: (id, set) => this.view?.scenery.sails(id, set),
       caption: (key) => this.curtain.caption(key ? t(key) : null),
       outro: (over) => this.pullBack(over),
+      crumble: (id, seconds) => this.view?.scenery.crumble(id, seconds),
+      wheels: (k) => this.music.wheels(k),
+      armies: (over) => this.watchArmies(over),
+      heaven: (seconds) => this.view?.heaven(seconds),
+      pipes: () => this.music.pipes(),
       wreck: (id, burn) => this.view?.scenery.wreck(id, burn),
       zoom: (far, seconds) => this.view?.zoom(far, seconds),
       side: (id, over) => {
@@ -770,7 +787,7 @@ export class Game {
         this.curtain.hint(key ? this.hintText(key) : null);
       },
       save: (place, area) => this.reach(place, area),
-      go: (area, place) => {
+      go: (area, place, film = false) => {
         // Until the next chapter is written, the story pauses here
         if (!this.plan(area, this.flags.open === true)) {
           this.curtain.black(t('story.next'));
@@ -785,7 +802,7 @@ export class Game {
           // Back at the title in the meantime? Then that is where the player wants to be
           if (turn !== this.turn) return;
           this.passage.step('fade');
-          this.go(save);
+          this.go(save, film);
         }, 950);
       },
       end: () => {
@@ -844,6 +861,40 @@ export class Game {
       this.music.boom();
       this.input.rumble?.(1, 600);
     }, page);
+  }
+
+  /** The last morning, seen from far away. The city is put aside for it, and comes back when it is over. */
+  private watchArmies(over: () => void): void {
+    const { view, turn } = this;
+    const light = this.stage.ambient;
+    const end = (): void => {
+      if (!this.outro || turn !== this.turn) return;
+      this.outro = this.stopOutro = null;
+      this.music.wheels(0);
+      this.curtain.caption(null);
+      this.curtain.shut();
+      this.stage.zoom(1);
+      this.stage.bring();
+      this.stage.ambient = light;
+      this.view = view;
+      over();
+    };
+    this.stage.zoom(1);
+    this.stage.stash();
+    this.view = null;
+    this.outro = new Pincer(this.stage, this.effects, {
+      horn: () => this.music.farHorn(),
+      music: () => this.music.scene('dawn'),
+      roar: () => this.music.roar(),
+      boom: () => {
+        this.music.boom(0.6);
+        this.input.rumble?.(0.8, 400);
+      },
+      hooves: (k) => this.music.wheels(k),
+      caption: (key) => this.curtain.caption(key ? t(key) : null),
+    });
+    this.stopOutro = end;
+    this.curtain.black(null);
   }
 
   /** Tripolis from above, then black, then the title with the last swell of the menu music. */
@@ -1006,7 +1057,7 @@ export class Game {
     if (this.view) w.day = this.view.sky.day;
     if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = w.hero.powers.cool[2] = w.hero.heavyCooldown = 0;
     // The world holds its breath while a spell is chosen
-    if (this.picker.open || this.talk.open || this.covered) {
+    if (this.picker.open || (this.talk.open && !this.talk.auto) || this.covered) {
       this.input.sample();
       return;
     }
@@ -1111,6 +1162,7 @@ export class Game {
     }
     if (this.outro) {
       this.outro.draw(this.mode === 'paused' ? 0 : dt);
+      if (this.outro instanceof Pincer && this.outro.done) this.stopOutro?.();
       this.stage.render();
       return;
     }
@@ -1119,7 +1171,7 @@ export class Game {
     if (this.world && this.view) {
       const still = this.mode === 'paused';
       const held = this.picker.open;
-      const talk = this.talk.open || this.covered;
+      const talk = (this.talk.open && !this.talk.auto) || this.covered;
       this.view.draw(this.world, still || held || talk ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);

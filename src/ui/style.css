@@ -377,6 +377,7 @@ textarea {
 .tanswer i { font-style: normal; color: var(--dim); }
 .tanswer em { font-style: normal; color: #9fdcff; }
 .tanswer.cannot { opacity: 0.5; }
+.filming .tmore { right: 66px !important; }
 .tmore { position: absolute; right: 14px; bottom: 6px; font-style: normal; color: var(--gold); font-family: ui-monospace, monospace; animation: bob 0.7s infinite alternate; }
 @keyframes bob { to { transform: translateY(4px); } }
 .tlog { position: absolute; right: 6px; top: -46px; min-height: 40px; }
@@ -550,6 +551,9 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .loading .track { width: min(420px, 70vw); height: 16px; border: 2px solid #08040e; box-shadow: 0 0 0 2px #e8b45a; background: #1a0a18; }
 .loading .track i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(#ff5a80 0 30%, #cf1247 30% 75%, #820a30 75%); }
 .loading p { margin: 0; color: #d8c6a6; font-size: 1.15em; }
+/* In the middle of a film: only black, and a thin line if it takes long */
+.loading.bare { background: #050308; } .loading.bare p { display: none; }
+.loading.bare .track { height: 4px; border: 0; box-shadow: none; opacity: 0; animation: bare 1s 2.4s forwards; } @keyframes bare { to { opacity: 0.55; } }
 .fallen { background: rgb(40 2 14 / 62%); }
 .fallen h2 { color: #ff6a7d !important; font-size: 2.2em !important; }
 .cards { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }

@@ -168,6 +168,69 @@ export class Music {
   }
 
   /** A horn from very far away. It is the most beautiful sound anybody has ever heard. */
+  /** One set of pipes on a wall in the wind: a drone, and a slow tune that nobody has written down. */
+  pipes(): void {
+    const c = this.ctx;
+    if (!c || this.asleep) return;
+    const now = c.currentTime + 0.2;
+    const out = c.createGain();
+    out.gain.value = settings.master * settings.music * 0.5;
+    const soft = c.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = 2100;
+    const echo = c.createDelay(1);
+    echo.delayTime.value = 0.34;
+    const back = c.createGain();
+    back.gain.value = 0.3;
+    out.connect(soft).connect(c.destination);
+    soft.connect(echo).connect(back).connect(echo);
+    back.connect(c.destination);
+    // In A, the way the pipes are tuned: note, and how many beats it lasts
+    const tune: readonly (readonly [number, number])[] = [[440, 2], [554.4, 1], [659.3, 3], [587.3, 1], [554.4, 1], [493.9, 2], [440, 2], [493.9, 1], [554.4, 1], [740, 3], [659.3, 1], [554.4, 2], [493.9, 1], [392, 1], [440, 4.5]];
+    const beat = 0.62;
+    const long = tune.reduce((n, [, b]) => n + b, 0) * beat;
+    for (const [hz, loud] of [[110, 0.1], [220.6, 0.06], [165.2, 0.035]] as const) {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = 'sawtooth';
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(loud, now + 1.6);
+      g.gain.setValueAtTime(loud, now + long);
+      g.gain.linearRampToValueAtTime(0.0001, now + long + 2.6);
+      o.connect(g).connect(out);
+      o.start(now);
+      o.stop(now + long + 2.8);
+    }
+    let at = now + 1.4;
+    for (const [hz, beats] of tune) {
+      const o = c.createOscillator();
+      const high = c.createOscillator();
+      const g = c.createGain();
+      const end = at + beats * beat;
+      o.type = 'sawtooth';
+      high.type = 'square';
+      // A short grace note before every tone: pipes cannot play the same note twice without one
+      for (const [x, k] of [[o, 1], [high, 2]] as const) {
+        x.frequency.setValueAtTime(hz * k * 1.122, at);
+        x.frequency.setValueAtTime(hz * k, at + 0.055);
+      }
+      const quiet = c.createGain();
+      quiet.gain.value = 0.16;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(0.15, at + 0.05);
+      g.gain.setValueAtTime(0.14, Math.max(at + 0.06, end - 0.07));
+      g.gain.linearRampToValueAtTime(0.0001, end + 0.02);
+      o.connect(g);
+      high.connect(quiet).connect(g);
+      g.connect(out);
+      for (const x of [o, high]) {
+        x.start(at);
+        x.stop(end + 0.05);
+      }
+      at = end;
+    }
+  }
   farHorn(): void {
     const c = this.ctx;
     if (!c || this.asleep) return;
@@ -230,6 +293,72 @@ export class Music {
       o.connect(g).connect(c.destination);
       o.start(at + late);
       o.stop(at + late + 0.3);
+    }
+  }
+
+  private rush: { gain: GainNode; stop: () => void } | null = null;
+  private gallop = 0;
+  private nextHoof = 0;
+  /** Wheels that jump over stones, and horses that run for their lives. 0 is silence, 1 is as loud and as fast as it gets. */
+  wheels(k: number): void {
+    const c = this.ctx;
+    this.gallop = k;
+    if (!c) return;
+    const loud = settings.master * settings.effects * 0.5 * k;
+    if (k <= 0) {
+      if (!this.rush) return;
+      const old = this.rush;
+      this.rush = null;
+      old.gain.gain.setTargetAtTime(0.0001, c.currentTime, 0.35);
+      setTimeout(old.stop, 1800);
+      return;
+    }
+    if (!this.rush) {
+      // A low rumble that never holds still, with wood creaking on top of it
+      const n = c.sampleRate * 2;
+      const b = c.createBuffer(1, n, c.sampleRate);
+      const d = b.getChannelData(0);
+      let low = 0;
+      for (let i = 0; i < n; i++) {
+        low += (Math.random() * 2 - 1 - low) * 0.05;
+        const bump = Math.max(0, Math.sin((i / n) * Math.PI * 22)) ** 8;
+        d[i] = low * (2.4 + bump * 4) + (Math.random() * 2 - 1) * bump * 0.12;
+      }
+      const src = c.createBufferSource();
+      src.buffer = b;
+      src.loop = true;
+      const f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 520;
+      const gain = c.createGain();
+      gain.gain.value = 0.0001;
+      src.connect(f).connect(gain).connect(c.destination);
+      src.start();
+      this.rush = { gain, stop: () => src.stop() };
+    }
+    this.rush.gain.gain.setTargetAtTime(Math.max(0.0001, loud), c.currentTime, 0.2);
+  }
+  private hooves(): void {
+    const c = this.ctx;
+    if (!c || this.asleep || this.gallop <= 0.02) return;
+    const now = c.currentTime;
+    if (now < this.nextHoof - 0.2) return;
+    const at = Math.max(now + 0.02, this.nextHoof);
+    this.nextHoof = at + 0.44 - 0.12 * this.gallop;
+    // Three beats and a gap, twice, because there are two horses
+    for (const [late, hz, k] of [[0, 190, 0.8], [0.09, 150, 0.6], [0.17, 120, 1], [0.05, 210, 0.4], [0.14, 170, 0.35], [0.23, 130, 0.5]] as const) {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      const t = at + late + Math.random() * 0.012;
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(hz * (0.94 + Math.random() * 0.12), t);
+      o.frequency.exponentialRampToValueAtTime(48, t + 0.07);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, settings.master * settings.effects * 0.42 * k * this.gallop), t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + 0.12);
     }
   }
 
@@ -472,6 +601,7 @@ export class Music {
   /** Near the end of a track the next round already starts underneath. */
   private watch(): void {
     this.thump();
+    this.hooves();
     const d = this.decks.find((x) => !x.leaving && !x.last);
     if (!d || this.asleep) return;
     const long = d.el.duration;

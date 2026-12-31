@@ -235,6 +235,14 @@ const WEAPONS: Record<string, Shape[]> = {
     { k: 'box', c: [0.72, 0, -0.09], r: [0.02, 0.075, 0.1], m: STEEL },
     { k: 'egg', c: [0.72, 0, 0], r: [0.045, 0.045, 0.045], m: DARK },
   ],
+  flask: [
+    // Silver, with a cap of bright copper, and a line of light down its side
+    { k: 'egg', c: [0.02, 0, 0], r: [0.17, 0.12, 0.07], m: mat(0xc8ccd8) },
+    { k: 'egg', c: [0.05, 0.05, 0.05], r: [0.1, 0.035, 0.035], m: mat(0xffffff) },
+    { k: 'tube', a: [0.16, 0, 0], b: [0.24, 0, 0], ra: 0.05, rb: 0.042, m: mat(0xa8acb8) },
+    { k: 'tube', a: [0.24, 0, 0], b: [0.32, 0, 0], ra: 0.06, rb: 0.055, m: mat(0xf08a38) },
+    { k: 'egg', c: [0.32, 0, 0], r: [0.03, 0.055, 0.055], m: mat(0xffc870) },
+  ],
   broom: [
     { k: 'tube', a: [-0.5, 0, 0], b: [0.6, 0, 0], ra: 0.028, rb: 0.028, m: WOOD },
     { k: 'tube', a: [0.56, 0, 0], b: [0.86, 0, 0], ra: 0.045, rb: 0.11, m: mat(0xc8a050, { pattern: (u, v) => Math.sin(Math.atan2(u, v) * 14) * 0.3 }) },

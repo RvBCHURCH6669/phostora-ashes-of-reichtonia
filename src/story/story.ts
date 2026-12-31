@@ -11,7 +11,7 @@ export type Script = Generator<void, void, void>;
 /** What the story can ask of the screen. */
 export interface Screen {
   /** Opens a talk. The world waits until it is over. */
-  talk(lines: readonly Line[], over: () => void): void;
+  talk(lines: readonly Line[], over: () => void, auto?: boolean): void;
   /** A black screen with a few words, or null to lift it. */
   black(words: string | null): void;
   /** Black bars above and below, as in a play. */
@@ -20,7 +20,7 @@ export interface Screen {
   /** Saves by itself. With `area` the save goes on in the next part of the story. */
   save(place: string, area?: string): void;
   /** On to the next part of the story. */
-  go(area: string, place: string): void;
+  go(area: string, place: string, film?: boolean): void;
   end(): void;
   gate(squares: Point[]): void;
   /** How far the sky has torn open, for windows and light. */
@@ -70,6 +70,16 @@ export interface Screen {
   roar(): void;
   /** Opens or shuts the gate of a great wall. */
   doors(id: string, shut: boolean, how?: 'oak' | 'taken'): void;
+  /** A great wall comes down, from its gate outward, within so many seconds. */
+  crumble(id: string, seconds: number): void;
+  /** Hooves and wheels in a hurry: 0 is silence, 1 runs for its life. */
+  wheels(k: number): void;
+  /** The end of the war, seen from far away: the horde, the hill and the mountain. */
+  armies(over: () => void): void;
+  /** The camera leaves the ground and goes up into the sky within so many seconds. With 0 the sky is only painted. */
+  heaven(seconds: number): void;
+  /** Somebody plays the pipes for one who is not there any more. */
+  pipes(): void;
 }
 
 /** One chapter: a script that runs a step with every update of the game. `from` is the checkpoint to start at. */
@@ -149,6 +159,20 @@ export class Story {
       this.world.scene = false;
     });
     yield;
+  }
+  /** A talk inside a film. The world goes on, and the lines follow each other by themselves. */
+  *recite(id: string, each?: () => void): Script {
+    const lines = this.lines[id];
+    if (!lines) throw new Error(`The dialogue files have no talk called "${id}".`);
+    let over = false;
+    this.screen.talk(lines, () => (over = true), true);
+    // Even if nobody is there to answer, a film goes on some time
+    let patience = 8 + lines.length * 9;
+    while (!over && (patience -= TICK) > 0) {
+      each?.();
+      yield;
+    }
+    this.world.scene = true;
   }
   /** A talk that is not in the dialogue files, such as somebody asking for a small favour. */
   *tell(lines: readonly Line[], name = ''): Script {

@@ -159,53 +159,9 @@
   },
   "demon_lord": {
     "title": "The Demon Lord",
+    "loud": true,
+    "note": "His health, his phases and how much his blows are multiplied stand in tuning.json under demonLord.",
     "roar": 1.4,
-    "phases": [
-      {
-        "below": 1,
-        "pause": 1.5,
-        "speed": 1,
-        "attacks": [
-          "sweep",
-          "breath",
-          "ring",
-          "sweep",
-          "summon",
-          "breath",
-          "ring"
-        ]
-      },
-      {
-        "below": 0.62,
-        "pause": 1.2,
-        "speed": 1.12,
-        "attacks": [
-          "breath",
-          "sweep",
-          "doubleRing",
-          "rain",
-          "sweep",
-          "summon",
-          "breath"
-        ]
-      },
-      {
-        "below": 0.26,
-        "pause": 0.85,
-        "speed": 1.28,
-        "fury": true,
-        "attacks": [
-          "doubleRing",
-          "sweep",
-          "breath",
-          "rain",
-          "sweep",
-          "breath",
-          "summon",
-          "sweep"
-        ]
-      }
-    ],
     "attacks": {
       "sweep": {
         "warning": 1.15,

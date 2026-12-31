@@ -363,9 +363,9 @@ export function* morning(s: Story, g: Siege | null, key: string, coins: number):
 }
 
 /** On to another day. `night` is how many nights the city has seen by then. */
-export function* onward(s: Story, place: string, night: number, area = 'midstad'): Script {
+export function* onward(s: Story, place: string, night: number, area = 'midstad', film = false): Script {
   s.flags.siege = night;
-  s.screen.go(area, place);
+  s.screen.go(area, place, film);
   yield* s.wait(99);
 }
 

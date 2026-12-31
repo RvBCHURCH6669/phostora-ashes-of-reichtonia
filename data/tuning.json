@@ -11,10 +11,31 @@
     "manaRegen": 4,
     "armourCap": 0.7
   },
+  "demonLord": {
+    "note": "Night 50. 'health' is what he has on normal, 'damage' multiplies every blow in bosses.json. 'seconds' is the time until the horn, 'tough' how much stronger your two companions are. Each phase begins below that share of his health. 'below' of the gifts: they throw you a potion when you have none and less health than that.",
+    "health": 18000, "damage": 1.25,
+    "difficulty": { "story": 0.7, "normal": 1, "grim": 1.25 },
+    "seconds": { "story": 180, "normal": 240, "grim": 300 },
+    "tough": 2.1, "bleed": 26, "coins": 200, "xp": 400,
+    "gifts": { "below": 0.4, "every": 26, "most": { "story": 6, "normal": 4, "grim": 2 } },
+    "phases": [
+      { "below": 1, "pause": 1.35, "speed": 1.05, "attacks": ["sweep", "breath", "ring", "sweep", "summon", "breath", "ring"] },
+      { "below": 0.64, "pause": 1.02, "speed": 1.17, "attacks": ["breath", "sweep", "doubleRing", "rain", "sweep", "summon", "breath"] },
+      { "below": 0.3, "pause": 0.72, "speed": 1.32, "fury": true, "attacks": ["doubleRing", "sweep", "breath", "rain", "sweep", "breath", "summon", "sweep"] }
+    ]
+  },
+  "armies": {
+    "note": "How many are to be seen, by graphics quality. 'siege' is the horde around the palace in night 50, the others are for the film of the last morning, which lasts 'seconds'.",
+    "seconds": 34,
+    "siege": { "low": 110, "medium": 220, "high": 360 },
+    "demons": { "low": 1100, "medium": 2200, "high": 3800 },
+    "reichtonia": { "low": 380, "medium": 800, "high": 1400 },
+    "aeriador": { "low": 240, "medium": 480, "high": 820 }
+  },
   "fallen": {
     "note": "Rings of Midstad that the demons have taken. 'after': which rings are lost once so many nights are over. 'locked': false opens every gate again. 'kinds', 'health', 'damage' and 'speed': who walks there, and how many times stronger than elsewhere. 'seen': how many are to be seen behind a gate, 'each': how big their packs are on a mission, both by graphics quality. 'grace': seconds until somebody without a mission is pulled back. 'barley': the mission on day 20. Packs are x, y and how many.",
     "locked": true,
-    "after": { "10": ["outer"], "20": ["outer"], "35": ["outer"], "50": ["outer", "old", "inner"], "60": ["outer", "old", "inner"] },
+    "after": { "10": ["outer"], "20": ["outer"], "35": ["outer"], "50": ["outer", "old", "inner"], "60": ["outer", "old", "inner"], "61": [] },
     "kinds": ["burning_legion", "hell_thrall", "burning_legion", "infernal_hexer", "pit_brute", "hell_thrall"],
     "health": 3.4, "damage": 2.3, "speed": 1.08,
     "seen": { "low": 3, "medium": 5, "high": 8 },

@@ -173,6 +173,11 @@ export class Hero extends Actor {
     }
   }
 
+  /** Nobody comes to a great battle weaker than this. */
+  atLeast(world: World, level: number): void {
+    if (this.level < level) this.learn(world, levels[level - 1]! - this.xp);
+  }
+
   /** Another fighting style, bloodline or animal. */
   repath(world: World, path: string): void {
     this.who.path = path;

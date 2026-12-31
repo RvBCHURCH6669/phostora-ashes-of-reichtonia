@@ -1,6 +1,6 @@
 // Every film of the siege can be skipped, and the last one ends on the last page. node tests/browser/siegeskip.mjs phone [part siege area]
 import { check, finish, open } from './driver.mjs';
-const [size = 'phone', part = 'ending', siege = '60', area = 'midstad'] = process.argv.slice(2);
+const [size = 'phone', part = 'ending', siege = '61', area = 'midstad'] = process.argv.slice(2);
 const g = await open(size);
 const { page } = g;
 await page.evaluate((id) => window.game.debugMenu.host.goTo(id), `${area}/${siege}/${part}`);

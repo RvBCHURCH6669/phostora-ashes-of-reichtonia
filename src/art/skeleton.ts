@@ -137,6 +137,10 @@ export const EXTRA_CLIPS: Record<string, Clip> = {
   cheer: { frames: 4, fps: 7, loop: true },
   seat: { frames: 2, fps: 0.9, loop: true },
   drink: { frames: 3, fps: 3, loop: false },
+  keep: { frames: 2, fps: 1.2, loop: true },
+  toast: { frames: 4, fps: 4, loop: false },
+  pour: { frames: 4, fps: 3.4, loop: false },
+  heart: { frames: 3, fps: 2.6, loop: false },
   heave: { frames: 3, fps: 7, loop: false },
   grip: { frames: 2, fps: 1.4, loop: true },
   run: { frames: 8, fps: 15, loop: true },
@@ -216,6 +220,25 @@ export function personPose(clip: string, t: number, frame: number): Pose {
       // The flask goes up, the head goes back
       const k = [0.4, 0.85, 1][frame]!;
       return { frame, lean: -0.1 * k, nod: -0.42 * k, twist: 0.08, armR: [1.35 + 0.5 * k, -0.3, 1.7], armL: [0.1, 0.25, 0.4], cloak: 0.02 };
+    }
+    case 'keep':
+      // Something small in both hands, held in front of the chest
+      return { frame, up: 0.006 * frame, lean: 0.04, nod: 0.22, legL: [0.08, 0.04], legR: [-0.08, 0.04], armL: [0.78, -0.42, 1.32], armR: [0.82, -0.38, 1.28], hold: [0.05, 0.12, 0.99], cloak: 0.03 };
+    case 'toast': {
+      // One hand takes it, and lifts it as high as it goes. The eyes go up with it
+      const k = [0.2, 0.6, 0.92, 1][frame]!;
+      return { frame, up: 0.02 * k, lean: 0.02 - 0.12 * k, nod: 0.1 - 0.5 * k, legL: [0.1, 0.04], legR: [-0.1, 0.05], armR: [0.95 + 1.38 * k, 0.06, 1.15 - 1.1 * k], armL: [0.3 * (1 - k) + 0.06, 0.2, 0.6 - 0.2 * k], hold: [0, 0.05, 1], cloak: 0.05 };
+    }
+    case 'pour': {
+      // The arm comes down in front, no lower than the shoulder, and only the hand turns over
+      const k = [0.25, 0.7, 1, 1][frame]!;
+      const over = [0.1, 0.45, 0.85, 1][frame]!;
+      return { frame, up: 0.01, lean: 0.04, nod: -0.16, legL: [0.14, 0.05], legR: [-0.14, 0.07], armR: [2.33 - 0.62 * k, 0.05, 0.05], armL: [0.08, 0.2, 0.42], hold: [0, 0.15 + 0.95 * over, 1 - 1.62 * over], cloak: 0.05 };
+    }
+    case 'heart': {
+      // The head goes down, and the fist comes up to the heart
+      const k = [0.3, 0.8, 1][frame]!;
+      return { frame, up: -0.01 * k, lean: 0.1 * k, nod: 0.52 * k, legL: [0.05, 0.03], legR: [-0.05, 0.03], armR: [0.4 + 0.42 * k, -0.62 * k, 0.6 + 1.42 * k], armL: [0.08, 0.16, 0.3], hold: [0.3, 0.1, 0.95], cloak: 0.02 };
     }
     case 'grip':
       // Holds somebody up by the collar, without any trouble

@@ -621,6 +621,58 @@ export class Scenery {
     }
     for (const s of this.gates.get(id) ?? []) s.visible = shut;
   }
+  private readonly whole = new Map<string, { art: ReturnType<typeof rampart>; body: Texture; rail: Texture; x: number; y: number; back: number; low: number; parts: Sprite[]; glow: Sprite[] }>();
+  private readonly slabs: { s: Sprite; wait: number; age: number; x: number; y: number; lean: number; far: number }[] = [];
+  /** Tells whoever draws the dust where a piece of the wall has just hit the ground. */
+  onSlab: (x: number, y: number, far: number) => void = () => undefined;
+  /** The whole wall falls down, piece by piece, from its gate outward. What is left is a line of rubble. */
+  crumble(id: string, seconds: number): void {
+    const g = this.whole.get(id);
+    if (!g) return;
+    this.whole.delete(id);
+    for (const s of [...g.parts, ...g.glow]) s.visible = false;
+    // The doors fall in with the first stones
+    const doors = this.gates.get(id)?.filter((d) => d.visible) ?? [];
+    for (const d of doors) d.visible = false;
+    if (doors[0]) {
+      const d = doors[0];
+      d.visible = true;
+      this.slabs.push({ s: d, wait: 0.2, age: 0, x: d.x, y: d.y, lean: 0, far: 0 });
+    }
+    this.gates.delete(id);
+    for (let i = this.fires.length - 1; i >= 0; i--) if (Math.abs(this.fires[i]!.y - g.y / TW * (TW / TH)) < 0.1 && this.fires[i]!.z > 1) this.fires.splice(i, 1);
+    const wide = 26;
+    const w = g.art.body.w;
+    for (const [t, z] of [[g.body, g.back], [g.rail, g.y + 1 - g.low]] as const) for (let i = 0; i * wide < w; i++) {
+      const cut = Math.min(wide, w - i * wide);
+      const s = new Sprite(new Texture({ source: t.source, frame: new Rectangle(t.frame.x + i * wide, t.frame.y, Math.min(cut + 1, w - i * wide), g.art.body.h) }));
+      s.anchor.set(0.5, g.art.oy / g.art.body.h);
+      s.position.set(g.x + i * wide + cut / 2, g.y);
+      s.zIndex = z;
+      this.stage.sorted.addChild(s);
+      const far = Math.abs(i * wide + cut / 2 - w / 2) / (w / 2);
+      this.slabs.push({ s, wait: far * seconds * 0.72 + hash2(i, 5) * seconds * 0.16, age: 0, x: s.x, y: s.y, lean: (hash2(i, 9) - 0.5) * 0.7, far });
+    }
+  }
+  private fall(dt: number): void {
+    for (const q of this.slabs) {
+      if ((q.wait -= dt) > 0) {
+        // It trembles before it goes
+        if (q.wait < 0.5) q.s.x = q.x + (Math.random() - 0.5) * 2.4;
+        continue;
+      }
+      if (q.age >= 1) continue;
+      if (q.age === 0) this.onSlab(q.x / TW, q.y / TH, q.far);
+      q.age = Math.min(1, q.age + dt / 0.85);
+      const k = q.age ** 2;
+      q.s.scale.set(1 + k * 0.24, 1 - k * 0.87);
+      q.s.rotation = q.lean * k * 0.5;
+      q.s.x = q.x + q.lean * k * 22;
+      q.s.tint = mix(0xffffff, 0x8a827c, k);
+      if (q.age >= 1) this.onSlab(q.s.x / TW, q.y / TH + 0.4, 2);
+    }
+  }
+
   /** A wall with a walk on top. `x` is its left end and `y` its front. */
   private great(o: MapObject): void {
     const plan: RampartPlan = { w: Number(o.w), h: Number(o.h), d: Number(o.d), gate: Number(o.gate), stone: parseInt(String(o.stone ?? '8a8898'), 16), snow: !!o.snow, flag: String(o.flag ?? 'brandaria') as FlagKind };
@@ -646,6 +698,7 @@ export class Scenery {
     put(rail, y + 1 - low, this.stage.glow, 0);
     const hot = put(single({ w: a.body.w, h: a.body.h, px: a.body.glow! }), back + 0.5, this.stage.glow);
     hot.blendMode = 'add';
+    this.whole.set(String(o.id ?? 'gate'), { art: a, body, rail, x, y, back, low, parts: this.stage.sorted.children.filter((c2) => c2 instanceof Sprite && (c2.texture === body || c2.texture === rail || c2.texture === doors)) as Sprite[], glow: this.stage.glow.children.filter((c2) => c2 instanceof Sprite && (c2.texture === body || c2.texture === rail || c2.texture === doors || c2 === hot)) as Sprite[] });
     if (!o.top) this.passages.push({ x0: o.x, x1: o.x + plan.w, back, front: y });
     const gate = [put(doors, back + 1), put(doors, back + 1, this.stage.glow, 0)];
     this.gates.set(String(o.id ?? 'gate'), gate);
@@ -1140,7 +1193,10 @@ export class Scenery {
   }
   /** Moves the lava, the fires and the lights. */
   private last = 0;
+  private before = 0;
   draw(time: number, fire: Batch, glow: Batch, lights: Batch, hero: { x: number; y: number }): void {
+    if (this.slabs.length) this.fall(Math.min(0.1, Math.max(0, time - this.before)));
+    this.before = time;
     const dt = Math.max(0, Math.min(0.1, time - this.last));
     this.row(dt);
     this.cloths(dt, time, lights);

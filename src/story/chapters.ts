@@ -33,7 +33,7 @@ export interface ChapterPlan {
   /** Those who speak in the talk box. */
   speakers: string[];
   /** Who else is there when the chapter goes on from a checkpoint. */
-  more?: Record<string, { cast: string[]; speakers: string[] }>;
+  more?: Record<string, { cast: string[]; speakers?: string[] }>;
   /** More pictures that are only needed some of the time. */
   late?: () => string[];
   /** The time of day it begins at outdoors: 0 is midnight, 0.5 is noon. */
@@ -56,7 +56,7 @@ const TRADERS = ['mid_smith', 'mid_nurse', 'quartermaster', 'old_seer'];
 const CLIMB = [...LINE, 'rory', 'rory_up', 'rory_low', 'siege_ladder'];
 const DEAD = [...LINE, 'pinned_0', 'pinned_1', 'pinned_2'];
 const DARK = ['lamp', 'lamp_out', 'pots', 'hellhound', 'mid_old', 'mid_weaver', 'mid_girl', 'mid_boy', 'long_table_bare', 'family_room', ...FOES];
-const ENDING = [...LINE, 'rider_a', 'rider_b', 'nolan', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'azure', 'azure_woman', 'reich_smith', 'legionary', 'mother_kerr', 'quartermaster', ...MIDFOLK];
+const ENDING = [...LINE, 'rider_a', 'rider_b', 'lucian_flask', 'legionary_cheers', 'nolan', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'azure', 'azure_woman', 'reich_smith', 'legionary', 'mother_kerr', 'quartermaster', ...MIDFOLK];
 const SIEGE: NonNullable<ChapterPlan['more']> = {
   day1: { cast: [...CLIMB, ...TRADERS, 'mother_kerr'], speakers: ['captain_aila', 'rory', 'mother_kerr', 'highlander_calm', 'mid_boy', 'mid_monk', 'mid_sergeant'] },
   night1: { cast: CLIMB, speakers: ['captain_aila', 'rory'] },
@@ -70,7 +70,11 @@ const SIEGE: NonNullable<ChapterPlan['more']> = {
   night50: { cast: [...LINE, 'demon_lord'], speakers: ['captain_aila', 'lucian'] },
   night50b: { cast: [...LINE, 'demon_lord'], speakers: ['captain_aila', 'lucian'] },
   night60: { cast: ENDING, speakers: ['captain_aila', 'lucian'] },
-  ending: { cast: ENDING, speakers: ['lucian'] },
+  night60b: { cast: ENDING, speakers: ['captain_aila', 'lucian'] },
+  ending: { cast: ENDING, speakers: ['lucian', 'nolan'] },
+  // The city between two nights, as the debug menu shows it: only the demons in what is lost
+  city: { cast: FOES },
+  siege: { cast: FOES },
 };
 export const CHAPTERS: Record<string, ChapterPlan> = {
   tripolis_jail: {

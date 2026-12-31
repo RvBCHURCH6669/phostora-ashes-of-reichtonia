@@ -89,6 +89,8 @@ export type WorldEvent =
   | { type: 'rest' }
   /** Dust from the ceiling, a hole in it, and a weapon lying on the floor (or picked up, when x is not a number). */
   | { type: 'dust'; x: number; y: number }
+  /** Dust as high as a house, which rolls over the ground. */
+  | { type: 'cloud'; x: number; y: number; r: number; vx: number; vy: number; life: number }
   | { type: 'crash'; x: number; y: number }
   /** Somebody steps or falls into water. */
   | { type: 'splash'; x: number; y: number; power: number }
@@ -354,6 +356,8 @@ export class World {
   }
   /** When something was used last, so one press never counts twice. */
   usedAt = -9;
+  /** A horde that is only there to be seen: it stands around this place, closer than anybody would like, and leaves a circle free. */
+  horde: { x: number; y: number; from: number; to: number; n: number; south: boolean } | null = null;
   /** Parts of the city the demons hold, as rings around a middle. The maps show them in red. */
   taken: { x: number; y: number; from: number; to: number }[] = [];
   /** Places the hero may want to walk to. */

@@ -22,10 +22,11 @@
     {"who": "lucian", "mood": "calm", "text": "We hold a ring. When too few of us are left on it, the horn blows, and everybody falls back to the next one. Then we hold that. We've got four of them. Behind the last one is my bed."},
     {"who": "decimus", "mood": "calm", "text": "That's not a plan. That's a slow way to lose."},
     {"who": "lucian", "mood": "warm", "text": "Yes! Finally, somebody who listens. The word I like in it is SLOW."},
-    {"who": "captain_aila", "mood": "calm", "text": "Nolan went north over the hills this morning, to the dwarves. Joseph is gathering whatever is left of the legions. Sixty days, they both said."},
+    {"who": "captain_aila", "mood": "grim", "text": "I want everybody to hear this once, while they're sober. Nobody is coming. Nolan's ships went home. Joseph has had a crown for a month, and no army to put under it."},
+    {"who": "captain_aila", "mood": "grim", "text": "Nobody out there even knows that the old wall is down. So look at the people beside you. That's all of us. That's the whole army."},
     {"who": "quartermaster", "mood": "grim", "text": "And I've got grain for sixty days. Not for sixty-one. I've counted it four times."},
     {"who": "ewan", "mood": "warm", "text": "Sixty days! That's nothing! I was once drunk for longer than that!"},
-    {"who": "lucian", "mood": "calm", "text": "I know. I was at the wedding. Go to sleep, all of you. They'll be here tomorrow."}
+    {"who": "lucian", "mood": "calm", "text": "I know. I was at the wedding. Go to sleep, all of you. The demons will be here tomorrow."}
   ],
   "hall_lucian_chair": [
     {"who": "lucian", "mood": "calm", "text": "That chair? That's the high seat of Brandaria. My father sat in it for thirty years, and it ruined his back and his temper."},
@@ -104,6 +105,7 @@
   ],
   "day20_aila": [
     {"who": "captain_aila", "mood": "sad", "text": "I've told them that the soup is mutton. They've all been so kind about it."},
+    {"who": "captain_aila", "mood": "sad", "text": "Twenty days, and not one rider. Not one bird. It's as if somebody had shut a door on us and walked away."},
     {"who": "captain_aila", "mood": "grim", "text": "They'll come through the Middle Gate tonight. My people haven't eaten since yesterday. If you've got coins, buy bread."}
   ],
   "day20_aila_again": [
@@ -163,6 +165,8 @@
   "day50_start": [
     {"who": "captain_aila", "mood": "sad", "text": "That's everybody. This room. That's the whole of Brandaria."},
     {"who": "ewan", "mood": "sad", "text": "It was bigger yesterday."},
+    {"who": "ewan", "mood": "sad", "text": "I used to go up on the roof every morning and look at the hills. I've stopped doing that."},
+    {"who": "captain_aila", "mood": "sad", "text": "They've forgotten us. I'm not even angry. If I could forget this place, I would."},
     {"who": "captain_aila", "mood": "calm", "text": "Somebody found charcoal in the hearth. They've started to write their names on the wall. You don't have to."}
   ],
   "day50_lucian": [
@@ -195,10 +199,11 @@
     {"who": "mid_nurse", "mood": "sad", "text": "You can let go."}
   ],
   "night50_start": [
-    {"who": "lucian", "mood": "calm", "text": "So. The last gate. I'd like it to be known that I've never been late for anything in my life, and that Nolan is late."},
-    {"who": "captain_aila", "mood": "grim", "text": "Nobody has to kill it. Do you hear me? NOBODY has to kill it. We only have to be standing here when the horn comes."},
-    {"who": "decimus", "mood": "calm", "text": "And if it doesn't come?"},
-    {"who": "lucian", "mood": "warm", "text": "Then we'll have been standing here. That's a good thing to have been."}
+    {"who": "lucian", "mood": "calm", "text": "So. The last gate. I was up on the roof this evening, and I looked for the end of them. There isn't one. They go all the way to the hills, and behind the hills there are more of them."},
+    {"who": "captain_aila", "mood": "tears", "text": "Nobody is coming. Fifty nights, and nobody came. They don't even know we were here."},
+    {"who": "ewan", "mood": "sad", "text": "Maybe there's nobody left out there who could."},
+    {"who": "decimus", "mood": "calm", "text": "Then it's us. I've had worse company. I've had MUCH worse company."},
+    {"who": "lucian", "mood": "warm", "text": "That big one bleeds. I've seen it. So we stand here until it's dead, or until the sun comes up, or until we don't. I'd like it to be known that I'd have preferred my bed."}
   ],
   "night50_lord": [
     {"who": "", "mood": "", "text": "It has to bend down to look at you. When it breathes, the snow melts off the roofs."},
@@ -206,18 +211,26 @@
   ],
   "night50_horn": [
     {"who": "ewan", "mood": "tears", "text": "...That's not ours."},
-    {"who": "captain_aila", "mood": "tears", "text": "No. No, it's not."}
+    {"who": "captain_aila", "mood": "tears", "text": "No. No, we haven't got a horn like that. NOBODY'S got a horn like that."},
+    {"who": "lucian", "mood": "sad", "text": "Don't. Don't anybody say it. I couldn't bear it if it isn't true."}
   ],
   "night60_start": [
-    {"who": "captain_aila", "mood": "sad", "text": "There are more of them than yesterday. They're all coming up the Mile."},
-    {"who": "lucian", "mood": "calm", "text": "The grain ran out last night. Mairead cried, and then she locked the empty room, because that's how she is."},
-    {"who": "decimus", "mood": "calm", "text": "Day sixty. I told you that I'd done longer sentences."},
-    {"who": "ewan", "mood": "sad", "text": "Does anybody want to say something clever? No? Good."}
+    {"who": "captain_aila", "mood": "tears", "text": "Banners. On the hill. There are BANNERS on the hill."},
+    {"who": "decimus", "mood": "tears", "text": "That's purple. That's the Legion. All of it. ...We never sent for them. Nobody sent for them. They just CAME."},
+    {"who": "ewan", "mood": "tears", "text": "And the mountain's moving! LOOK at it! That's dwarves! That's Nolan! That's the whole bloody mountain!"},
+    {"who": "lucian", "mood": "sad", "text": "I'd stopped listening for anybody. I want you all to remember that I'm an idiot."}
   ],
   "night60_charge": [
-    {"who": "lucian", "mood": "warm", "text": "He's late. He's TEN DAYS late. I'm going to kill him, and then I'm going to kiss him, and Alexandria can decide the order."},
+    {"who": "lucian", "mood": "warm", "text": "I'm going to kill Nolan because he didn't write. And then I'm going to kiss him, and Alexandria can decide the order."},
     {"who": "captain_aila", "mood": "angry", "text": "OPEN THE GATE!"},
     {"who": "ewan", "mood": "angry", "text": "HIGHLAND AND LOWLAND! WITH ME!"}
+  ],
+  "ending_field": [
+    {"who": "decimus", "mood": "tears", "text": "That's... more than I hoped for."},
+    {"who": "nolan", "mood": "tears", "text": "We came to bury you. That's the truth. We brought shovels."},
+    {"who": "ewan", "mood": "angry", "text": "SHOVELS?"},
+    {"who": "nolan", "mood": "sad", "text": "Nobody knew if there was anybody left. The Legion marched because nobody could sleep any more, not knowing. So did we. We met on the road. Neither had told the other."},
+    {"who": "decimus", "mood": "warm", "text": "Keep the shovels. We'll need them. But first, somebody in there hasn't eaten since yesterday."}
   ],
   "ending_flask": [
     {"who": "lucian", "mood": "sad", "text": "He'd have asked for more."}

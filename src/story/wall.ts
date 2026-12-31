@@ -5,6 +5,7 @@ import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Soldier } from '../entities/allies';
 import { clansman, fighter, manyOf } from './clans';
+import { flight, type Pace } from './flight';
 import { lastStand } from './lastStand';
 import { party } from './party';
 import { Column, Road } from './road';
@@ -50,13 +51,13 @@ export function* theWall(s: Story): Script {
     d: column.seat(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 120), last, -1.7, -0.3, 'idle'),
   });
   for (const [i, who] of ['citizen_b', 'citizen_a', 'citizen_c', 'citizen_d', 'highlander_calm', 'citizen_e'].entries()) column.seat(w.join(who, '', 'folk', 0, 0, 40), carts[i % 2]!, -0.45 - Math.floor(i / 2) * 0.55, i % 4 < 2 ? 0.2 : -0.2, who === 'highlander_calm' ? 'sit' : 'idle');
-  for (const [i, who] of ['farm_woman', 'highlander_calm_f', 'citizen_d'].entries()) column.add(w.join(who, '', 'folk', 0, 0, 40), 3.6 + i * 5.4, i % 2 ? 1.3 : -1.3);
-  let pace = 0;
-  let rolling = 0;
+  // Everybody has a place on a cart. Nobody has to walk today
+  for (const [i, who] of ['farm_woman', 'highlander_calm_f', 'citizen_d'].entries()) column.seat(w.join(who, '', 'folk', 0, 0, 40), carts[i % 2]!, -0.45 - (i ? 0.55 : 0), i % 2 ? -0.2 : i ? 0.2 : -0.2, 'sit');
+  const pace: Pace = { now: 0, want: 0, step: 0.02 };
   s.meanwhile((function* (): Script {
     while (true) {
-      pace += Math.max(-0.02, Math.min(0.02, rolling - pace));
-      column.tick(road.length - 0.5, pace);
+      pace.now += Math.max(-0.04, Math.min(pace.step, pace.want - pace.now));
+      column.tick(road.length - 0.5, pace.now);
       yield;
     }
   })());
@@ -97,7 +98,7 @@ export function* theWall(s: Story): Script {
     }
   })());
 
-  let ewan: Actor;
+  let crew: { ewan: Actor; d: Actor };
   if (s.place !== 'flask') {
     if (s.place !== 'held') yield* hold(s, line, fergus);
     else {
@@ -128,7 +129,8 @@ export function* theWall(s: Story): Script {
     fergus.team = 'folk';
     fergus.brain = null;
     s.meanwhile(s.lead(fergus, [{ x: W.fergus, y: W.top }], 2.6));
-    ewan = aboard().ewan;
+    crew = aboard();
+    const { ewan } = crew;
     s.aim('goal.fergus');
     let met = false;
     w.uses.push({ x: 0, y: 0, r: 1.9, label: 'use.talk', on: fergus, act: () => (met = true) });
@@ -186,7 +188,7 @@ export function* theWall(s: Story): Script {
       yield;
     }
     yield* s.wait(0.9);
-    rolling = W.pace * 0.55;
+    pace.want = W.pace * 0.55;
     yield* s.wait(1.1);
     fergus.angle = SOUTH;
     fergus.play('heave', 1, true);
@@ -218,15 +220,14 @@ export function* theWall(s: Story): Script {
     // ---- What the carts leave behind
     storm = 0;
     for (const a of waves) a.gone = true;
-    rolling = W.pace;
-    // Once nobody looks at them any more, the carts wait for the camera to come back
-    s.meanwhile((function* (): Script {
-      yield* s.wait(5);
-      rolling = pace = 0;
-    })());
-    yield* lastStand(s, line, fergus, () => ({ x: last.x, y: last.y - 1.5 }));
+    pace.want = W.pace;
+    yield* lastStand(s, line, fergus, () => ({ x: last.x, y: last.y - 1.5 }), () => {
+      // While the camera is up there the carts have not come far
+      column.jump(W.flee.from);
+      pace.want = W.pace * 0.6;
+    });
+    column.jump(W.flee.from);
     s.mark('flask');
-    screen.film(false);
   } else {
     storm = 0;
     fergus.gone = true;
@@ -235,59 +236,49 @@ export function* theWall(s: Story): Script {
       a.team = 'folk';
       a.brain = null;
     }
-    ewan = aboard().ewan;
-    column.s = W.head + 6;
-    column.tick(road.length, 0.01);
-    for (const m of [...column.wagons, ...column.walkers]) {
-      const p = road.at(column.s - m.back, m.side);
-      m.a.put(p.x, p.y);
-    }
+    crew = aboard();
+    column.jump(W.flee.from);
+    pace.want = pace.now = W.pace * 0.6;
     column.seat(h, last, -1.1, 0.02, 'idle');
+    screen.film(true);
+    w.scene = true;
+    screen.music('horde');
+    screen.zoom(W.flee.zoom, 0);
+    s.look({ x: W.gate, y: W.front + 1.5 });
+    yield* s.wait(0.6);
+    screen.black(null);
   }
-  screen.music('flask');
-  s.look({ x: last.x, y: last.y - 1.5 });
-  yield* s.wait(0.5);
-  screen.black(null);
-
-  // ---- On the cart
-  rolling = W.pace;
   h.team = 'folk';
-  screen.film(false);
-  w.scene = false;
-  const eye = (): void => s.look({ x: last.x, y: last.y - 1.5 });
   screen.ahead('midstad');
-  s.aim('goal.flask');
-  let given = false;
-  w.uses.push({ x: 0, y: 0, r: 3, label: 'use.flask', on: lucian, act: () => (given = true) });
-  // The road is long enough. If it weren't, the horses would wait.
-  yield* s.until(() => {
-    eye();
-    if (column.s > road.length - 12) rolling = 0;
-    return given;
-  });
-  s.quiet();
-  s.aim('');
-  screen.film(true);
-  w.scene = true;
+
+  // ---- Behind them the wall comes down. From here on the film runs by itself, all the way to the walls of Midstad
+  yield* flight(s, column, last, pace, { ...crew, lucian });
+  for (const a of w.actors) if (a.team === 'folk' && !a.riding && a.kind !== 'wagon' && a !== h) a.gone = true;
+
+  // ---- Later. Nothing moves any more but the horses
+  column.jump(W.rest.from);
+  pace.now = pace.want = W.rest.pace;
+  pace.step = 0.02;
+  screen.wheels(0);
+  screen.zoom(1, 0);
+  screen.music('flask');
+  const eye = (): void => s.look({ x: last.x - 1, y: last.y + 1.2 });
+  yield* s.wait(1, eye);
+  screen.black(null);
+  yield* s.wait(1.8, eye);
   flags.flask = true;
-  yield* s.wait(0.6, eye);
-  yield* s.talk('flask_give');
-  w.scene = true;
+  yield* s.recite('flask_give', eye);
   yield* s.wait(W.stare, eye);
   lucian.play('drink', 0.7, true);
   yield* s.wait(1.6, eye);
   lucian.play('sit', 0.6);
   yield* s.wait(0.7, eye);
-  yield* s.talk('flask_after');
-  w.scene = true;
-  yield* s.wait(0.8, eye);
-
-  yield* s.wait(1.4, eye);
+  yield* s.recite('flask_after', eye);
+  yield* s.wait(1.6, eye);
   screen.black('');
-  yield* s.wait(1.6);
-  screen.go('midstad', 'start');
+  yield* s.wait(1.4);
+  screen.go('midstad', s.skipped ? 'city' : 'start', true);
   yield* s.wait(99);
-  void ewan;
 }
 
 /** Three times they come over the edge, and three times they go back down. */

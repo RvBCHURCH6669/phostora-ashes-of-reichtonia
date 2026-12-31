@@ -1,19 +1,25 @@
 import { throwPotion } from '../combat/loot';
 import { TICK } from '../core/loop';
 import { settings, type Point } from '../core/settings';
+import { tuning } from '../core/data';
 import { siege as D } from '../core/siegeData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import type { City } from '../world/city';
 import { party } from './party';
-import { morning, onward, Siege } from './siege';
+import { endOfSiege } from './endOfSiege';
+import { Siege } from './siege';
 import type { Script, Story } from './story';
 
 const SOUTH = Math.PI / 2;
 const N = D.night50;
+/** How hard it is: data/tuning.json. */
+const L = tuning.demonLord;
+/** Half the width and half the depth of the square in front of the last gate. South of it there are roofs in the way. */
+const SQUARE = { x: 15, y: 9.4 };
 const pt = (p: readonly number[]): Point => ({ x: p[0]!, y: p[1]! });
 
-/** Night 50. Nobody is meant to win this one. Only to be there when the horn sounds. */
+/** Night 50. He can be killed, but it is hard. Whoever is still there when the sun comes up has won as well. */
 export function* nightLord(s: Story, _city: City): Script {
   const { world: w, screen, flags } = s;
   const h = w.hero;
@@ -28,10 +34,10 @@ export function* nightLord(s: Story, _city: City): Script {
   h.put(120, 149);
   h.z = 0;
   h.angle = SOUTH;
-  if (h.level < 6) h.learn(w, 99999);
+  h.atLeast(w, 6);
   h.refill();
   const { decimus: d, ewan } = party(s, [[-2.2, 0.2], [2.2, 0.2]]);
-  for (const c of [d, ewan]) c.maxHp = c.hp = Math.round(c.maxHp * N.tough);
+  for (const c of [d, ewan]) c.maxHp = c.hp = Math.round(c.maxHp * L.tough);
   const g = new Siege(s, { ...N.watch, posts: N.posts.map(pt), face: SOUTH, reserve: { x: 120, y: 143.6 } }, Number(flags.supplies ?? 0));
   const aila = s.call('aila', 'captain_aila', 'folk', 117, 145.4, 900);
   aila.angle = SOUTH;
@@ -63,7 +69,9 @@ export function* nightLord(s: Story, _city: City): Script {
     for (const x of [-3, 0, 3]) w.emit({ type: 'blast', x: gate.x + x, y: gate.y, r: 3, big: true });
     s.shake(9);
   }
-  const lord = w.spawn('demon_lord', gate.x, gate.y, { health: { story: 0.8, normal: 1, grim: 1.2 }[settings.difficulty] });
+  const lord = w.spawn('demon_lord', gate.x, gate.y, { health: (L.health / 18000) * L.difficulty[settings.difficulty] });
+  // There is no end to them. They stand around the last gate and wait for their share
+  w.horde = { x: 120, y: 152, from: 12.6, to: 34, n: tuning.armies.siege[settings.quality], south: true };
   const mind = lord.brain;
   if (!again) {
     lord.brain = null;
@@ -108,20 +116,18 @@ export function* nightLord(s: Story, _city: City): Script {
   })());
 
   // ---- Until the horn
-  const long = N.seconds[settings.difficulty];
+  const long = L.seconds[settings.difficulty];
   let left = long;
   let down = 0;
   const words = [...N.words];
   let next = 26;
-  let gifts = N.gifts.most[settings.difficulty];
+  let gifts = L.gifts.most[settings.difficulty];
   let wait = 0;
   let broken = false;
   yield* s.until(() => {
     if (!h.alive) return false;
     left -= TICK;
     g.left = Math.max(g.left, 3);
-    // It bleeds. It does not die. Not tonight
-    lord.hp = Math.max(lord.hp, lord.maxHp * N.floor);
     screen.heart(left < 40 ? 0.7 : 0);
     s.gauges = [{ id: 'horn', label: t('gauge.horn'), share: 1 - left / long, tone: 'hunt', text: `${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left)) % 60).padStart(2, '0')}` }];
     const fallen = [d, ewan].find((a) => !a.alive);
@@ -134,7 +140,7 @@ export function* nightLord(s: Story, _city: City): Script {
       w.beacon = null;
       s.aim('goal.night50');
     }
-    if (down > N.bleed && !broken) {
+    if (down > L.bleed && !broken) {
       broken = true;
       aila.say('The line\'s broken! THE LINE\'S BROKEN!', 3);
       w.kill(h);
@@ -145,48 +151,23 @@ export function* nightLord(s: Story, _city: City): Script {
       ({ aila, ewan, d, lucian } as Record<string, Actor>)[who!]!.say(line!, 3.4);
     }
     // Those behind the gate have little left, and they throw it over
-    if ((wait -= TICK) < 0 && gifts > 0 && h.potions < 1 && h.hp < h.maxHp * N.gifts.below) {
-      wait = N.gifts.every;
+    if ((wait -= TICK) < 0 && gifts > 0 && h.potions < 1 && h.hp < h.maxHp * L.gifts.below) {
+      wait = L.gifts.every;
       gifts--;
       const [who, line] = N.gifts.words[gifts % N.gifts.words.length]!;
       const from = who === 'aila' ? aila : lucian;
       from.say(line!, 3);
       throwPotion(w, from);
     }
-    // Leaving is not an option
-    if (Math.hypot(lord.x - 120, lord.y - 156) > 24) lord.put(120, 160);
-    return left <= 0;
+    // Leaving is not an option: the horde stands shoulder to shoulder around the square
+    for (const a of [lord, h, d, ewan]) {
+      const [dx, dy] = [(a.x - 120) / SQUARE.x, (a.y - 152) / SQUARE.y];
+      const far = Math.hypot(dx, dy);
+      if (far > 1.01 && dy > -0.2 && (a !== lord || lord.brain)) a.put(a.x + (120 + (dx / far) * SQUARE.x - a.x) * 0.2, a.y + (152 + (dy / far) * SQUARE.y - a.y) * 0.2);
+    }
+    // Whichever comes first
+    return left <= 0 || !lord.alive;
   });
 
-  // ---- And there it is
-  g.over = true;
-  w.scene = true;
-  screen.film(true);
-  w.warnings = [];
-  w.hazards = [];
-  screen.heart(0);
-  screen.music('cut');
-  for (const a of w.actors) {
-    a.brain = null;
-    a.wx = a.wy = a.kx = a.ky = 0;
-    if (a.alive) a.play('idle', 0.4);
-  }
-  w.fury = false;
-  s.gauges = [];
-  s.aim('');
-  w.beacon = null;
-  s.look({ x: (lord.x + h.x) / 2, y: (lord.y + h.y) / 2 });
-  yield* s.wait(1.4);
-  screen.horn(true);
-  yield* s.wait(1.6);
-  for (const a of w.actors) if (a.alive && a !== lord) a.angle = SOUTH;
-  yield* s.wait(1.6);
-  // It turns its head. For the first time tonight it is not looking at them
-  lord.angle = SOUTH;
-  yield* s.wait(2.6);
-  yield* s.talk('night50_horn');
-  w.scene = true;
-  yield* s.wait(0.8);
-  yield* morning(s, g, 'night50.over', N.coins);
-  yield* onward(s, 'night60', 60);
+  yield* endOfSiege(s, g, lord);
 }

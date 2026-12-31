@@ -29,7 +29,7 @@ const PARTS: Record<string, (s: Story, city: City) => Script> = {
   day20: dayTwenty, night20: nightTwenty,
   night35: nightDark,
   night50: nightLord, night50b: nightLord,
-  night60: dawn, ending: dawn,
+  night60: dawn, night60b: dawn, ending: dawn,
 };
 
 /** The end of the long road: a city of walls inside walls. First from the road, then from above, and then from inside. */
@@ -172,9 +172,16 @@ function* arrive(s: Story, gate: Point): Script {
   column.seat(s.call('ewan_cart', 'ewan', 'folk', 0, 0, 120), first, -1.7, 0.26, 'idle');
   column.seat(s.call('decimus_cart', 'decimus_armed', 'folk', 0, 0, 120), first, -1.72, -0.28, 'idle');
   for (const [i, who] of ['citizen_b', 'citizen_a', 'citizen_c', 'citizen_d', 'highlander_calm', 'citizen_e'].entries()) column.seat(w.join(who, '', 'folk', 0, 0, 40), carts[1 + (i % 2)]!, -0.45 - Math.floor(i / 2) * 0.55, i % 4 < 2 ? 0.2 : -0.2, who === 'highlander_calm' ? 'sit' : 'idle');
-  const walkers = ['highlander_calm_f', 'farm_woman', 'highlander_calm', 'citizen_d', 'highlander_calm', 'citizen_e', 'highlander_calm_f'];
-  if (Number(flags.survivors ?? 0) >= 10) walkers.push('farmer_spear', 'farm_elder', 'farm_woman', 'farmer_bow', 'citizen_a');
-  walkers.forEach((who, i) => column.add(w.join(who, '', 'folk', 0, 0, 40), 4 + i * 1.7, (i % 2 ? 1.5 : -1.5) * (1 + (i % 3) * 0.15)));
+  // Everybody got away on a cart, so everybody arrives on one. The more were saved, the longer the line
+  const more = ['highlander_calm_f', 'farm_woman', 'highlander_calm', 'citizen_d', 'highlander_calm', 'citizen_e'];
+  if (Number(flags.survivors ?? 0) >= 10) more.push('farmer_spear', 'farm_elder', 'farm_woman', 'farmer_bow', 'citizen_a', 'highlander_calm_f');
+  for (let i = 0; i < more.length; i++) {
+    if (i % 6 === 0) {
+      carts.push(column.add(w.join('wagon', '', 'folk', 0, 0, 400), carts.length * 6.2, 0));
+      carts.at(-1)!.r = 0.7;
+    }
+    column.seat(w.join(more[i]!, '', 'folk', 0, 0, 40), carts.at(-1)!, -0.45 - (i % 3) * 0.55, i % 6 < 3 ? 0.2 : -0.2, i % 2 ? 'sit' : 'idle');
+  }
   const guards = [[-3.9, 'highlander_b'], [3.9, 'highlander_a']].map(([dx, who]) => {
     const a = w.join(String(who), '', 'folk', gate.x + Number(dx), gate.y + 2.2, 60, new Bystander({ x: gate.x + Number(dx), y: gate.y + 2.2 }, SOUTH));
     a.angle = SOUTH;
@@ -214,8 +221,7 @@ function* arrive(s: Story, gate: Point): Script {
     s.look({ x: low.x + (high.x - low.x) * e, y: low.y + (high.y - low.y) * e });
   });
   pace = 0.001;
-  yield* s.talk('midstad_see');
-  w.scene = true;
+  yield* s.recite('midstad_see');
 
   // ---- Up, over the outer wall, and slowly to the middle: walls inside walls inside walls
   const from = high;
@@ -250,8 +256,7 @@ function* arrive(s: Story, gate: Point): Script {
   yield* s.wait(0.9);
   guards[0]!.say('Who goes there?', 1.8);
   yield* s.wait(1.9);
-  yield* s.talk('midstad_gate');
-  w.scene = true;
+  yield* s.recite('midstad_gate');
   s.shake(4);
   screen.doors('outer', false);
   yield* s.wait(1);

@@ -62,9 +62,13 @@ export class TalkBox {
   /** Runs when the answers appear, so a controller can mark the first one. */
   onReady: () => void = () => undefined;
 
+  /** In a film the lines follow each other by themselves, slowly enough to be read. A tap still hurries them. */
+  auto = false;
+  private stood = 0;
   /** `over` is told whether the player gave an answer. */
-  start(lines: readonly Line[], l: Listener, over: (chose: boolean) => void): void {
+  start(lines: readonly Line[], l: Listener, over: (chose: boolean) => void, auto = false): void {
     this.close();
+    this.auto = auto;
     this.l = l;
     this.chose = false;
     this.talk = new Talk(lines, l);
@@ -101,6 +105,7 @@ export class TalkBox {
     const mine = line.who === 'you' && this.full === '...';
     this.shown = mine ? this.full.length : 0;
     this.last = 0;
+    this.stood = 0;
     this.name.textContent = name;
     this.name.style.display = name ? '' : 'none';
     this.words.textContent = '';
@@ -149,7 +154,13 @@ export class TalkBox {
 
   private frame(now: number): void {
     if (!this.el || !this.talk) return;
-    if (this.last) this.shown += ((now - this.last) / 1000) * SPEED;
+    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+    this.shown += dt * SPEED;
+    if (this.auto && this.words.textContent === this.full && !this.talk.choices.length && !this.logOpen) {
+      // Time to read it, and a breath after that
+      if ((this.stood += dt) > 1.2 + this.full.split(' ').length * 0.21) this.tap();
+      if (!this.el || !this.talk) return;
+    }
     this.last = now;
     if (this.showing.length > 1) {
       const n = Math.floor(now / 170) % this.showing.length;
@@ -166,7 +177,7 @@ export class TalkBox {
   /** The line stands there. Now the answers appear, or the small arrow. */
   private ready(): void {
     const list = this.talk!.choices;
-    this.more.style.visibility = list.length ? 'hidden' : 'visible';
+    this.more.style.visibility = list.length || this.auto ? 'hidden' : 'visible';
     if (this.answers.childElementCount) return;
     this.answers.append(
       ...list.map((c, i) => {
