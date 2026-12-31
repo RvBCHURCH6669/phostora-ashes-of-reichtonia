@@ -150,20 +150,19 @@ await page.keyboard.press('Escape');
 await page.waitForFunction(() => window.game.mode === 'playing');
 
 // Talents
-if (size === 'desktop') await page.keyboard.press('KeyC');
-else await g.press(page.getByRole('button', { name: 'Character', exact: true }));
-await g.press(page.getByRole('tab', { name: /Talents/ }));
+if (size === 'desktop') await page.keyboard.press('KeyT');
+else { await g.press(page.getByRole('button', { name: 'Character', exact: true })); await g.press(page.getByRole('tab', { name: 'Talents' })); }
 await g.wait(100);
-const before = await page.evaluate(() => ({ left: window.game.world.hero.talents.left, power: window.game.world.hero.power }));
-check('eleven points at level twelve', before.left === 11, before.left);
-for (let i = 0; i < 3; i++) await g.press(page.locator('[data-key="talent-heavy_hand"]'));
-await g.press(page.locator('[data-key="talent-keen_eye"]'));
+const before = await page.evaluate(() => ({ left: window.game.world.hero.talents.left, power: window.game.world.hero.might('light') * window.game.world.hero.power, extra: window.game.world.hero.talents.extra }));
+check('eleven points at level twelve, and those of the story', before.left === 11 + before.extra, before.left);
+const ids = await page.evaluate(() => { const b = window.game.world.hero.talents.tree[0].talents; return [b[0].id, b[0].id, b[0].id, b[1].id]; });
+for (const id of ids) { await page.locator(`[data-key="talent-${id}"]`).evaluate((e) => e.click()); await g.wait(40); }
 await g.wait(80);
 await g.shot('talents');
-const after = await page.evaluate(() => ({ left: window.game.world.hero.talents.left, power: window.game.world.hero.power }));
-check('talents work', after.left === 7 && after.power > before.power * 1.1, `${before.power} to ${after.power}`);
+const after = await page.evaluate(() => ({ left: window.game.world.hero.talents.left, power: window.game.world.hero.might('light') * window.game.world.hero.power }));
+check('talents work', after.left === before.left - 4 && after.power > before.power * 1.1, `${before.power} to ${after.power}`);
 await page.evaluate(() => { const h = window.game.world.hero; h.setLevel(99); });
-const top = await page.evaluate(() => { const h = window.game.world.hero; return { level: h.level, earned: h.talents.earned, all: window.talents }; });
+const top = await page.evaluate(() => { const h = window.game.world.hero; return { level: h.level, earned: h.talents.earned - h.talents.extra + window.talents.moments.length, all: h.talents.tree.reduce((n, b) => n + b.talents.reduce((m, t) => m + t.ranks, 0), 0) }; });
 check('the highest level is 25, and it fills the tree', top.level === 25 && top.earned === top.all, JSON.stringify(top));
 await page.keyboard.press('Escape');
 await page.waitForFunction(() => window.game.mode === 'playing');

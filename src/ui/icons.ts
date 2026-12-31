@@ -118,6 +118,7 @@ Object.assign(ART, {
   crescendo: ['.........kk.', '......kkkyk.', '......kyyyk.', '......kykkk.', '......kyk...', '...kkkkyk..y', '..kyyyyyk.y.', '..kyyyyyk...', '...kkkkk..y.', 'v.v....v.y..', '.v.vv.v..v.v', 'v.v..v.vv.v.'],
   talents: ['.....yy.....', '....yooy....', '....yooy....', '.....yy.....', '....g..g....', '...g....g...', '..bb....rr..', '.bllb..rppr.', '.bllb..rppr.', '..bb....rr..', '..g......g..', '.e........v.'],
   quest: ['..kkkkkkkk..', '.kwwwwwwwwk.', '.kwwkkkkwwk.', '.kwwwwwwwwk.', '.kwwkkkwwwk.', '.kwwwwwwwwk.', '.kwwkkkkwwk.', '.kwwwwwwwwk.', '..kkkkkkkkk.', '....krrk....', '....kr.rk...', '....k...k...'],
+  exit: ['kkkkkkkk....', 'kmmmmmmk....', 'kmnnnnmk....', 'kmnnnnmk.r..', 'kmnnnnmk.rr.', 'kmnnynrrrrrr', 'kmnnynrrrrrr', 'kmnnnnmk.rr.', 'kmnnnnmk.r..', 'kmnnnnmk....', 'kmmmmmmk....', 'kkkkkkkk....'],
   options: ['.....gg.....', '.g..gggg..g.', 'gggggggggggg', '.gggddddggg.', '..gdd..ddg..', 'gggd....dggg', 'gggd....dggg', '..gdd..ddg..', '.gggddddggg.', 'gggggggggggg', '.g..gggg..g.', '.....gg.....'],
 });
 

@@ -1,16 +1,21 @@
 import { gearPicture, goodPicture } from '../art/loot';
 import { putDown } from '../combat/loot';
 import type { World } from '../combat/world';
-import { BONUSES, gear, GEAR_SLOTS, loot, need, placesFor, type GearData, type GearSlot } from '../core/data';
+import { BONUSES, gear, loot, need, placesFor, type GearData, type GearSlot } from '../core/data';
 import { bagRules, goods, POTION, type GoodData } from '../core/items';
 import { arrange, plainView, type BagView } from '../core/sorting';
 import { t } from '../core/strings';
+import type { Hero } from '../entities/hero';
 import type { Held } from '../entities/pack';
 import { useGood } from '../entities/use';
+import { Preview } from './creatorPreview';
 import { button, h } from './dom';
 import { pictureCanvas } from './hud';
 import { icon } from './icons';
+import { tip } from './tip';
 
+/** Left and right of the figure, from head to toe. */
+export const DOLL: readonly [readonly GearSlot[], readonly GearSlot[]] = [['head', 'cloak', 'chest', 'hands', 'legs', 'boots'], ['weapon', 'offhand', 'ring', 'ring2', 'trinket']];
 export const rarityColour = (g: { rarity?: string; tier?: string }): string => loot.rarities[(g.rarity ?? g.tier) as keyof typeof loot.rarities].colour;
 export const gearKind = (g: GearData): string => `${loot.rarities[g.rarity].name} ${(g.made ? t(`sub.${g.sub}`) : t(`slot.${g.slot}`)).toLowerCase()}`;
 
@@ -35,6 +40,32 @@ export function thingPicture(x: { gear?: GearData | null; good?: GoodData | null
   copy.height = c.height;
   copy.getContext('2d')!.drawImage(c, 0, 0);
   return copy;
+}
+
+/** What a piece gives, line by line, and how that compares with what is worn in its place now. */
+export function compared(hero: Hero, g: GearData, worn: GearSlot | null): { lines: HTMLElement[]; old: GearData | null } {
+  const now = worn ? null : hero.worn[placesFor(g).find((s) => hero.worn[s]) ?? g.slot];
+  const old = now && now !== g.id ? need(gear, now, 'gear.csv') : null;
+  const lines: HTMLElement[] = [];
+  for (const b of BONUSES) {
+    if (!g.bonus[b] && !old?.bonus[b]) continue;
+    const d = g.bonus[b] - (old?.bonus[b] ?? 0);
+    const label = t(`bonus.${b}`);
+    lines.push(h('p', { class: g.bonus[b] < 0 ? 'bad' : 'good' }, `${g.bonus[b] >= 0 ? '+' : '−'}${Math.abs(g.bonus[b])}${label.startsWith('%') ? '' : ' '}${label}`, old && d ? h('small', { class: d > 0 ? 'good' : 'bad' }, ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}`) : null));
+  }
+  if (g.element) lines.push(h('p', { class: 'good' }, t('bag.element', { what: t(`element.${g.element}`).toLowerCase() })));
+  return { lines, old };
+}
+/** The words that appear beside a thing under the mouse or the highlight. */
+export function thingTip(hero: Hero, x: { gear?: GearData | null; good?: GoodData | null; n?: number }, worn: GearSlot | null = null): (Node | null)[] {
+  const what = x.gear ?? x.good;
+  if (!what) return [];
+  const name = h('b', {}, what.name);
+  name.style.color = rarityColour(what);
+  const { lines, old } = x.gear ? compared(hero, x.gear, worn) : { lines: [], old: null };
+  return [name, h('small', {}, x.gear ? gearKind(x.gear) : `${loot.rarities[what.tier].name} ${t(`sub.${(what as GoodData).sub}`).toLowerCase()}`), ...lines,
+    x.gear && !hero.mayUse(x.gear) ? h('p', { class: 'bad' }, t('bag.notYours')) : x.gear && x.gear.level > hero.level ? h('p', { class: 'bad' }, t('bag.tooEarly', { n: x.gear.level })) : null,
+    h('em', {}, what.line), old ? h('div', { class: 'vs' }, t('bag.versus', { what: old.name })) : worn ? h('div', { class: 'vs' }, t('bag.wornNow')) : null];
 }
 
 const KEY = 'phostora-ashes.bag';
@@ -89,7 +120,7 @@ export function bagPage(host: BagHost): HTMLElement {
     if (!x || !what) return where === 'bag' ? h('div', { class: 'cell none', 'aria-hidden': 'true' }) : h('button', { class: 'cell none', type: 'button', 'data-key': key, 'aria-label': `${t(`slot.${where}`)}: ${t('bag.nothing')}` });
     const m = pack.marks.get(x.id);
     const worn = where === 'bag' && Object.values(hero.worn).includes(x.id);
-    const el = h('button', { class: `cell ${x.id === chosen && where === place ? 'on' : ''} ${m?.junk ? 'junk' : ''}`, type: 'button', 'data-key': key, 'aria-label': what.name, title: what.name, onclick: () => {
+    const el = h('button', { class: `cell ${x.id === chosen && where === place ? 'on' : ''} ${m?.junk ? 'junk' : ''}`, type: 'button', 'data-key': key, 'aria-label': what.name, onclick: () => {
       chosen = x.id;
       place = where;
       if (where === 'bag') give = x;
@@ -103,6 +134,7 @@ export function bagPage(host: BagHost): HTMLElement {
       m?.star ? h('s', { class: 'star' }, '★') : m?.junk ? h('s', { class: 'rub' }, '✕') : m?.lock ? h('s', { class: 'lock' }, icon('lock')) : m?.fresh && where === 'bag' ? h('s', { class: 'new' }) : null,
     );
     el.style.setProperty('--rare', rarityColour(what));
+    tip(el, () => (x.id === chosen && where === place && !document.body.classList.contains('usingpad') ? [] : thingTip(hero, x, where === 'bag' || where === 'ground' ? null : where)));
     return el;
   };
 
@@ -214,15 +246,7 @@ export function bagPage(host: BagHost): HTMLElement {
     const lines: HTMLElement[] = [];
     if (g) {
       const slot = place !== 'bag' && place !== 'ground' ? place : (placesFor(g).find((s) => hero.worn[s] === g.id) ?? null);
-      const now = slot ? null : hero.worn[placesFor(g).find((s) => hero.worn[s]) ?? g.slot];
-      const old = now ? need(gear, now, 'gear.csv') : null;
-      for (const b of BONUSES) {
-        if (!g.bonus[b] && !old?.bonus[b]) continue;
-        const d = g.bonus[b] - (old?.bonus[b] ?? 0);
-        const label = t(`bonus.${b}`);
-        lines.push(h('p', { class: g.bonus[b] < 0 ? 'bad' : 'good' }, `${g.bonus[b] >= 0 ? '+' : '−'}${Math.abs(g.bonus[b])}${label.startsWith('%') ? '' : ' '}${label}`, old && d ? h('small', { class: d > 0 ? 'good' : 'bad' }, ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}`) : null));
-      }
-      if (g.element) lines.push(h('p', { class: 'good' }, t('bag.element', { what: t(`element.${g.element}`).toLowerCase() })));
+      lines.push(...compared(hero, g, slot).lines);
       if (place !== 'ground') {
         if (slot) act(t('bag.off'), 'wear', () => { if (!hero.wear(null, slot)) host.say(t('bag.full', { n: pack.used, max: pack.size })); else place = 'bag'; });
         else {
@@ -282,6 +306,19 @@ export function bagPage(host: BagHost): HTMLElement {
     chosen = null;
   };
 
+  // The figure in the middle turns with a finger, and stops when the page is gone
+  const doll = new Preview(false);
+  doll.show(hero.who);
+  let clock = 0;
+  const frame = (now: number): void => {
+    if (clock && !page.isConnected) return;
+    const dt = clock ? Math.min(0.1, (now - clock) / 1000) : 0.016;
+    clock = now;
+    if (page.getClientRects().length) doll.draw(dt);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+
   const draw = (): void => {
     const top = page.querySelector('.grid')?.scrollTop ?? 0;
     const list = arrange(hero, view);
@@ -299,10 +336,11 @@ export function bagPage(host: BagHost): HTMLElement {
     const n = h('div', { class: `slotsused ${used >= pack.size ? 'full' : used >= bagRules.almostFull ? 'near' : ''}`, role: 'status', title: t('bag.slots') }, icon('bag'), `${used}/${pack.size}`);
     const tabs = h('div', { class: 'btabs', role: 'tablist' }, ...CATS.map((c) => h('button', { class: `btn btab ${c.id === view.tab ? 'on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(c.id === view.tab), 'aria-label': t(`cat.${c.id}`), title: t(`cat.${c.id}`), 'data-key': `tab-${c.id}`, onclick: () => open(c.id) }, icon(c.icon), c.id === view.tab ? h('span', {}, t(`cat.${c.id}`)) : null)));
     const more = h('button', { class: `btn sortbtn ${view.tags.length || view.search ? 'on' : ''}`, type: 'button', 'data-y': '1', 'data-key': 'sortfilter', onclick: panel }, icon('filter'), h('span', {}, t('bag.sortfilter')));
-    const worn = h('div', { class: 'worn' }, ...GEAR_SLOTS.map((s) => {
+    const own = (list: readonly GearSlot[]): HTMLElement => h('div', { class: 'wcol' }, ...list.map((s) => {
       const id = hero.worn[s];
       return h('div', {}, cell(id ? { id, n: 1, gear: need(gear, id, 'gear.csv'), good: null } : null, s, `${s}-${id ?? 'none'}`), h('span', {}, t(`slot.${s}`)));
     }));
+    const worn = h('div', { class: 'worn' }, own(DOLL[0]), doll.canvas, own(DOLL[1]));
     const grid = h('div', { class: 'grid scroll' }, ...cells, ...(cells.length || plain ? [] : [h('p', { class: 'none2' }, t('bag.noneFound'))]), ...Array.from({ length: empty }, () => cell(null, 'bag', '')));
     page.replaceChildren(h('div', { class: 'btop' }, tabs, n, more), worn, h('div', { class: 'middle' }, chips(), near.length ? h('div', { class: 'floor' }, h('span', {}, t('bag.ground')), ...near.map((d, i) => cell({ id: d.gear?.id ?? d.good!, n: d.n ?? 1, gear: d.gear, good: d.good ? goodOf(d.good) : null }, 'ground', `ground-${i}`))) : null, grid), info());
     grid.scrollTop = top;

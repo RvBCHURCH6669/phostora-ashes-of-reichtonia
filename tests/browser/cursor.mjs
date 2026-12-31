@@ -43,7 +43,7 @@ check(`settings, ${size === 'desktop' ? 'mouse' : 'touch'}: the list does not ju
 await tap('b'); await tap('b'); await g.wait(200);
 
 // ---- The bag and the character page
-await page.evaluate(() => window.game.openBag()); await g.wait(200);
+await page.evaluate(() => window.game.openMenu('bag')); await g.wait(200);
 await at('.bag .grid .cell[data-key^="bag-lantern"]', 0);
 const cell = (await here()).text;
 await tap('a'); await g.wait(90);
@@ -52,13 +52,13 @@ await page.evaluate(() => document.querySelector('.bag .info button').focus());
 await tap('a'); await g.wait(90);
 check('bag: after putting it on the cursor stays on the button', (await here()).key === 'wear', JSON.stringify(await here()));
 await tap('b'); await g.wait(200);
-await tap('back'); await g.wait(400);
+await page.evaluate(() => window.game.openMenu('sheet')); await g.wait(400);
 await at('.sheet [data-slot=head]');
 await tap('a'); await g.wait(90);
 check('character page: the cursor stays on the place', /^Head/.test((await here()).text) && (await here()).on, JSON.stringify(await here()));
 const worn = await page.evaluate(() => { const b = document.querySelector('.sheet [data-key^=gear-]'); b?.focus(); return b?.dataset.key ?? ''; });
 if (worn) { await tap('a'); await g.wait(90); check('character page: and on the piece', (await here()).key === worn, `${worn}, then ${JSON.stringify(await here())}`); }
-await tap('back'); await g.wait(200);
+await tap('b'); await g.wait(200);
 
 // ---- The debug menu
 await page.keyboard.press('Backquote'); await g.wait(200);

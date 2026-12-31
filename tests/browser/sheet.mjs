@@ -34,14 +34,14 @@ const before = await S('(G, h) => h.maxHp');
 await g.press(page.locator('.sitem', { hasText: 'Phoenix Signet' }).getByRole('button'));
 await g.wait(300);
 check('a second ring on the other hand', await S('(G, h) => h.worn.ring === "iron_oath" && h.worn.ring2 === "phoenix_ring"') && (await S('(G, h) => h.maxHp')) > before);
-await g.press(page.getByRole('tab', { name: 'Decimus' }));
+await g.press(page.getByRole('tab', { name: 'Companions' }));
 await g.wait(900);
 await g.shot('sheet-decimus');
 check('Decimus has a page', (await page.locator('.sheet').innerText()).includes('Legion Shield'));
-const fit = await page.evaluate(() => { const r = document.querySelector('.sheetpanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; });
+const fit = await page.evaluate(() => { const r = document.querySelector('.bookpanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; });
 check('fits the screen', fit);
-if (size === 'desktop') await page.keyboard.press('c');
-else await g.press(page.getByRole('button', { name: 'Back' }).last());
+if (size === 'desktop') await page.keyboard.press('Escape');
+else await g.press(page.getByRole('button', { name: 'Close' }));
 await g.wait(200);
 check('closes again', await S('(G) => G.mode === "playing"'));
 // Commands

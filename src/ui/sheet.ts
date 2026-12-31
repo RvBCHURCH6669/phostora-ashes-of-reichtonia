@@ -8,16 +8,14 @@ import { modifier } from '../combat/stats';
 import type { World } from '../combat/world';
 import type { Actor } from '../entities/actor';
 import { Companion } from '../entities/allies';
-import { gearKind, gearLines, rarityColour, thingPicture } from './bag';
-import { talentPage } from './talents';
+import { DOLL, gearKind, gearLines, rarityColour, thingPicture, thingTip } from './bag';
+import { tip } from './tip';
 import { Preview } from './creatorPreview';
 import { button, h } from './dom';
 import { pictureCanvas } from './hud';
 import { icon } from './icons';
 
-/** Left and right of the figure, from head to toe. */
-const LEFT: readonly GearSlot[] = ['head', 'cloak', 'chest', 'hands', 'legs', 'boots'];
-const RIGHT: readonly GearSlot[] = ['weapon', 'offhand', 'ring', 'ring2', 'trinket'];
+const [LEFT, RIGHT] = DOLL;
 const KINDS: readonly Element[] = ['fire', 'cold', 'poison', 'acid', 'lightning', 'magic'];
 
 interface CompanionSheet {
@@ -31,7 +29,7 @@ const SHEETS = companions as unknown as Record<string, CompanionSheet>;
 const percent = (v: number): string => `${Math.round(v * 100)}%`;
 const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 
-/** Everything about the hero on one page: the figure with its gear, the numbers, and what they can do. Companions have a page each. */
+/** Everything about the hero on one page: the figure with its gear, the numbers, and what they can do. With `crew` it is about those who travel along, one page each. */
 export class Sheet {
   readonly el = h('div', { class: 'sheet' });
   private readonly tabs = h('div', { class: 'stabs', role: 'tablist' });
@@ -41,10 +39,16 @@ export class Sheet {
   private chosen: GearSlot = 'weapon';
   private clock = 0;
 
-  constructor(private readonly world: World) {
+  constructor(private readonly world: World, private readonly crew = false) {
     this.who = world.hero;
-    this.el.append(this.tabs, this.body);
-    this.open(world.hero);
+    const first = crew ? Sheet.party(world)[1] : world.hero;
+    if (crew) this.el.append(this.tabs);
+    this.el.append(this.body);
+    if (!first) {
+      this.body.replaceWith(h('p', { class: 'alone' }, icon('person'), t('crew.none')));
+      return;
+    }
+    this.open(first);
     requestAnimationFrame((n) => this.frame(n));
   }
 
@@ -61,24 +65,20 @@ export class Sheet {
     requestAnimationFrame((n) => this.frame(n));
   }
 
-  /** The page with the talents is open instead of somebody's sheet. */
-  private learning = false;
-  private open(a: Actor, learning = false): void {
+  private open(a: Actor): void {
     this.who = a;
-    this.learning = learning;
-    const party = Sheet.party(this.world);
-    const tab = (text: string, on: boolean, go: () => void, more: HTMLElement | null = null, key = text): HTMLElement => h('button', { class: `btn stab ${on ? 'on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(on), 'data-key': `who-${key}`, onclick: go }, text, more);
-    const left = this.world.hero.talents.left;
-    const people = party.map((p) => tab(p.name.split(' ')[0] || t('sheet.tab.you'), p === a && !learning, () => this.open(p)));
-    this.tabs.replaceChildren(...people, tab(t('talents.title'), learning, () => this.open(this.world.hero, true), left ? h('b', { class: 'points' }, String(left)) : null, 'talents'));
-    if (learning) return this.draw();
+    if (this.crew) this.tabs.replaceChildren(...Sheet.party(this.world).slice(1).map((p) => h('button', { class: `btn stab ${p === a ? 'on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(p === a), 'data-key': `who-${p.figure}`, onclick: () => this.open(p) }, p.name.split(' ')[0] || p.name)));
     this.doll.show(a === this.world.hero ? this.world.hero.who : inCast(a.figure) ? cast(a.figure) : this.world.hero.who);
     this.draw();
   }
 
-  private slot(place: GearSlot, piece: { picture: HTMLCanvasElement; colour: string; name: string } | null, pick: (() => void) | null): HTMLElement {
+  private slot(place: GearSlot, piece: { picture: HTMLCanvasElement; colour: string; name: string } | null, pick: (() => void) | null, g: GearData | null = null): HTMLElement {
     const el = h('button', { class: `cell ${piece ? '' : 'none'} ${pick && this.chosen === place ? 'on' : ''}`, type: 'button', 'data-slot': place, 'aria-label': `${t(`slot.${place}`)}: ${piece?.name ?? t('bag.nothing')}`, title: piece?.name ?? '', onclick: () => pick?.() }, piece?.picture ?? null);
     if (piece) el.style.setProperty('--rare', piece.colour);
+    if (g) {
+      el.removeAttribute('title');
+      tip(el, () => thingTip(this.world.hero, { gear: g }, place));
+    }
     return h('div', { class: 'sslot' }, el, h('span', {}, t(`slot.${place}`)));
   }
 
@@ -92,8 +92,6 @@ export class Sheet {
 
   private draw(): void {
     const hero = this.who === this.world.hero;
-    this.body.classList.toggle('learn', this.learning);
-    if (this.learning) return void this.body.replaceChildren(talentPage(this.world.hero, () => this.open(this.world.hero, true)));
     this.body.replaceChildren(...(hero ? this.hero() : this.companion(this.who)));
   }
 
@@ -110,7 +108,7 @@ export class Sheet {
         this.chosen = place;
         this.draw();
         this.el.querySelector<HTMLElement>(`[data-slot="${place}"]`)?.focus();
-      });
+      }, g);
     };
     const from = levels[x.level - 1]!;
     const to = levels[x.level];
@@ -157,7 +155,7 @@ export class Sheet {
       return h('div', { class: 'sitem' }, thingPicture({ gear: g }), h('div', {}, name, h('small', {}, gearKind(g)), h('span', {}, gearLines(g).join(', ')), h('em', {}, g.line)), wear);
     };
     const pieces = h('div', { class: 'sgear' }, h('h3', {}, t(`slot.${place}`)), worn ? line(worn, true) : null, ...fits.map((g) => line(g, false)), !worn && !fits.length ? h('p', { class: 'cnote' }, t('sheet.pick')) : null);
-    const can = h('div', {}, h('h3', {}, t('sheet.powers')), ...x.job.abilities.map((a, i) => h('div', { class: `spower ${i < x.powers.learned ? '' : 'locked'}` }, icon(a.id), h('div', {}, h('b', {}, a.name), h('p', {}, i < x.powers.learned ? a.text : t('sheet.locked'))))), h('h3', {}, t('sheet.passive')), h('div', { class: 'spower' }, h('div', {}, h('b', {}, people.passive), h('p', {}, people.passiveText))), h('h3', {}, t('sheet.perk')), h('p', { class: 'cnote' }, t('sheet.noPerk')));
+    const can = h('div', {}, h('h3', {}, t('sheet.powers')), ...x.job.abilities.map((a, i) => ({ ...a, on: i < 2 ? i < x.powers.learned : !!x.powers.special })).map((a) => h('div', { class: `spower ${a.on ? '' : 'locked'}` }, icon(a.id), h('div', {}, h('b', {}, a.name), h('p', {}, a.on ? a.text : t('sheet.locked'))))), h('h3', {}, t('sheet.passive')), h('div', { class: 'spower' }, h('div', {}, h('b', {}, people.passive), h('p', {}, people.passiveText))), h('h3', {}, t('sheet.perk')), h('p', { class: 'cnote' }, t('sheet.noPerk')));
     return [stats, doll, h('section', { class: 'sside scroll' }, pieces, can)];
   }
 

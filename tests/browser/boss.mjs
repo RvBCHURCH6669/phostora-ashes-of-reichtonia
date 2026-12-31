@@ -84,7 +84,7 @@ await g.shot('b13-level');
 await g.press(g.page.getByRole('button', { name: 'What you carry' }).first());
 await g.wait(250);
 await g.shot('b14-bag');
-await g.press(g.page.getByRole('button', { name: 'Back', exact: true }));
+await g.press(g.page.getByRole('button', { name: 'Close', exact: true }));
 check('the bag closes back into the game', await g.page.evaluate(() => window.game.mode === 'playing'));
 check('no console errors', g.errors.length === 0, g.errors.slice(0, 3).join(' | '));
 await g.browser.close();

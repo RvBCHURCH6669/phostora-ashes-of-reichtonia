@@ -158,11 +158,20 @@ export interface GearData extends Tags {
 export interface TalentData {
   id: string;
   name: string;
+  icon: string;
   ranks: number;
   /** Points that have to be in the same branch first. */
   needs: number;
+  /** The talents it hangs on. One of them has to be learned. */
+  from: string[];
+  /** Its row in the tree, and its place there: 0 left, 1 in the middle, 2 right. */
+  tier: number;
+  side: number;
+  capstone?: boolean;
   gives: Record<string, number>;
   text: string;
+  /** What it is for a fighting style, a bloodline or an animal. */
+  byPath?: Record<string, { name: string; icon: string; gives: Record<string, number>; text: string }>;
 }
 export interface TalentBranch {
   id: string;
@@ -171,7 +180,7 @@ export interface TalentBranch {
   colour: string;
   talents: TalentData[];
 }
-export const talents = (talentsJson as unknown as { branches: TalentBranch[] }).branches;
+export const talents = talentsJson as unknown as { respec: { base: number; perLevel: number }; moments: { area?: string; night?: number; open?: boolean; name: string }[]; classes: Record<string, TalentBranch[]> };
 export interface LootRow {
   coins: [number, number];
   /** Chances from 0 to 1. For a boss these are how many. */

@@ -1,23 +1,251 @@
 {
-  "note": "One talent point for every level from 2 on: 24 at level 25. All ranks together are 24, so the tree is full at the highest level. See 'levels' in tuning.json.",
-  "branches": [
-    { "id": "might", "name": "Might", "icon": "attack", "colour": "#ff8a5a", "talents": [
-      { "id": "heavy_hand", "name": "Heavy Hand", "ranks": 3, "needs": 0, "gives": { "damage": 6 }, "text": "{n}% more damage with everything you do." },
-      { "id": "keen_eye", "name": "Keen Eye", "ranks": 2, "needs": 2, "gives": { "crit": 4 }, "text": "{n}% more critical hits." },
-      { "id": "quick_arm", "name": "Quick Arm", "ranks": 2, "needs": 4, "gives": { "haste": 6 }, "text": "You attack {n}% faster." },
-      { "id": "red_harvest", "name": "Red Harvest", "ranks": 1, "needs": 6, "gives": { "reap": 4 }, "text": "Every kill gives back {n}% of your health." }
-    ] },
-    { "id": "stone", "name": "Stone", "icon": "block", "colour": "#7ab4ff", "talents": [
-      { "id": "thick_skin", "name": "Thick Skin", "ranks": 3, "needs": 0, "gives": { "health": 18 }, "text": "{n} more health." },
-      { "id": "old_scars", "name": "Old Scars", "ranks": 2, "needs": 2, "gives": { "armour": 5 }, "text": "{n}% more armour." },
-      { "id": "deep_lungs", "name": "Deep Lungs", "ranks": 2, "needs": 4, "gives": { "stamina": 15 }, "text": "{n} more stamina. Rolling comes back sooner." },
-      { "id": "not_yet", "name": "Not Yet", "ranks": 1, "needs": 6, "gives": { "potion": 50 }, "text": "Potions and food heal {n}% more." }
-    ] },
-    { "id": "lantern", "name": "Lantern", "icon": "fire", "colour": "#ffd76a", "talents": [
-      { "id": "clear_mind", "name": "Clear Mind", "ranks": 3, "needs": 0, "gives": { "recharge": 7 }, "text": "Your abilities come back {n}% sooner." },
-      { "id": "light_feet", "name": "Light Feet", "ranks": 2, "needs": 2, "gives": { "speed": 3 }, "text": "You walk {n}% faster." },
-      { "id": "full_well", "name": "Full Well", "ranks": 2, "needs": 4, "gives": { "mana": 15, "regen": 15 }, "text": "{n} more mana, and it returns faster. Without mana: more stamina returns." },
-      { "id": "lucky_find", "name": "Lucky Find", "ranks": 1, "needs": 6, "gives": { "luck": 35 }, "text": "You find {n}% more coins, and better things." }
-    ] }
-  ]
+  "note": "The talent tree of every class: three branches side by side, five tiers down. 'ranks' is how often a talent can be bought, 'needs' how many points must be in the branch first, 'from' the talents it hangs on (one of them is enough), 'gives' what EACH rank adds, 'byPath' what it becomes for a fighting style, a bloodline or an animal. In 'text' {light} and so on is the sum of the ranks bought. One point for every level from 2 on (24 at level 25) and one for every moment below: 33, which is exactly one whole tree. 'respec' is the price for forgetting everything: 'base' plus 'perLevel' for every level.",
+  "respec": {"base": 40, "perLevel": 10},
+  "moments": [
+    {"area": "tripolis_street", "name": "Out of the cell"},
+    {"area": "the_ship", "name": "Out of Tripolis"},
+    {"area": "cove", "name": "Across the sea"},
+    {"area": "pass", "name": "Through the valley"},
+    {"area": "midstad", "name": "Behind the old wall"},
+    {"night": 10, "name": "Ten nights"},
+    {"night": 20, "name": "Twenty nights"},
+    {"night": 50, "name": "Fifty nights"},
+    {"open": true, "name": "The end of the war"}
+  ],
+  "classes": {
+    "fighter": [
+      { "id": "steel", "name": "Steel", "icon": "attack", "colour": "#ff8a5a", "talents": [
+        {"id": "steel_1", "name": "Sharp Habit", "icon": "attack", "ranks": 3, "gives": {"light": 6}, "text": "Light blows do {light}% more damage.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "steel_2", "name": "Follow Through", "icon": "heavy", "ranks": 2, "gives": {"heavy": 10}, "text": "Heavy blows do {heavy}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["steel_1"]},
+        {"id": "steel_3", "name": "Quick Wrist", "icon": "bend_faster", "ranks": 2, "gives": {"haste": 5}, "text": "You strike {haste}% faster.", "tier": 1, "side": 2, "needs": 2, "from": ["steel_1"]},
+        {"id": "steel_4", "name": "Own Style", "icon": "talents", "ranks": 2, "gives": {"damage": 4}, "text": "You do {damage}% more damage.", "byPath": {"shield": {"name": "Behind the Shield", "icon": "block", "gives": {"armour": 3, "block": 12}, "text": "{armour}% more armour, and blocking costs {block}% less stamina."}, "two": {"name": "Slow and Final", "icon": "heavy", "gives": {"heavy": 14}, "text": "Your heavy blows with two hands do {heavy}% more damage."}, "dual": {"name": "Left, Then Right", "icon": "attack", "gives": {"haste": 4, "light": 4}, "text": "You strike {haste}% faster, and light blows do {light}% more damage."}}, "tier": 2, "side": 1, "needs": 5, "from": ["steel_2", "steel_3"]},
+        {"id": "steel_5", "name": "Finish It", "icon": "reckless_attack", "ranks": 1, "gives": {"execute": 20}, "text": "{execute}% more damage to enemies below a third of their health.", "tier": 3, "side": 1, "needs": 7, "from": ["steel_4"]},
+        {"id": "steel_6", "name": "Eye of the Storm", "icon": "blade_storm", "ranks": 1, "gives": {"special": 30, "special.cool": 15}, "text": "Blade Storm does {special}% more damage and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["steel_5"], "capstone": true}
+      ] },
+      { "id": "breath", "name": "Breath", "icon": "second_wind", "colour": "#8fe07a", "talents": [
+        {"id": "breath_1", "name": "Deep Lungs", "icon": "second_wind", "ranks": 3, "gives": {"stamina": 12}, "text": "{stamina} more stamina. It comes back sooner, too.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "breath_2", "name": "Third Wind", "icon": "second_wind", "ranks": 2, "gives": {"second_wind.cool": 15}, "text": "Second Wind is ready {second_wind.cool}% sooner.", "tier": 1, "side": 0, "needs": 2, "from": ["breath_1"]},
+        {"id": "breath_3", "name": "Longer Surge", "icon": "action_surge", "ranks": 2, "gives": {"action_surge.time": 20}, "text": "Action Surge lasts {action_surge.time}% longer.", "tier": 1, "side": 2, "needs": 2, "from": ["breath_1"]},
+        {"id": "breath_4", "name": "Practice", "icon": "innate_sorcery", "ranks": 2, "gives": {"recharge": 8}, "text": "All your abilities come back {recharge}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["breath_2", "breath_3"]},
+        {"id": "breath_5", "name": "Red Day", "icon": "rage", "ranks": 1, "gives": {"killcool": 1}, "text": "Every kill takes {killcool} second off the wait for your abilities.", "tier": 3, "side": 1, "needs": 7, "from": ["breath_4"]},
+        {"id": "breath_6", "name": "One More Step", "icon": "gift_laugh_it_off", "ranks": 1, "gives": {"undying": 30}, "text": "A blow that should kill you leaves you standing with {undying}% of your health. Once every two minutes.", "tier": 4, "side": 1, "needs": 9, "from": ["breath_5"], "capstone": true}
+      ] },
+      { "id": "line", "name": "Shield Line", "icon": "block", "colour": "#7ab4ff", "talents": [
+        {"id": "line_1", "name": "Thick Skin", "icon": "potion", "ranks": 3, "gives": {"health": 20}, "text": "{health} more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "line_2", "name": "Old Scars", "icon": "block", "ranks": 2, "gives": {"armour": 4}, "text": "{armour}% more armour.", "tier": 1, "side": 0, "needs": 2, "from": ["line_1"]},
+        {"id": "line_3", "name": "Low Roll", "icon": "dodge", "ranks": 2, "gives": {"roll": 15}, "text": "Rolling costs {roll}% less stamina.", "tier": 1, "side": 2, "needs": 2, "from": ["line_1"]},
+        {"id": "line_4", "name": "Back to the Wall", "icon": "gift_unshaken", "ranks": 2, "gives": {"lastwall": 10}, "text": "Below a third of your health you take {lastwall}% less damage.", "tier": 2, "side": 1, "needs": 5, "from": ["line_2", "line_3"]},
+        {"id": "line_5", "name": "Loud Orders", "icon": "command", "ranks": 1, "gives": {"pack": 15}, "text": "Everybody who fights beside you does {pack}% more damage.", "tier": 3, "side": 1, "needs": 7, "from": ["line_4"]},
+        {"id": "line_6", "name": "Unmoved", "icon": "gift_unshaken", "ranks": 1, "gives": {"health": 40, "thorns": 20}, "text": "{health} more health. Whoever hits you gets {thorns}% of it back.", "tier": 4, "side": 1, "needs": 9, "from": ["line_5"], "capstone": true}
+      ] }
+    ],
+    "barbarian": [
+      { "id": "fury", "name": "Fury", "icon": "rage", "colour": "#ff8a5a", "talents": [
+        {"id": "fury_1", "name": "Big Hands", "icon": "heavy", "ranks": 3, "gives": {"damage": 5}, "text": "You do {damage}% more damage with everything.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "fury_2", "name": "Overhand", "icon": "heavy", "ranks": 2, "gives": {"heavy": 12}, "text": "Heavy blows do {heavy}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["fury_1"]},
+        {"id": "fury_3", "name": "Red Mist", "icon": "rage", "ranks": 2, "gives": {"rage.power": 8}, "text": "Rage makes you hit {rage.power}% harder still.", "tier": 1, "side": 2, "needs": 2, "from": ["fury_1"]},
+        {"id": "fury_4", "name": "Wild Swings", "icon": "reckless_attack", "ranks": 2, "gives": {"reckless_attack.time": 25}, "text": "Reckless Attack lasts {reckless_attack.time}% longer.", "tier": 2, "side": 1, "needs": 5, "from": ["fury_2", "fury_3"]},
+        {"id": "fury_5", "name": "Blood Up", "icon": "cutthroat", "ranks": 1, "gives": {"momentum": 20}, "text": "After every kill you do {momentum}% more damage for four seconds.", "tier": 3, "side": 1, "needs": 7, "from": ["fury_4"]},
+        {"id": "fury_6", "name": "Mountain Breaker", "icon": "earthshaker", "ranks": 1, "gives": {"special": 35, "special.cool": 10}, "text": "Earthshaker does {special}% more damage and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["fury_5"], "capstone": true}
+      ] },
+      { "id": "hide", "name": "Hide", "icon": "gift_unshaken", "colour": "#7ab4ff", "talents": [
+        {"id": "hide_1", "name": "Hide", "icon": "potion", "ranks": 3, "gives": {"health": 24}, "text": "{health} more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "hide_2", "name": "Scar Tissue", "icon": "block", "ranks": 2, "gives": {"armour": 4}, "text": "{armour}% more armour.", "tier": 1, "side": 0, "needs": 2, "from": ["hide_1"]},
+        {"id": "hide_3", "name": "Eats Anything", "icon": "potion", "ranks": 2, "gives": {"potion": 25}, "text": "Potions and food heal {potion}% more.", "tier": 1, "side": 2, "needs": 2, "from": ["hide_1"]},
+        {"id": "hide_4", "name": "Anger Is Healthy", "icon": "rage", "ranks": 2, "gives": {"lastwall": 12}, "text": "Below a third of your health you take {lastwall}% less damage.", "tier": 2, "side": 1, "needs": 5, "from": ["hide_2", "hide_3"]},
+        {"id": "hide_5", "name": "Bite Back", "icon": "wolf", "ranks": 1, "gives": {"thorns": 20}, "text": "Whoever hits you gets {thorns}% of it back.", "tier": 3, "side": 1, "needs": 7, "from": ["hide_4"]},
+        {"id": "hide_6", "name": "Too Angry to Die", "icon": "gift_laugh_it_off", "ranks": 1, "gives": {"undying": 40}, "text": "A blow that should kill you leaves you standing with {undying}% of your health. Once every two minutes.", "tier": 4, "side": 1, "needs": 9, "from": ["hide_5"], "capstone": true}
+      ] },
+      { "id": "hunt", "name": "Hunt", "icon": "wolf", "colour": "#8fe07a", "talents": [
+        {"id": "hunt_1", "name": "Long Legs", "icon": "dodge", "ranks": 3, "gives": {"speed": 2}, "text": "You run {speed}% faster.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "hunt_2", "name": "Second Breath", "icon": "second_wind", "ranks": 2, "gives": {"stamina": 15}, "text": "{stamina} more stamina. It comes back sooner, too.", "tier": 1, "side": 0, "needs": 2, "from": ["hunt_1"]},
+        {"id": "hunt_3", "name": "Easily Annoyed", "icon": "rage", "ranks": 2, "gives": {"rage.cool": 12}, "text": "Rage is ready {rage.cool}% sooner.", "tier": 1, "side": 2, "needs": 2, "from": ["hunt_1"]},
+        {"id": "hunt_4", "name": "Wild Arms", "icon": "bend_faster", "ranks": 2, "gives": {"haste": 5}, "text": "You strike {haste}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["hunt_2", "hunt_3"]},
+        {"id": "hunt_5", "name": "Harvest", "icon": "cutthroat", "ranks": 1, "gives": {"reap": 4}, "text": "Every kill gives back {reap}% of your health.", "tier": 3, "side": 1, "needs": 7, "from": ["hunt_4"]},
+        {"id": "hunt_6", "name": "Always Angry", "icon": "rage", "ranks": 1, "gives": {"rage.time": 50, "killcool": 1}, "text": "Rage lasts {rage.time}% longer. Every kill takes {killcool} second off the wait for your abilities.", "tier": 4, "side": 1, "needs": 9, "from": ["hunt_5"], "capstone": true}
+      ] }
+    ],
+    "paladin": [
+      { "id": "oath", "name": "Oath", "icon": "holy_smite", "colour": "#ffd76a", "talents": [
+        {"id": "oath_1", "name": "Steady Arm", "icon": "attack", "ranks": 3, "gives": {"light": 6}, "text": "Light blows do {light}% more damage.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "oath_2", "name": "Bell Strike", "icon": "heavy", "ranks": 2, "gives": {"heavy": 10}, "text": "Heavy blows do {heavy}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["oath_1"]},
+        {"id": "oath_3", "name": "Quick to Judge", "icon": "holy_smite", "ranks": 2, "gives": {"holy_smite.power": 15}, "text": "Holy Smite does {holy_smite.power}% more damage.", "tier": 1, "side": 2, "needs": 2, "from": ["oath_1"]},
+        {"id": "oath_4", "name": "Vigil", "icon": "innate_sorcery", "ranks": 2, "gives": {"recharge": 8}, "text": "All your abilities come back {recharge}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["oath_2", "oath_3"]},
+        {"id": "oath_5", "name": "No Mercy", "icon": "holy_smite", "ranks": 1, "gives": {"execute": 20}, "text": "{execute}% more damage to enemies below a third of their health.", "tier": 3, "side": 1, "needs": 7, "from": ["oath_4"]},
+        {"id": "oath_6", "name": "Where I Stand", "icon": "hallowed_ground", "ranks": 1, "gives": {"special": 35, "special.cool": 15}, "text": "Hallowed Ground burns and heals {special}% more and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["oath_5"], "capstone": true}
+      ] },
+      { "id": "mercy", "name": "Mercy", "icon": "lay_on_hands", "colour": "#8fe07a", "talents": [
+        {"id": "mercy_1", "name": "Kind Hands", "icon": "lay_on_hands", "ranks": 3, "gives": {"lay_on_hands.power": 10}, "text": "Lay on Hands heals {lay_on_hands.power}% more from the same pool.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "mercy_2", "name": "Warm Light", "icon": "healing_word", "ranks": 2, "gives": {"healing": 8}, "text": "All your healing is {healing}% stronger.", "tier": 1, "side": 0, "needs": 2, "from": ["mercy_1"]},
+        {"id": "mercy_3", "name": "Close Ranks", "icon": "survivors", "ranks": 2, "gives": {"packguard": 8}, "text": "Everybody who fights beside you takes {packguard}% less damage.", "tier": 1, "side": 2, "needs": 2, "from": ["mercy_1"]},
+        {"id": "mercy_4", "name": "Blessed Bread", "icon": "potion", "ranks": 2, "gives": {"potion": 20}, "text": "Potions and food heal {potion}% more.", "tier": 2, "side": 1, "needs": 5, "from": ["mercy_2", "mercy_3"]},
+        {"id": "mercy_5", "name": "Good Example", "icon": "command", "ranks": 1, "gives": {"pack": 15}, "text": "Everybody who fights beside you does {pack}% more damage.", "tier": 3, "side": 1, "needs": 7, "from": ["mercy_4"]},
+        {"id": "mercy_6", "name": "Not Today", "icon": "gift_oathbound", "ranks": 1, "gives": {"undying": 35}, "text": "A blow that should kill you leaves you standing with {undying}% of your health. Once every two minutes.", "tier": 4, "side": 1, "needs": 9, "from": ["mercy_5"], "capstone": true}
+      ] },
+      { "id": "plate", "name": "Plate", "icon": "block", "colour": "#7ab4ff", "talents": [
+        {"id": "plate_1", "name": "Broad Back", "icon": "potion", "ranks": 3, "gives": {"health": 20}, "text": "{health} more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "plate_2", "name": "Good Smith", "icon": "block", "ranks": 2, "gives": {"armour": 4}, "text": "{armour}% more armour.", "tier": 1, "side": 0, "needs": 2, "from": ["plate_1"]},
+        {"id": "plate_3", "name": "Firm Guard", "icon": "block", "ranks": 2, "gives": {"block": 15}, "text": "Blocking costs {block}% less stamina.", "tier": 1, "side": 2, "needs": 2, "from": ["plate_1"]},
+        {"id": "plate_4", "name": "Back to the Wall", "icon": "gift_unshaken", "ranks": 2, "gives": {"lastwall": 10}, "text": "Below a third of your health you take {lastwall}% less damage.", "tier": 2, "side": 1, "needs": 5, "from": ["plate_2", "plate_3"]},
+        {"id": "plate_5", "name": "An Eye for an Eye", "icon": "command_hold", "ranks": 1, "gives": {"thorns": 20}, "text": "Whoever hits you gets {thorns}% of it back.", "tier": 3, "side": 1, "needs": 7, "from": ["plate_4"]},
+        {"id": "plate_6", "name": "A Wall with a Face", "icon": "gift_same_land", "ranks": 1, "gives": {"health": 50, "armour": 4}, "text": "{health} more health and {armour}% more armour.", "tier": 4, "side": 1, "needs": 9, "from": ["plate_5"], "capstone": true}
+      ] }
+    ],
+    "rogue": [
+      { "id": "knives", "name": "Knives", "icon": "cutthroat", "colour": "#ff8a5a", "talents": [
+        {"id": "knives_1", "name": "Quick Fingers", "icon": "attack", "ranks": 3, "gives": {"light": 6}, "text": "Light blows do {light}% more damage.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "knives_2", "name": "Soft Places", "icon": "cutthroat", "ranks": 2, "gives": {"crit": 3}, "text": "{crit}% more critical hits.", "tier": 1, "side": 0, "needs": 2, "from": ["knives_1"]},
+        {"id": "knives_3", "name": "Both Hands", "icon": "bend_faster", "ranks": 2, "gives": {"haste": 5}, "text": "You strike {haste}% faster.", "tier": 1, "side": 2, "needs": 2, "from": ["knives_1"]},
+        {"id": "knives_4", "name": "Something on the Blade", "icon": "spell_venom", "ranks": 2, "gives": {"venom": 10}, "text": "Your blows have a {venom}% chance to poison.", "tier": 2, "side": 1, "needs": 5, "from": ["knives_2", "knives_3"]},
+        {"id": "knives_5", "name": "No Witnesses", "icon": "vicious_mockery", "ranks": 1, "gives": {"execute": 25}, "text": "{execute}% more damage to enemies below a third of their health.", "tier": 3, "side": 1, "needs": 7, "from": ["knives_4"]},
+        {"id": "knives_6", "name": "Too Many Knives", "icon": "knife_fan", "ranks": 1, "gives": {"special": 35, "special.cool": 15}, "text": "Fan of Knives does {special}% more damage and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["knives_5"], "capstone": true}
+      ] },
+      { "id": "shadow", "name": "Shadow", "icon": "vanish", "colour": "#c49aff", "talents": [
+        {"id": "shadow_1", "name": "Held Breath", "icon": "vanish", "ranks": 3, "gives": {"vanish.time": 15}, "text": "Vanish lasts {vanish.time}% longer.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "shadow_2", "name": "Old Trick", "icon": "vanish", "ranks": 2, "gives": {"vanish.cool": 12}, "text": "Vanish is ready {vanish.cool}% sooner.", "tier": 1, "side": 0, "needs": 2, "from": ["shadow_1"]},
+        {"id": "shadow_3", "name": "Cold Hand", "icon": "cutthroat", "ranks": 2, "gives": {"cutthroat.power": 15}, "text": "Cutthroat does {cutthroat.power}% more damage.", "tier": 1, "side": 2, "needs": 2, "from": ["shadow_1"]},
+        {"id": "shadow_4", "name": "Behind You", "icon": "dodge", "ranks": 2, "gives": {"riposte": 15}, "text": "The first blow after a roll does {riposte}% more damage.", "tier": 2, "side": 1, "needs": 5, "from": ["shadow_2", "shadow_3"]},
+        {"id": "shadow_5", "name": "Next", "icon": "command_next", "ranks": 1, "gives": {"killcool": 2}, "text": "Every kill takes {killcool} seconds off the wait for your abilities.", "tier": 3, "side": 1, "needs": 7, "from": ["shadow_4"]},
+        {"id": "shadow_6", "name": "Nobody Was Here", "icon": "vanish", "ranks": 1, "gives": {"sneak": 30, "cutthroat.cool": 25}, "text": "Blows nobody saw coming do {sneak}% more damage. Cutthroat is ready {cutthroat.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["shadow_5"], "capstone": true}
+      ] },
+      { "id": "feet", "name": "Light Feet", "icon": "dodge", "colour": "#8fe07a", "talents": [
+        {"id": "feet_1", "name": "Light Feet", "icon": "dodge", "ranks": 3, "gives": {"speed": 2}, "text": "You run {speed}% faster.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "feet_2", "name": "Low Roll", "icon": "dodge", "ranks": 2, "gives": {"roll": 15}, "text": "Rolling costs {roll}% less stamina.", "tier": 1, "side": 0, "needs": 2, "from": ["feet_1"]},
+        {"id": "feet_3", "name": "Rooftop Lungs", "icon": "second_wind", "ranks": 2, "gives": {"stamina": 12}, "text": "{stamina} more stamina. It comes back sooner, too.", "tier": 1, "side": 2, "needs": 2, "from": ["feet_1"]},
+        {"id": "feet_4", "name": "Other People's Pockets", "icon": "coin", "ranks": 2, "gives": {"luck": 20}, "text": "You find {luck}% more coins, and better things.", "tier": 2, "side": 1, "needs": 5, "from": ["feet_2", "feet_3"]},
+        {"id": "feet_5", "name": "Small Sips", "icon": "potion", "ranks": 1, "gives": {"drink": 4}, "text": "{drink}% of the damage of your blows comes back as health.", "tier": 3, "side": 1, "needs": 7, "from": ["feet_4"]},
+        {"id": "feet_6", "name": "Not There", "icon": "vanish", "ranks": 1, "gives": {"slip": 10}, "text": "Every tenth blow that should have hit you does not: {slip}% of them miss.", "tier": 4, "side": 1, "needs": 9, "from": ["feet_5"], "capstone": true}
+      ] }
+    ],
+    "ranger": [
+      { "id": "bow", "name": "Bow", "icon": "bow", "colour": "#ff8a5a", "talents": [
+        {"id": "bow_1", "name": "Steady Breath", "icon": "bow", "ranks": 3, "gives": {"damage": 5}, "text": "You do {damage}% more damage with everything.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "bow_2", "name": "Full Draw", "icon": "heavy_arrow", "ranks": 2, "gives": {"heavy": 12}, "text": "Heavy shots do {heavy}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["bow_1"]},
+        {"id": "bow_3", "name": "Between the Plates", "icon": "wildsight", "ranks": 2, "gives": {"crit": 3}, "text": "{crit}% more critical hits.", "tier": 1, "side": 2, "needs": 2, "from": ["bow_1"]},
+        {"id": "bow_4", "name": "Barbed Heads", "icon": "cutthroat", "ranks": 2, "gives": {"bleed": 12}, "text": "Your arrows have a {bleed}% chance to leave a bleeding wound.", "tier": 2, "side": 1, "needs": 5, "from": ["bow_2", "bow_3"]},
+        {"id": "bow_5", "name": "Clean End", "icon": "heavy_arrow", "ranks": 1, "gives": {"execute": 20}, "text": "{execute}% more damage to enemies below a third of their health.", "tier": 3, "side": 1, "needs": 7, "from": ["bow_4"]},
+        {"id": "bow_6", "name": "Black Sky", "icon": "arrow_rain", "ranks": 1, "gives": {"special": 35, "special.cool": 15}, "text": "Rain of Arrows does {special}% more damage and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["bow_5"], "capstone": true}
+      ] },
+      { "id": "beast", "name": "Beast", "icon": "wolf", "colour": "#ffd76a", "talents": [
+        {"id": "beast_1", "name": "Fed Well", "icon": "wolf", "ranks": 3, "gives": {"pet.health": 15}, "text": "Your animal has {pet.health}% more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "beast_2", "name": "Sharp Teeth", "icon": "wolf", "ranks": 2, "gives": {"pet.power": 12}, "text": "Your animal does {pet.power}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["beast_1"]},
+        {"id": "beast_3", "name": "Good Ears", "icon": "command_attack", "ranks": 2, "gives": {"animal_companion.cool": 15}, "text": "You can send your animal again {animal_companion.cool}% sooner.", "tier": 1, "side": 2, "needs": 2, "from": ["beast_1"]},
+        {"id": "beast_4", "name": "Old Friends", "icon": "talents", "ranks": 2, "gives": {"pet.power": 8}, "text": "Your animal does {pet.power}% more damage.", "byPath": {"wolf": {"name": "Pack of Two", "icon": "wolf", "gives": {"pet.health": 20, "pet.power": 6}, "text": "The wolf has {pet.health}% more health and does {pet.power}% more damage."}, "hawk": {"name": "Eyes Above", "icon": "hawk", "gives": {"pet.power": 14, "crit": 1}, "text": "The hawk does {pet.power}% more damage, and you see {crit}% more critical hits."}}, "tier": 2, "side": 1, "needs": 5, "from": ["beast_2", "beast_3"]},
+        {"id": "beast_5", "name": "Share the Kill", "icon": "cutthroat", "ranks": 1, "gives": {"reap": 3}, "text": "Every kill gives back {reap}% of your health.", "tier": 3, "side": 1, "needs": 7, "from": ["beast_4"]},
+        {"id": "beast_6", "name": "One Heart", "icon": "gift_spirit_of_mysterium", "ranks": 1, "gives": {"pet.power": 25, "pack": 10}, "text": "Your animal does {pet.power}% more damage, and everybody else beside you {pack}% more.", "tier": 4, "side": 1, "needs": 9, "from": ["beast_5"], "capstone": true}
+      ] },
+      { "id": "trail", "name": "Trail", "icon": "wildsight", "colour": "#8fe07a", "talents": [
+        {"id": "trail_1", "name": "Long Trails", "icon": "dodge", "ranks": 3, "gives": {"speed": 2}, "text": "You run {speed}% faster.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "trail_2", "name": "Night Eyes", "icon": "wildsight", "ranks": 2, "gives": {"wildsight.time": 20}, "text": "Wildsight lasts {wildsight.time}% longer.", "tier": 1, "side": 0, "needs": 2, "from": ["trail_1"]},
+        {"id": "trail_3", "name": "Leaf Roll", "icon": "dodge", "ranks": 2, "gives": {"roll": 15}, "text": "Rolling costs {roll}% less stamina.", "tier": 1, "side": 2, "needs": 2, "from": ["trail_1"]},
+        {"id": "trail_4", "name": "Herb Lore", "icon": "herb", "ranks": 2, "gives": {"potion": 20}, "text": "Potions and food heal {potion}% more.", "tier": 2, "side": 1, "needs": 5, "from": ["trail_2", "trail_3"]},
+        {"id": "trail_5", "name": "Sharp Eyes", "icon": "coin", "ranks": 1, "gives": {"luck": 35}, "text": "You find {luck}% more coins, and better things.", "tier": 3, "side": 1, "needs": 7, "from": ["trail_4"]},
+        {"id": "trail_6", "name": "Ghost in the Leaves", "icon": "vanish", "ranks": 1, "gives": {"riposte": 25, "recharge": 10}, "text": "The first shot after a roll does {riposte}% more damage. Your abilities come back {recharge}% faster.", "tier": 4, "side": 1, "needs": 9, "from": ["trail_5"], "capstone": true}
+      ] }
+    ],
+    "wizard": [
+      { "id": "spells", "name": "Spells", "icon": "spellbook", "colour": "#ff8a5a", "talents": [
+        {"id": "spells_1", "name": "Clear Words", "icon": "spell_bolt", "ranks": 3, "gives": {"spell": 5}, "text": "Your spells do {spell}% more damage.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "spells_2", "name": "Wide Margins", "icon": "bend_bigger", "ranks": 2, "gives": {"wide": 8}, "text": "Your spells burst {wide}% wider.", "tier": 1, "side": 0, "needs": 2, "from": ["spells_1"]},
+        {"id": "spells_3", "name": "Underlined", "icon": "spell_lightning", "ranks": 2, "gives": {"crit": 3}, "text": "{crit}% more critical hits.", "tier": 1, "side": 2, "needs": 2, "from": ["spells_1"]},
+        {"id": "spells_4", "name": "Cold Fingers", "icon": "spell_frost", "ranks": 2, "gives": {"chill": 12}, "text": "Your spells have a {chill}% chance to chill.", "tier": 2, "side": 1, "needs": 5, "from": ["spells_2", "spells_3"]},
+        {"id": "spells_5", "name": "Last Sentence", "icon": "spell_fire", "ranks": 1, "gives": {"execute": 20}, "text": "{execute}% more damage to enemies below a third of their health.", "tier": 3, "side": 1, "needs": 7, "from": ["spells_4"]},
+        {"id": "spells_6", "name": "The Sky Listens", "icon": "falling_star", "ranks": 1, "gives": {"special": 35, "special.cool": 15}, "text": "Falling Star does {special}% more damage and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["spells_5"], "capstone": true}
+      ] },
+      { "id": "study", "name": "Study", "icon": "journal", "colour": "#7ab4ff", "talents": [
+        {"id": "study_1", "name": "Good Memory", "icon": "arcane_recovery", "ranks": 3, "gives": {"mana": 10}, "text": "{mana} more mana.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "study_2", "name": "Small Print", "icon": "journal", "ranks": 2, "gives": {"thrift": 8}, "text": "Your spells cost {thrift}% less mana.", "tier": 1, "side": 0, "needs": 2, "from": ["study_1"]},
+        {"id": "study_3", "name": "Night Reading", "icon": "arcane_recovery", "ranks": 2, "gives": {"regen": 12}, "text": "Mana comes back {regen}% faster.", "tier": 1, "side": 2, "needs": 2, "from": ["study_1"]},
+        {"id": "study_4", "name": "Routine", "icon": "innate_sorcery", "ranks": 2, "gives": {"recharge": 8}, "text": "All your abilities come back {recharge}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["study_2", "study_3"]},
+        {"id": "study_5", "name": "Field Notes", "icon": "quest", "ranks": 1, "gives": {"killcool": 1}, "text": "Every kill takes {killcool} second off the wait for your abilities.", "tier": 3, "side": 1, "needs": 7, "from": ["study_4"]},
+        {"id": "study_6", "name": "The Last Page", "icon": "arcane_recovery", "ranks": 1, "gives": {"arcane_recovery.power": 40, "mana": 25}, "text": "Arcane Recovery gives {arcane_recovery.power}% more, and you have {mana} more mana.", "tier": 4, "side": 1, "needs": 9, "from": ["study_5"], "capstone": true}
+      ] },
+      { "id": "ward", "name": "Ward", "icon": "spell_ward", "colour": "#ffd76a", "talents": [
+        {"id": "ward_1", "name": "Fresh Air", "icon": "potion", "ranks": 3, "gives": {"health": 14}, "text": "{health} more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "ward_2", "name": "Thicker Ward", "icon": "spell_ward", "ranks": 2, "gives": {"ward.power": 20}, "text": "The Ward soaks up {ward.power}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["ward_1"]},
+        {"id": "ward_3", "name": "Undignified Exit", "icon": "dodge", "ranks": 2, "gives": {"roll": 15}, "text": "Rolling costs {roll}% less stamina.", "tier": 1, "side": 2, "needs": 2, "from": ["ward_1"]},
+        {"id": "ward_4", "name": "Pages under the Robe", "icon": "block", "ranks": 2, "gives": {"armour": 4}, "text": "{armour}% more armour.", "tier": 2, "side": 1, "needs": 5, "from": ["ward_2", "ward_3"]},
+        {"id": "ward_5", "name": "Cornered", "icon": "gift_unshaken", "ranks": 1, "gives": {"lastwall": 20}, "text": "Below a third of your health you take {lastwall}% less damage.", "tier": 3, "side": 1, "needs": 7, "from": ["ward_4"]},
+        {"id": "ward_6", "name": "Not While I Am Reading", "icon": "spell_ward", "ranks": 1, "gives": {"undying": 40}, "text": "A blow that should kill you leaves you standing with {undying}% of your health. Once every two minutes.", "tier": 4, "side": 1, "needs": 9, "from": ["ward_5"], "capstone": true}
+      ] }
+    ],
+    "sorcerer": [
+      { "id": "blood", "name": "Blood", "icon": "innate_sorcery", "colour": "#ff8a5a", "talents": [
+        {"id": "blood_1", "name": "It Wants Out", "icon": "innate_sorcery", "ranks": 3, "gives": {"spell": 5}, "text": "Your spells do {spell}% more damage.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "blood_2", "name": "Bloodline", "icon": "talents", "ranks": 2, "gives": {"spell": 4}, "text": "Your spells do {spell}% more damage.", "byPath": {"draconic": {"name": "Dragon Scales", "icon": "spell_fire", "gives": {"armour": 3, "spell": 3}, "text": "{armour}% more armour, and your fire does {spell}% more damage."}, "wild": {"name": "No Idea Either", "icon": "dice", "gives": {"surge": 4, "spell": 3}, "text": "Wild surges come {surge}% more often, and your spells do {spell}% more damage."}, "storm": {"name": "Weather in the Veins", "icon": "spell_lightning", "gives": {"haste": 4, "speed": 2}, "text": "You cast {haste}% faster and run {speed}% faster."}, "divine": {"name": "A Good Word Above", "icon": "healing_word", "gives": {"healing": 8, "drink": 1}, "text": "Your healing is {healing}% stronger, and {drink}% of your damage comes back as health."}, "shadow": {"name": "Thirsty Dark", "icon": "vanish", "gives": {"drink": 2, "sneak": 10}, "text": "{drink}% of your damage comes back as health. Blows nobody saw coming do {sneak}% more."}}, "tier": 1, "side": 0, "needs": 2, "from": ["blood_1"]},
+        {"id": "blood_3", "name": "Long Glow", "icon": "innate_sorcery", "ranks": 2, "gives": {"innate_sorcery.time": 15}, "text": "Innate Sorcery lasts {innate_sorcery.time}% longer.", "tier": 1, "side": 2, "needs": 2, "from": ["blood_1"]},
+        {"id": "blood_4", "name": "Never Quite Asleep", "icon": "innate_sorcery", "ranks": 2, "gives": {"innate_sorcery.cool": 12}, "text": "Innate Sorcery is ready {innate_sorcery.cool}% sooner.", "tier": 2, "side": 1, "needs": 5, "from": ["blood_2", "blood_3"]},
+        {"id": "blood_5", "name": "Chain Reaction", "icon": "bend_twinned", "ranks": 1, "gives": {"momentum": 20}, "text": "After every kill you do {momentum}% more damage for four seconds.", "tier": 3, "side": 1, "needs": 7, "from": ["blood_4"]},
+        {"id": "blood_6", "name": "Bottomless", "icon": "wellspring", "ranks": 1, "gives": {"special": 35, "special.cool": 15}, "text": "Wellspring does {special}% more damage and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["blood_5"], "capstone": true}
+      ] },
+      { "id": "bend", "name": "Metamagic", "icon": "metamagic", "colour": "#c49aff", "talents": [
+        {"id": "bend_1", "name": "Bend It Again", "icon": "metamagic", "ranks": 3, "gives": {"metamagic.cool": 10}, "text": "Metamagic is ready {metamagic.cool}% sooner.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "bend_2", "name": "Deep Veins", "icon": "arcane_recovery", "ranks": 2, "gives": {"mana": 12}, "text": "{mana} more mana.", "tier": 1, "side": 0, "needs": 2, "from": ["bend_1"]},
+        {"id": "bend_3", "name": "Loose Hands", "icon": "bend_faster", "ranks": 2, "gives": {"thrift": 8}, "text": "Your spells cost {thrift}% less mana.", "tier": 1, "side": 2, "needs": 2, "from": ["bend_1"]},
+        {"id": "bend_4", "name": "One More", "icon": "bend_twinned", "ranks": 2, "gives": {"metamagic.casts": 1}, "text": "Metamagic bends {metamagic.casts} more of your spells.", "tier": 2, "side": 1, "needs": 5, "from": ["bend_2", "bend_3"]},
+        {"id": "bend_5", "name": "Mind the Edge", "icon": "bend_bigger", "ranks": 1, "gives": {"wide": 14}, "text": "Your spells burst {wide}% wider.", "tier": 3, "side": 1, "needs": 7, "from": ["bend_4"]},
+        {"id": "bend_6", "name": "Bend Everything", "icon": "metamagic", "ranks": 1, "gives": {"spell": 8, "regen": 25}, "text": "Your spells do {spell}% more damage, and mana comes back {regen}% faster.", "tier": 4, "side": 1, "needs": 9, "from": ["bend_5"], "capstone": true}
+      ] },
+      { "id": "skin", "name": "Thin Skin", "icon": "spell_ward", "colour": "#ffd76a", "talents": [
+        {"id": "skin_1", "name": "Tougher Than That", "icon": "potion", "ranks": 3, "gives": {"health": 14}, "text": "{health} more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "skin_2", "name": "Glowing Skin", "icon": "block", "ranks": 2, "gives": {"armour": 4}, "text": "{armour}% more armour.", "tier": 1, "side": 0, "needs": 2, "from": ["skin_1"]},
+        {"id": "skin_3", "name": "Quick Feet", "icon": "dodge", "ranks": 2, "gives": {"speed": 3}, "text": "You run {speed}% faster.", "tier": 1, "side": 2, "needs": 2, "from": ["skin_1"]},
+        {"id": "skin_4", "name": "Steady Pulse", "icon": "innate_sorcery", "ranks": 2, "gives": {"recharge": 8}, "text": "All your abilities come back {recharge}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["skin_2", "skin_3"]},
+        {"id": "skin_5", "name": "Cornered", "icon": "gift_unshaken", "ranks": 1, "gives": {"lastwall": 20}, "text": "Below a third of your health you take {lastwall}% less damage.", "tier": 3, "side": 1, "needs": 7, "from": ["skin_4"]},
+        {"id": "skin_6", "name": "Still Burning", "icon": "fire", "ranks": 1, "gives": {"undying": 40}, "text": "A blow that should kill you leaves you standing with {undying}% of your health. Once every two minutes.", "tier": 4, "side": 1, "needs": 9, "from": ["skin_5"], "capstone": true}
+      ] }
+    ],
+    "cleric": [
+      { "id": "light", "name": "Light", "icon": "channel_divinity", "colour": "#ffd76a", "talents": [
+        {"id": "light_1", "name": "Louder Prayer", "icon": "channel_divinity", "ranks": 3, "gives": {"channel_divinity.power": 12}, "text": "Channel Divinity does {channel_divinity.power}% more damage.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "light_2", "name": "Firm Argument", "icon": "attack", "ranks": 2, "gives": {"light": 6}, "text": "Light blows do {light}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["light_1"]},
+        {"id": "light_3", "name": "Third Time's the Prayer", "icon": "spell_bolt", "ranks": 2, "gives": {"holy_bolt.power": 20}, "text": "The holy bolt of your third blow does {holy_bolt.power}% more damage.", "tier": 1, "side": 2, "needs": 2, "from": ["light_1"]},
+        {"id": "light_4", "name": "Matins", "icon": "innate_sorcery", "ranks": 2, "gives": {"recharge": 8}, "text": "All your abilities come back {recharge}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["light_2", "light_3"]},
+        {"id": "light_5", "name": "Last Rites", "icon": "holy_smite", "ranks": 1, "gives": {"execute": 20}, "text": "{execute}% more damage to enemies below a third of their health.", "tier": 3, "side": 1, "needs": 7, "from": ["light_4"]},
+        {"id": "light_6", "name": "Full Choir", "icon": "lantern_choir", "ranks": 1, "gives": {"special": 35, "special.cool": 15}, "text": "Choir of Lights burns and heals {special}% more and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["light_5"], "capstone": true}
+      ] },
+      { "id": "care", "name": "Care", "icon": "healing_word", "colour": "#8fe07a", "talents": [
+        {"id": "care_1", "name": "Warm Light", "icon": "healing_word", "ranks": 3, "gives": {"healing": 8}, "text": "All your healing is {healing}% stronger.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "care_2", "name": "Few Words", "icon": "healing_word", "ranks": 2, "gives": {"healing_word.cool": 12}, "text": "Healing Word is ready {healing_word.cool}% sooner.", "tier": 1, "side": 0, "needs": 2, "from": ["care_1"]},
+        {"id": "care_3", "name": "Patience", "icon": "arcane_recovery", "ranks": 2, "gives": {"mana": 12}, "text": "{mana} more mana.", "tier": 1, "side": 2, "needs": 2, "from": ["care_1"]},
+        {"id": "care_4", "name": "Watched Over", "icon": "survivors", "ranks": 2, "gives": {"packguard": 8}, "text": "Everybody who fights beside you takes {packguard}% less damage.", "tier": 2, "side": 1, "needs": 5, "from": ["care_2", "care_3"]},
+        {"id": "care_5", "name": "Good Sermon", "icon": "command", "ranks": 1, "gives": {"pack": 15}, "text": "Everybody who fights beside you does {pack}% more damage.", "tier": 3, "side": 1, "needs": 7, "from": ["care_4"]},
+        {"id": "care_6", "name": "Nobody Left Behind", "icon": "lay_on_hands", "ranks": 1, "gives": {"healing": 15, "reap": 4}, "text": "Your healing is {healing}% stronger, and every kill gives back {reap}% of your health.", "tier": 4, "side": 1, "needs": 9, "from": ["care_5"], "capstone": true}
+      ] },
+      { "id": "stone", "name": "Stone", "icon": "gift_unshaken", "colour": "#7ab4ff", "talents": [
+        {"id": "stone_1", "name": "Kirk Stone", "icon": "potion", "ranks": 3, "gives": {"health": 20}, "text": "{health} more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "stone_2", "name": "Mail under the Cloth", "icon": "block", "ranks": 2, "gives": {"armour": 4}, "text": "{armour}% more armour.", "tier": 1, "side": 0, "needs": 2, "from": ["stone_1"]},
+        {"id": "stone_3", "name": "Long Walks", "icon": "second_wind", "ranks": 2, "gives": {"stamina": 12}, "text": "{stamina} more stamina. It comes back sooner, too.", "tier": 1, "side": 2, "needs": 2, "from": ["stone_1"]},
+        {"id": "stone_4", "name": "Evensong", "icon": "arcane_recovery", "ranks": 2, "gives": {"regen": 15}, "text": "Mana comes back {regen}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["stone_2", "stone_3"]},
+        {"id": "stone_5", "name": "The Other Cheek", "icon": "command_hold", "ranks": 1, "gives": {"thorns": 20}, "text": "You do not have one. Whoever hits you gets {thorns}% of it back.", "tier": 3, "side": 1, "needs": 7, "from": ["stone_4"]},
+        {"id": "stone_6", "name": "Not Called Yet", "icon": "gift_oathbound", "ranks": 1, "gives": {"undying": 40}, "text": "A blow that should kill you leaves you standing with {undying}% of your health. Once every two minutes.", "tier": 4, "side": 1, "needs": 9, "from": ["stone_5"], "capstone": true}
+      ] }
+    ],
+    "bard": [
+      { "id": "blade", "name": "Blade", "icon": "attack", "colour": "#ff8a5a", "talents": [
+        {"id": "blade_1", "name": "Off the Beat", "icon": "attack", "ranks": 3, "gives": {"light": 6}, "text": "Light blows do {light}% more damage.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "blade_2", "name": "Sharp Notes", "icon": "cutthroat", "ranks": 2, "gives": {"crit": 3}, "text": "{crit}% more critical hits.", "tier": 1, "side": 0, "needs": 2, "from": ["blade_1"]},
+        {"id": "blade_3", "name": "Faster Tempo", "icon": "bend_faster", "ranks": 2, "gives": {"haste": 5}, "text": "You strike {haste}% faster.", "tier": 1, "side": 2, "needs": 2, "from": ["blade_1"]},
+        {"id": "blade_4", "name": "Take a Bow", "icon": "dodge", "ranks": 2, "gives": {"riposte": 15}, "text": "The first blow after a roll does {riposte}% more damage.", "tier": 2, "side": 1, "needs": 5, "from": ["blade_2", "blade_3"]},
+        {"id": "blade_5", "name": "Applause", "icon": "gift_laugh_it_off", "ranks": 1, "gives": {"momentum": 20}, "text": "After every kill you do {momentum}% more damage for four seconds.", "tier": 3, "side": 1, "needs": 7, "from": ["blade_4"]},
+        {"id": "blade_6", "name": "Fortissimo", "icon": "crescendo", "ranks": 1, "gives": {"special": 35, "special.cool": 15}, "text": "Crescendo does {special}% more damage and is ready {special.cool}% sooner.", "tier": 4, "side": 1, "needs": 9, "from": ["blade_5"], "capstone": true}
+      ] },
+      { "id": "song", "name": "Song", "icon": "inspiring_song", "colour": "#ffd76a", "talents": [
+        {"id": "song_1", "name": "Second Verse", "icon": "inspiring_song", "ranks": 3, "gives": {"inspiring_song.time": 20}, "text": "Inspiring Song lasts {inspiring_song.time}% longer.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "song_2", "name": "Below the Belt", "icon": "vicious_mockery", "ranks": 2, "gives": {"vicious_mockery.power": 15}, "text": "Vicious Mockery does {vicious_mockery.power}% more damage.", "tier": 1, "side": 0, "needs": 2, "from": ["song_1"]},
+        {"id": "song_3", "name": "Always Has Another", "icon": "vicious_mockery", "ranks": 2, "gives": {"vicious_mockery.cool": 12}, "text": "Vicious Mockery is ready {vicious_mockery.cool}% sooner.", "tier": 1, "side": 2, "needs": 2, "from": ["song_1"]},
+        {"id": "song_4", "name": "Rehearsal", "icon": "innate_sorcery", "ranks": 2, "gives": {"recharge": 8}, "text": "All your abilities come back {recharge}% faster.", "tier": 2, "side": 1, "needs": 5, "from": ["song_2", "song_3"]},
+        {"id": "song_5", "name": "Everybody Now", "icon": "command", "ranks": 1, "gives": {"pack": 15}, "text": "Everybody who fights beside you does {pack}% more damage.", "tier": 3, "side": 1, "needs": 7, "from": ["song_4"]},
+        {"id": "song_6", "name": "Encore", "icon": "crescendo", "ranks": 1, "gives": {"killcool": 2, "regen": 20}, "text": "Every kill takes {killcool} seconds off the wait for your abilities. Mana comes back {regen}% faster.", "tier": 4, "side": 1, "needs": 9, "from": ["song_5"], "capstone": true}
+      ] },
+      { "id": "stage", "name": "Stage", "icon": "gift_laugh_it_off", "colour": "#8fe07a", "talents": [
+        {"id": "stage_1", "name": "Rough Crowds", "icon": "potion", "ranks": 3, "gives": {"health": 16}, "text": "{health} more health.", "tier": 0, "side": 1, "needs": 0, "from": []},
+        {"id": "stage_2", "name": "Never Stands Still", "icon": "dodge", "ranks": 2, "gives": {"speed": 3}, "text": "You run {speed}% faster.", "tier": 1, "side": 0, "needs": 2, "from": ["stage_1"]},
+        {"id": "stage_3", "name": "Free Drinks", "icon": "potion", "ranks": 2, "gives": {"potion": 20}, "text": "Potions and food heal {potion}% more.", "tier": 1, "side": 2, "needs": 2, "from": ["stage_1"]},
+        {"id": "stage_4", "name": "Hat on the Ground", "icon": "coin", "ranks": 2, "gives": {"luck": 20}, "text": "You find {luck}% more coins, and better things.", "tier": 2, "side": 1, "needs": 5, "from": ["stage_2", "stage_3"]},
+        {"id": "stage_5", "name": "The Show Goes On", "icon": "gift_unshaken", "ranks": 1, "gives": {"lastwall": 20}, "text": "Below a third of your health you take {lastwall}% less damage.", "tier": 3, "side": 1, "needs": 7, "from": ["stage_4"]},
+        {"id": "stage_6", "name": "Hard to Boo", "icon": "vanish", "ranks": 1, "gives": {"slip": 8, "roll": 20}, "text": "{slip}% of the blows that should have hit you miss. Rolling costs {roll}% less stamina.", "tier": 4, "side": 1, "needs": 9, "from": ["stage_5"], "capstone": true}
+      ] }
+    ]
+  }
 }

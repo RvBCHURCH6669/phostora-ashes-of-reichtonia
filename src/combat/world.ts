@@ -232,7 +232,7 @@ export class World {
   private nextId = 1;
   god = false;
   /** The ranger's animal. */
-  readonly pet: Actor | null = null;
+  pet: Actor | null = null;
   /** Campfires, where you can rest. */
   readonly fires: Point[];
   /** Things and people the hero can use when close: talk, open, pick up. */
@@ -304,13 +304,18 @@ export class World {
     this.enclosed = !map.data.grow && !map.data.outdoors;
     this.peace = this.quietPlace = map.data.peaceful === true;
     hero.sheath = this.peace ? 1 : 0;
-    if (hero.who.job === 'ranger') {
-      this.pet = makePet(hero.who.path || 'wolf', hero.level);
-      this.pet.id = this.nextId++;
-      this.pet.put(hero.x + 1, hero.y + 0.6);
-      this.actors.push(this.pet);
-    }
+    if (hero.who.job === 'ranger') this.callPet();
     this.folk = map.data.objects.filter((o) => o.type === 'trader').map((o) => ({ kind: o.type, x: o.x, y: o.y, angle: Math.PI / 2, bark: null, quiet: 5, said: 0 }));
+  }
+
+  /** The ranger's animal comes. If there was another one, it goes back to the woods. */
+  callPet(): void {
+    const { hero } = this;
+    if (this.pet) this.actors.splice(this.actors.indexOf(this.pet), 1);
+    this.pet = makePet(hero.who.path || 'wolf', hero.level);
+    this.pet.id = this.nextId++;
+    this.pet.put(hero.x + 1, hero.y + 0.6);
+    this.actors.push(this.pet);
   }
 
   get inCombat(): boolean {
@@ -515,6 +520,9 @@ export class World {
       amount *= 1 - weak.power;
       if (--weak.count <= 0) hit.by!.on.delete('weakened');
     }
+    const G = this.hero.talents;
+    if (hit.by && hit.by !== this.hero && hit.by.team === 'hero') amount *= hit.by === this.pet ? G.more('pet.power') : G.more('pack');
+    if (!isHero && target.team === 'hero') amount *= G.less('packguard');
     if (isHero) {
       if (!hit.quiet && this.hero.powers.slips(this)) {
         this.emit({ type: 'miss', actor: target });
@@ -555,6 +563,8 @@ export class World {
     const gives = hit.quiet ? null : hit.by?.data?.gives;
     if (gives && kind === 'blow' && amount > 0 && this.rng.chance(gives.chance)) afflict(this, target, gives.status, gives.seconds, gives.power * (target.team === 'hero' ? this.level.enemyDamage : 1), hit.by);
     if (target.hp <= 0 && !(isHero && this.hero.powers.cheats(this))) this.kill(target);
+    // Whoever hits the hero feels some of it as well
+    if (isHero && !hit.quiet && amount > 0 && hit.by?.alive && hit.by !== target && G.gives('thorns')) this.strike(hit.by, { amount: (amount * G.gives('thorns')) / 100 + 1, x: target.x, y: target.y, knock: 1, by: target, quiet: true });
     return amount;
   }
 
@@ -570,6 +580,7 @@ export class World {
     a.stunned = 0;
     if (a.team === 'demon' && a.data && !a.poor && this.hero.alive) {
       this.hero.learn(this, a.data.xp);
+      this.hero.powers.killed();
       const reap = this.hero.talents.gives('reap');
       if (reap) this.hero.hp = Math.min(this.hero.maxHp, this.hero.hp + (this.hero.maxHp * reap) / 100);
     }

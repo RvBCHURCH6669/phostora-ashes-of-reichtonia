@@ -10,6 +10,10 @@ import { ATTACK_RULES, specialOf, SPECIALS, type Special } from './specials';
 
 const PEOPLES = A.peoples as Record<string, Record<string, number>>;
 const BLOOD = A.bloodlines as Record<string, Record<string, number | string>>;
+/** Below this share of health somebody is nearly done: the hero or an enemy. */
+const LOW = 0.34;
+/** Seconds between two last steps. */
+const AGAIN = 120;
 const BENDS = A.metamagic.options as { id: string; name: string; text: string; casts: number; blast?: number; damage?: number; haste?: number; speed?: number }[];
 
 /** What a blow is made of and how it was thrown. */
@@ -59,6 +63,10 @@ export class Powers {
   stacks = 0;
   private stacksLeft = 0;
   private savedIn = 0;
+  /** Seconds until "one more step" works again. */
+  lastIn = 0;
+  /** Seconds in which a kill still drives the hero on. */
+  private momentum = 0;
   private running = 0;
   private runAngle = 0;
   private chargeIn = 0;
@@ -80,6 +88,11 @@ export class Powers {
       this.book.push(...A.spellbook.start);
       this.spell = this.book[0]!;
     } else if (hero.who.job === 'sorcerer') this.spell = String(this.line.spell ?? 'ember');
+  }
+
+  /** Another bloodline has woken up: another spell comes with it. */
+  rebind(): void {
+    if (this.hero.who.job === 'sorcerer') this.spell = String(this.line.spell ?? 'ember');
   }
 
   // ---- Numbers from the data folder ----
@@ -120,7 +133,7 @@ export class Powers {
     return this.trait('recharge', 1) * (1 + this.hero.talents.gives('recharge') / 100) * (this.hero.inspired > 0 ? A.inspiring_song.recharge : 1) * (this.on('innate_sorcery') ? A.innate_sorcery.recharge : 1);
   }
   get healing(): number {
-    return this.trait('healing', 1) * this.blood('healing', 1);
+    return this.trait('healing', 1) * this.blood('healing', 1) * this.hero.talents.more('healing');
   }
   get manaRate(): number {
     return this.trait('manaRegen', 1);
@@ -133,7 +146,8 @@ export class Powers {
     return this.on('wildsight') ? A.wildsight.crit : 0;
   }
   get surgeChance(): number {
-    return this.blood('surge', 0);
+    const own = this.blood('surge', 0);
+    return own && own + this.hero.talents.gives('surge') / 100;
   }
   get arc(): number | null {
     return this.on('reckless_attack') ? (A.reckless_attack.arcDegrees * Math.PI) / 180 : null;
@@ -147,9 +161,10 @@ export class Powers {
     const h = this.hero;
     let k = 1;
     if (!how.spell) {
-      if (this.on('rage')) k *= A.rage.damage;
+      if (this.on('rage')) k *= A.rage.damage * h.talents.more('rage.power');
       if (this.on('reckless_attack')) k *= A.reckless_attack.damage;
-    } else if (this.on('innate_sorcery')) k *= A.innate_sorcery.damage;
+    } else k *= (this.on('innate_sorcery') ? A.innate_sorcery.damage : 1) * h.talents.more('spell');
+    if (this.momentum > 0) k *= h.talents.more('momentum');
     if (h.hp < h.maxHp * this.trait('bleedingBelow', 0) || h.on.has('bleeding')) k *= this.trait('bleedingDamage', 1);
     if (world.enclosed) k *= this.trait('enclosed', 1);
     if (this.high > 0 && how.ranged) k *= this.trait('highGround', 1);
@@ -163,6 +178,7 @@ export class Powers {
     let k = this.blood('taken', 1) * (h.guarded > 0 ? 0.5 : 1);
     if (this.on('rage')) k *= A.rage.taken;
     if (this.on('reckless_attack')) k *= A.reckless_attack.taken;
+    if (h.hp < h.maxHp * LOW) k *= h.talents.less('lastwall');
     if (kind === 'poison') k *= this.trait('poison', 1);
     if (this.emberFits(kind)) k *= this.trait('resist', 1);
     else if (this.ember === 'blue' && kind !== 'blow' && kind !== 'poison') k *= this.trait('resistMagic', 1);
@@ -173,7 +189,7 @@ export class Powers {
 
   /** A goblin is not always where the blow lands. */
   slips(world: World): boolean {
-    const chance = this.trait('evade', 0);
+    const chance = this.trait('evade', 0) + this.hero.talents.gives('slip') / 100;
     return chance > 0 && world.rng.chance(chance);
   }
 
@@ -192,6 +208,14 @@ export class Powers {
 
   /** The blow that should have killed. A Sundarian gets up again now and then. */
   cheats(world: World): boolean {
+    const last = this.hero.talents.gives('undying');
+    if (last && this.lastIn <= 0) {
+      this.lastIn = AGAIN;
+      this.hero.hp = Math.round((this.hero.maxHp * last) / 100);
+      world.emit({ type: 'words', text: t('power.undying'), x: this.hero.x, y: this.hero.y, tone: 'gold' });
+      world.emit({ type: 'spell', x: this.hero.x, y: this.hero.y, r: 2.4, element: 'holy', big: true });
+      return true;
+    }
     const chance = this.trait('saveChance', 0);
     if (!chance || this.savedIn > 0) return false;
     this.savedIn = this.trait('saveEvery', 30);
@@ -211,6 +235,8 @@ export class Powers {
     this.cool[2] = Math.max(0, this.cool[2] - rate);
     this.wardIn = Math.max(0, this.wardIn - rate);
     this.savedIn -= TICK;
+    this.lastIn = Math.max(0, this.lastIn - TICK);
+    this.momentum = Math.max(0, this.momentum - TICK);
     this.chargeIn -= TICK;
     this.high = Math.max(0, this.high - TICK);
     this.surprise = Math.max(0, this.surprise - TICK);
@@ -277,6 +303,26 @@ export class Powers {
     return b;
   }
 
+  /** An enemy of the hero has died. */
+  killed(): void {
+    const G = this.hero.talents;
+    if (G.gives('momentum')) this.momentum = 4;
+    const less = G.gives('killcool');
+    if (less) for (const i of [0, 1, 2] as const) this.cool[i] = Math.max(0, this.cool[i] - less);
+  }
+  /** What the talents add to one blow, when it is known who it hits. */
+  against(target: Actor, how: How, unaware: boolean): number {
+    const G = this.hero.talents;
+    let k = 1;
+    if (target.hp < target.maxHp * LOW) k *= G.more('execute');
+    if (unaware) k *= G.more('sneak');
+    if (this.hero.fresh > 0 && !how.echo) {
+      k *= G.more('riposte');
+      this.hero.fresh = 0;
+    }
+    return k;
+  }
+
   /** Called for every blow of the hero that landed. */
   landed(world: World, target: Actor, dealt: number, how: How): void {
     const h = this.hero;
@@ -286,7 +332,8 @@ export class Powers {
       this.stacks = Math.min(max, this.stacks + 1);
       this.stacksLeft = this.trait('hitTime', 3);
     }
-    const drain = this.blood('drain', 0) * dealt + (how.spell ? this.blood('perHit', 0) : 0);
+    const G = h.talents;
+    const drain = (this.blood('drain', 0) + G.gives('drink') / 100) * dealt + (how.spell ? this.blood('perHit', 0) : 0);
     if (drain && h.alive) h.hp = Math.min(h.maxHp, h.hp + drain);
     if (how.spell?.id === 'storm') {
       const next = world.nearestFoe(target, 4, new Set([target.id]));
@@ -295,7 +342,13 @@ export class Powers {
         world.strike(next, { amount: dealt * 0.5, x: target.x, y: target.y, knock: 1, by: h, kind: 'lightning' });
       }
     }
-    if (how.spell) return;
+    const sticks = (what: string): boolean => !!G.gives(what) && world.rng.chance(G.gives(what) / 100);
+    if (how.spell) {
+      if (sticks('chill')) afflict(world, target, 'chilled', 2.5, 0, h);
+      return;
+    }
+    if (sticks('venom')) afflict(world, target, 'poisoned', 4, 3 + h.level * 0.4, h);
+    if (sticks('bleed')) afflict(world, target, 'bleeding', 4, 3 + h.level * 0.4, h);
     if (this.ids[1] === 'holy_smite') {
       if (this.on('holy_smite')) this.smite(world, target);
       else if (this.charges < A.holy_smite.charges && ++this.blows >= A.holy_smite.hitsPerCharge) {
@@ -322,7 +375,7 @@ export class Powers {
     this.live.delete('holy_smite');
     world.emit({ type: 'spell', x: target.x, y: target.y, r: S.radius, element: 'holy', big: true });
     world.emit({ type: 'shake', power: 3 });
-    const amount = (S.damage + this.mod('cha') * S.perStat) * S.demons;
+    const amount = (S.damage + this.mod('cha') * S.perStat) * S.demons * this.hero.talents.more('holy_smite.power');
     for (const a of world.foes()) if (a.gap(target.x, target.y) < S.radius) world.strike(a, { amount: a === target ? amount : amount * 0.6, x: target.x, y: target.y, knock: 5, by: this.hero, kind: 'holy' });
   }
 
@@ -348,7 +401,7 @@ export class Powers {
     const problem = this.use(world, id);
     if (problem !== null) return deny(problem);
     if (id !== 'arcane_recovery') this.hero.mana = Math.max(0, this.hero.mana - (this.hero.maxMana > 0 ? (rules.mana ?? 0) : 0));
-    this.cool[slot] = this.full[slot] = rules.cooldown ?? 0;
+    this.cool[slot] = this.full[slot] = (rules.cooldown ?? 0) * this.hero.talents.less(`${id}.cool`);
     world.emit({ type: 'power', id, actor: this.hero });
   }
 
@@ -360,7 +413,7 @@ export class Powers {
     const mana = h.maxMana > 0 ? (s.mana ?? 0) : 0;
     if (mana > h.mana) return deny('note.noMana');
     h.mana -= mana;
-    this.cool[2] = this.full[2] = s.cooldown;
+    this.cool[2] = this.full[2] = s.cooldown * h.talents.less('special.cool');
     this.reveal(true);
     h.pose('power', 0.35);
     h.begin(SPECIALS[s.id]!(world, h, h.power * h.might('special')));
@@ -379,17 +432,17 @@ export class Powers {
       case 'action_surge':
       case 'wildsight':
       case 'innate_sorcery':
-        this.live.set(id, A[id].lasts);
+        this.live.set(id, A[id].lasts * h.talents.more(`${id}.time`));
         h.pose('power', 0.45);
         return null;
       case 'rage':
-        this.live.set(id, A.rage.lasts);
+        this.live.set(id, A.rage.lasts * h.talents.more('rage.time'));
         h.say(world.rng.pick(barks.rage ?? []), 1.6);
         world.emit({ type: 'roar', actor: h });
         h.pose('power', 0.55);
         return null;
       case 'reckless_attack':
-        this.live.set(id, A.reckless_attack.lasts);
+        this.live.set(id, A.reckless_attack.lasts * h.talents.more('reckless_attack.time'));
         return null;
       case 'lay_on_hands': {
         if (this.pool <= 0.005) return 'note.poolEmpty';
@@ -398,7 +451,7 @@ export class Powers {
         if (!who) return 'note.unhurt';
         const share = Math.min(this.pool, A.lay_on_hands.heal, (who.maxHp - who.hp) / h.maxHp);
         this.pool -= share;
-        world.heal(who, share * h.maxHp * this.healing);
+        world.heal(who, share * h.maxHp * this.healing * h.talents.more('lay_on_hands.power'));
         h.pose('power', 0.4);
         return null;
       }
@@ -412,7 +465,7 @@ export class Powers {
         this.live.set(id, A.cutthroat.ready);
         return null;
       case 'vanish':
-        this.live.set(id, A.vanish.lasts);
+        this.live.set(id, A.vanish.lasts * h.talents.more('vanish.time'));
         h.hidden = true;
         for (const a of world.foes()) {
           if (a.boss) continue;
@@ -427,7 +480,7 @@ export class Powers {
         if (!this.rested) return 'note.needRest';
         if (h.mana >= h.maxMana * 0.95) return 'note.manaFull';
         this.rested = false;
-        h.mana = Math.min(h.maxMana, h.mana + h.maxMana * A.arcane_recovery.mana);
+        h.mana = Math.min(h.maxMana, h.mana + h.maxMana * A.arcane_recovery.mana * h.talents.more('arcane_recovery.power'));
         h.pose('power', 0.4);
         return null;
       case 'channel_divinity': {
@@ -437,7 +490,7 @@ export class Powers {
         world.emit({ type: 'shake', power: 3.5 });
         for (const a of world.foes()) {
           if (a.gap(h.x, h.y) > C.radius) continue;
-          world.strike(a, { amount: C.damage + this.mod('wis') * C.perStat, x: h.x, y: h.y, knock: 3, by: h, kind: 'holy' });
+          world.strike(a, { amount: (C.damage + this.mod('wis') * C.perStat) * h.talents.more('channel_divinity.power'), x: h.x, y: h.y, knock: 3, by: h, kind: 'holy' });
           afflict(world, a, 'feared', C.fear, 0, h);
         }
         return null;
@@ -452,7 +505,7 @@ export class Powers {
         return null;
       }
       case 'inspiring_song':
-        this.live.set(id, A.inspiring_song.lasts);
+        this.live.set(id, A.inspiring_song.lasts * h.talents.more('inspiring_song.time'));
         return null;
       case 'vicious_mockery': {
         const V = A.vicious_mockery;
@@ -460,7 +513,7 @@ export class Powers {
         if (!who) return 'note.noTarget';
         h.say(world.rng.pick(barks.insults ?? []), 3);
         world.emit({ type: 'arc', x: h.x, y: h.y, tx: who.x, ty: who.y, element: 'magic', straight: true });
-        world.strike(who, { amount: V.damage + this.mod('cha') * V.perStat, x: h.x, y: h.y, knock: 2, by: h, kind: 'magic' });
+        world.strike(who, { amount: (V.damage + this.mod('cha') * V.perStat) * h.talents.more('vicious_mockery.power'), x: h.x, y: h.y, knock: 2, by: h, kind: 'magic' });
         afflict(world, who, 'weakened', V.time, V.weaken, h, V.hits);
         stun(world, who, V.stun);
         h.pose('power', 0.35);
@@ -499,8 +552,8 @@ export class Powers {
       if (!b || this.cool[slot] > 0) return;
       if (h.mana < M.mana) return world.emit({ type: 'note', key: 'note.noMana' });
       h.mana -= M.mana;
-      this.bent = { id, casts: b.casts };
-      this.cool[slot] = this.full[slot] = M.cooldown;
+      this.bent = { id, casts: b.casts + h.talents.gives('metamagic.casts') };
+      this.cool[slot] = this.full[slot] = M.cooldown * h.talents.less('metamagic.cool');
       world.emit({ type: 'power', id: 'metamagic', actor: h });
       return;
     }
@@ -512,10 +565,11 @@ export class Powers {
     // The ward is spoken at once, and the spell in hand stays
     const s = need(spells, 'ward', 'spells.csv');
     if (this.wardIn > 0) return world.emit({ type: 'note', key: 'note.wardLater' });
-    if (h.mana < s.mana) return world.emit({ type: 'note', key: 'note.noMana' });
-    h.mana -= s.mana;
+    const mana = s.mana * h.talents.less('thrift');
+    if (h.mana < mana) return world.emit({ type: 'note', key: 'note.noMana' });
+    h.mana -= mana;
     this.wardIn = s.cooldown;
-    h.shell = Math.round(h.power * s.power * 1.6);
+    h.shell = Math.round(h.power * s.power * 1.6 * h.talents.more('ward.power'));
     h.shellLeft = s.statusTime;
     h.pose('power', 0.4);
     world.emit({ type: 'power', id: 'ward', actor: h });
@@ -560,7 +614,7 @@ export class Powers {
   }
 
   save(): Record<string, unknown> {
-    return { learned: this.learned, cool: this.cool.map((c) => Math.round(c)), charges: this.charges, pool: Number(this.pool.toFixed(3)), rested: this.rested, spell: this.spell, book: [...this.book] };
+    return { learned: this.learned, cool: this.cool.map((c) => Math.round(c)), charges: this.charges, pool: Number(this.pool.toFixed(3)), rested: this.rested, last: Math.round(this.lastIn), spell: this.spell, book: [...this.book] };
   }
   load(value: unknown): void {
     if (!value || typeof value !== 'object') return;
@@ -571,6 +625,7 @@ export class Powers {
     this.charges = n(v.charges, 0, A.holy_smite.charges, 0);
     this.pool = n(v.pool, 0, A.lay_on_hands.pool, A.lay_on_hands.pool);
     this.rested = v.rested !== false;
+    this.lastIn = n(v.last, 0, AGAIN, 0);
     if (Array.isArray(v.book)) for (const id of v.book) this.learn(String(id));
     if (this.book.includes(String(v.spell)) && v.spell !== 'ward') this.spell = String(v.spell);
   }

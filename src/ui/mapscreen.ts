@@ -177,7 +177,8 @@ export interface MapHost {
   whyNot: string;
   /** The area where demons have broken in, if there is one. */
   danger?: string;
-  back(): void;
+  /** A way out, if the map does not lie in the menu. */
+  back?: () => void;
   say(text: string): void;
 }
 interface Spot extends Note {
@@ -354,7 +355,7 @@ export class MapScreen {
     this.chart?.dispose();
   }
   private bar(title: string, note: string, ...tools: (HTMLElement | null)[]): HTMLElement {
-    return h('div', { class: 'mapbar' }, h('div', { class: 'mapname' }, h('b', {}, title), h('small', {}, note)), h('div', { class: 'maptools' }, ...tools, h('button', { class: 'btn', type: 'button', 'data-back': '1', 'data-key': 'map-close', onclick: () => this.host.back() }, t('close'))));
+    return h('div', { class: 'mapbar' }, h('div', { class: 'mapname' }, h('b', {}, title), h('small', {}, note)), h('div', { class: 'maptools' }, ...tools, this.host.back ? h('button', { class: 'btn', type: 'button', 'data-back': '1', 'data-key': 'map-close', onclick: () => this.host.back!() }, t('close')) : null));
   }
   private tool(name: string, sign2: Node | string, act: () => void, on = false, extra: Record<string, string> = {}): HTMLElement {
     return h('button', { class: `btn icon-btn ${on ? 'on' : ''}`, type: 'button', 'aria-label': t(`map.${name}`), title: t(`map.${name}`), 'data-key': `map-${name}`, onclick: act, ...extra }, sign2);

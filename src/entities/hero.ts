@@ -29,7 +29,7 @@ export class Hero extends Actor {
   maxMana: number;
   weapon: WeaponData;
   /** The weapon the class learns first. A weapon in the hand may be of another kind. */
-  readonly own: WeaponData;
+  own: WeaponData;
   /** What the hero carries for somebody else. It makes every step slower. */
   load: '' | 'arrows' | 'wounded' | 'dead' | 'torch' = '';
   coins = 0;
@@ -91,6 +91,8 @@ export class Hero extends Actor {
   get drawback(): number {
     return this.drawing >= 0 ? 1 - this.drawing / this.drawn : 0;
   }
+  /** Seconds after a roll in which the next blow counts as the first one. */
+  fresh = 0;
   /** Seconds left of holding a steady ray. */
   steady = 0;
 
@@ -171,6 +173,15 @@ export class Hero extends Actor {
     }
   }
 
+  /** Another fighting style, bloodline or animal. */
+  repath(world: World, path: string): void {
+    this.who.path = path;
+    this.own = weapon(weaponOf(this.who));
+    this.powers.rebind();
+    this.talents.count();
+    this.refresh();
+    if (this.who.job === 'ranger') world.callPet();
+  }
   /** The points were spent anew. */
   rescore(): void {
     this.scores = scoresOf(this.who);
@@ -298,6 +309,7 @@ export class Hero extends Actor {
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - TICK);
     this.heavyCooldown = Math.max(0, this.heavyCooldown - TICK * P.haste * (1 + this.talents.gives('haste') / 100));
     this.guarded -= TICK;
+    this.fresh -= TICK;
     for (let i = this.acts.length - 1; i >= 0; i--) if (this.acts[i]!.next().done) this.acts.splice(i, 1);
     this.watchLock(world);
     this.potionCooldown = Math.max(0, this.potionCooldown - TICK);
@@ -451,6 +463,7 @@ export class Hero extends Actor {
   /** The end of a roll or a glide. Nobody lands in lava: the wings carry a little further, or back. */
   private touchdown(world: World): void {
     this.untouchable = this.ghost = false;
+    this.fresh = 2;
     if (!this.powers.glide) return;
     if (world.map.blocks(this.x, this.y)) {
       if (this.gliding && this.rollTime < 1.2) {
@@ -470,12 +483,13 @@ export class Hero extends Actor {
   private roll(world: World, angle: number): void {
     const T = tuning.dodge;
     const free = this.powers.on('action_surge');
-    if (this.stamina < T.stamina && !free) {
+    const breath = T.stamina * this.talents.less('roll');
+    if (this.stamina < breath && !free) {
       this.wantDodge = 0;
       world.emit({ type: 'note', key: 'note.noStamina' });
       return;
     }
-    this.spend(T.stamina);
+    this.spend(breath);
     this.wantDodge = 0;
     this.rollTime = this.powers.glide ? this.powers.trait('glideTime', T.time) : T.time;
     this.gliding = this.powers.glide > 0;
@@ -529,7 +543,7 @@ export class Hero extends Actor {
     const w = this.weapon;
     const L = R.light;
     const spell = this.spell;
-    const mana = spell?.mana ?? w.mana;
+    const mana = (spell?.mana ?? w.mana) * this.talents.less('thrift');
     if (mana > this.mana && this.maxMana > 0) {
       this.attackCooldown = 0.3;
       world.emit({ type: 'note', key: 'note.noMana' });
@@ -565,7 +579,7 @@ export class Hero extends Actor {
       this.attackCooldown = w.cooldown;
       this.comboLeft = this.attackCooldown + L.chain;
       this.swingTime = 0.2;
-      this.loose(world, 'arrow', 'blow', this.power * L.damage[this.combo - 1]!, w.knock, w.shotSpeed, w.reach, 0);
+      this.loose(world, 'arrow', 'blow', this.power * L.damage[this.combo - 1]! * this.might('light'), w.knock, w.shotSpeed, w.reach, 0);
     }
     this.swing = 1;
     this.play('attack', 1, true);
@@ -576,7 +590,7 @@ export class Hero extends Actor {
     const w = this.weapon;
     const H = R.heavy[w.kind === 'bolt' ? 'fire' : w.kind];
     const spell = this.spell;
-    const mana = (spell?.mana ?? 0) * ('mana' in H ? H.mana : 0);
+    const mana = (spell?.mana ?? 0) * ('mana' in H ? H.mana : 0) * this.talents.less('thrift');
     if (mana > this.mana && this.maxMana > 0) return world.emit({ type: 'note', key: 'note.noMana' });
     if (H.stamina > this.stamina && !this.powers.on('action_surge')) return world.emit({ type: 'note', key: 'note.noStamina' });
     if (this.maxMana > 0) this.mana -= mana;
@@ -643,7 +657,7 @@ export class Hero extends Actor {
     const B = abilities.holy_bolt;
     if (this.mana < B.mana) return;
     this.mana -= B.mana;
-    this.loose(world, 'bolt', 'holy', this.power * B.power, 2, B.speed, B.reach, B.blast);
+    this.loose(world, 'bolt', 'holy', this.power * B.power * this.talents.more('holy_bolt.power'), 2, B.speed, B.reach, B.blast);
   }
 
   /** Weapon damage with everything worn counted in. */
@@ -682,9 +696,9 @@ export class Hero extends Actor {
     const crit = sure || world.rng.chance(tuning.hero.critChance + this.bonus.crit / 100 + P.critBonus);
     const unaware = !target.alert || P.surprise > 0;
     const sneak = unaware ? 1 + tuning.hero.sneakBonus + (this.who.job === 'rogue' ? abilities.sneak.rogue : 0) : 1;
-    const times = sure ? abilities.cutthroat.critDamage : crit ? tuning.hero.critDamage : 1;
+    const times = sure ? abilities.cutthroat.critDamage * this.talents.more('cutthroat.power') : crit ? tuning.hero.critDamage : 1;
     if (this.edge && !how.element && !how.spell) how = { ...how, element: this.edge };
-    const dealt = world.strike(target, { amount: damage * P.damage(world, how) * sneak * times, x, y, knock, by: this, crit, kind: how.element, pierce: sure });
+    const dealt = world.strike(target, { amount: damage * P.damage(world, how) * P.against(target, how, unaware) * sneak * times, x, y, knock, by: this, crit, kind: how.element, pierce: sure });
     this.bite(world, target, dealt, how);
     if (sure) afflict(world, target, 'bleeding', abilities.cutthroat.bleedTime, abilities.cutthroat.bleed, this);
     this.leave(world, target, dealt, how);
@@ -700,7 +714,7 @@ export class Hero extends Actor {
 
   /** The edge of a burst, or one touch of a ray: no critical hits, but everything else counts. */
   splash(world: World, target: Actor, damage: number, knock: number, x: number, y: number, how: How): void {
-    this.leave(world, target, world.strike(target, { amount: damage * this.powers.damage(world, how), x, y, knock, by: this, kind: how.element }), how);
+    this.leave(world, target, world.strike(target, { amount: damage * this.powers.damage(world, how) * this.powers.against(target, how, false), x, y, knock, by: this, kind: how.element }), how);
   }
 
   private leave(world: World, target: Actor, dealt: number, how: How): void {
@@ -715,7 +729,7 @@ export class Hero extends Actor {
   /** True when a raised shield faces the blow. Costs stamina. */
   tryBlock(world: World, from: number): boolean {
     if (!this.blocking || Math.abs(turnTo(this.angle, from)) > (tuning.block.arcDegrees / 2) * RAD) return false;
-    this.spend(tuning.block.staminaPerHit * this.powers.trait('blockCost', 1));
+    this.spend(tuning.block.staminaPerHit * this.powers.trait('blockCost', 1) * this.talents.less('block'));
     if (this.stamina <= 0) {
       this.blocking = false;
       world.emit({ type: 'note', key: 'note.guardBroken' });

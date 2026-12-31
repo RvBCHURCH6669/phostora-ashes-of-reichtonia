@@ -1,5 +1,6 @@
 import type { PadButton, PadMenus } from '../core/gamepad';
 import type { Point } from '../core/settings';
+import { books, type Book } from './book';
 import { charts } from './chart';
 import { moveFocus } from './dom';
 import { steers } from './focusRows';
@@ -39,11 +40,19 @@ export class PadMenu implements PadMenus {
     return screens.at(-1) ?? null;
   }
 
+  /** The menu with the tabs, if that is what lies in front. */
+  private book(layer: HTMLElement | null): Book | undefined {
+    const el = layer && !layer.matches('.cover') ? layer.closest('.book') : null;
+    return el ? books.get(el) : undefined;
+  }
+
   /** The chart in front, unless something on it has the highlight. */
   sticks(left: Point, right: Point, dt: number): boolean {
     const layer = this.host.talk.open || this.host.picker.open ? null : this.layer();
     const chart = layer && charts.get(layer);
     if (!chart?.canvas.isConnected) return false;
+    // Whoever pushes the map has left the buttons
+    if (Math.hypot(left.x, left.y) > 0.3) (document.activeElement as HTMLElement | null)?.blur();
     chart.sticks(left, right, dt);
     return true;
   }
@@ -61,6 +70,8 @@ export class PadMenu implements PadMenus {
       now.dispatchEvent(new Event('input', { bubbles: true }));
       return;
     }
+    const book = this.book(layer);
+    if (book) return book.move(dx, dy, true);
     if (!now || !layer.contains(now)) return this.first(layer);
     const before = now;
     const steer = steers.get(layer);
@@ -82,6 +93,9 @@ export class PadMenu implements PadMenus {
     if (picker.open) return;
     const layer = talk.open && !talk.logOpen ? talk.box : this.layer();
     if (!layer || layer.contains(document.activeElement)) return;
+    const book = this.book(layer);
+    // On a map the sticks look around, and no button needs to be marked
+    if (book) return void (charts.get(layer)?.canvas.isConnected || (book.el.contains(document.activeElement) && document.activeElement !== document.body) || book.enter());
     if (talk.open && !talk.logOpen) layer.querySelector<HTMLElement>('.tanswer:not(.cannot)')?.focus();
     else this.first(layer);
   }
@@ -118,7 +132,24 @@ export class PadMenu implements PadMenus {
     const layer = this.layer();
     if (!layer) return;
     const chart = charts.get(layer);
-    if (chart?.canvas.isConnected && chart.button(b)) return;
+    const book = this.book(layer);
+    if (book) {
+      if (b === 'lb' || b === 'rb') {
+        book.turn(b === 'rb' ? 1 : -1, true);
+        if (charts.get(this.layer()!)) (document.activeElement as HTMLElement | null)?.blur();
+        return;
+      }
+      const now = document.activeElement as HTMLElement | null;
+      if (b === 'a' && now && now !== document.body && book.el.contains(now)) return now.click(), void requestAnimationFrame(() => this.settle());
+      if ((b === 'lt' || b === 'rt') && !chart?.canvas.isConnected) {
+        // The triggers turn the smaller tabs inside a page
+        const tabs = [...book.el.querySelectorAll<HTMLElement>('.bookbody [role=tab]')].filter((x) => x.getClientRects().length);
+        const at = tabs.findIndex((x) => x.getAttribute('aria-selected') === 'true');
+        if (tabs.length) tabs[(at + (b === 'rt' ? 1 : -1) + tabs.length) % tabs.length]!.click();
+        return void requestAnimationFrame(() => this.settle());
+      }
+    }
+    if (chart?.canvas.isConnected && chart.button(book && b === 'lt' ? 'lb' : book && b === 'rt' ? 'rb' : b)) return;
     if (b === 'b') {
       const close = layer.matches('.cover') ? null : layer.querySelector<HTMLElement>('[data-back]');
       if (close) close.click();

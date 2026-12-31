@@ -66,6 +66,9 @@ class WolfBrain implements Brain {
 
   think(self: Actor, world: World): void {
     const h = world.hero;
+    // It grows with its master, and with what they have learned
+    const most = Math.round((W.health + W.perLevel * (h.level - 1)) * h.talents.more('pet.health'));
+    if (self.maxHp !== most) [self.hp, self.maxHp] = [Math.max(1, (self.hp / self.maxHp) * most), most];
     this.cooldown -= TICK * (self.inspired > 0 ? 2 : 1);
     this.busy -= TICK;
     if (this.leap > 0) {

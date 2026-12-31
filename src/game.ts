@@ -7,6 +7,7 @@ import { measure, portrait } from './art/hero';
 import { bakeAhead, bakeMap } from './art/bakery';
 import { studio } from './art/studio';
 import { Music } from './audio/music';
+import { Clicks } from './audio/clicks';
 import { Nature } from './audio/nature';
 import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
@@ -28,6 +29,7 @@ import { midstad } from './core/midstadData';
 import { story } from './core/storyData';
 import { t } from './core/strings';
 import { Hero } from './entities/hero';
+import { momentsOf } from './entities/talents';
 import { Outro, prepareOutro } from './render/outro';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
@@ -37,6 +39,7 @@ import { View, type LootArt, type WeaponArt } from './render/view';
 import { CHAPTERS, LINES, type ChapterPlan } from './story/chapters';
 import { PARADE } from './story/parade';
 import { openPlan } from './open/roam';
+import { journalOf } from './open/errands';
 import { OpenState } from './open/state';
 import { OPEN } from './world/open';
 import { Director } from './story/director';
@@ -55,6 +58,9 @@ import { keepPlace } from './ui/keepPlace';
 import { AtlasScreen } from './ui/atlas';
 import { MapScreen } from './ui/mapscreen';
 import { Menus } from './ui/menus';
+import type { Tab } from './ui/book';
+import { questPage, type QuestEntry } from './ui/quests';
+import { talentPage } from './ui/talents';
 import { PadMenu } from './ui/padmenus';
 import { Rewards } from './ui/rewards';
 import { Shop } from './ui/shop';
@@ -151,7 +157,7 @@ export class Game {
         if (this.mode === 'title' || this.mode === 'paused') this.menus.back() || (this.mode === 'paused' && this.resume());
       },
       start: () => this.onPress('pause'),
-      select: () => this.onPress('sheet'),
+      select: () => this.onPress('map'),
       skip: () => (document.body.classList.contains('filming') ? () => this.skipFilm() : null),
     });
     this.pad = new Pad(this.input, this.padMenu);
@@ -161,9 +167,11 @@ export class Game {
       if (this.input.device === 'gamepad') this.padMenu.settle();
     });
     this.hud = new Hud(this.input, this.touch, this.pad);
-    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('sheet.title'), onclick: () => this.openSheet() }, icon('person')), h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openBag() }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')), h('button', { class: 'btn icon-btn', 'aria-label': t('map.open'), onclick: () => this.openMap() }, icon('map')));
-    this.hud.onMap = () => this.openMap();
+    this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('sheet.title'), onclick: () => this.openMenu('sheet') }, icon('person')), h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openMenu('bag') }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')), h('button', { class: 'btn icon-btn', 'aria-label': t('map.open'), onclick: () => this.openMenu('map') }, icon('map')));
+    this.hud.onMap = () => this.openMenu('map');
+    this.hud.onTalents = () => this.openMenu('talents');
     keepPlace(this.root);
+    this.clicks.listen(this.root);
     this.root.append(this.hud.el, this.touch.el, this.corner, this.fps, h('div', { class: 'rotate' }, t('rotate')));
     this.menus = new Menus({
       root: this.root,
@@ -173,21 +181,9 @@ export class Game {
       load: (d) => this.go(d),
       save: (slot) => this.save(slot),
       resume: () => this.resume(),
-      bag: () => bagPage({
-        world: this.world!,
-        say: (text) => toast(this.root, text),
-        read: (id) => {
-          const k = `read_${id}`;
-          if (this.flags[k]) return false;
-          return (this.flags[k] = true);
-        },
-      }),
-      sheet: () => new Sheet(this.world!).el,
-      goals: () => {
-        const now = this.director?.goal ?? '';
-        return { now, done: String(this.flags.log ?? '').split(',').filter(Boolean).map((k) => t(k)).filter((g) => g !== now).reverse() };
-      },
-      map: () => this.showMap(),
+      page: (tab) => this.page(tab),
+      badge: (tab) => (tab === 'talents' && this.world?.hero.talents.left ? String(this.world.hero.talents.left) : ''),
+      bumpers: () => [this.pad.label('lb'), this.pad.label('rb')],
       controls: (bind) => controlsPage(this.input, this.pad, bind),
       quit: () => this.toTitle(),
       toggleDebug: () => this.debugMenu.toggle(),
@@ -293,45 +289,81 @@ export class Game {
     this.menus.title();
   }
 
-  private openBag(): void {
-    if (this.mode !== 'playing') return;
+  /** The small sounds of buttons and pages. */
+  readonly clicks = new Clicks(() => this.music.context);
+  /** Straight from the game into one page of the menu. Only a film or a talk is in the way. */
+  private openMenu(tab: Tab, keys = this.input.device !== 'touch'): void {
+    if (this.mode === 'paused' && this.menus.tab) {
+      // The same key again closes the menu, another one turns to its page
+      if (this.menus.tab === tab) this.resume();
+      else this.menus.open(tab, keys);
+      return;
+    }
+    if (this.mode !== 'playing' || !this.world || this.covered || this.talk.open || document.body.classList.contains('filming') || this.curtain.isDark) return;
     this.setMode('paused');
+    this.clicks.play('open');
     this.menus.closeAll();
-    this.menus.bag();
+    this.menus.open(tab, keys);
+  }
+  private page(tab: Exclude<Tab, 'options'>): HTMLElement {
+    const w = this.world!;
+    const say = (text: string): void => toast(this.root, text);
+    if (tab !== 'map') this.chartPage?.dispose();
+    switch (tab) {
+      case 'sheet': return new Sheet(w).el;
+      case 'crew': return new Sheet(w, true).el;
+      case 'talents': return talentPage({ world: w, say, sound: (id) => this.clicks.play(id) });
+      case 'quests': return questPage(this.quests(), () => this.menus.open('map', this.input.device !== 'touch'));
+      case 'map': return this.mapPage(w, say);
+      case 'bag': return bagPage({
+        world: w,
+        say,
+        read: (id) => {
+          const k = `read_${id}`;
+          if (this.flags[k]) return false;
+          return (this.flags[k] = true);
+        },
+      });
+    }
+  }
+  /** Everything there is to do: the story first, then what people have asked for, then what is done. */
+  private quests(): QuestEntry[] {
+    const now = this.director?.goal ?? '';
+    const here = this.world ? this.nameOf(this.world.map.data.id) : '';
+    const list: QuestEntry[] = [];
+    const plain = { who: '', where: '', reward: '', done: false };
+    if (now) list.push({ ...plain, id: 'story', title: this.flags.open ? t('quests.world') : here, text: now, main: true });
+    if (this.flags.open) {
+      const state = OpenState.load(this.flags);
+      if (state.rift) list.push({ ...plain, id: 'rift', title: t('quests.rift'), text: t('quests.rift.text'), where: this.nameOf(state.rift.area), main: true });
+      for (const q of journalOf(state)) list.push({ id: q.id, title: q.title, text: q.text, who: q.who, where: this.nameOf(q.area), reward: q.reward, done: q.done });
+    }
+    const log = String(this.flags.log ?? '').split(',').filter(Boolean);
+    log.map((k) => t(k)).filter((g) => g !== now).reverse().forEach((g, i) => list.push({ ...plain, id: `log-${log.length - i}`, title: g, text: t('quests.over'), done: true, main: true }));
+    return list;
   }
 
   /** What the hero remembers of the world. */
   journal = new Journal();
   private explored: Explored | null = null;
   private chartPage: MapScreen | null = null;
-  /** Straight from the game to the map, and back again. Only a film or a talk is in the way. */
-  private openMap(): void {
-    if (this.mode !== 'playing' || !this.world || this.talk.open || document.body.classList.contains('filming') || this.curtain.isDark) return;
-    this.setMode('paused');
-    this.menus.closeAll();
-    this.showMap();
-  }
-  private showMap(): void {
-    const w = this.world;
-    if (!w || !this.explored) return;
+  private mapPage(w: World, say: (text: string) => void): HTMLElement {
     this.chartPage?.dispose();
     const page = (this.chartPage = new MapScreen({
       journal: this.journal,
       world: w,
-      explored: this.explored,
+      explored: this.explored!,
       load: (area) => this.areaMap(area),
       name: (area) => this.nameOf(area),
       travel: this.mayTravel(w) ? (area, stone) => {
-        this.menus.closeAll();
         this.resume();
         this.leaveFor(area, `stone:${stone}`);
       } : null,
       whyNot: t(this.flags.open ? 'map.noTravel.now' : 'map.noTravel'),
       danger: this.flags.open ? OpenState.load(this.flags).rift?.area : undefined,
-      back: () => void (this.menus.back() || this.resume()),
-      say: (text) => toast(this.root, text),
+      say,
     }));
-    this.menus.whole(page.el);
+    return page.el;
   }
   /** Other areas as maps, made once and kept as long as the page is open. */
   private readonly otherMaps = new Map<string, GameMap>();
@@ -403,12 +435,6 @@ export class Game {
     }, 120);
   }
 
-  private openSheet(): void {
-    if (this.mode !== 'playing') return;
-    this.setMode('paused');
-    this.menus.closeAll();
-    this.menus.sheet();
-  }
   private skipFilm(): void {
     if (this.director instanceof Story) this.director.skipped = true;
     this.stopOutro?.();
@@ -555,6 +581,7 @@ export class Game {
       hero.bag = (Array.isArray(p.bag) ? p.bag.map(String) : []).filter((id) => gear.has(id));
       for (const [slot, id] of Object.entries((p.worn ?? {}) as Record<string, string>)) if (hero.bag.includes(id)) hero.worn[(slot === 'armour' ? 'chest' : slot) as GearSlot] = id;
       hero.setLevel(d.title.level);
+      hero.talents.extra = this.moments(d).length;
       hero.talents.load(p.talents);
       hero.unarmed = p.unarmed === true;
       hero.gift = String(p.gift ?? '');
@@ -602,6 +629,10 @@ export class Game {
       this.explored = this.journal.explored(map.data.id, map.w, map.h);
       this.seenAt = { x: -99, y: -99 };
       this.hud.map.show(map, this.explored);
+      const small = p.map as { size?: string; near?: number } | undefined;
+      if (small?.size && small.size !== settings.minimap && ['small', 'medium', 'large', 'off'].includes(small.size)) changeSettings({ minimap: small.size as 'medium' });
+      if (typeof small?.near === 'number') this.hud.map.level = small.near;
+      this.award(d, typeof p.moments === 'number' ? p.moments : hero.talents.extra);
       this.setMode('playing');
       this.music.scene(d.flags.open ? `open_${map.data.id}` : map.data.id);
       if (chapter && d.checkpoint === 'start') this.curtain.shut();
@@ -612,10 +643,23 @@ export class Game {
     }
   }
 
+  /** The great moments behind the hero: each of them gave a talent point. */
+  private moments(d: SaveData): string[] {
+    const journal = Journal.load(d.journal);
+    return momentsOf(d.area, (a) => journal.has(a), Number(d.flags.siege ?? 0), d.flags.open === true);
+  }
+  /** Gives the point for a moment that has just come, and says so. */
+  private award(d: SaveData, before: number): void {
+    const T = this.world?.hero.talents;
+    const all = this.moments(d);
+    if (T) T.extra = all.length;
+    for (const name of all.slice(before)) this.hud.moment('news', t('talents.moment'), name);
+  }
+
   /** What the hero was last drawn in. */
   private clothes = '';
   private outfit(hero: Hero): string {
-    return JSON.stringify((dressed(hero.who, hero.worn) as { dress?: unknown }).dress ?? '');
+    return JSON.stringify([(dressed(hero.who, hero.worn) as { dress?: unknown }).dress ?? '', hero.who.path]);
   }
   /** Another people's clothes change the hero's figure. It is drawn in the background and swapped when it is ready. */
   private redress(): void {
@@ -851,7 +895,7 @@ export class Game {
       area: this.world!.map.data.id,
       checkpoint: place,
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn }, pack: hero.pack.save(), talents: hero.talents.save() },
+      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn }, pack: hero.pack.save(), talents: hero.talents.save(), moments: hero.talents.extra, map: { size: settings.minimap, near: this.hud.map.level } },
       flags: { ...this.flags, day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
       journal: this.journal.save(),
     };
@@ -865,6 +909,10 @@ export class Game {
       save.title.place = this.nameOf(area);
       delete save.player.x;
       delete save.player.y;
+    }
+    if (save.area === this.world!.map.data.id) {
+      this.award(save, this.world!.hero.talents.extra);
+      save.player.moments = this.world!.hero.talents.extra;
     }
     // Waking up at a checkpoint should never mean waking up nearly dead.
     save.player.hp = Math.max(Number(save.player.hp), Math.round(this.world!.hero.maxHp * 0.75));
@@ -902,18 +950,8 @@ export class Game {
       return;
     }
     if (a === 'debug') this.debugMenu.toggle();
-    if (a === 'map') {
-      if (this.mode === 'playing') this.openMap();
-      else if (this.mode === 'paused' && this.root.querySelector('.mapscreen')) this.menus.back() || this.resume();
-    }
-    if (a === 'inventory') {
-      if (this.mode === 'playing') this.openBag();
-      else if (this.mode === 'paused' && this.root.querySelector('.bagpanel')) this.menus.back() || this.resume();
-    }
-    if (a === 'sheet') {
-      if (this.mode === 'playing' && !this.talk.open && !document.body.classList.contains('filming')) this.openSheet();
-      else if (this.mode === 'paused' && this.root.querySelector('.sheetpanel')) this.menus.back() || this.resume();
-    }
+    const tab = ({ map: 'map', inventory: 'bag', sheet: 'sheet', talents: 'talents', journal: 'quests' } as Partial<Record<Action, Tab>>)[a];
+    if (tab) return this.openMenu(tab);
     if (this.mode === 'playing' && this.world && !this.talk.open) {
       if (a === 'mapZoom') this.hud.zoomMap(this.input.device === 'keyboard' ? 1 : 0);
       if (a === 'mapOut') this.hud.zoomMap(-1);
@@ -931,7 +969,9 @@ export class Game {
   private pause(): void {
     if (this.mode !== 'playing') return;
     this.setMode('paused');
-    this.menus.pause();
+    this.clicks.play('open');
+    this.menus.closeAll();
+    this.menus.open('options', this.input.device !== 'touch');
   }
 
   private resume(): void {
@@ -940,7 +980,9 @@ export class Game {
       this.closing = null;
       return end();
     }
+    if (this.menus.tab) this.clicks.play('close');
     this.menus.closeAll();
+    this.chartPage?.dispose();
     this.setMode('playing');
     this.redress();
   }

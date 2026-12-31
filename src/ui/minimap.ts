@@ -7,12 +7,15 @@ import { h } from './dom';
 import { sign, Veil, MARK_SIGNS } from './mapscreen';
 
 /** How many metres the small map shows from side to side. */
-const SPANS = [34, 56, 92] as const;
+const SPANS = [24, 36, 56, 84, 124] as const;
+/** Things that stay where they are and help to find the way: what they are on the ground, and their sign. */
+const LANDMARKS: Record<string, string> = { waystone: 'stone', trader: 'shop', campfire: 'fire' };
 
 /** The small map in the corner: the same drawing as the large one, and the same fog over what nobody has seen. */
 export class MiniMap {
   readonly canvas = h('canvas', { class: 'minimap', 'aria-hidden': 'true' });
-  private at = 1;
+  private at = 2;
+  private marks: { kind: string; x: number; y: number }[] = [];
   private map: GameMap | null = null;
   private veil: Veil | null = null;
   private next = 0;
@@ -25,13 +28,27 @@ export class MiniMap {
     this.veil = new Veil(explored);
     this.trail = [];
     this.next = 0;
+    // Gates, stones and traders, once for every place
+    this.marks = map.data.objects.flatMap((o) => {
+      const kind = LANDMARKS[o.type] ?? (o.type === 'building' && (o.style === 'gate' || o.style === 'arch') ? 'gate' : '');
+      return kind ? [{ kind, x: o.x + (o.type === 'building' ? Number(o.w) / 2 : 0), y: o.y - (o.type === 'building' ? Number(o.d) / 2 : 0) }] : [];
+    });
+    if (map.fort) for (const w of map.fort.walls) for (const g of w.gates) this.marks.push({ kind: 'gate', ...map.fort.at((w.from + w.to) / 2, (g * Math.PI) / 180) });
+  }
+  /** How near the small map looks, for the save: 0 is the nearest. */
+  get level(): number {
+    return this.at;
+  }
+  set level(n: number) {
+    this.at = Math.min(SPANS.length - 1, Math.max(0, Math.round(n)));
+    this.next = 0;
   }
   get span(): number {
     return SPANS[this.at]!;
   }
   /** Nearer or farther. Without a direction it goes round. */
   zoom(by = 0): void {
-    this.at = by ? Math.min(SPANS.length - 1, Math.max(0, this.at + by)) : (this.at + 1) % SPANS.length;
+    this.at = by ? Math.min(SPANS.length - 1, Math.max(0, this.at + by)) : (this.at + SPANS.length - 1) % SPANS.length;
     this.next = 0;
   }
 
@@ -97,6 +114,13 @@ export class MiniMap {
         g.fillStyle = '#f4c667';
         g.fillRect(inside(X, 7 * s) - 4 * s, inside(Y, 7 * s) - 4 * s, 8 * s, 8 * s);
       }
+    }
+    // What stands here: only where somebody has been, and only as long as it does not crowd the picture
+    for (const m of this.span > 100 ? [] : this.marks) {
+      const [X, Y] = on(m.x, m.y);
+      if (X < 0 || Y < 0 || X > n || Y > n || !veil.of.has(Math.floor(m.x / cell), Math.floor(m.y / cell))) continue;
+      if (m.kind === 'fire') dot(m.x, m.y, 2.6, '#ff9a3c');
+      else sign(g, m.kind, X, Y, s * 0.72);
     }
     // Places to go to stay on the map: at its edge, if they are too far away
     for (const m of world.marks) {

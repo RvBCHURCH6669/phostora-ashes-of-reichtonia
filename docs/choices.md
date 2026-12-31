@@ -263,5 +263,23 @@ Small things I invented or decided so the game could move forward. Tell me if an
   sounds muffled behind the pause menu, and stops when you leave the app or turn it down to nothing.
 
 ## Your defaults, kept as you wrote them
-Level cap 6. Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 stamina. Potions heal 40% over 2 s, 8 s apart,
+Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 stamina. Potions heal 40% over 2 s, 8 s apart,
 3 to start. Story is ×0.7 damage, Grim is ×1.4 with half the potions.
+
+## Controls, talents and menus (Round 6)
+- **One press, one blow.** 1 light (three in a row, the third is strongest), 2 heavy, 3 and 4 the class abilities, 5 the special
+  (from level 4). The nine specials are invented: Blade Storm, Earthshaker, Hallowed Ground, Fan of Knives, Rain of Arrows,
+  Falling Star, Wellspring, Choir of Lights, Crescendo. Left and right mouse button are attack 1 and 2 as well.
+- A press up to 0.3 seconds too early is remembered. A blow leans a little toward the enemy you nearly aim at.
+- The shield stays on Shift or its touch button. While you are locked on it goes up by itself between blows, so a controller
+  needs no button for it. D-pad up opens the talents, down the bag, left and right give commands. L3 zooms the small map.
+- Because holding a button no longer fights for you: dagger, rapier and mace hit harder, rogue, bard and cleric have a little
+  more health, and the last stand at the docks is a little easier than it would otherwise have become.
+- **Talents**: three branches of six for each class, all names and numbers invented (`data/talents.json`). One point per level
+  from 2 on, and one each for: leaving the cell, leaving Tripolis, reaching the far shore, the end of the valley, Midstad,
+  10, 20 and 50 nights, and the end of the war. That makes 33, exactly one full tree at level 25.
+- Forgetting everything costs 40 coins plus 10 per level. Changing the fighting style, bloodline or animal costs the same.
+- **The menu** has seven pages. Esc opens it on Options, C, I, T, J and M on their own pages, 1 to 7 turn to a page. On a
+  controller LB and RB turn the pages, LT and RT the smaller tabs and the zoom of the map.
+- The whole game now wears the same look: dark parchment, aged iron, gold. The logo and the burning title stay as they were.
+- The size of the small map is kept on the device and in the save.

@@ -130,18 +130,16 @@ check('a big blow shakes the controller', (await S('() => window.pad.shakes')) >
 await tap('back'); await g.wait(500);
 check('Back opens the map', (await page.locator('.mapscreen').count()) === 1);
 await tap('b'); await g.wait(300);
-await page.evaluate(() => window.game.openSheet()); await g.wait(500);
-await tap('rb'); await g.wait(200);
-check('RB turns to the companion', (await page.locator('.sheet').innerText()).includes('Legion Shield'));
+await page.evaluate(() => window.game.openMenu('map')); await g.wait(500);
+await tap('rb'); await g.wait(300);
+check('RB turns to the companions', (await page.locator('.sheet').innerText()).includes('Legion Shield'));
 await tap('b'); await g.wait(250);
 check('and B closes it', await S('(G) => G.mode === "playing"'));
 await tap('start'); await g.wait(250);
 check('Start pauses', await S('(G) => G.mode === "paused"'));
 
 // ---- The page with every button
-for (let i = 0; i < 9 && !/^Settings/.test(await focus()); i++) await tap('down');
-await tap('a'); await g.wait(200);
-for (let i = 0; i < 40 && !/See and change/.test(await focus()); i++) await tap('down');
+for (let i = 0; i < 9 && !/^Controls/.test(await focus()); i++) await tap('down');
 await tap('a'); await g.wait(300);
 check('Controls page', (await page.locator('.padpic').count()) === 1);
 await g.shot('pad-controls');
@@ -153,7 +151,7 @@ await seek('.controls input[type=range]');
 const v = await page.evaluate(() => document.activeElement.value);
 await tap('right');
 check('left and right move a slider', (await page.evaluate(() => document.activeElement.value)) !== v);
-await tap('b'); await g.wait(120); await tap('b'); await g.wait(120); await tap('start'); await g.wait(200);
+await tap('b'); await g.wait(200);
 check('back in the game', await S('(G) => G.mode === "playing"'));
 
 // ---- Bending spells with the cross

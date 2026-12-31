@@ -14,6 +14,7 @@ import { h } from './dom';
 import { icon } from './icons';
 import { MiniMap } from './minimap';
 import type { TouchControls } from './touch';
+import { onSettings } from '../core/settings';
 
 export function pictureCanvas(p: Picture): HTMLCanvasElement {
   const c = h('canvas', {});
@@ -68,6 +69,11 @@ export class Hud {
   private readonly note = h('div', { class: 'note' });
   private readonly bannerEl = h('div', { class: 'banner', role: 'status' });
   private readonly xp = h('i', {});
+  /** The way to the next level, and how many talent points wait. */
+  private readonly points = h('b', {});
+  private readonly talentBar = h('button', { class: 'talentbar', type: 'button', tabindex: '-1', onclick: () => this.onTalents() }, h('span', { class: 'tsign' }, icon('talents')), h('div', { class: 'xp' }, this.xp), this.points);
+  onTalents: () => void = () => undefined;
+  private readonly mapWrap = h('div', { class: 'mapwrap' });
   private readonly purse = h('span', {});
   private readonly levelEl = h('div', { class: 'levelup', role: 'status' });
   private readonly cards = h('div', { class: 'cardstack' });
@@ -129,16 +135,19 @@ export class Hud {
       this.vignette,
       this.edge,
       this.alarmEl,
-      h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el, h('div', { class: 'xp' }, this.xp), h('div', { class: 'coins' }, icon('coin'), this.purse))),
+      h('div', { class: 'status' }, h('div', { class: 'portrait' }, this.face, this.level), h('div', { class: 'bars' }, this.bars.health.el, this.bars.stamina.el, this.bars.mana.el, this.talentBar, h('div', { class: 'coins' }, icon('coin'), this.purse))),
       this.boss.el,
       this.gauges,
-      h('div', { class: 'side' }, h('button', { class: 'mapbox', type: 'button', tabindex: '-1', 'aria-label': t('map.open'), onclick: () => this.onMap() }, h('div', {}, this.map.canvas)), this.goal, this.cards),
+      h('div', { class: 'side' }, this.mapWrap, this.goal, this.cards),
       this.bannerEl,
       this.levelEl,
       this.note,
       this.prompt,
       this.hotbar,
     );
+    const zoom = (by: number, sign: string, name: string): HTMLElement => h('button', { type: 'button', tabindex: '-1', 'aria-label': t(name), title: t(name), onclick: () => this.map.zoom(by) }, sign);
+    this.mapWrap.append(h('button', { class: 'mapbox', type: 'button', tabindex: '-1', 'aria-label': t('map.open'), onclick: () => this.onMap() }, h('div', {}, this.map.canvas)), h('div', { class: 'mapzoom' }, zoom(-1, '+', 'map.zoomIn'), zoom(1, '−', 'map.zoomOut')));
+    onSettings((s) => void (this.mapWrap.className = `mapwrap ${s.minimap}`));
     this.boss.el.style.display = 'none';
     this.show(false);
   }
@@ -292,6 +301,12 @@ export class Hud {
     const to = levels[hero.level] ?? from;
     const xp = `scaleX(${to > from ? Math.min(1, (hero.xp - from) / (to - from)).toFixed(3) : 1})`;
     if (xp !== this.xpText) this.xp.style.transform = this.xpText = xp;
+    const free = String(hero.talents.left);
+    if (this.points.textContent !== free) {
+      this.points.textContent = free;
+      this.talentBar.classList.toggle('some', hero.talents.left > 0);
+      this.talentBar.setAttribute('aria-label', t('talents.open', { n: free }));
+    }
     const coins = String(hero.coins);
     if (this.purse.textContent !== coins) this.purse.textContent = coins;
     const boss = world.boss() ?? world.finale?.actor ?? null;

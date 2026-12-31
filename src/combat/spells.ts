@@ -21,7 +21,7 @@ export interface Cast {
 /** Speaks a spell. `big` is the third of a row, which some spells turn into something huge. */
 export function cast(world: World, hero: Hero, s: SpellData, big: boolean): Cast {
   const bend = hero.powers.bend();
-  const wide = bend?.blast ?? 1;
+  const wide = (bend?.blast ?? 1) * hero.talents.more('wide');
   const power = hero.power * s.power * (bend?.damage ?? 1);
   // Where it goes: along the aim, and for a twinned spell also at somebody else
   const first = world.aimed(hero, hero.angle, s.reach, 24);
@@ -71,7 +71,7 @@ function shoot(world: World, hero: Hero, s: SpellData, angle: number, power: num
     const v = s.speed * fast;
     world.shots.push({
       kind: element === 'fire' ? 'fire' : 'bolt', element, spell: s, x, y, px: x, py: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, left: s.reach / v,
-      damage: power * (big ? 1.6 : 1), knock: s.knock * (big ? 1.8 : 1), by: hero, team: 'hero', blast: s.blast * (big ? 1.7 : 1) * wide, big: big || wide > 1,
+      damage: power * (big ? 1.6 : 1), knock: s.knock * (big ? 1.8 : 1), by: hero, team: 'hero', blast: s.blast * (big ? 1.7 : 1) * wide, big: big || wide > 1.4,
     });
     world.emit({ type: 'shoot', x, y, angle: a, kind: element === 'fire' ? 'fire' : 'bolt', element });
   }

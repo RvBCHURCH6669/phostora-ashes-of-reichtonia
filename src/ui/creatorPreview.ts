@@ -123,7 +123,10 @@ export class Preview {
       return { ppm, oy: Math.round(tall * 0.53 + m.head * ppm * 0.99) };
     }
     const base = 1.95;
-    return { ppm: Math.min((tall * 0.86) / (base * 0.6 + m.top * 0.4), (tall * 0.9) / m.top), oy: Math.round(tall * 0.94) };
+    const high = Math.min((tall * 0.86) / (base * 0.6 + m.top * 0.4), (tall * 0.9) / m.top);
+    // In a narrow place cloak and sword must not be cut off either: the figure gets smaller and stands in the middle
+    const ppm = Math.min(high, w / (m.top * 0.64));
+    return { ppm, oy: Math.round(ppm < high * 0.98 ? tall * 0.5 + m.top * ppm * 0.52 : tall * 0.94) };
   }
 
   draw(dt: number): void {

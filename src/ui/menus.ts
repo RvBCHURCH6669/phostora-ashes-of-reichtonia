@@ -3,6 +3,7 @@ import type { Saves, SaveData, Slot } from '../core/save';
 import { SLOTS } from '../core/save';
 import { changeSettings, settings, type Settings } from '../core/settings';
 import { t } from '../core/strings';
+import { Book, TABS, type Tab } from './book';
 import { charts } from './chart';
 import { button, h, moveFocus, toast } from './dom';
 import { steers } from './focusRows';
@@ -20,14 +21,10 @@ export interface MenuHost {
   /** Saves to a slot. Returns the reason if saving is not allowed right now. */
   save(slot: Slot): string | null;
   resume(): void;
-  /** Everything the hero carries. */
-  bag(): HTMLElement;
-  /** The character sheet. */
-  sheet(): HTMLElement;
-  /** What there is to do now, and what is already done. The newest comes first. */
-  goals(): { now: string; done: string[] };
-  /** The large map. */
-  map(): void;
+  /** One page of the menu. The last one, the options, is made here. */
+  page(tab: Exclude<Tab, 'options'>): HTMLElement;
+  badge(tab: Tab): string;
+  bumpers(): [string, string];
   /** Every key and button, to see and to change. */
   controls(bind: (a: Action, code: string) => void): HTMLElement;
   quit(): void;
@@ -38,13 +35,17 @@ export interface MenuHost {
 /** Shows one menu at a time on top of the game, and remembers the way back. */
 export class Menus {
   private stack: HTMLElement[] = [];
+  private book: Book | null = null;
 
   constructor(private readonly host: MenuHost) {
     addEventListener('keydown', (e) => {
       const top = this.stack.at(-1);
       if (!top) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
-      const chart = charts.get(top);
+      const book = top === this.book?.el && !top.querySelector('.cover') ? this.book : null;
+      const digit = /^Digit([1-7])$/.exec(e.code);
+      if (book && digit && tag !== 'INPUT' && tag !== 'TEXTAREA') return book.open(TABS[Number(digit[1]) - 1]!, true);
+      const chart = charts.get(top) ?? (book ? charts.get(top.querySelector('.mapscreen') ?? top) : undefined);
       if (chart?.canvas.isConnected && !e.ctrlKey && !e.metaKey && chart.key(e.code)) return e.preventDefault();
       const slider = tag === 'INPUT' && (e.target as HTMLInputElement).type === 'range';
       const bag = top.querySelector('.bag');
@@ -52,6 +53,7 @@ export class Menus {
       const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
       if (dir && tag !== 'TEXTAREA' && !(slider && dir[0] !== 0)) {
         e.preventDefault();
+        if (book) return book.move(dir[0]!, dir[1]!, false);
         const cover = top.querySelector<HTMLElement>('.cover');
         const own = top.matches('.creator') ? top : top.querySelector('.creator');
         const steer = !cover && own ? steers.get(own) : undefined;
@@ -61,7 +63,7 @@ export class Menus {
     });
   }
 
-  get open(): boolean {
+  get isOpen(): boolean {
     return this.stack.length > 0;
   }
 
@@ -88,6 +90,21 @@ export class Menus {
   closeAll(): void {
     for (const el of this.stack) el.remove();
     this.stack = [];
+    this.book = null;
+  }
+
+  /** The page of the menu that is open, or nothing. */
+  get tab(): Tab | null {
+    return this.book && this.stack.at(-1) === this.book.el ? this.book.tab : null;
+  }
+  /** Opens the menu on one of its pages, or turns to that page. */
+  open(tab: Tab, keys = false): void {
+    if (!this.book) {
+      this.closeAll();
+      this.book = new Book({ page: (id) => (id === 'options' ? this.options() : this.host.page(id)), badge: (id) => this.host.badge(id), bumpers: () => this.host.bumpers(), close: () => this.host.resume() });
+      this.push(this.book.el);
+    }
+    this.book.open(tab, keys);
   }
 
   private panel(title: string, cls: string, ...body: HTMLElement[]): HTMLElement {
@@ -129,42 +146,29 @@ export class Menus {
     this.push(h('div', { class: 'screen title' }, heading, menu, places));
   }
 
-  pause(): void {
-    this.closeAll();
-    this.push(
-      h(
-        'div',
-        { class: 'screen shade' },
-        h(
-          'div',
-          { class: 'panel pausemenu', style: 'min-width:260px' },
-          h('h2', {}, t('pause.title')),
-          h(
-            'div',
-            { class: 'col scroll' },
-            button(t('pause.resume'), () => this.host.resume(), 'crimson'),
-            button(t('pause.sheet'), () => this.sheet()),
-            button(t('pause.bag'), () => this.bag()),
-            button(t('pause.map'), () => this.host.map()),
-            button(t('pause.goals'), () => this.goals()),
-            button(t('pause.save'), () => this.slots('save')),
-            button(t('pause.load'), () => this.slots('load')),
-            button(t('pause.settings'), () => this.settings()),
-            button(t('pause.quit'), () => this.host.quit(), 'blood'),
-          ),
-        ),
-      ),
-    );
+  /** The last page of the menu: going on, saving, loading, every setting and every key. */
+  private part: 'settings' | 'save' | 'load' | 'controls' = 'settings';
+  private options(): HTMLElement {
+    const page = h('div', { class: 'options' });
+    const draw = (): void => {
+      const part = (id: 'settings' | 'save' | 'load' | 'controls', text: string, sign: string): HTMLElement => h('button', { class: `btn orow ${id === this.part ? 'on' : ''}`, type: 'button', 'data-key': `options-${id}`, onclick: () => {
+        this.part = id;
+        draw();
+      } }, icon(sign), h('span', {}, text));
+      const act = (key: string, text: string, sign: string, cls: string, go: () => void): HTMLElement => h('button', { class: `btn orow ${cls}`, type: 'button', 'data-key': key, onclick: go }, icon(sign), h('span', {}, text));
+      const body = { settings: () => this.settingsBody(), save: () => this.slotsBody('save'), load: () => this.slotsBody('load'), controls: () => this.host.controls((a, code) => this.bind(a, code)) }[this.part]();
+      page.replaceChildren(
+        h('nav', { class: 'orail scroll' }, act('options-resume', t('pause.resume'), 'interact', 'crimson', () => this.host.resume()), part('save', t('pause.save'), 'save'), part('load', t('pause.load'), 'journal'), part('settings', t('pause.settings'), 'options'), part('controls', t('settings.controls'), 'keys'), act('options-quit', t('pause.quit'), 'exit', 'blood', () => this.host.quit())),
+        h('section', { class: `opage ${this.part}` }, body),
+      );
+    };
+    draw();
+    return page;
   }
 
   /** A screen that brings its own layout, such as the character creator. */
   whole(el: HTMLElement): void {
     this.push(el);
-  }
-
-  goals(): void {
-    const { now, done } = this.host.goals();
-    this.panel(t('pause.goals'), 'goals', h('p', { class: 'now' }, now || t('goals.none')), h('div', { class: 'scroll' }, ...done.map((g) => h('p', {}, icon('tick'), g))));
   }
 
   credits(): void {
@@ -173,6 +177,9 @@ export class Menus {
   }
 
   slots(mode: 'save' | 'load'): void {
+    this.panel(t(mode === 'save' ? 'save.title' : 'load.title'), '', this.slotsBody(mode));
+  }
+  private slotsBody(mode: 'save' | 'load'): HTMLElement {
     const list = h('div', { class: 'slots scroll' });
     const draw = (): void => {
       list.replaceChildren();
@@ -204,7 +211,7 @@ export class Menus {
       }
     };
     draw();
-    this.panel(t(mode === 'save' ? 'save.title' : 'load.title'), '', list);
+    return list;
   }
 
   private exportSlot(slot: Slot): void {
@@ -262,13 +269,6 @@ export class Menus {
     );
   }
 
-  bag(): void {
-    this.panel(t('bag.title'), 'bagpanel', this.host.bag());
-  }
-
-  sheet(): void {
-    this.panel(t('sheet.title'), 'sheetpanel', this.host.sheet());
-  }
   controls(): void {
     this.panel(t('settings.controls'), 'controlspanel', this.host.controls((a, code) => this.bind(a, code)));
   }
@@ -284,6 +284,9 @@ export class Menus {
   }
 
   settings(): void {
+    this.panel(t('settings.title'), 'settings', this.settingsBody());
+  }
+  private settingsBody(): HTMLElement {
     const body = h('div', { class: 'scroll' });
     const slider = (key: 'master' | 'music' | 'effects' | 'buttonSize' | 'hudScale' | 'textScale', min: number, max: number): HTMLElement => {
       const input = h('input', { type: 'range', min: String(min), max: String(max), step: '0.05', 'aria-label': t(`settings.${key}`) });
@@ -317,10 +320,10 @@ export class Menus {
       h('h3', {}, t('settings.play')),
       choice('difficulty', ['story', 'normal', 'grim'], opt, true),
       h('h3', {}, t('settings.touch')),
-      choice('minimap', ['small', 'medium', 'large', 'off'], opt),
       slider('buttonSize', 0.7, 1.6),
       h('div', { class: 'setting' }, h('span', {}), button(t('settings.layout'), () => this.editLayout())),
       h('h3', {}, t('settings.picture')),
+      choice('minimap', ['small', 'medium', 'large', 'off'], opt),
       choice('quality', ['low', 'medium', 'high'], opt),
       choice('fps', ['auto', '30', '60', 'none'], (v) => t(`fps.${v}`)),
       choice('wildlife', ['normal', 'low', 'off'], (v) => t(`wild.${v}`)),
@@ -333,9 +336,9 @@ export class Menus {
       slider('music', 0, 1),
       slider('effects', 0, 1),
       h('h3', {}, t('settings.controls')),
-      h('div', { class: 'setting' }, h('span', {}, t('settings.controlsText')), button(t('settings.controlsOpen'), () => this.controls(), 'purple')),
+      h('div', { class: 'setting' }, h('span', {}, t('settings.controlsText')), button(t('settings.controlsOpen'), () => (this.book ? this.book.el.querySelector<HTMLElement>('[data-key="options-controls"]')?.click() : this.controls()), 'purple')),
     );
-    this.panel(t('settings.title'), 'settings', body);
+    return body;
   }
 
   private editLayout(): void {

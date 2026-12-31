@@ -49,7 +49,7 @@ export function finds(world: World, level: number, luck = 0): GearData | null {
     if ((roll -= share) < 0) break;
     n++;
   }
-  const tier = TIERS[Math.min(TIERS.length - 1, n + luck)]!;
+  const tier = TIERS[Math.min(TIERS.length - 1, n + luck + (world.rng.chance(world.hero.talents.gives('luck') / 250) ? 1 : 0))]!;
   const bases = [...armoury.values()].filter((b) => b.from <= level);
   for (let i = 0; i < 30; i++) {
     const g = gear.get(gearKey(rng.pick(bases).id, tier, Math.max(1, Math.round(level + rng.range(-1, 1.4))), rng.int(0, 999)));
@@ -103,7 +103,7 @@ export function spill(world: World, from: Actor): void {
   const count = (n: number): number => (n >= 1 ? Math.round(n) : rng.chance(n) ? 1 : 0);
   // Stronger ones carry more, in larger coins
   const rich = 1 + outlaws.levels.coins * Math.max(0, from.level - 1);
-  let coins = Math.round(rng.int(row.coins[0], row.coins[1]) * rich);
+  let coins = Math.round(rng.int(row.coins[0], row.coins[1]) * rich * world.hero.talents.more('luck'));
   const worth = Math.max(1, Math.ceil(coins / 14));
   for (; coins > 0; coins -= worth) toss(world, 'coin', from.x, from.y, wide, null, undefined, undefined, Math.min(worth, coins));
   for (const [id, chance] of Object.entries(row.goods ?? {})) if (rng.chance(chance)) toss(world, 'good', from.x, from.y, wide * 0.6, null, undefined, undefined, 1, id);
