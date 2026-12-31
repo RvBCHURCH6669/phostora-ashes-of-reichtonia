@@ -31,7 +31,7 @@ export interface AtlasRegion {
   y?: number;
   areas: string[];
 }
-export const atlas = atlasJson as unknown as { seas: Label[]; lands: Label[]; whirls: [number, number][]; places: AtlasPlace[]; routes: Record<string, string>; regions: AtlasRegion[] };
+export const atlas = atlasJson as unknown as { seas: Label[]; lands: Label[]; mist: (Label & { rx: number; ry: number })[]; whirls: [number, number][]; places: AtlasPlace[]; routes: Record<string, string>; regions: AtlasRegion[] };
 interface Label {
   name: string;
   x: number;

@@ -7,6 +7,7 @@ import { measure, portrait } from './art/hero';
 import { bakeAhead, bakeMap } from './art/bakery';
 import { studio } from './art/studio';
 import { Music } from './audio/music';
+import { Nature } from './audio/nature';
 import { WEAPON_IDS, weaponPicture } from './art/people';
 import { World } from './combat/world';
 import { weapon } from './combat/stats';
@@ -31,6 +32,7 @@ import { Outro, prepareOutro } from './render/outro';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
+import { wind } from './render/wind';
 import { View, type LootArt, type WeaponArt } from './render/view';
 import { CHAPTERS, LINES } from './story/chapters';
 import { Director } from './story/director';
@@ -472,9 +474,9 @@ export class Game {
       const worn = (d.player.worn ?? {}) as Record<string, string>;
       jobs.push(['hero', () => makeFigure(dressed(who, worn))]);
       const chapter = CHAPTERS[d.area];
-      const whole = mapData(d.area, Number(d.flags.siege ?? 0));
+      const whole = mapData(d.area, Number(d.flags.siege ?? 0), d.flags.open === true);
       // The two great cities are thinned out on a weak device
-      const land = settings.quality === 'low' && (whole.city || whole.decor) ? sparse(whole) : whole;
+      const land = settings.quality === 'low' && (whole.city || whole.decor || whole.grow) ? sparse(whole) : whole;
       const things = new Set(land.objects.map((o) => o.type).filter((t) => LATE.includes(t)));
       for (const id of new Set([...things, ...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? [])])) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare([...(chapter?.speakers ?? []), ...(chapter?.more?.[d.checkpoint]?.speakers ?? [])], LINES);
@@ -495,7 +497,7 @@ export class Game {
       this.lootArt ??= makeLoot();
       if (d.area === 'the_ship') prepareOutro();
 
-      const large = !!land.city || !!land.decor;
+      const large = !!land.city || !!land.decor || !!land.grow;
       const baked = large ? await bakeMap(land, (n, all) => {
         fill.style.transform = `scaleX(${n / all})`;
         this.passage.moved();
@@ -536,7 +538,6 @@ export class Game {
       this.talk.close();
       this.rewards.close();
       this.shop.close();
-    this.shop.close();
       this.curtain.clear();
       if (chapter) this.director = new Story(this.world, this.screen(), this.flags, d.checkpoint, chapter.run, LINES);
       else {
@@ -957,6 +958,16 @@ export class Game {
     this.hud.say(t('note.rested'));
   }
 
+  /** What nature sounds like here: water, wind, fire, and whoever is awake. */
+  readonly nature = new Nature(() => this.music.context);
+  private listen(dt: number): void {
+    const { world: w, view: v } = this;
+    if (!w || !v || this.mode !== 'playing') return this.nature.update(dt, null);
+    if (!this.nature.due(dt)) return;
+    const outside = !!w.map.data.grow || !!w.map.data.city || !!w.map.data.decor;
+    this.nature.update(0, { ...v.scenery.around(w.hero.x, w.hero.y), wind: wind.power, night: v.scenery.dark, peace: !v.scenery.theme.ash && !w.inCombat && (!!w.map.data.grow || !!w.map.data.open), outside });
+  }
+
   private draw(alpha: number, dt: number): void {
     this.pad.poll(dt);
     if (this.passage.running) {
@@ -973,6 +984,7 @@ export class Game {
       return;
     }
     this.music.duck(this.talk.open);
+    this.listen(dt);
     if (this.world && this.view) {
       const still = this.mode === 'paused';
       const held = this.picker.open;

@@ -36,6 +36,12 @@ export interface MapData {
   outdoors?: boolean;
   /** How many real minutes a day lasts here, when it is not the usual number. */
   dayMinutes?: number;
+  /** The open world: the war is over here. */
+  open?: boolean;
+  /** Villages that are built from the kit in village.ts, by their names in data/villages.json. */
+  villages?: string[];
+  /** What the place is called by the map's painter when it is the land of another people. */
+  land?: string;
   /** The ground of this place is painted, with pictures laid into it: mosaics, pools, flower beds. */
   decor?: Decor[];
   /** Midstad is built from a plan as well. */
@@ -49,15 +55,19 @@ export interface MapData {
 export type Cell =
   | 'void' | 'floor' | 'brick' | 'wall' | 'lava' | 'grass' | 'road' | 'water' | 'thicket'
   | 'straw' | 'carpet' | 'bars' | 'gate' | 'paving' | 'cobble' | 'planks' | 'fence' | 'sea' | 'building'
-  | 'sand' | 'snow' | 'field' | 'rock' | 'abyss' | 'rampart';
-const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket', s: 'straw', c: 'carpet', B: 'bars', G: 'gate', p: 'paving', o: 'cobble', q: 'planks', f: 'fence', S: 'sea', H: 'building', d: 'sand', n: 'snow', y: 'field', k: 'rock', a: 'abyss', W: 'rampart' };
+  | 'sand' | 'snow' | 'field' | 'rock' | 'abyss' | 'rampart' | 'shallow';
+const LEGEND: Record<string, Cell> = { ' ': 'void', '.': 'floor', b: 'brick', '#': 'wall', '~': 'lava', g: 'grass', r: 'road', w: 'water', T: 'thicket', s: 'straw', c: 'carpet', B: 'bars', G: 'gate', p: 'paving', o: 'cobble', q: 'planks', f: 'fence', S: 'sea', H: 'building', d: 'sand', n: 'snow', y: 'field', k: 'rock', a: 'abyss', W: 'rampart', v: 'shallow' };
 const NO_WALK = new Set<Cell>(['void', 'wall', 'lava', 'water', 'thicket', 'bars', 'gate', 'fence', 'sea', 'building', 'abyss', 'rampart']);
 const NO_SHOTS = new Set<Cell>(['void', 'wall', 'thicket', 'building', 'rampart']);
 
 const STALL = [[-0.7, 0, 0.5], [0, 0, 0.5], [0.7, 0, 0.5]] as const;
+const ROW = [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]] as const;
+const COLUMN = [[0, -0.8, 0.22], [0, -0.27, 0.22], [0, 0.27, 0.22], [0, 0.8, 0.22]] as const;
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
   menhir_0: 0.34, menhir_1: 0.34, menhir_2: 0.34, cairn: 0.55, high_cross: 0.45, mercat_cross: 1.45, dummy: 0.26, anvil: 0.3, peat: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], laundry_0: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], laundry_1: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], woodpile: [[-0.45, 0, 0.32], [0.45, 0, 0.32]], sacks: 0.45, signpost: 0.12, basket: 0.3,
+  bench: [[-0.45, 0, 0.24], [0.45, 0, 0.24]], trough: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], beehive: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], handcart: [[-0.35, 0, 0.42], [0.35, 0, 0.42]], drywall: ROW, drywall_v: COLUMN, railing_v: COLUMN, railside: COLUMN, railside_broken: [[0, -0.6, 0.2], [0, 0, 0.2]], wattle: ROW, vines_0: ROW, vines_1: ROW, vines_2: ROW,
+  sheaves: 0.4, haystack: 0.9, milestone: 0.22, waysign: 0.14, grave_0: 0.24, grave_1: 0.2, memorial: [[-0.5, 0, 0.55], [0.5, 0, 0.55]], flowers_0: 0.26, flowers_1: 0.26, flowers_2: 0.26, parapet: [[-0.55, 0, 0.26], [0, 0, 0.26], [0.55, 0, 0.26]], parapet_v: [[0, -0.55, 0.26], [0, 0, 0.26], [0, 0.55, 0.26]], coop: 0.55, streetlight: 0.14, chest: 0.42, chest_open: 0.42, hides: ROW, millwheel: [[-1, 0, 0.5], [0, 0, 0.5], [1, 0, 0.5]],
   round_table: 2.42, wreck: 0.8, spring: 1.9, throne: 0.4, railing: [[-0.8, 0, 0.22], [-0.27, 0, 0.22], [0.27, 0, 0.22], [0.8, 0, 0.22]], railing_broken: [[-0.8, 0, 0.22], [-0.2, 0, 0.22]], well: 0.66, shrine: 0.42, scarecrow: 0.2, nets: [[-0.9, 0, 0.12], [-0.3, 0, 0.16], [0.3, 0, 0.16], [0.9, 0, 0.12]], charred_0: 0.24, charred_1: 0.24, charred_2: 0.24, boulder: 1.1,
   bunk: [[-0.6, 0, 0.4], [0, 0, 0.4], [0.6, 0, 0.4]], cot: [[-0.5, 0, 0.34], [0, 0, 0.34], [0.5, 0, 0.34]], bucket: 0.2, cards: [[-0.95, 0, 0.55], [-0.3, 0, 0.55], [0.35, 0, 0.55], [0.95, 0, 0.55]], stool: 0.18,
   desk: [[-0.65, 0, 0.45], [0, 0, 0.45], [0.65, 0, 0.45]], shelf: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], rack: [[-0.5, 0, 0.25], [0, 0, 0.25], [0.5, 0, 0.25]], crate: 0.45, barrel: 0.34,

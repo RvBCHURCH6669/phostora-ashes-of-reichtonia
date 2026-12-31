@@ -17,6 +17,7 @@ import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';
 import { looks, peoples, tuning } from '../src/core/data';
 import { SKILLS } from './bot';
+import numbers from '../data/story.json';
 import { tell } from './player';
 
 const files = import.meta.glob<Record<string, Line[]>>('/data/dialogue/*.json', { eager: true, import: 'default' });
@@ -175,7 +176,8 @@ describe('chapters', () => {
     }
   });
   const HOME = { side: 'brandaria', ewan: true };
-  const ALL = ['erlen', 'kornau', 'konrad', 'stein', 'hoch'];
+  const ALL = numbers.march.stops.map((v) => v.id);
+  const EVERYBODY = numbers.march.stops.reduce((n, v) => n + v.people, 0);
   it('sails home and lands in the cove at night', { timeout: 30000 }, () => {
     expect(tell('the_crossing', 'fighter', SKILLS.normal!, { level: 3, flags: { ...HOME } }).to).toBe('cove');
     const r = tell('cove', 'fighter', SKILLS.normal!, { level: 3, flags: { ...HOME } });
@@ -190,26 +192,26 @@ describe('chapters', () => {
     }
     expect(r.saves[0]).toBe('start');
   });
-  it('marches past five villages, and everybody who is saved comes along', { timeout: 30000 }, () => {
-    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, help: ALL, flags: { ...HOME } });
+  it('marches along the winding road, and everybody who is saved comes along', { timeout: 60000 }, () => {
+    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 900, help: ALL, flags: { ...HOME } });
     expect(r.to).toBe('pass');
     expect(r.level).toBe(4);
-    expect(r.flags.survivors).toBe(30);
+    expect(r.flags.survivors).toBe(EVERYBODY);
     for (const v of ALL) expect(r.flags[v], v).toBe(1);
     // Whoever goes on from halfway still has them all
-    const late = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 300, place: 'middle', flags: { ...HOME, survivors: 15, erlen: 1, kornau: 1, konrad: 1, pursuit: 20 } });
+    const late = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, place: 'middle', flags: { ...HOME, survivors: 15, erlen: 1, kornau: 1, konrad: 1, pursuit: 20 } });
     expect(late.to).toBe('pass');
     expect(Number(late.flags.survivors)).toBeGreaterThanOrEqual(15);
   });
   it('lets the hunt catch up with whoever stands still, and that is never the end', { timeout: 30000 }, () => {
     let chased = 0;
-    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, flags: { ...HOME, pursuit: 96 }, place: 'middle', each: (w) => { if (w.time < 14) w.hero.put(100, 32); }, watch: (s) => void (chased += s.goal === t('goal.chase') ? 1 : 0) });
+    const r = tell('march', 'fighter', SKILLS.good!, { level: 3, limit: 420, flags: { ...HOME, pursuit: 96 }, place: 'middle', each: (w) => { if (w.time < 14) w.hero.put(86, 112); }, watch: (s) => void (chased += s.goal === t('goal.chase') ? 1 : 0) });
     expect(chased).toBeGreaterThan(0);
     expect(r.to).toBe('pass');
   });
   it('brings the column through the pass, and more people make it easier', { timeout: 60000 }, () => {
     const low = { all: 1, none: 1 };
-    for (const [key, flags] of [['all', { ...HOME, survivors: 30, erlen: 1, kornau: 1, konrad: 1, stein: 1, hoch: 1 }], ['none', { ...HOME, survivors: 0 }]] as const) for (const seed of [1, 2]) {
+    for (const [key, flags] of [['all', { ...HOME, survivors: EVERYBODY, ...Object.fromEntries(ALL.map((v) => [v, 1])) }], ['none', { ...HOME, survivors: 0 }]] as const) for (const seed of [1, 2]) {
       const r = tell('pass', 'fighter', SKILLS.normal!, { level: 4, seed, limit: 300, flags: { ...flags }, watch: (s) => void (low[key] = Math.min(low[key], s.gauges[0]?.share ?? 1)) });
       expect(r.to, key).toBe('the_wall');
       expect(r.saves).toEqual(['start', 'middle', 'wall']);

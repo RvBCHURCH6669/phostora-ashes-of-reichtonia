@@ -170,6 +170,13 @@ export const THEMES: Record<string, Theme> = {
     wallHeight: 0,
     ash: true,
   },
+  /** The same farmland a year later: green, golden, and somebody is singing. */
+  valley: {
+    slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,
+    ambient: [0.96, 0.93, 0.86],
+    wallHeight: 0,
+    leaves: [0x9fc264, 0xd2e48e, 0xf4d0d8, 0xffc463],
+  },
   wilds: {
     slabs: [0, 0, 0], joint: 0, brick: 0, wall: 0, ledge: 0, top: 0,
     ambient: [0.78, 0.68, 0.84],

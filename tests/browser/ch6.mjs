@@ -41,32 +41,33 @@ if (area === 'the_crossing') {
   await talk(0);
   await g.wait(900);
   await shot('road');
-  check('the hunt has a bar, and five villages a sign', (await page.locator('.gauges').isVisible()) && (await S('(G, w) => w.marks.filter((m) => m.kind === "village").length === 5')));
+  check('the hunt has a bar, and the villages a sign', (await page.locator('.gauges').isVisible()) && (await S('(G, w) => w.marks.filter((m) => m.kind === "village").length')) >= 7);
   // The first village: a door that somebody is scratching at
-  await page.evaluate(() => { const w = window.game.world; w.hero.put(156, 17.6); });
+  const door = await page.evaluate(async () => { const { doorstep } = await import('/src/world/village.ts'); return doorstep(window.game.world.map.data, 'erlen_door'); });
+  await page.evaluate((d) => { window.game.world.hero.put(d.x + 1, d.y + 3.6); window.wish.to = { x: d.x, y: d.y + 1 }; }, door);
   await fast(4);
-  await page.evaluate(() => { window.wish.to = { x: 155, y: 15.4 }; });
   await page.waitForFunction(() => window.game.world.marks.some((m) => m.kind === 'rescue'), null, { timeout: 9000 });
   check('it says what to do', (await S('(G, w, h, d) => d.goal')) === 'Survivors inside: help them');
-  await page.waitForFunction(() => window.game.world.use?.label === 'use.rescue' && !window.game.world.foes().some((a) => a.alert && a.alive && a.gap(155, 15) < 9), null, { timeout: 30000 });
+  await page.waitForFunction((d) => window.game.world.use?.label === 'use.rescue' && !window.game.world.foes().some((a) => a.alive && a.gap(d.x, d.y) < 14), door, { timeout: 30000 });
   await fast(1);
   await g.wait(300);
   await shot('door');
   check('the prompt names the right button', /^(Tap|Press).*to enter and help$/s.test((await page.locator('.prompt').innerText()).trim()) && (await page.locator('.prompt').isVisible()), await page.locator('.prompt').innerText());
   // From a few steps away: the sign over the door, and the arrow
-  await page.evaluate(() => { window.wish.to = null; window.game.world.hero.put(160.5, 19.5); });
+  await page.evaluate((d) => { window.wish.to = null; window.game.world.hero.put(d.x + 5, d.y + 5); }, door);
   await g.wait(900);
   await shot('sign');
-  await page.evaluate(() => { window.game.world.hero.put(155, 16); });
+  await page.evaluate((d) => { window.game.world.hero.put(d.x, d.y + 1.4); }, door);
   await g.wait(300);
   if (size === 'desktop') await page.keyboard.press('KeyF');
   else await g.press(page.locator('.tbtn[data-id=interact]'));
   await talk(0);
   await g.wait(700);
   await shot('joined');
-  check('and it says what that cost', await page.evaluate(() => /\+5 survivors/.test(document.querySelector('.levelup').textContent) && /hunt is \d+% closer/.test(document.querySelector('.levelup').textContent)), await page.locator('.levelup').textContent());
+  const won = await page.locator('.levelup').textContent();
+  check('and it says what that cost', /\+5 survivors/.test(won) && /hunt is \d+% closer|join the column/.test(won), won);
   check('five people join the column', (await S('(G, w, h, d) => d.flags.survivors')) === 5);
-  check('and the game is saved', (await S('(G, w, h, d) => !w.marks.some((m) => Math.hypot(m.x - 159, m.y - 17.4) < 1)')));
+  check('and its sign is gone', await page.evaluate((d) => !window.game.world.marks.some((m) => Math.hypot(m.x - d.x, m.y - d.y) < 2), door));
 }
 check('no errors', !g.errors.length, g.errors.join(' | ').slice(0, 300));
 await g.browser.close();

@@ -42,8 +42,8 @@ export interface ChapterPlan {
 const CLANS = ['highlander_a', 'highlander_b', 'highlander_f', 'highlander_bow'];
 const FRIENDS = ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian'];
 const LEFT_ATHANOR = { side: 'brandaria', ewan: true, stirred: true, stood: true };
-export const SAVED_ALL = { ...LEFT_ATHANOR, survivors: 30, erlen: 1, kornau: 1, konrad: 1, stein: 1, hoch: 1 };
-const VILLAGERS = ['farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary'];
+export const SAVED_ALL = { ...LEFT_ATHANOR, survivors: story.march.stops.reduce((n, v) => n + v.people, 0), ...Object.fromEntries(story.march.stops.map((v) => [v.id, 1])) };
+const VILLAGERS = ['farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary', 'legionary', 'city_boy', 'dog'];
 const CROWD = ['citizen_a', 'citizen_b', 'citizen_c', 'citizen_d', 'citizen_e'];
 const KEEPERS = ['legionary', 'centurion', 'highlander_calm', 'highlander_calm_f', 'dwarf_guard', 'dwarf_guard_f', 'sun_guard', 'silva_guard'];
 const AT_THE_DOORS = { cast: [...AT_DOORS, 'ewan_calm'], speakers: DOOR_SPEAKERS };
@@ -118,7 +118,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   march: {
     area: 'march', run: march,
     cast: [...FRIENDS, ...CLANS, 'highlander_calm', 'wagon', 'wreck', ...VILLAGERS, ...CROWD, 'burning_legion', 'winged_fiend', 'infernal_hexer', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow'],
-    speakers: ['decimus', 'ewan', 'lucian', 'citizen_b', 'farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary'],
+    speakers: ['decimus', 'ewan', 'lucian', 'citizen_b', 'citizen_c', 'citizen_e', 'city_boy', 'legionary', 'farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary'],
     day: 0.29,
     ready: { level: 3, side: 'brandaria', flags: LEFT_ATHANOR },
   },

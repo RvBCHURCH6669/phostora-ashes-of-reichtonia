@@ -510,5 +510,164 @@
    "mood": "angry",
    "text": "Then listen, all of you! Wagons in the middle! Nobody stops! Up there is a wall that has never fallen, and a fat old man who won't let it!"
   }
+ ],
+ "brunnen": [
+  {
+   "who": "city_boy",
+   "mood": "afraid",
+   "text": "Is it gone? The big one with the wings? I jumped in when it came. It's only up to my knees. The water, I mean."
+  },
+  {
+   "who": "city_boy",
+   "mood": "sad",
+   "text": "Bruno wouldn't jump. He just stood up there and barked at it. All day. Is he... did it..."
+  },
+  {
+   "who": "ewan",
+   "mood": "warm",
+   "text": "Bruno is standing on my foot and trying to eat my sleeve. He's a very brave dog. Now give me your hand, lad."
+  }
+ ],
+ "lindhof": [
+  {
+   "who": "farm_elder",
+   "mood": "warm",
+   "text": "Eleven of us went down there, and four came up. Don't look so sad. The other seven left on Tuesday, for the coast. We four stayed for the wine."
+  },
+  {
+   "who": "decimus",
+   "mood": "warm",
+   "text": "Lindhof red. My uncle said that it could clean a sword."
+  },
+  {
+   "who": "farm_elder",
+   "mood": "grim",
+   "text": "Your uncle had taste. Take the last bottle, soldier. I won't have a demon drink it."
+  },
+  {
+   "who": "lucian",
+   "mood": "warm",
+   "text": "WINE? Did somebody say wine? Put that old man on my wagon. Right next to me."
+  }
+ ],
+ "karren": [
+  {
+   "who": "farmer_spear",
+   "mood": "angry",
+   "text": "The wheel broke. Of all the days in a man's life! I greased it on Sunday!"
+  },
+  {
+   "who": "citizen_e",
+   "mood": "sad",
+   "text": "Leave the cart, Otto. Leave it. We have legs."
+  }
+ ],
+ "auhof": [
+  {
+   "who": "farmer_bow",
+   "mood": "grim",
+   "text": "They took the sheep first. Then the geese. I had time to count my arrows while they ate the geese."
+  },
+  {
+   "who": "farm_woman",
+   "mood": "warm",
+   "text": "You came out of nowhere. Like in a story."
+  },
+  {
+   "who": "decimus",
+   "mood": "calm",
+   "text": "We're going back there again. Walk with us. It's a long road, but there's a wall at the end of it."
+  }
+ ],
+ "muehle": [
+  {
+   "who": "citizen_c",
+   "mood": "tears",
+   "text": "Forty years I ground the flour for this valley. The stairs burnt from below, and the wheel just kept turning. It doesn't know. It's only a wheel."
+  },
+  {
+   "who": "citizen_c",
+   "mood": "warm",
+   "text": "We'll build new stairs. Won't we? Somebody will want bread again."
+  }
+ ],
+ "weiher": [
+  {
+   "who": "farm_elder",
+   "mood": "warm",
+   "text": "Visitors! Hedwig, there are VISITORS! ...You must speak up, dear. We don't hear so well."
+  },
+  {
+   "who": "citizen_b",
+   "mood": "warm",
+   "text": "We thought it was thunder. Three days of thunder! I took in the washing."
+  },
+  {
+   "who": "ewan",
+   "mood": "calm",
+   "text": "...Is it me, or do they not know?"
+  },
+  {
+   "who": "",
+   "text": "You tell them. It takes a while, and you have to say it loudly. The old man takes his hat from the hook. The old woman takes the soup from the fire, and then takes it along."
+  }
+ ],
+ "zwei": [
+  {
+   "who": "legionary",
+   "mood": "afraid",
+   "text": "Don't shout. Please. We're nobody. We're two men behind a cart.",
+   "choices": [
+    {
+     "text": "You ran from Tripolis.",
+     "set": {
+      "honesty": 1
+     },
+     "then": [
+      {
+       "who": "legionary",
+       "mood": "sad",
+       "text": "Everybody ran from Tripolis. We were just faster. I hear it every night, how fast we were."
+      },
+      {
+       "who": "decimus",
+       "mood": "grim",
+       "text": "I ran too. I'm still running. The trick is to run in the right direction. Come on."
+      }
+     ]
+    },
+    {
+     "text": "We need shields at the pass. You have two.",
+     "set": {
+      "respect": 1
+     },
+     "then": [
+      {
+       "who": "legionary",
+       "mood": "grim",
+       "text": "...That's the first order in a week that made any sense. Gaius! Get up. We're soldiers again."
+      }
+     ]
+    },
+    {
+     "text": "Are you hungry?",
+     "set": {
+      "kindness": 1
+     },
+     "then": [
+      {
+       "who": "legionary",
+       "mood": "tears",
+       "text": "We ate a belt on Monday. It was his belt. He keeps holding up his trousers."
+      },
+      {
+       "who": "ewan",
+       "mood": "warm",
+       "text": "HA! There's bread on the second wagon. And string."
+      }
+     ]
+    }
+   ]
+  }
  ]
 }

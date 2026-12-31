@@ -5,8 +5,10 @@ import { hero, portrait, STAND } from './hero';
 import { building, type BuildingPicture, type BuildingPlan } from './buildings';
 import { midstad } from '../core/midstadData';
 import { city, type CityPlan } from '../world/city';
+import type { MapData } from '../world/map';
 import { mapData } from '../world/maps';
 import { paintGround } from './cityGround';
+import { paintCountry, type Country } from './country';
 import { paintPort } from './portGround';
 import { bridgePieces, rockPieces, stairPieces, wallStrip, type Piece } from './cityWalls';
 
@@ -19,8 +21,18 @@ export type Job =
   /** Strips of the walls of Midstad, or, from -1, the stairs, the rock and the bridges. */
   | { kind: 'walls'; night: number; from: number; to: number }
   /** Without a night it is the ground of the map with this name. */
+  /** A piece of open country, with the water in it. */
+  | { kind: 'country'; map: string; night: number; open: boolean; x: number; y: number; w: number; h: number; coarse: number }
   | { kind: 'ground'; map?: string; night: number; x: number; y: number; w: number; h: number; coarse: number };
-export type Done = { house: BuildingPicture; walls: Piece[]; ground: Uint8ClampedArray; strip: ReturnType<typeof strip>; portrait: Pick<Picture, 'w' | 'h' | 'px'>; stand: Pick<Picture, 'w' | 'h' | 'px'> };
+export type Done = { country: Country; house: BuildingPicture; walls: Piece[]; ground: Uint8ClampedArray; strip: ReturnType<typeof strip>; portrait: Pick<Picture, 'w' | 'h' | 'px'>; stand: Pick<Picture, 'w' | 'h' | 'px'> };
+
+/** Every second pixel of every second row. */
+function half<T extends Uint8Array | Uint8ClampedArray>(px: T, w: number, h: number, out: T): T {
+  for (let y = 0; y < h >> 1; y++) for (let x = 0; x < w >> 1; x++) for (let k = 0; k < 4; k++) out[(y * (w >> 1) + x) * 4 + k] = px[(y * 2 * w + x * 2) * 4 + k]!;
+  return out;
+}
+/** The place that was asked for last. Growing a forest again for every piece of it would take too long. */
+let grown: { key: string; map: MapData } | null = null;
 
 export function doJob(job: Job): Done[Job['kind']] {
   if (job.kind === 'strip') return strip(typeof job.who === 'string' ? figureDef(job.who) : heroDef(job.who), job.clip, job.side);
@@ -29,6 +41,14 @@ export function doJob(job: Job): Done[Job['kind']] {
     const c = city(midstad as unknown as CityPlan, job.night);
     if (job.from < 0) return [...stairPieces(c), ...rockPieces(c), ...bridgePieces(c)];
     return Array.from({ length: job.to - job.from + 1 }, (_, i) => wallStrip(c, job.from + i)).flat();
+  }
+  if (job.kind === 'country') {
+    const key = `${job.map}/${job.night}/${job.open}`;
+    if (grown?.key !== key) grown = { key, map: mapData(job.map, job.night, job.open) };
+    const c = paintCountry(grown.map, job.x, job.y, job.w, job.h);
+    if (job.coarse < 2) return c;
+    const n = (job.w >> 1) * (job.h >> 1) * 4;
+    return { px: half(c.px, job.w, job.h, new Uint8ClampedArray(n)), wet: c.wet && half(c.wet, job.w, job.h, new Uint8Array(n)) };
   }
   if (job.kind === 'ground') {
     const px = job.map ? paintPort(mapData(job.map), job.x, job.y, job.w, job.h) : paintGround(city(midstad as unknown as CityPlan, job.night), job.x, job.y, job.w, job.h);

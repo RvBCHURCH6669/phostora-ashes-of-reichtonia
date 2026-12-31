@@ -137,11 +137,11 @@ export function worldSheet(): Sheet {
 // ---- An area ----
 
 /** Colours of the ground on an area map, and how dark they are drawn on the small map. */
-const GROUND: Partial<Record<Cell, number>> = {
+export const GROUND: Partial<Record<Cell, number>> = {
   floor: 0xd8c096, brick: 0xc09070, wall: 0x6a4c38, lava: 0xe06a34, grass: 0xc0b878, road: 0xecd8a8, water: 0x7aa2a8, thicket: 0x8a9458, straw: 0xd8bc7c, carpet: 0xb8605a, bars: 0x8a7a6a, gate: 0xc08a3c, paving: 0xe0ccA0, cobble: 0xd6c094,
-  planks: 0xb88a5c, fence: 0x9a8a74, sea: 0x6a96a2, building: 0xa86a48, sand: 0xecd8a0, snow: 0xf4eee0, field: 0xc8a064, rock: 0xa89a88, abyss: 0x6a6670, rampart: 0x8a6e54,
+  planks: 0xb88a5c, fence: 0x9a8a74, sea: 0x6a96a2, building: 0xa86a48, shallow: 0x94b8b4, sand: 0xecd8a0, snow: 0xf4eee0, field: 0xc8a064, rock: 0xa89a88, abyss: 0x6a6670, rampart: 0x8a6e54,
 };
-const BLUE: readonly Cell[] = ['water', 'sea'];
+const BLUE: readonly Cell[] = ['water', 'sea', 'shallow'];
 const HARD: readonly Cell[] = ['wall', 'building', 'rampart', 'abyss'];
 
 const sheets = new WeakMap<GameMap, Sheet>();

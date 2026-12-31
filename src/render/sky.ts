@@ -5,8 +5,6 @@ import { mix } from '../art/colour';
 import { blank, dot } from '../art/tiles';
 import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
-import { PPM, SQUASH } from '../core/space';
-import type { Particles } from './particles';
 import type { Scenery } from './scenery';
 import type { Stage } from './stage';
 
@@ -76,7 +74,6 @@ export class Sky {
   constructor(
     private readonly stage: Stage,
     private readonly scenery: Scenery,
-    private readonly particles: Particles,
   ) {
     const picture = shaft();
     for (let i = 0; i < 9; i++) {
@@ -106,6 +103,8 @@ export class Sky {
     this.rage += ((fury ? 1 : 0) - this.rage) * (1 - Math.exp(-dt * 2.2));
     const now = outside ? skyAt(this.day) : null;
     this.shadow = now ? Math.min(0.9, now.beams * 1.9) : 0;
+    this.scenery.sun = now ? Math.max(0, Math.min(1, (now.light[0]! + now.light[1]!) * 0.62 - 0.35)) : 0.4;
+    if (now) this.scenery.gleam = [now.light[0]! * 0.8, now.light[1]! * 0.9, Math.min(1, now.light[2]! * 1.02)];
     this.scenery.dark = now ? Math.max(0, Math.min(1, 1.45 - (now.light[0]! + now.light[1]!) * 1.0)) : 0;
     this.dimmed += (this.dim - this.dimmed) * (1 - Math.exp(-dt * 1.4));
     // In a city of stone and lamps a clear day is never quite as bright as in the fields
@@ -118,7 +117,8 @@ export class Sky {
     const strength = Math.max((now?.beams ?? 0) * (1 - r), data.fury.beams * r);
     const tint = mix(now?.beamColour ?? 0xff3a5a, colour(data.fury.beamColour), r);
     const { cam, viewW, viewH } = this.stage;
-    const n = settings.quality === 'low' ? 5 : this.shafts.length;
+    // On a weak phone there are none of them
+    const n = settings.quality === 'low' && !fury ? 0 : settings.quality === 'low' ? 5 : this.shafts.length;
     const wide = viewW + 260;
     this.shafts.forEach((s, i) => {
       s.visible = i < n && strength > 0.02;
@@ -132,11 +132,5 @@ export class Sky {
       s.alpha = strength * (0.2 + 0.16 * hash2(i, 7)) * (0.8 + 0.2 * Math.sin(time * 0.6 + i * 2.1));
     });
 
-    if (now && now.fireflies > 0.05 && this.dim > 0.4 && Math.random() < now.fireflies * 0.22) {
-      this.particles.add({
-        x: (cam.x + (Math.random() - 0.5) * viewW) / PPM, y: (cam.y + (Math.random() - 0.5) * viewH) / (PPM * SQUASH), z: 0.5 + Math.random(), vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.7, vz: (Math.random() - 0.3) * 0.3,
-        life: 3.5, tint: 0xe8ff9a, tint2: 0x7ad860, glow: true, size: 1,
-      });
-    }
   }
 }

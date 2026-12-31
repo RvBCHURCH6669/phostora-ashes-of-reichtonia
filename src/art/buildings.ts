@@ -3,6 +3,7 @@ import { ATHANOR } from './athanor';
 import { GREAT_HALL } from './greatHall';
 import { HOUSES } from './houses';
 import { MIDSTAD } from './midstad';
+import { RURAL } from './rural';
 import { WHITE_CITY } from './whiteCity';
 import type { Picture } from './bake';
 import { dim, mix } from './colour';
@@ -13,6 +14,7 @@ import { blank, dot } from './tiles';
 export interface BuildingPlan {
   style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire' | 'clanhall' | 'deephall' | 'sunhouse' | 'glasshouse' | 'legate'
     | 'hall_end' | 'upper_wall' | 'great_temple' | 'library' | 'tholos' | 'longhall' | 'townhouse' | 'gallery' | 'lighthouse' | 'shipshed' | 'arch' | 'aqueduct' | 'theatre' | 'terrace' | 'baths' | 'monument' | 'pergola'
+    | 'farmhouse' | 'cottage' | 'homestead' | 'bigbarn' | 'stable' | 'mill' | 'chapel' | 'watchtower' | 'bakehouse' | 'forge' | 'shed'
     | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'terrace' | 'cathedral' | 'roundtower' | 'castle' | 'bastion' | 'gatetower';
   /** Width, depth and height of the walls, in metres. */
   w: number;
@@ -21,6 +23,8 @@ export interface BuildingPlan {
   look: number;
   /** 0 is whole, 1 burns, 2 is a burnt-out shell, 3 was hit once and will be mended. */
   burn: number;
+  /** The banner on it, if there is one. */
+  flag?: string;
 }
 export interface BuildingPicture extends Picture {
   /** Where on the picture the left end of the front line is. */
@@ -483,7 +487,7 @@ function wall(plan: BuildingPlan): BuildingPicture {
 export function building(asked: BuildingPlan): BuildingPicture {
   // Whole pixels only, whatever the map says
   const plan = { ...asked, w: Math.round(asked.w * 16) / 16, h: Math.round(asked.h * 16) / 16 };
-  const far = ATHANOR[plan.style] ?? WHITE_CITY[plan.style] ?? HOUSES[plan.style] ?? MIDSTAD[plan.style] ?? GREAT_HALL[plan.style];
+  const far = RURAL[plan.style] ?? ATHANOR[plan.style] ?? WHITE_CITY[plan.style] ?? HOUSES[plan.style] ?? MIDSTAD[plan.style] ?? GREAT_HALL[plan.style];
   if (far) return far.make(new Site(plan, plan.w * 16 + 44, Math.round(far.tall(plan)) + 8, 22));
   switch (plan.style) {
     case 'timber':

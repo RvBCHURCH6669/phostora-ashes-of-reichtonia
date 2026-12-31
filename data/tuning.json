@@ -21,7 +21,8 @@
   "sameLand": { "less": 0.15, "radius": 4 },
   "sheathe": { "away": 0.6, "draw": 0.3 },
   "combat": { "calmAfter": 5, "noticeRange": 13, "aimAssistDegrees": 14 },
-  "pursuit": { "start": 0.12, "always": 0.0038, "standing": 0.0073, "perMetre": 0.0042, "afterChase": 0.28 },
+  "pursuit": { "start": 0.42, "always": 0.0085, "standing": 0.0125, "perMetre": 0.0034, "afterChase": 0.3, "perRescue": 0.05, "difficulty": { "story": 0.65, "normal": 1, "grim": 1.3 } },
+  "march": { "stops": ["erlen", "brunnen", "lindhof", "karren", "auhof", "kornau", "muehle", "konrad", "stein", "weiher", "zwei", "hoch"], "foes": 1 },
   "convoy": { "spawnDistance": 17, "warning": 1.6 },
   "difficulty": {
     "story": { "enemyDamage": 0.7, "attackers": 2, "potions": 1 },

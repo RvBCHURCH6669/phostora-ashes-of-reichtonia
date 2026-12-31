@@ -1,0 +1,390 @@
+{
+  "kornau": {
+    "name": "Kornau",
+    "land": "reichtonia",
+    "x": 104,
+    "y": 110,
+    "r": 30,
+    "houses": [
+      ["chapel", 11, -9, 0, 1, {"id": "chapel"}],
+      ["bakehouse", 20, -6.4, 0, 2],
+      ["homestead", 19.8, 9.8, 0, 1, {"id": "homestead"}],
+      ["farmhouse", 7.4, 14.6, 1, 2],
+      ["forge", 20.6, 17.4, 0, 2],
+      ["cottage", 28.6, -5.4, 1, 1],
+      ["cottage", 29.4, 14.6, 2, 2],
+      ["farmhouse", 8.6, -20, 2, 1],
+      ["cottage", 17.6, -19.4, 0, 2],
+      ["shed", 26.4, -14.6, 0, 2],
+      ["cottage", 30, 8.4, 4, 0],
+      ["mill", -9.6, -6, 0, 1, {"id": "mill"}],
+      ["bigbarn", -23, -10.4, 0, 1, {"id": "barn"}],
+      ["farmhouse", -15.4, -17.6, 0, 2],
+      ["cottage", -22.6, -20, 3, 1],
+      ["farmhouse", -20.4, 9.6, 3, 1],
+      ["cottage", -11.6, 10.6, 0, 2],
+      ["stable", -21.4, -1.2, 0, 2],
+      ["watchtower", -31.8, -6, 0, 2],
+      ["cottage", -29.6, 11.6, 1, 1],
+      ["shed", -13, 18.6, 1, 0],
+      ["farmhouse", -23.4, 20.2, 1, 2]
+    ],
+    "yards": [
+      ["market", 10.6, 4.6, 8, 3],
+      ["garden", 25.8, -19.6, 5.4, 4.2],
+      ["fold", -31.4, -19, 7, 5.6],
+      ["orchard", 7, 18.6, 11, 8],
+      ["vines", 19.4, 21.4, 12, 6],
+      ["garden", -17.4, 14.2, 4, 4.2],
+      ["hay", -29, 15.8, 5, 3],
+      ["graves", 20.4, -15, 5.2, 5]
+    ],
+    "lanes": [
+      {"width": 2.6, "points": [[30, 2.6], [16, 2.2], [4, 1.9], [-4, 1.9], [-16, 2.4], [-34, 1]], "paved": true},
+      {"width": 1.9, "points": [[14.6, 2], [15.4, -8], [14.2, -18]], "paved": true},
+      {"width": 1.7, "points": [[14.4, 2.4], [15.4, 12], [15.6, 18]]},
+      {"width": 1.7, "points": [[-14, 2.2], [-14.8, -8], [-15.6, -17]]},
+      {"width": 1.6, "points": [[-14.4, 2.6], [-13.8, 12], [-14.6, 20]]},
+      {"width": 1.3, "points": [[13.6, -14], [4, -13], [-3, -13], [-12, -13.6]]}
+    ],
+    "worn": [
+      {"x": 14.6, "y": 2.4, "rx": 6.6, "ry": 4.6, "paved": true},
+      {"x": -19.6, "y": -7, "rx": 5.4, "ry": 3.4},
+      {"x": -26, "y": 3.4, "rx": 5, "ry": 3},
+      {"x": 21, "y": 16.6, "rx": 4, "ry": 2.4}
+    ],
+    "fences": [
+      ["stone", [[6.6, -21.5], [6.6, -10.6]]],
+      ["stone", [[-5.4, 5.6], [-5.4, 20]]],
+      ["rail", [[33.6, -16], [33.6, -1]]],
+      ["rail", [[33.6, 6], [33.6, 22]]]
+    ],
+    "props": [
+      ["well", 10.4, -1.6],
+      ["board", 17.8, -0.6],
+      ["memorial", 20.8, -2, "peace"],
+      ["millwheel", -3.55, -6.6],
+      ["parapet", -3.6, 0.05],
+      ["parapet", -2, 0.05],
+      ["parapet", -0.4, 0.05],
+      ["parapet", 1.2, 0.05],
+      ["parapet", 2.8, 0.05],
+      ["parapet", -3.6, 3.75],
+      ["parapet", -2, 3.75],
+      ["parapet", -0.4, 3.75],
+      ["parapet", 1.2, 3.75],
+      ["parapet", 2.8, 3.75],
+      ["handrail", -2, -14.1],
+      ["handrail", 0, -14.1],
+      ["handrail", 2, -14.1],
+      ["washing", 4.6, 7.2],
+      ["washing", -4.4, -1.8],
+      ["rowboat", 1.6, 9.6, "peace"],
+      ["rowboat", -1.2, -8.8, "peace"],
+      ["beached", 4.9, 10.4, "peace"],
+      ["beehive", 33, 20.6, "peace"],
+      ["coop", -9.4, 16.6, "peace"],
+      ["laundry_0", 26, 12.4, "peace"],
+      ["laundry_1", -24.4, 13, "peace"],
+      ["laundry_0", 12.4, -15.2, "peace"],
+      ["handcart", -18.4, -6.4, "peace"],
+      ["cart", 25.4, 5, "peace"],
+      ["sacks", -3.8, -4.4, "peace"],
+      ["anvil", 23, 19, "peace"],
+      ["woodpile", 27.6, 17],
+      ["barrel", 18.8, 18.4],
+      ["crate", 19.6, 18, "peace"],
+      ["hay", -15.2, -9.6],
+      ["hay", -15.4, -10.6],
+      ["shrine", 7, 3.4],
+      ["milestone", 32, 0.6],
+      ["waysign", -33, 3.6],
+      ["streetlight", 5.6, 0.2, "peace"],
+      ["streetlight", -5.4, 0.2, "peace"],
+      ["streetlight", 18.8, 3.6, "peace"],
+      ["streetlight", -13, 4, "peace"],
+      ["flowers_0", 10.4, 4.6, "peace"],
+      ["flowers_1", 16.9, 5.4, "peace"],
+      ["bench", 11, -1.4, "peace"],
+      ["bench", 18.6, 0.4, "peace"],
+      ["flag", 8.4, 1.4, "peace", {"flag": "empire"}],
+      ["trough", -14, -0.4],
+      ["scarecrow", 26, 24, "peace"],
+      ["tree", 3.8, -3.4, "peace", {"kind": "green", "look": 1}],
+      ["tree", -6.6, 7.4, "peace", {"kind": "green", "look": 0}],
+      ["tree", 9, 8.2, "peace", {"kind": "amber", "look": 2}],
+      ["tree", 24.4, -10, "peace", {"kind": "cypress", "look": 0}],
+      ["tree", 19, -14.6, "peace", {"kind": "cypress", "look": 2}],
+      ["tree", 3.8, -3.4, "war", {"kind": "charred", "look": 1}],
+      ["tree", -6.6, 7.4, "war", {"kind": "charred", "look": 0}],
+      ["wreck", 10, 4, "war"],
+      ["wreck", -12, 4.4, "war"],
+      ["rubble", 17.6, 8.6, "war"],
+      ["barricade", 27.4, 5.4, "war"],
+      ["blaze", 16.4, -9.2, "war", {"size": "medium"}],
+      ["blaze", -16.8, -9.6, "war", {"size": "medium"}],
+      ["blaze", 24, 10.8, "war", {"size": "large"}],
+      ["blaze", -26, 10.6, "war", {"size": "small"}],
+      ["smoke", 0, 14, "war", {"z": 0.4}],
+      ["barrel", 12.4, -8, "war"]
+    ]
+  },
+  "erlen": {
+    "name": "Erlen",
+    "land": "reichtonia",
+    "x": 203,
+    "y": 80,
+    "r": 15,
+    "houses": [
+      ["farmhouse", -9.4, -4.6, 0, 0, {"id": "erlen_door"}],
+      ["cottage", 0.2, -6, 2, 2],
+      ["farmhouse", 7, -3.4, 1, 1],
+      ["cottage", -18.6, -8, 4, 2],
+      ["shed", 14, -5, 0, 2],
+      ["cottage", 5.8, 7.6, 1, 1],
+      ["bigbarn", -3, 10.4, 1, 2]
+    ],
+    "yards": [
+      ["garden", -14.8, -7.6, 5, 4.2],
+      ["fold", 9.6, 1.4, 6.6, 4.6],
+      ["orchard", -13, -15.4, 10, 6.4]
+    ],
+    "lanes": [
+      {"width": 1.7, "points": [[-4, 14], [-2.4, 6], [-1.2, -1], [0, -4.6]]},
+      {"width": 1.5, "points": [[-9, 0.8], [-1.4, 0.6], [8, 0.4]]}
+    ],
+    "worn": [
+      {"x": -1, "y": 1.2, "rx": 5, "ry": 3.2}
+    ],
+    "props": [
+      ["well", 1.6, 1.4],
+      ["milestone", -1.4, 13.4],
+      ["wreck", 4.4, 3.6, "war"],
+      ["barrel", -2.6, -3.8],
+      ["hay", -6, 1.4],
+      ["blaze", 9.4, -3, "war", {"size": "medium"}],
+      ["laundry_0", -6.4, 8.4, "peace"],
+      ["bench", 2.6, -0.2, "peace"],
+      ["beehive", -16, -2.2, "peace"],
+      ["handcart", 4, 2.6, "peace"],
+      ["streetlight", -2.6, 2.8, "peace"],
+      ["shrine", -5, 9.4]
+    ]
+  },
+  "lindhof": {
+    "name": "Lindhof",
+    "land": "reichtonia",
+    "x": 170,
+    "y": 57,
+    "r": 12,
+    "houses": [
+      ["homestead", -5.6, -3.4, 1, 2, {"id": "lindhof_door"}],
+      ["stable", 5.4, -1.6, 0, 2],
+      ["bigbarn", -13.6, 0.6, 1, 1],
+      ["shed", 4.6, 6.4, 1, 0]
+    ],
+    "yards": [
+      ["vines", -14, 6, 10, 5],
+      ["fold", 7, 1.2, 6.4, 5],
+      ["garden", -4.4, 3.4, 5, 4]
+    ],
+    "lanes": [
+      {"width": 1.7, "points": [[1, 18], [1.4, 9], [0, 2], [-1.2, -2]]}
+    ],
+    "worn": [
+      {"x": 0, "y": 0.6, "rx": 6, "ry": 3}
+    ],
+    "props": [
+      ["well", 3.4, 1.2],
+      ["wreck", 4.4, -3.4, "war"],
+      ["rubble", -1, -2.4, "war"],
+      ["blaze", -10, 1, "war", {"size": "large"}],
+      ["haystack", -13, 3.6, "peace"],
+      ["bench", -3, -2.4, "peace"],
+      ["handcart", 4.6, 3, "peace"],
+      ["waysign", 2.6, 16.4],
+      ["streetlight", 2.4, -2.4, "peace"],
+      ["tree", -7.4, -7.4, "peace", {"kind": "green", "look": 1}]
+    ]
+  },
+  "konrad": {
+    "name": "Marienquell",
+    "land": "reichtonia",
+    "x": 44,
+    "y": 92,
+    "r": 11,
+    "houses": [
+      ["cottage", -9, -1.6, 3, 2],
+      ["cottage", 5, -2.8, 0, 2],
+      ["farmhouse", 3.4, 6.6, 2, 1],
+      ["shed", -9.6, 5.4, 0, 2]
+    ],
+    "yards": [
+      ["graves", -3.6, -8.4, 7, 5],
+      ["garden", -8.6, 6.8, 5, 4]
+    ],
+    "lanes": [
+      {"width": 1.6, "points": [[17, -2], [9, 0.8], [1, 0.6], [0, -2]]}
+    ],
+    "worn": [
+      {"x": 0, "y": 0.6, "rx": 4.6, "ry": 3}
+    ],
+    "props": [
+      ["shrine", 0, -2.2],
+      ["tree", -4.6, -2.2, "peace", {"kind": "green", "look": 1}],
+      ["bench", 2.2, -1.4, "peace"],
+      ["well", -3.6, 2.4],
+      ["rubble", -6, 3.4, "war"],
+      ["smoke", 7, -3, "war", {"z": 2}],
+      ["streetlight", 2.4, 2, "peace"],
+      ["flowers_2", -1.2, -1.6, "peace"],
+      ["flowers_0", 1.2, -1.6, "peace"],
+      ["waysign", 15, -0.4]
+    ]
+  },
+  "stein": {
+    "name": "Steinfeld",
+    "land": "reichtonia",
+    "x": 100,
+    "y": 46,
+    "r": 13,
+    "houses": [
+      ["farmhouse", -4.6, -3.6, 2, 0, {"id": "stein_door"}],
+      ["cottage", 5, -3, 0, 0],
+      ["cottage", -11.4, -1.8, 1, 2],
+      ["farmhouse", 6.4, 5.6, 3, 0],
+      ["bakehouse", -10.8, 7.2, 1, 0],
+      ["shed", 10.6, -6.4, 1, 0]
+    ],
+    "yards": [
+      ["garden", -3.6, 4.8, 5.4, 4.4],
+      ["fold", 10.2, -4, 5.6, 5],
+      ["hay", -12, -7.4, 7, 3]
+    ],
+    "lanes": [
+      {"width": 1.7, "points": [[-19, 7], [-10, 2.6], [0, 1.4], [9, 1.4]]}
+    ],
+    "worn": [
+      {"x": 0, "y": 1, "rx": 7, "ry": 3}
+    ],
+    "props": [
+      ["well", 2.4, 1.8],
+      ["board", 4, -1.6],
+      ["wreck", -7, 3.6, "war"],
+      ["bench", 3.2, 3.8, "peace"],
+      ["laundry_1", -7.2, 3.8, "peace"],
+      ["cart", 8, 2.4, "peace"],
+      ["streetlight", -1.6, -2.4, "peace"],
+      ["crate", -5.4, -2.4],
+      ["barrel", -6.2, -2.2],
+      ["scarecrow", 13.6, 5],
+      ["waysign", -17.4, 8]
+    ]
+  },
+  "weiher": {
+    "name": "Weiher",
+    "land": "reichtonia",
+    "x": 56,
+    "y": 15,
+    "r": 10,
+    "houses": [
+      ["cottage", -2.2, -3.8, 1, 0, {"id": "weiher_door"}],
+      ["shed", 5, -2.6, 0, 2],
+      ["cottage", -9.4, 0.4, 4, 2]
+    ],
+    "yards": [
+      ["garden", 3.2, 1.2, 5, 4]
+    ],
+    "lanes": [
+      {"width": 1.5, "points": [[9, 16], [6, 8], [1, 1.6], [0.4, -2.4]]}
+    ],
+    "worn": [
+      {"x": 0.4, "y": -0.6, "rx": 4, "ry": 2.4}
+    ],
+    "props": [
+      ["coop", -5, -1.4],
+      ["washing", -5.4, 3.4],
+      ["rowboat", -9.4, 6.4, "peace"],
+      ["bench", 2.6, -2.2, "peace"],
+      ["nets", -8, 3, "peace"],
+      ["smoke", -7, -1, "war", {"z": 2}],
+      ["streetlight", 2.6, -3, "peace"],
+      ["waysign", 10.6, 14.6]
+    ]
+  },
+  "hoch": {
+    "name": "Hochberg",
+    "land": "reichtonia",
+    "x": 30,
+    "y": 72,
+    "r": 14,
+    "houses": [
+      ["farmhouse", -14, -6.2, 1, 0],
+      ["homestead", -2.4, -6.4, 0, 0, {"id": "hoch_door"}],
+      ["cottage", -13, 3.4, 0, 1],
+      ["farmhouse", 10.6, 1.8, 3, 2],
+      ["watchtower", -6.8, -7.4, 1, 0],
+      ["bigbarn", -6.6, 8.4, 0, 2]
+    ],
+    "yards": [
+      ["orchard", 11.4, -14.6, 9, 6],
+      ["fold", -14, 6.4, 6, 4.6]
+    ],
+    "lanes": [
+      {"width": 1.8, "points": [[1.6, -17], [7.4, -12.4], [8.2, -6], [5, 0.2]]},
+      {"width": 1.8, "points": [[3.4, 0], [4, 8], [8, 14], [13.4, 20.6]]},
+      {"width": 1.5, "points": [[-10, 0.6], [4, 0.4], [10, 3]]}
+    ],
+    "worn": [
+      {"x": 0, "y": 0, "rx": 7, "ry": 3.4}
+    ],
+    "fences": [
+      ["stone", [[-8, 3.2], [-1, 3.4]]]
+    ],
+    "props": [
+      ["well", -1.4, 0.4],
+      ["barricade", 1.6, 3.6, "war"],
+      ["barricade", 4.8, 3.8, "war"],
+      ["wreck", -3.4, 5, "war"],
+      ["crate", 5.4, -4.6],
+      ["blaze", -11, 4, "war", {"size": "medium"}],
+      ["smoke", 13, 0.4, "war", {"z": 2.6}],
+      ["bench", 1, -5.8, "peace"],
+      ["handcart", 5.6, -2.4, "peace"],
+      ["streetlight", 6.8, -2.6, "peace"],
+      ["flag", -4.4, -5.4, "peace", {"flag": "empire"}],
+      ["flowers_1", 4, -5.8, "peace"],
+      ["laundry_0", -6, 1.6, "peace"]
+    ]
+  },
+  "auhof": {
+    "name": "Auhof",
+    "land": "reichtonia",
+    "x": 159,
+    "y": 114,
+    "r": 9,
+    "houses": [
+      ["farmhouse", -3.4, -2.6, 3, 2, {"id": "auhof_door"}],
+      ["bigbarn", 5, -0.8, 0, 1],
+      ["shed", -8, 0.6, 1, 2]
+    ],
+    "yards": [
+      ["hay", -9, 3.4, 6, 3],
+      ["garden", 3.6, 2.4, 5, 4]
+    ],
+    "lanes": [
+      {"width": 1.6, "points": [[-10, -11.4], [-5, -6.6], [-4.4, -1], [-0.6, 1]]}
+    ],
+    "worn": [
+      {"x": 0, "y": 0.4, "rx": 4.6, "ry": 2.4}
+    ],
+    "props": [
+      ["well", 2.4, 0.6],
+      ["wreck", -3.6, 2.4, "war"],
+      ["blaze", 8, 0, "war", {"size": "large"}],
+      ["bench", -4.4, -1.6, "peace"],
+      ["trough", 1.2, 3.4],
+      ["streetlight", 3.4, -2, "peace"]
+    ]
+  }
+}

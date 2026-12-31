@@ -23,8 +23,11 @@ import type { Picture } from '../art/bake';
 import { toPicture } from '../core/space';
 import type { GameMap, MapObject } from '../world/map';
 import { glowOf, pack } from '../art/atlas';
-import { bush, mushroom, paintMeadow, paintMist, rock, tree, tuft, type Plant } from '../art/wilds';
+import { bush, mushroom, paintMist, rock, tree, tuft, type Plant } from '../art/wilds';
+import { GLOWS } from '../art/rural';
 import type { Batch } from './batch';
+import { flow, river } from './river';
+import { wind } from './wind';
 import type { Stage } from './stage';
 
 /** A lamp in the world. `r` is how far it reaches, in metres. */
@@ -37,6 +40,8 @@ export interface Light {
   power: number;
   /** 0 is steady, 1 flickers like a torch. */
   flicker: number;
+  /** Somebody lights it in the evening and puts it out in the morning. */
+  night?: boolean;
 }
 
 const INK = 0x140c18;
@@ -174,6 +179,21 @@ export class Scenery {
     }
     return null;
   }
+  /** How close the nearest water and the nearest great fire are to a place, from 0 (far) to 1 (right here). For the ears. */
+  around(x: number, y: number): { water: number; fire: number } {
+    const { map } = this;
+    let wet = 15;
+    for (let r = 1; r < 15 && wet === 15; r += 1) for (let a = 0; a < 14; a++) {
+      const c = map.cell(x + Math.cos(a * 0.449) * r, y + Math.sin(a * 0.449) * r);
+      if (c === 'water' || c === 'shallow' || c === 'sea') {
+        wet = r;
+        break;
+      }
+    }
+    let hot = 14;
+    for (const f of this.fires) if (f.size !== 'small') hot = Math.min(hot, Math.hypot(f.x - x, f.y - y));
+    return { water: 1 - wet / 15, fire: 1 - hot / 14 };
+  }
   /** Some fire that can be seen right now, for the smoke. */
   someFire(): { x: number; y: number; z: number } | null {
     const f = this.fires[Math.floor(Math.random() * this.fires.length)];
@@ -203,7 +223,7 @@ export class Scenery {
     /** Pictures that were drawn before the place opened. */
     private readonly baked: Baked | null = null,
   ) {
-    this.net = map.data.city || map.data.decor ? new Cull() : null;
+    this.net = map.data.city || map.data.decor || map.data.grow ? new Cull() : null;
     this.theme = THEMES[map.data.theme] ?? THEMES.dungeon!;
     stage.ambient = this.theme.ambient;
     if (baked) this.unpack(baked);
@@ -349,10 +369,64 @@ export class Scenery {
 
   /** Countryside: painted ground, then every tree, bush and tuft as its own standing picture. */
   private meadow(): void {
-    this.spread(single(paintMeadow(this.map)));
+    this.paving();
+    this.rivers();
     this.plants();
     if (settings.quality !== 'low') this.haze();
   }
+  /** Every piece of water on this map runs by itself. On a weak phone it lies still, and only glitters. */
+  private rivers(): void {
+    const { baked, stage, map } = this;
+    const plan = map.data.grow!;
+    const lines = (plan.rivers ?? []).flatMap((r) => r.points.slice(1).map((p, i) => ({ a: r.points[i]!, b: p })));
+    for (const g of baked?.ground ?? []) {
+      if (!g.wet) continue;
+      const k = baked!.coarse;
+      // Which way the river goes in this piece. A pond only trembles
+      const [mx, my] = [(g.x + (g.w * k) / 2) / TW, (g.y + (g.h * k) / 2) / TH];
+      let way = { x: 0.12, y: 0.05 };
+      let near = 26;
+      for (const l of lines) {
+        const d = Math.hypot((l.a[0] + l.b[0]) / 2 - mx, (l.a[1] + l.b[1]) / 2 - my);
+        if (d >= near) continue;
+        near = d;
+        const n = Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]) || 1;
+        way = { x: (l.b[0] - l.a[0]) / n, y: (l.b[1] - l.a[1]) / n };
+      }
+      const [W, H] = [g.w * k, g.h * k];
+      if (settings.quality === 'low') {
+        const px = new Uint8ClampedArray(g.wet);
+        for (let i = 3; i < px.length; i += 4) px[i] = px[i] ? 255 : 0;
+        const s = new Sprite(single({ w: g.w, h: g.h, px }));
+        s.position.set(g.x, g.y);
+        s.scale.set(k);
+        this.net!.add(s, stage.decals, g.x, g.y, g.x + W, g.y + H);
+        this.calm(g.x, g.y, W, H);
+        continue;
+      }
+      this.net!.add(river(g.wet, g.w, g.h, k, g, way), stage.decals, g.x, g.y, g.x + W, g.y + H);
+      this.running = true;
+    }
+  }
+  private running = false;
+  /** Lights on water that does not move. */
+  private calm(x0: number, y0: number, w: number, h: number): void {
+    const { map } = this;
+    for (let y = Math.floor(y0 / TH); y < (y0 + h) / TH; y++) for (let x = Math.floor(x0 / TW); x < (x0 + w) / TW; x++) {
+      const c = map.cell(x, y);
+      if ((c !== 'water' && c !== 'shallow') || hash2(x, y, 3) > 0.3) continue;
+      const s = new Sprite(this.art.dot);
+      s.anchor.set(0.5);
+      s.tint = 0xc8e4f0;
+      s.scale.set(1.8, 0.4);
+      const at = { x: (x + hash2(x, y, 4)) * TW, y: (y + hash2(x, y, 5)) * TH };
+      s.position.set(at.x, at.y);
+      this.net!.add(s, this.stage.shadows, at.x - 6, at.y - 2, at.x + 6, at.y + 2);
+      this.glints.push({ s, x: at.x, y: at.y, seed: hash2(x, y, 6) * 9 });
+    }
+  }
+  /** Whatever the wind can bend: how far, where, and when it answers. */
+  private readonly bending: { s: Sprite; x: number; y: number; soft: number; seed: number }[] = [];
   /** Trees, bushes and flowers that the map file or the countryside put here. */
   private plants(): void {
     const make: Record<string, (kind: string, look: number) => Plant> = { tree, bush, tuft, rock: (_, l) => rock(l), mushroom: (_, l) => mushroom(l) };
@@ -373,6 +447,10 @@ export class Scenery {
       s.position.set(Math.round(p.x), Math.round(p.y));
       s.zIndex = p.y;
       this.place(s, this.stage.sorted);
+      const soft = o.type === 'tuft' ? (o.kind === 'wheat' || o.kind === 'reed' ? 0.34 : 0.26) : o.type === 'bush' ? 0.07 : o.type === 'tree' ? (o.kind === 'charred' ? 0.008 : o.kind === 'cypress' ? 0.05 : 0.032) : 0;
+      const seed = hash2(Math.floor(o.x * 5), Math.floor(o.y * 5), 8) * 7;
+      // On a weak phone only every fourth plant moves
+      if (soft && (settings.quality !== 'low' || (o.type !== 'tuft' && seed < 3.5) || seed < 1)) this.bending.push({ s, x: o.x, y: o.y, soft, seed });
       if (this.net && o.type !== 'tree') continue;
       this.standing.push({ s, x: p.x, y: p.y, w: pic.w / 2, h: pic.h, tall: o.type === 'tree', netted: !!this.net });
     }
@@ -638,6 +716,11 @@ export class Scenery {
     hot.blendMode = 'add';
     hot.zIndex = y + 0.5;
     this.place(hot, this.stage.glow);
+    // In the villages people light their lamps when it gets dark
+    if (GLOWS.has(String(o.style)) && !Number(o.burn ?? 0)) {
+      this.windows.push(hot);
+      this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y + 0.9, z: 0.5, r: Math.min(5.6, Number(o.w) * 0.8), colour: 0xff9c48, power: 0.6, flicker: 0.12, night: true });
+    }
     if (o.id) this.named.set(String(o.id), { o, parts: [s, dark, hot] });
     this.standing.push({ s, x: x + p.w / 2 - p.ox, y: y - up, w: p.w / 2, h: p.h, tall: true, netted: !!this.net });
     for (const m of o.burn ? [] : p.smoke) this.trails.push({ x: (x + m.x) / TW, y: o.y, z: (m.y + up) / TW });
@@ -659,6 +742,8 @@ export class Scenery {
     else if (!this.map.data.city?.hurt.pitch) this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) * 0.7, r: Math.min(9, Number(o.w) * 0.8), colour: 0xc8a0b0, power: 0.35, flicker: 0 });
   }
 
+  /** The light behind windows. It comes and goes with the night. */
+  private readonly windows: Sprite[] = [];
   /** Things that move by themselves, such as water. */
   private readonly lively: { s: Sprite; f: Figure; seed: number }[] = [];
   private objects(props: Record<string, Figure>): void {
@@ -690,7 +775,7 @@ export class Scenery {
         const shade = new Sprite(this.art.shadow);
         shade.anchor.set(0.5);
         shade.position.set(Math.round(p.x), Math.round(p.y));
-        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, spring: 3.6, stall: 2, rubble: 2.2 }[id] ?? 1.5);
+        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, spring: 3.6, stall: 2, rubble: 2.2, railside: 0.3, railside_broken: 0.3, streetlight: 0.5, waysign: 0.5, milestone: 0.6, grave_0: 0.6, grave_1: 0.6, flowers_0: 0.6, flowers_1: 0.6, flowers_2: 0.6, handrail: 0.2, parapet: 0.6, parapet_v: 0.5, bench: 1.3, sheaves: 1.1, haystack: 2.2, memorial: 2.2, millwheel: 0.4, rowboat: 0.2, drywall_v: 0.7, coop: 1.4, chest: 1.1, chest_open: 1.1 }[id] ?? 1.5);
         this.place(shade, this.stage.shadows);
       };
       if (o.type === 'council') {
@@ -786,7 +871,13 @@ export class Scenery {
         this.house(o);
         continue;
       }
-      if (o.type === 'brazier') {
+      if (o.type === 'streetlight') {
+        put('streetlight');
+        this.lights.push({ x: o.x + 0.4, y: o.y + 0.3, z: 1.4, r: 4.8, colour: 0xffa850, power: 0.85, flicker: 0.25, night: true });
+      } else if (o.type === 'memorial') {
+        put('memorial');
+        this.lights.push({ x: o.x, y: o.y + 0.8, z: 0.4, r: 3.6, colour: 0xffc080, power: 0.75, flicker: 0.5 });
+      } else if (o.type === 'brazier') {
         put('brazier');
         this.fires.push({ x: o.x, y: o.y, z: 0.86, size: 'medium', seed: this.fires.length * 3 });
         this.lights.push({ x: o.x, y: o.y, z: 0.6, r: 6.2, colour: FIRELIGHT, power: 1, flicker: 1 });
@@ -1006,8 +1097,21 @@ export class Scenery {
         g.s.position.x = g.x + Math.sin(time * 0.4 + g.seed) * 5;
       }
     }
+    wind.extra = this.theme.ash ? 0.28 : 0;
+    const beat = Math.floor(time * (settings.quality === 'high' ? 60 : settings.quality === 'medium' ? 20 : 10));
+    if (beat !== this.blown) {
+      this.blown = beat;
+      for (const b of this.bending) if (b.s.parent && b.s.visible) b.s.skew.x = -wind.at(b.x, b.y, b.seed) * b.soft * (b.s.scale.x < 0 ? -1 : 1);
+    }
+    const lit = 0.1 + 0.9 * Math.min(1, this.dark * 1.3);
+    if (Math.abs(lit - this.glowing) > 0.01) {
+      this.glowing = lit;
+      for (const s of this.windows) s.alpha = lit;
+    }
+    if (this.running) flow(time, this.sun, this.dark, this.gleam, wind.power * wind.way);
     const h = toPicture(hero.x, hero.y);
     for (const l of this.lively) {
+      if (!l.s.parent) continue;
       const next = l.f.at('idle', 0, time + l.seed).body;
       if (l.s.texture !== next) l.s.texture = next;
     }
@@ -1059,10 +1163,16 @@ export class Scenery {
     for (const l of this.lights) this.drawLight(l, time, lights);
   }
 
+  private blown = -1;
+  private glowing = -1;
+  /** How much sun there is on the water, and the colour of the sky in it. */
+  sun = 1;
+  gleam: [number, number, number] = [0.6, 0.75, 0.9];
   /** Outdoors, fires and lamps reach further once it is dark. 0 by day, 1 at night. */
   dark = 0;
 
   drawLight(l: Light, time: number, lights: Batch): void {
+    if (l.night && this.dark < 0.12) return;
     const p = toPicture(l.x, l.y, l.z);
     const reach = l.r * TW * (1 + this.dark * 0.3);
     if (!this.stage.sees(p.x, p.y, reach)) return;
@@ -1070,6 +1180,6 @@ export class Scenery {
     const f = l.flicker * (settings.quality === 'low' ? 0.5 : 1);
     const wave = 1 - f * 0.1 + f * 0.1 * (Math.sin(time * 9.1 + seed) * 0.6 + Math.sin(time * 23.7 + seed * 2) * 0.4);
     const size = (reach * 2 * wave) / 96;
-    lights.draw(this.art.light, p.x, p.y, { sx: size, sy: size * 0.82, tint: l.colour, alpha: Math.min(1, l.power * wave * (1 + this.dark * 0.5) * (this.theme.snow ? 0.5 : 1)) });
+    lights.draw(this.art.light, p.x, p.y, { sx: size, sy: size * 0.82, tint: l.colour, alpha: Math.min(1, l.power * wave * (l.night ? Math.min(1, this.dark * 1.4) : 1) * (1 + this.dark * 0.5) * (this.theme.snow ? 0.5 : 1)) });
   }
 }

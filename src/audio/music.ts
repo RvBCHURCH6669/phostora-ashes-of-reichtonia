@@ -373,6 +373,10 @@ export class Music {
     const d = this.decks.find((x) => !x.leaving);
     return { track: this.track, file: d?.file ?? '', time: d?.el.currentTime ?? 0, decks: this.decks.length, running: this.ctx?.state === 'running' && !!d && !d.el.paused, level: this.level, ducked: this.ducked };
   }
+  /** The clock and the speakers, for everything that is not music. Null until the first tap. */
+  get context(): AudioContext | null {
+    return this.ctx;
+  }
   /** The last step before the speakers. */
   get output(): AudioNode | null {
     return this.ctx ? this.volume : null;
@@ -395,7 +399,7 @@ export class Music {
   }
 
   private get asleep(): boolean {
-    return document.hidden || this.level === 0;
+    return document.hidden || (this.level === 0 && settings.master * settings.effects === 0);
   }
 
   private mix(time = 0.15): void {

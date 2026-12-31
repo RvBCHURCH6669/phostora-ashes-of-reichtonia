@@ -36,3 +36,9 @@ tower every 50 km or so, and small roads join them.
 ## Names that differ
 The map writes a few names in another way than the story does. The game uses the story's spelling: Aeriador (not
 "Aeridor"), Midstad (not "Mid Stat"), Sundarian (not "Sondaria"), Reichtonia (not "Rechtonia").
+
+## Whose flag flies where (said by the designer on 2026-12-31)
+- **Del'Dacia**: the Sundarians, and the only yellow flag. **Silverwood**: Silvacin, black and silver, a kingdom of its own.
+- **Phosteria** and **Vektoran**: dwarven holds. **Midstad**: green, Brandaria. **Tripolis**: Reichtonia.
+- **Athanor** and **Port Zenith**: blue, Aeriador.
+- The north-east continent is the **Hidden Elven Isles**. Nobody goes there: only its outline and its name show, in the fog.

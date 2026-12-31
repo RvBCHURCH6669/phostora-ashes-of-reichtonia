@@ -6,21 +6,15 @@ import { Column, type Road } from './road';
 import type { Story } from './story';
 
 type Many = { low: number; medium: number; high: number };
-/** Who comes along from each village, those with weapons first. */
-export const PEOPLE: Record<string, string[]> = {
-  erlen: ['citizen_b', 'farmer_spear', 'farm_woman', 'citizen_d'],
-  kornau: ['farmer_bow', 'farm_woman', 'farmer_spear', 'citizen_a', 'citizen_e'],
-  konrad: ['old_legionary', 'farm_woman', 'citizen_b'],
-  stein: ['farm_elder', 'farmer_spear', 'farm_woman', 'citizen_d', 'farmer_bow'],
-  hoch: ['farmer_bow', 'farmer_bow', 'farmer_spear', 'farmer_spear', 'farm_elder', 'farm_woman'],
-};
-const ARMED = new Set(['farmer_spear', 'farmer_bow', 'old_legionary']);
+const ARMED = new Set(['farmer_spear', 'farmer_bow', 'old_legionary', 'legionary']);
 
 export interface Muster {
   column: Column;
   lucian: Actor;
   /** One more person walks along. They come from `at`, or have been there all the time. */
   enrol(who: string, at: Point | null): void;
+  /** An animal that has decided to come along. */
+  follow(kind: string, at: Point | null): void;
 }
 
 /** Lucian and his people on the road: two wagons, Highlanders on both sides, and everybody who was saved on the way. */
@@ -46,7 +40,15 @@ export function muster(s: Story, road: Road, start: number, clans: Many, most: M
     const a = ARMED.has(who) ? fighter(w, who, at?.x ?? 0, at?.y ?? 0, Math.PI, 5) : w.join(who, '', 'folk', at?.x ?? 0, at?.y ?? 0, 40);
     column.add(a, back, side, !!at);
   };
+  const follow = (kind: string, at: Point | null): void => {
+    const a = w.join(kind, '', 'folk', at?.x ?? 0, at?.y ?? 0, 40);
+    a.r = 0.3;
+    column.add(a, 0.4, 0.9, !!at);
+  };
   // Whoever came along before is still there
-  for (const v of story.march.villages) if (flags[v.id]) for (const who of PEOPLE[v.id]!) enrol(who, null);
-  return { column, lucian, enrol };
+  for (const v of story.march.stops) if (flags[v.id]) {
+    for (const who of v.who) enrol(who, null);
+    if ('pet' in v && v.pet) follow(v.pet, null);
+  }
+  return { column, lucian, enrol, follow };
 }

@@ -116,8 +116,18 @@ export class Column {
     return a;
   }
 
-  /** One step. `goal` is how far along the road its head should be. */
-  tick(goal: number, pace: number): void {
+  /** Everybody is `s` metres along the road at once. Only for moments in which nobody looks at them. */
+  jump(s: number): void {
+    this.s = s;
+    for (const m of [...this.wagons, ...this.walkers]) {
+      const p = this.road.at(Math.max(0, s - m.back), m.side);
+      m.a.put(p.x, p.y);
+      m.a.angle = p.angle;
+    }
+  }
+  /** One step. `goal` is how far along the road its head should be. Whoever is far behind hurries. */
+  tick(goal: number, given: number): void {
+    const pace = given * (goal - this.s > 12 ? 1.45 : 1);
     const step = this.halted ? 0 : Math.max(0, Math.min(pace * TICK, goal - this.s));
     this.s += step;
     this.moving = step > pace * TICK * 0.2;
@@ -127,8 +137,10 @@ export class Column {
       const far = Math.hypot(p.x - m.a.x, p.y - m.a.y);
       const v = Math.min(pace * 1.25, far * 8);
       const angle = Math.atan2(p.y - m.a.y, p.x - m.a.x);
-      m.a.wx = Math.cos(angle) * v;
-      m.a.wy = Math.sin(angle) * v;
+      // Nothing holds a wagon up: the road is theirs, and whatever lies on it is pushed aside
+      m.a.wx = m.a.wy = 0;
+      m.a.x += Math.cos(angle) * v * TICK;
+      m.a.y += Math.sin(angle) * v * TICK;
       m.a.angle = p.angle;
       m.a.play(v > 0.3 ? 'walk' : 'idle', Math.max(0.6, v / 3));
     }

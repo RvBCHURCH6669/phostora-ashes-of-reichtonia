@@ -9,21 +9,21 @@ import { clouds } from './noise';
 // and brochs. The second ring is the old town of Edinburgh: tall soot-black tenements with crow steps, corbelled turrets
 // and forests of chimney pots. The third is Dublin: Georgian terraces, a cathedral, and round towers with pointed caps.
 
-type Roof = (u: number, t: number, lit: number) => number;
+export type Roof = (u: number, t: number, lit: number) => number;
 const FIRE = [0x7a1c14, 0xd8481c, 0xff9a34, 0xffe08a];
 const PALE = 0xb4a898;
 
 // ---- What every house needs ----
 
 /** Has the fire eaten this part of the roof? */
-function lost(s: Site, x: number, t: number, wide: number, deep: number): boolean {
+export function lost(s: Site, x: number, t: number, wide: number, deep: number): boolean {
   const { burn, look } = s.plan;
   if (!burn || burn > 2) return burn === 3 && Math.hypot(x / wide - 0.62, (t / deep - 0.5) * 0.8) < 0.16 + clouds(x * 0.1, t * 0.1, look, 2) * 0.1;
   const v = clouds(x * 0.055 + look * 3, t * 0.07, look + 40, 2);
   const mid = 1 - Math.hypot((x / wide - 0.5) * 1.5, (t / deep - 0.55) * 1.3);
   return v * 0.7 + mid * (burn === 2 ? 0.95 : 0.6) > (burn === 2 ? 0.72 : 0.7);
 }
-function inside(s: Site, x: number, y: number, u: number, t: number): void {
+export function inside(s: Site, x: number, y: number, u: number, t: number): void {
   const { burn } = s.plan;
   const beam = Math.abs((((u % 13) + 13) % 13) - 6) < 1.4 || Math.abs((((t % 17) + 17) % 17) - 8) < 1.2;
   const hot = clouds(u * 0.12, t * 0.12, 71, 2);
@@ -32,13 +32,13 @@ function inside(s: Site, x: number, y: number, u: number, t: number): void {
   if (!beam && burn < 3 && (burn === 1 || hot > 0.62)) s.shine(x, y, c, burn === 1 ? 230 : 130);
 }
 /** Fires on what burns, soot and a hole on what has burnt. */
-function ablaze(s: Site, wide: number, wall: number, deep: number): void {
+export function ablaze(s: Site, wide: number, wall: number, deep: number): void {
   const n = Math.max(2, Math.round(wide / 34));
   if (s.plan.burn === 1) for (let i = 0; i < n; i++) s.fire(wide * (0.16 + (0.68 * i) / Math.max(1, n - 1)), wall + deep * (0.2 + 0.45 * hash2(i, s.plan.look, 5)), i % 2 ? 'medium' : 'large');
   else if (s.plan.burn === 2) s.fire(wide * 0.45, wall + deep * 0.25, 'medium');
 }
 /** A small deep window with a stone frame. Some have light in them. */
-function pane(s: Site, x: number, y: number, w: number, h: number, frame = PALE, bars = true): void {
+export function pane(s: Site, x: number, y: number, w: number, h: number, frame = PALE, bars = true): void {
   const { burn } = s.plan;
   const lit = burn === 1 || (burn !== 2 && burn !== 4 && hash2(x | 0, y | 0, s.plan.look + 3) > 0.62);
   if (burn === 1 || burn === 2) for (let j = 0; j < 12; j++) for (let i = -1; i <= w; i++) if (hash2(x + i, y + j, 5) > 0.3 + j * 0.055) s.put(x + i, y + h + 1 + j, mix(0x1c1218, 0x4a3a40, j / 14));
@@ -56,7 +56,7 @@ function pane(s: Site, x: number, y: number, w: number, h: number, frame = PALE,
   }
 }
 /** A plank door in a stone frame, with iron bands. */
-function plankDoor(s: Site, x: number, w: number, h: number, wood: number, round = false, y0 = 0, frame = PALE): void {
+export function plankDoor(s: Site, x: number, w: number, h: number, wood: number, round = false, y0 = 0, frame = PALE): void {
   const open = s.plan.burn === 2;
   for (let j = 0; j < h + 2; j++) for (let i = -2; i < w + 2; i++) {
     const up = round ? Math.max(0, j - (h - w / 2)) : 0;
@@ -74,7 +74,7 @@ function plankDoor(s: Site, x: number, w: number, h: number, wood: number, round
   }
 }
 /** A roof that slopes toward us, its ridge along the back. */
-function slope(s: Site, x0: number, wide: number, y0: number, deep: number, roof: Roof, over = 4, whole = false): void {
+export function slope(s: Site, x0: number, wide: number, y0: number, deep: number, roof: Roof, over = 4, whole = false): void {
   for (let t = 0; t < deep; t++) for (let x = -over; x < wide + over; x++) {
     if (!whole && t > 5 && t < deep - 4 && lost(s, x + over, t, wide + over * 2, deep)) {
       inside(s, x0 + x, y0 + t, x + 40, t);
@@ -85,7 +85,7 @@ function slope(s: Site, x0: number, wide: number, y0: number, deep: number, roof
   }
 }
 /** A front with a gable: the ridge runs away from us. `step` is the size of the crow steps, 0 for a plain edge. */
-function gable(s: Site, x0: number, wide: number, wall: number, pitch: number, deep: number, roof: Roof, face: Paint, step: number, cap = PALE): number {
+export function gable(s: Site, x0: number, wide: number, wall: number, pitch: number, deep: number, roof: Roof, face: Paint, step: number, cap = PALE): number {
   const mid = wide / 2;
   const apex = wall + mid * pitch;
   for (let x = -3; x < wide + 3; x++) {
@@ -106,7 +106,7 @@ function gable(s: Site, x0: number, wide: number, wall: number, pitch: number, d
   return apex;
 }
 /** A chimney with a row of clay pots, and a little smoke stain. */
-function stack(s: Site, x: number, y: number, w: number, h: number, pots: number, stone: Paint): void {
+export function stack(s: Site, x: number, y: number, w: number, h: number, pots: number, stone: Paint): void {
   if (!s.p.smoke.length) s.p.smoke.push({ x: x + w / 2, y: y + h + 5 });
   s.box(x, y, w, h, (i, j) => (j > h - 3 ? dim(PALE, j > h - 2 ? 1.05 : 0.7) : dim(stone(i + x, j + y), i < w * 0.5 ? 1 : 0.7)));
   for (let k = 0; k < pots; k++) {
@@ -115,7 +115,7 @@ function stack(s: Site, x: number, y: number, w: number, h: number, pots: number
   }
 }
 /** A round corner turret that hangs on corbels, with a pointed slate cap. */
-function bartizan(s: Site, cx: number, y: number, r: number, h: number, stone: Paint, roof: Roof, high: number, light = true): void {
+export function bartizan(s: Site, cx: number, y: number, r: number, h: number, stone: Paint, roof: Roof, high: number, light = true): void {
   for (let j = 0; j < h; j++) {
     const w = j < 11 ? 1.5 + (j / 11) * (r - 1.5) : r;
     for (let x = -w; x <= w; x++) s.put(cx + x, y + j, dim(stone(x * 1.3 + 90 + cx, y + j), (0.56 + 0.62 * Math.max(0, Math.cos((x / r + 0.4) * 1.3))) * (j < 11 && j % 4 === 0 ? 0.66 : 1)));
@@ -124,7 +124,7 @@ function bartizan(s: Site, cx: number, y: number, r: number, h: number, stone: P
   spire(s, cx, y + h, r + 2, high, roof);
 }
 /** A pointed round roof with a gilded tip. */
-function spire(s: Site, cx: number, y: number, r: number, h: number, roof: Roof, bell = 0.92): void {
+export function spire(s: Site, cx: number, y: number, r: number, h: number, roof: Roof, bell = 0.92): void {
   for (let j = 0; j < h; j++) {
     const w = r * (1 - j / h) ** bell;
     for (let x = -w; x <= w; x++) s.put(cx + x, y + j - Math.sqrt(Math.max(0, 1 - (x / (r + 0.1)) ** 2)) * 2.4, roof(x * (r / Math.max(2, w)) + 40, j, 0.6 + 0.6 * Math.max(0, Math.cos((x / r + 0.45) * 1.4))));
@@ -132,7 +132,7 @@ function spire(s: Site, cx: number, y: number, r: number, h: number, roof: Roof,
   for (let j = 0; j < 6; j++) s.put(cx, y + h - 1 + j, j > 3 ? 0xe8c060 : 0x8a6a30);
 }
 /** Hangs a flag or a narrow banner on a front. */
-function drape(s: Site, cx: number, top: number, kind: FlagKind, slim = true): void {
+export function drape(s: Site, cx: number, top: number, kind: FlagKind, slim = true): void {
   const p = slim ? narrow(0.1, kind) : hanging(0.1, kind);
   for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
     const i = (y * p.w + x) * 4;
@@ -140,14 +140,14 @@ function drape(s: Site, cx: number, top: number, kind: FlagKind, slim = true): v
   }
 }
 /** A board with a picture, hung on an iron arm. */
-function signboard(s: Site, x: number, y: number, kind: number): void {
+export function signboard(s: Site, x: number, y: number, kind: number): void {
   for (let i = 0; i < 12; i++) s.put(x + i, y + 11, 0x26222a);
   const board = [0x2f6a44, 0x8a3030, 0x2c4a80, 0xa87828, 0x5a3a70][kind % 5]!;
   const ART = [['.####.', '#....#', '######', '#.##.#', '.####.'], ['..##..', '.####.', '######', '.####.', '..##..'], ['#....#', '##..##', '.####.', '..##..', '.####.'], ['######', '#.##.#', '#.##.#', '.####.', '..##..'], ['..#...', '.###..', '#####.', '..#...', '.###..']][kind % 5]!;
   s.box(x + 2, y, 10, 9, (i, j) => (i === 0 || j === 0 || i === 9 || j === 8 ? 0xd8b050 : ART[6 - j]?.[i - 2] === '#' ? 0xf0dca0 : board));
 }
 /** Barrels, crates and sacks beside a door. */
-function clutter(s: Site, x: number, n: number): void {
+export function clutter(s: Site, x: number, n: number): void {
   for (let k = 0; k < n; k++) {
     const r = hash2(k, x | 0, s.plan.look);
     if (r > 0.5) s.box(x + k * 9, 0, 8, 10, (i, j) => (j % 5 === 1 ? 0x4a4450 : dim(0x8a5c38, [0.7, 1, 1.15, 1.1, 1, 0.86, 0.7, 0.56][i]!)));

@@ -6,6 +6,8 @@ import { hawk, wolf } from './beasts';
 import { bake, type Picture, type Shape } from './bake';
 import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
 import { brazier, hellThrall, HOUND_CLIPS, hound, imp, knightStatue } from './demons';
+import * as A from './farm';
+import { BEASTS, beast, BIRD_CLIPS, fowl, FOWLS, frog, GRAZER_CLIPS, HOP_CLIPS, HUNTER_CLIPS, owl, rabbit } from './fauna';
 import * as F from './furniture';
 import { BRUTE_CLIPS, burningLegion, FLY_CLIPS, infernalHexer, pitBrute, wingedFiend } from './legion';
 import * as H from './highland';
@@ -97,8 +99,32 @@ const THINGS: FigureDef[] = [
   thing('fallen_0', 52, 24, 13, () => H.fallen(0)), thing('fallen_1', 52, 24, 13, () => H.fallen(1)), thing('fallen_2', 52, 24, 13, () => H.fallen(2)), thing('basket', 20, 32, 9, H.basket),
 ];
 
+const FARM: FigureDef[] = [
+  { ...thing('millwheel', 70, 66, 14, () => A.millwheel(0)), clips: { idle: { frames: 8, fps: 9, loop: true } }, shapes: (_, t) => A.millwheel(t) },
+  { ...thing('rowboat', 56, 34, 14, () => A.rowboat(0)), clips: { idle: { frames: 6, fps: 3, loop: true } }, shapes: (_, t) => A.rowboat(t) },
+  { ...thing('owl', 16, 22, 5, () => A.bench()), clips: { idle: { frames: 8, fps: 2.4, loop: true } }, shapes: (_, t) => owl(t) },
+  thing('bench', 30, 24, 8, A.bench), thing('trough', 34, 24, 9, A.trough), thing('beehive', 32, 30, 8, A.beehive), thing('handcart', 46, 34, 12, A.handcart), thing('drywall', 40, 24, 8, () => A.drywall()), thing('drywall_v', 18, 44, 18, () => A.drywall(true)),
+  thing('railside', 14, 44, 18, () => A.railside()), thing('railside_broken', 18, 44, 18, () => A.railside(true)), thing('wattle', 40, 20, 6, A.wattle), ...[0, 1, 2].map((i) => thing(`vines_${i}`, 42, 30, 7, () => A.vines(i))), ...[0, 1, 2].map((i) => thing(`greens_${i}`, 38, 20, 7, () => A.greens(i))),
+  thing('sheaves', 26, 28, 9, A.sheaves), thing('haystack', 42, 52, 14, A.haystack), thing('milestone', 16, 26, 7, A.milestone), thing('waysign', 34, 38, 6, A.waysign), thing('grave_0', 16, 22, 7, () => A.grave(0)), thing('grave_1', 16, 22, 7, () => A.grave(1)), thing('memorial', 42, 52, 15, A.memorial),
+  ...[0, 1, 2].map((i) => thing(`flowers_${i}`, 18, 22, 7, () => A.flowers(i))), thing('washing', 38, 24, 11, A.washing), thing('parapet', 34, 22, 6, () => A.parapet()), thing('parapet_v', 18, 38, 14, () => A.parapet(true)), thing('handrail', 40, 24, 6, A.handrail), thing('coop', 34, 34, 14, A.coop), thing('streetlight', 26, 44, 7, A.streetlight),
+  thing('chest', 26, 26, 9, () => A.chest(false)), thing('chest_open', 26, 32, 9, () => A.chest(true)), thing('hides', 40, 36, 6, A.hides),
+];
+/** The animals. Their pictures are as large as they are long. */
+const FAUNA: FigureDef[] = [
+  ...Object.entries(BEASTS).map(([id, b]): FigureDef => {
+    const ppm = 16.5;
+    const half = Math.ceil((b.long / 2 + Math.max(b.neck + b.head * 2 + b.snout, b.tailLong) + 0.14) * ppm);
+    const high = Math.ceil((b.high + b.deep + b.neck * b.rise + b.head * 2 + b.ears + (b.horns === 'antlers' ? 0.5 : 0.1)) * ppm);
+    const low = Math.ceil((b.long / 2 + b.neck) * ppm * 0.62) + 4;
+    const hunts = id === 'bear' || id === 'boar';
+    return { id, w: half * 2, h: high + low, ox: half, oy: high, ppm, clips: hunts ? HUNTER_CLIPS : GRAZER_CLIPS, shapes: (c, t, f) => beast(b, c, t, f) };
+  }),
+  ...Object.entries(FOWLS).map(([id, b]): FigureDef => ({ id, w: Math.ceil(24 * b.size + 10), h: Math.ceil((20 + b.neck * 18) * b.size + 14), ox: Math.ceil(12 * b.size + 5), oy: Math.ceil((14 + b.neck * 18) * b.size + 7), ppm: 18, clips: BIRD_CLIPS, shapes: (c, t) => fowl(b, c, t) })),
+  { id: 'rabbit', w: 20, h: 22, ox: 10, oy: 15, ppm: 20, clips: HOP_CLIPS, shapes: (c, t) => rabbit(c, t) }, { id: 'squirrel', w: 20, h: 22, ox: 10, oy: 15, ppm: 20, clips: HOP_CLIPS, shapes: (c, t) => rabbit(c, t, true) }, { id: 'frog', w: 14, h: 14, ox: 7, oy: 9, ppm: 21, clips: HOP_CLIPS, shapes: (c, t) => frog(c, t) },
+];
+
 /** Demons that only some places need. They are drawn when a chapter asks for them. */
-export const LATE: readonly string[] = ['lamp_out', 'siege_ladder', 'pinned_0', 'pinned_1', 'pinned_2', 'demon_lord', 'long_table', 'long_table_bare', 'high_seat', 'pallet', 'family_room', 'stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
+export const LATE: readonly string[] = ['lamp_out', 'siege_ladder', 'pinned_0', 'pinned_1', 'pinned_2', 'demon_lord', 'long_table', 'long_table_bare', 'high_seat', 'pallet', 'family_room', 'stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2', ...FARM.map((f) => f.id), ...FAUNA.map((f) => f.id)];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
@@ -132,7 +158,7 @@ export const FIGURES: Record<string, FigureDef> = {
   trader: { id: 'trader', w: 58, h: 60, ox: 29, oy: 48, ppm: 17, clips: { idle: { frames: 4, fps: 4, loop: true } }, shapes: (_, t, f) => trader(t, f) },
   log: { id: 'log', w: 36, h: 18, ox: 18, oy: 12, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => log() },
   brazier: { id: 'brazier', w: 32, h: 32, ox: 16, oy: 26, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => brazier() },
-  ...Object.fromEntries(THINGS.map((t) => [t.id, t])),
+  ...Object.fromEntries([...THINGS, ...FARM, ...FAUNA].map((t) => [t.id, t])),
 };
 
 /** Every picture of one move seen from one side, with its glow. */

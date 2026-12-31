@@ -74,6 +74,8 @@ export type WorldEvent =
   /** Dust from the ceiling, a hole in it, and a weapon lying on the floor (or picked up, when x is not a number). */
   | { type: 'dust'; x: number; y: number }
   | { type: 'crash'; x: number; y: number }
+  /** Somebody steps or falls into water. */
+  | { type: 'splash'; x: number; y: number; power: number }
   | { type: 'weapon'; x: number; y: number }
   /** Something burning comes down from a roof and lands after `time` seconds. What is left of it stays. */
   /** Somebody throws something small, such as a flask, from one place and height to another. */
@@ -680,7 +682,9 @@ export class World {
     let widest = 0;
     for (const a of live) widest = Math.max(widest, a.r + a.length / 2);
     for (const a of this.actors) {
-      const pace = paceOf(a);
+      const wades = !a.riding && !a.aloft && a.z <= 0.1 && this.map.cell(a.x, a.y) === 'shallow';
+      const pace = paceOf(a) * (wades ? 0.62 : 1);
+      if (wades && Math.hypot(a.wx, a.wy) > 0.5 && (this.ticks + a.id * 7) % 17 === 0 && Math.hypot(a.x - this.hero.x, a.y - this.hero.y) < 16) this.emit({ type: 'splash', x: a.x, y: a.y, power: a.r > 0.6 ? 1.4 : 0.6 });
       const [x, y] = [a.x, a.y];
       a.x += (a.wx * pace + a.kx) * TICK;
       a.y += (a.wy * pace + a.ky) * TICK;

@@ -108,12 +108,40 @@ class WorldChart extends Chart {
       g.stroke();
       g.setLineDash([]);
     }
+    // Fog over what nobody may know. The coast shows through it, and no more
+    for (const m of atlas.mist) {
+      const [X, Y] = this.pair(m.x, m.y);
+      const veil = g.createRadialGradient(0, 0, 0.2, 0, 0, 1);
+      veil.addColorStop(0, 'rgb(238 232 216 / 78%)');
+      veil.addColorStop(0.72, 'rgb(232 226 210 / 74%)');
+      veil.addColorStop(1, 'rgb(228 220 200 / 0%)');
+      g.save();
+      g.translate(X, Y);
+      g.scale(m.rx * k * 1.16, m.ry * k * 1.16);
+      g.fillStyle = veil;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+      for (let i = 0; i < 26; i++) {
+        // Banks that drift slowly round, each at its own pace
+        const a = i * 2.4 + this.time * (0.018 + (i % 5) * 0.005);
+        const r = Math.sqrt((i + 0.5) / 26) * 1.02;
+        const [x, y] = [X + Math.cos(a) * r * m.rx * k, Y + Math.sin(a) * r * m.ry * k];
+        const s = (9 + (i % 4) * 3.4) * k;
+        const puff = g.createRadialGradient(x, y, 0, x, y, s);
+        puff.addColorStop(0, 'rgb(250 246 236 / 46%)');
+        puff.addColorStop(1, 'rgb(250 246 236 / 0%)');
+        g.fillStyle = puff;
+        g.fillRect(x - s, y - s, s * 2, s * 2);
+      }
+      words(g, m.name, X, Y, k * 5 * m.size, m.turn, 'rgb(84 74 96 / 88%)', k * 0.8);
+    }
     const near = k > 7.5;
     const s = Math.min(1.5, 0.55 + k * 0.05);
     for (const q of [...atlas.places].sort((a, b) => a.y - b.y)) {
       const p = this.at(q.x, q.y);
       if (p.x < -60 || p.y < -60 || p.x > this.w + 60 || p.y > this.h + 80) continue;
       const on = this.chosen?.id === q.id;
+      if (q.kind === 'mist') continue;
       if (!this.known(q)) {
         g.beginPath();
         g.arc(p.x, p.y, 9 * s, 0, 7);
@@ -133,6 +161,7 @@ class WorldChart extends Chart {
         g.stroke();
       }
       if (q.kind !== 'land') this.town(g, q.kind, p, s);
+      else if (!q.flag) continue;
       if (q.flag) pennant(g, q.flag, p.x + (q.kind === 'land' ? 0 : 10 * s), p.y, s * (on ? 1.18 : 1), on ? 3 : 0);
       if (q.kind !== 'land' && (near || q.kind === 'capital' || on)) words(g, q.name, p.x, p.y + 17 * s, 14 * Math.min(1.5, s * 1.05), 0, '#2c1710');
     }
@@ -172,7 +201,7 @@ class WorldChart extends Chart {
     let near = 30 / this.zoom;
     for (const q of atlas.places) {
       // The flag can be touched as well as the town under it
-      const d = Math.min(Math.hypot(q.x - p.x, q.y - p.y), q.flag ? Math.hypot(q.x + 14 / this.zoom - p.x, q.y - 24 / this.zoom - p.y) : 99);
+      const d = Math.min(Math.hypot(q.x - p.x, q.y - p.y), q.flag ? Math.hypot(q.x + 14 / this.zoom - p.x, q.y - 24 / this.zoom - p.y) : 99) - (q.kind === 'mist' ? 30 : 0);
       if (d < near) [near, best] = [d, q];
     }
     this.choose(best);

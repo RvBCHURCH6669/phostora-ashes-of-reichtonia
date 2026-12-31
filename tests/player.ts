@@ -14,6 +14,7 @@ import { Flow } from '../src/world/flow';
 import { GameMap } from '../src/world/map';
 import { mapData } from '../src/world/maps';
 import numbers from '../data/story.json';
+import { placeOf, type Stop } from '../src/story/march';
 import { Road } from '../src/story/road';
 import { think, type Skill } from './bot';
 
@@ -99,12 +100,16 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       const foe = w.foes().filter((a) => a.alert && !a.shy).sort((a, b) => a.gap(hero.x, hero.y) - b.gap(hero.x, hero.y))[0];
       if ((story.goal === t('goal.chase') || story.goal === t('goal.river')) && foe) return foe;
       const s0 = way!.near(hero).s;
-      const next = numbers.march.villages.find((v) => (o.help ?? []).includes(v.id) && !flags[v.id] && way!.near(v).s > s0 - 16);
-      const doors: Record<string, Point> = { erlen: { x: 155, y: 15.4 }, kornau: { x: 135, y: 45.4 }, konrad: { x: 92.4, y: 17 }, stein: { x: 73.4, y: 46.6 }, hoch: { x: 38.4, y: 19 } };
+      const along = (v: Stop): number => way!.near(placeOf(map.data, v)).s;
+      const stops = [...(numbers.march.stops as unknown as Stop[])].sort((a, b) => along(a) - along(b));
+      const next = stops.find((v) => (o.help ?? []).includes(v.id) && !flags[v.id] && along(v) > s0 - 16);
       // Once somebody has turned off the road for a village, they see it through
-      if (next && (heading === next.id || way!.near(next).s < s0 + 7)) {
-        heading = next.id;
-        return doors[next.id]!;
+      if (next) {
+        const p = placeOf(map.data, next);
+        if (heading === next.id || way!.near(p).s < s0 + 7) {
+          heading = next.id;
+          return { x: p.x, y: p.y + 0.9 };
+        }
       }
       const n = way!.near(hero);
       return n.off > 3 ? way!.at(n.s) : way!.at(Math.min(way!.length - 8, n.s + 7));

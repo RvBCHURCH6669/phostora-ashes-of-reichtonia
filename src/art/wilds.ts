@@ -1,11 +1,9 @@
 import { hash2, Rng } from '../core/rng';
-import type { GameMap } from '../world/map';
-import { fieldEdge, mood, pondEdge, roadEdge } from '../world/grow';
 import { charred } from './wagon';
 import { bake, type Picture } from './bake';
-import { dim, mix } from './colour';
+import { dim } from './colour';
 import { clouds } from './noise';
-import { blank, dot, TH, TW } from './tiles';
+import { blank, dot } from './tiles';
 
 /** A picture that stands on the ground. `ox`, `oy` is the spot where it touches. */
 export interface Plant extends Picture {
@@ -13,32 +11,36 @@ export interface Plant extends Picture {
   oy: number;
 }
 
-const LEAVES: Record<string, readonly number[]> = {
+export const LEAVES: Record<string, readonly number[]> = {
   rose: [0x3f0d3a, 0x6f1550, 0xa8226c, 0xd63a88, 0xf264a6, 0xff98c4, 0xffcfe2],
   crimson: [0x360a1c, 0x651022, 0x981a28, 0xc72d30, 0xe6523c, 0xf78a58, 0xffc28e],
   amber: [0x40150f, 0x782a14, 0xb04a1a, 0xda7224, 0xf09a3a, 0xffc463, 0xffe8a4],
   green: [0x10241e, 0x1b3d2a, 0x2d5a34, 0x497b3e, 0x709f4c, 0x9fc264, 0xd2e48e],
   ash: [0x1a1418, 0x2c2226, 0x443438, 0x5c484a, 0x786060, 0x94807a, 0xb4a298],
   snow: [0x14222e, 0x1e3a44, 0x34525c, 0x6e8c9a, 0xb0c4d4, 0xdce8f2, 0xffffff],
+  apple: [0x1c3a1c, 0x2c5a28, 0x437a34, 0x5f9a42, 0x86b854, 0xb4d674, 0xe0f0a8],
+  blossom: [0x4a3038, 0x8a6070, 0xc08898, 0xe0b0bc, 0xf4ccd4, 0xfce4e8, 0xffffff],
   olive: [0x1c2a24, 0x33463a, 0x52664c, 0x748a62, 0x98aa7c, 0xbcc89c, 0xdee4c4],
   pine: [0x0b1c26, 0x11303a, 0x1b484c, 0x2b645c, 0x45846e, 0x6fa688, 0xa6cda6],
 };
 /** What grows here after the fire. */
-const BURNT: Record<string, readonly number[]> = {
+export const BURNT: Record<string, readonly number[]> = {
   green: [0x24291e, 0x3c4230, 0x565a3c, 0x74744c, 0xb8aa80],
   gold: [0x33261c, 0x57422c, 0x7c6038, 0xa88650, 0xe0c890],
   rose: [0x231c1e, 0x3a2e2e, 0x524240, 0x6e5a52, 0xa08c7c],
 };
 const BARK = [0x1c0f1e, 0x38202c, 0x563440, 0x7a4d50, 0xa06f64];
-const GRASS: Record<string, readonly number[]> = {
+export const GRASS: Record<string, readonly number[]> = {
   green: [0x1a3626, 0x2f5c34, 0x4f8646, 0x84ae56, 0xe2d8a0],
   gold: [0x3a321e, 0x6a582c, 0x9c823a, 0xceb05a, 0xf4e6b0],
   rose: [0x163840, 0x265c58, 0x448474, 0x7cb094, 0xe0dcc0],
   ash: [0x231c1e, 0x3a2e2e, 0x54423e, 0x786258, 0xa8968a],
+  wheat: [0x7a5a20, 0xa87c2c, 0xd0a040, 0xe8c45c, 0xfbe69a],
+  reed: [0x24402c, 0x3c6438, 0x5e8a48, 0x90a85c, 0x8a5a34],
 };
 
 /** How big a shadow camp things and stones throw. */
-const SHADE: Record<string, number> = { rock: 0.7, tent: 1.6, cart: 1.4, lamp: 0.6, waystone: 0.7, board: 1.1, trader: 0.7, hay: 0.7, pots: 0.5 };
+export const SHADE: Record<string, number> = { rock: 0.7, tent: 1.6, cart: 1.4, lamp: 0.6, waystone: 0.7, board: 1.1, trader: 0.7, hay: 0.7, pots: 0.5 };
 
 const plant = (w: number, h: number): Plant => ({ ...blank(w, h), ox: w >> 1, oy: h - 3 });
 
@@ -101,9 +103,10 @@ export function tree(kind: string, look: number): Plant {
   const ramp = LEAVES[kind] ?? LEAVES.green!;
   if (kind === 'pine' || kind === 'snow') return pine(ramp, rng, look);
   if (kind === 'cypress') return cypress(look);
-  const size = [1, 1.2, 0.84][look]!;
+  const fruit = kind === 'apple' || kind === 'blossom';
+  const size = [1, 1.2, 0.84][look]! * (fruit ? 0.72 : 1);
   const p = plant(Math.round(80 * size), Math.round(98 * size));
-  const tall = Math.round(30 * size);
+  const tall = Math.round((fruit ? 21 : 30) * size);
   trunk(p, tall + 12, 4 * size, look);
   const cy = p.oy - tall - 23 * size;
   const puffs: Puff[] = [];
@@ -118,6 +121,13 @@ export function tree(kind: string, look: number): Plant {
   // Dark leaves deep inside, so the sky does not shine through
   for (let y = -17 * size; y <= 17 * size; y++) for (let x = -21 * size; x <= 21 * size; x++) if ((x / (21 * size)) ** 2 + (y / (17 * size)) ** 2 < 1) dot(p, Math.round(p.ox + x), Math.round(cy + y), hash2((x + 99) >> 1, (y + 99) >> 1, look) > 0.6 ? ramp[1]! : ramp[0]!);
   foliage(p, puffs, ramp, look * 7 + kind.length);
+  if (kind === 'apple' || kind === 'blossom') for (const q of puffs) for (let n = 0; n < 3; n++) {
+    // Fruit, or flowers in spring
+    const x = Math.round(q.x + rng.range(-q.r, q.r) * 0.7);
+    const y = Math.round(q.y + rng.range(-q.r, q.r) * 0.6);
+    if (kind === 'apple') for (const [dx, dy, c] of [[0, 0, 0xe8483a], [1, 0, 0xc42c2c], [0, 1, 0xa8202a], [1, 1, 0x7a141e]] as const) dot(p, x + dx, y + dy, c);
+    else for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]] as const) dot(p, x + dx, y + dy, rng.chance(0.6) ? 0xfff0f4 : 0xf4b8c8);
+  }
   outline(p, dim(ramp[0]!, 0.55));
   return p;
 }
@@ -230,6 +240,9 @@ function heather(look: number): Plant {
 }
 export function tuft(kind: string, look: number): Plant {
   if (kind === 'lupin') return lupin(look);
+  if (kind === 'poppy') return poppy(look);
+  if (kind === 'reed') return reed(look);
+  if (kind === 'wheat') return wheat(look);
   if (kind === 'heather') return heather(look);
   const p = plant(26, 24);
   const ramp = GRASS[kind]!;
@@ -245,6 +258,49 @@ export function tuft(kind: string, look: number): Plant {
       dot(p, x, p.oy - y, k > 0.8 && b.seed ? ramp[4]! : ramp[Math.min(3, Math.floor(0.4 + k * 3.7))]!);
       if (k > 0.82 && b.seed && y % 2) dot(p, x + (b.l > 0 ? 1 : -1), p.oy - y, dim(ramp[4]!, 0.86));
     }
+  }
+  return p;
+}
+
+/** Ears of corn, heavy enough to bow. */
+function wheat(look: number): Plant {
+  const p = plant(20, 24);
+  const rng = new Rng(look * 71 + 3);
+  const g = GRASS.wheat!;
+  for (const b of Array.from({ length: 13 }, () => ({ x: rng.range(-6.5, 6.5), t: rng.range(12, 18), l: rng.range(-0.1, 0.16) })).sort((a, c) => c.t - a.t)) for (let y = 0; y < b.t; y++) {
+    const k = y / b.t;
+    const x = Math.round(p.ox + b.x + b.l * y * k);
+    dot(p, x, p.oy - y, k > 0.66 ? g[k > 0.86 ? 4 : 3]! : g[k < 0.3 ? 0 : 1 + (x & 1)]!);
+    if (k > 0.68 && y % 2) dot(p, x + (b.l > 0 ? 1 : -1), p.oy - y, g[2]!);
+  }
+  return p;
+}
+/** Reeds with brown heads, at the edge of the water. */
+function reed(look: number): Plant {
+  const p = plant(22, 32);
+  const rng = new Rng(look * 83 + 9);
+  const g = GRASS.reed!;
+  for (const b of Array.from({ length: 12 }, () => ({ x: rng.range(-7, 7), t: rng.range(13, 27), l: rng.range(-0.1, 0.1), head: rng.chance(0.4) })).sort((a, c) => c.t - a.t)) for (let y = 0; y < b.t; y++) {
+    const k = y / b.t;
+    const x = Math.round(p.ox + b.x + b.l * y);
+    const top = b.head && k > 0.76 && k < 0.95;
+    dot(p, x, p.oy - y, top ? g[4]! : g[Math.min(3, Math.floor(0.5 + k * 3))]!);
+    if (top) dot(p, x + 1, p.oy - y, dim(g[4]!, 0.7));
+  }
+  return p;
+}
+/** Poppies, a handful of red in the green. */
+function poppy(look: number): Plant {
+  const p = plant(22, 20);
+  const rng = new Rng(look * 59 + 1);
+  for (let i = 0; i < 16; i++) {
+    const x = p.ox + rng.int(-7, 7);
+    for (let y = 0; y < rng.int(4, 9); y++) dot(p, x + (y > 5 ? rng.int(-1, 1) : 0), p.oy - y, GRASS.green![rng.int(1, 3)]!);
+  }
+  for (let i = 0; i < 4 + (look % 3); i++) {
+    const [x, y] = [p.ox + rng.int(-7, 6), p.oy - rng.int(8, 14)];
+    for (let j = y; j < p.oy; j += 1) dot(p, x, j, GRASS.green![2]!);
+    for (const [dx, dy, c] of [[-1, 0, 0xc4222c], [0, 0, 0x3a1018], [1, 0, 0xe03a34], [0, -1, 0xf05a48], [-1, -1, 0xe84438], [1, -1, 0xf06a50], [0, 1, 0xa01824], [-2, 0, 0xb01c28], [2, 0, 0xc82a2c]] as const) dot(p, x + dx, y + dy, c);
   }
   return p;
 }
@@ -271,173 +327,6 @@ function lupin(look: number): Plant {
     }
   }
   outline(p, 0x120a2a);
-  return p;
-}
-
-/** The whole meadow as one picture: grass, road, water, flowers and the shade under the trees. */
-export function paintMeadow(map: GameMap): Picture {
-  const plan = map.data.grow!;
-  const seed = plan.seed;
-  const p = blank(map.w * TW, map.h * TH);
-  const road = new Float32Array(p.w * p.h);
-  const tone = new Float32Array(p.w * p.h);
-  // The slow shapes are worked out on a coarse grid and blended in between
-  const STEP = 4;
-  const gw = Math.ceil(p.w / STEP) + 2;
-  const gh = Math.ceil(p.h / STEP) + 2;
-  const grid = (f: (x: number, y: number) => number): Float32Array => {
-    const g = new Float32Array(gw * gh);
-    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) g[y * gw + x] = f((x * STEP) / TW, (y * STEP) / TH);
-    return g;
-  };
-  const at = (g: Float32Array, x: number, y: number): number => {
-    const fx = x / STEP;
-    const fy = y / STEP;
-    const i = Math.floor(fy) * gw + Math.floor(fx);
-    const u = fx % 1;
-    const v = fy % 1;
-    return (g[i]! * (1 - u) + g[i + 1]! * u) * (1 - v) + (g[i + gw]! * (1 - u) + g[i + gw + 1]! * u) * v;
-  };
-  const roadG = grid((x, y) => roadEdge(plan, x, y) + (clouds(x * 0.9, y * 0.9, seed + 2, 2) - 0.5) * 0.9);
-  const pondG = grid((x, y) => pondEdge(plan, x, y) + (clouds(x * 0.8, y * 0.8, seed + 3, 2) - 0.5) * 0.12);
-  const moodG = grid((x, y) => mood(x, y, seed));
-  const toneG = grid((x, y) => clouds(x * 0.35, y * 0.4, seed + 8, 3));
-  const G = plan.burnt ? BURNT : GRASS;
-  const cropG = plan.fields ? grid((x, y) => fieldEdge(plan, x, y) + (clouds(x * 0.7, y * 0.7, seed + 4, 2) - 0.5) * 1.1) : null;
-  const goldG = grid((x, y) => clouds(x * 0.13 + 3, y * 0.15, seed + 12, 2));
-  // Long shadows, cast to the lower right by a low sun
-  const shadeG = new Float32Array(gw * gh);
-  const cast = (x: number, y: number, rx: number, ry: number, k: number): void => {
-    const x0 = Math.max(0, Math.floor(((x - rx) * TW) / STEP));
-    const x1 = Math.min(gw - 1, Math.ceil(((x + rx) * TW) / STEP));
-    const y0 = Math.max(0, Math.floor(((y - ry) * TH) / STEP));
-    const y1 = Math.min(gh - 1, Math.ceil(((y + ry) * TH) / STEP));
-    for (let gy = y0; gy <= y1; gy++) {
-      for (let gx = x0; gx <= x1; gx++) {
-        const dx = ((gx * STEP) / TW - x) / rx;
-        const dy = ((gy * STEP) / TH - y - dx * rx * 0.24) / ry;
-        const d = Math.hypot(dx, dy) + (hash2(gx, gy, 31) - 0.5) * 0.22;
-        if (d < 1) shadeG[gy * gw + gx] = Math.max(shadeG[gy * gw + gx]!, k * Math.min(1, (1 - d) * 4));
-      }
-    }
-  };
-  for (const o of map.data.objects) {
-    if (o.type === 'tree') {
-      if (o.kind === 'charred') {
-        cast(o.x + 0.2, o.y + 0.1, 0.9, 0.4, 0.5);
-        cast(o.x + 1.6, o.y + 0.6, 1.7, 0.2, 0.34);
-        continue;
-      }
-      const size = o.kind === 'pine' ? 0.8 : 1;
-      cast(o.x + 0.2, o.y + 0.1, 1.5, 0.9, 0.6);
-      cast(o.x + 1.3, o.y + 0.5, 1.5, 0.3, 0.5);
-      cast(o.x + 3.1 * size, o.y + 1.05, 2.1 * size, 1.15 * size, 0.55);
-    } else if (o.type === 'bush') cast(o.x + 0.7, o.y + 0.3, 1.5, 0.6, 0.55);
-    else if (SHADE[o.type]) cast(o.x + SHADE[o.type]! * 0.8, o.y + 0.35, SHADE[o.type]! * 1.5, SHADE[o.type]! * 0.5, 0.5);
-  }
-  // `k` (0 to 1) decides close calls, so one kind of grass thins out slowly into the next
-  const kindAt = (x: number, y: number, k: number): string => (at(moodG, x, y) > 0.05 + k * 0.9 ? 'rose' : at(goldG, x, y) > 0.47 + k * 0.16 ? 'gold' : 'green');
-  for (let y = 0; y < p.h; y++) {
-    for (let x = 0; x < p.w; x++) {
-      const i = y * p.w + x;
-      const r = at(roadG, x, y);
-      const w = at(pondG, x, y);
-      const t = at(toneG, x, y);
-      const m = at(moodG, x, y);
-      road[i] = Math.min(r, (w - 1) * 5);
-      tone[i] = t;
-      const grain = hash2(x, y, 21);
-      let c: number;
-      if (w < 1.05 && r < 0.45 && plan.rivers) {
-        // A bridge of planks, with a rail on both sides
-        const board = Math.floor(x / 6);
-        const edge = r > 0.22;
-        c = edge ? (grain > 0.4 ? 0x3a2620 : 0x5a3c2c) : dim(mix(0x8a6448, 0x6a4a38, hash2(board, 3, seed)), x % 6 === 0 ? 0.5 : 0.84 + hash2(x, y >> 2, seed) * 0.26);
-      } else if (w < 1 && plan.rivers) {
-        // Running water, grey with ash
-        const run = Math.sin(y * 0.22 + clouds(x * 0.08, y * 0.03, 4, 2) * 9);
-        c = mix(0x2c3850, 0x5a7090, 0.4 + run * 0.35);
-        if (hash2(x, y >> 2, 6) > 0.95) c = 0xb8c8d8;
-        c = mix(0x141a28, c, Math.min(1, (1 - w) * 9));
-      } else if (w < 1) {
-        // Still water that holds the evening sky
-        const k = (y / p.h) * 9 + clouds(x * 0.05, y * 0.3, 4, 2) * 1.6;
-        c = mix(0x3a3f8a, 0xa58ade, 0.5 + 0.5 * Math.sin(k * 2.1));
-        if (hash2(x >> 3, y, 6) > 0.93) c = 0xd9ccff;
-        c = mix(0x1c1a48, c, Math.min(1, (1 - w) * 5));
-      } else if (w < 1.07) c = grain > 0.5 ? 0x4c4166 : 0x6e6188;
-      else if (r < 0) {
-        const rut = Math.abs(((r + 9) % 0.8) - 0.4) < 0.1 && t > 0.45;
-        // After the Legion the road is ash and mud
-        c = plan.burnt ? mix(mix(0x7a6858, 0x6a5e58, m), 0x3a302e, 0.2 + (0.6 - t) * 0.9) : mix(mix(0x7a4a3c, 0x8e4468, m), 0x4c2c3c, 0.25 + (0.6 - t) * 0.9);
-        if (rut) c = dim(c, 0.82);
-        if (grain > 0.965) c = mix(c, 0xd8b8b0, 0.6);
-        else if (grain < 0.05) c = dim(c, 0.78);
-        if (r > -0.12) c = dim(c, 0.72);
-      } else if (cropG && at(cropG, x, y) > 0) {
-        // Furrows. Half of the field is black.
-        const row = (y + Math.round(Math.sin(x * 0.02) * 2)) % 7;
-        const black = at(goldG, x, y) > 0.5;
-        c = dim(mix(black ? 0x2e2426 : 0x5c4434, black ? 0x443436 : 0x86664a, t), row < 2 ? 0.62 : row > 5 ? 1.18 : 1);
-        if (grain > 0.97) c = black ? 0x8a3a20 : 0xc8a868;
-      } else {
-        const g = G[kindAt(x, y, hash2(x >> 1, y >> 1, 5))]!;
-        c = mix(g[1]!, g[2]!, t);
-        if (grain > 0.8) c = g[2]!;
-        else if (grain < 0.2) c = g[0]!;
-      }
-      const s = at(shadeG, x, y);
-      if (s > 0) c = mix(c, 0x121038, Math.min(0.62, s));
-      dot(p, x, y, c);
-    }
-  }
-  const deep = (c: number, s: number): number => mix(c, 0x121038, Math.min(0.62, s));
-  // Blades of grass, from the far side to the near side, so they overlap the right way
-  const rng = new Rng(seed + 1);
-  for (let y = 2; y < p.h; y++) {
-    const n = Math.floor(p.w / 9);
-    for (let j = 0; j < n; j++) {
-      const x = rng.int(0, p.w - 1);
-      const i = y * p.w + x;
-      if (road[i]! < rng.range(-0.12, 0.3)) continue;
-      if (cropG && at(cropG, x, y) > 0) continue;
-      const g = G[kindAt(x, y, rng.next())]!;
-      const tall = 2 + Math.floor((tone[i]! + rng.next()) * 3.4);
-      const s = at(shadeG, x, y);
-      for (let k = 0; k < tall; k++) {
-        let c = g[Math.min(k === tall - 1 && x % 5 === 0 ? 4 : 3, 1 + Math.floor((k / tall) * 3 + tone[i]! * 0.7))]!;
-        if (s > 0) c = deep(c, s);
-        dot(p, x + (k === tall - 1 && x % 3 === 0 ? 1 : 0), y - k, c);
-      }
-    }
-  }
-  // Flowers in drifts, and petals fallen under the rose trees
-  const COLOURS = [0xf8f2ff, 0xc9a2ff, 0xff9ccc, 0xffd27a, 0xff6a6a];
-  for (let k = 0; k < (plan.burnt ? 0 : p.w * p.h * 0.013); k++) {
-    const x = rng.int(0, p.w - 1);
-    const y = rng.int(4, p.h - 2);
-    const i = y * p.w + x;
-    if (road[i]! < 0.15) continue;
-    const patch = clouds((x / TW) * 0.4, (y / TH) * 0.4, seed + 30, 2);
-    if (patch < 0.55) continue;
-    const c = COLOURS[Math.floor(clouds((x / TW) * 0.25, (y / TH) * 0.25, seed + 33, 2) * 9) % 5]!;
-    const s = 1 - at(shadeG, x, y) * 0.6;
-    dot(p, x, y, dim(c, s));
-    dot(p, x, y + 1, dim(c, s * 0.62));
-    if (k % 3 === 0) dot(p, x + 1, y, dim(c, s * 0.86));
-  }
-  for (const o of map.data.objects) {
-    if (o.type !== 'tree' || o.kind === 'pine' || o.kind === 'green' || o.kind === 'charred') continue;
-    const ramp = LEAVES[String(o.kind)]!;
-    for (let k = 0; k < 34; k++) {
-      const a = rng.range(0, 6.28);
-      const d = Math.sqrt(rng.next()) * 3;
-      const x = Math.round((o.x + Math.cos(a) * d) * TW);
-      const y = Math.round((o.y + Math.sin(a) * d) * TH);
-      dot(p, x, y, ramp[rng.int(3, 5)]!);
-      if (k % 2) dot(p, x + 1, y, ramp[2]!);
-    }
-  }
   return p;
 }
 

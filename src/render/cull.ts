@@ -1,10 +1,10 @@
-import type { Container, Sprite } from 'pixi.js';
+import type { Container } from 'pixi.js';
 
 /** Size of one square of the net, in pixels. */
 const NET = 384;
 
 interface Kept {
-  s: Sprite;
+  s: Container;
   layer: Container;
   on: boolean;
 }
@@ -21,7 +21,7 @@ export class Cull {
   count = 0;
 
   /** `reach` is how far the picture sticks out from its place. Large pictures belong to several squares. */
-  add(s: Sprite, layer: Container, x0: number, y0: number, x1: number, y1: number): void {
+  add(s: Container, layer: Container, x0: number, y0: number, x1: number, y1: number): void {
     const k: Kept = { s, layer, on: false };
     this.count++;
     for (let y = Math.floor(y0 / NET); y <= Math.floor(y1 / NET); y++) for (let x = Math.floor(x0 / NET); x <= Math.floor(x1 / NET); x++) {

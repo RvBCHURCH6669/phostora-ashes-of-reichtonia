@@ -24,7 +24,9 @@ import { Batch } from './batch';
 import { ELEMENTS, Magic } from './magic';
 import { Particles } from './particles';
 import type { Light, Scenery } from './scenery';
+import { Flutter } from './flutter';
 import { Sky } from './sky';
+import { wind } from './wind';
 import type { Stage } from './stage';
 
 export interface WeaponArt {
@@ -127,6 +129,7 @@ export class View {
   private readonly pillars: { actor: Actor; age: number }[] = [];
   readonly sky: Sky;
   private readonly magic: Magic;
+  private readonly flutter: Flutter | null;
   /** How many picture pixels the weapon hand is above the ground. A minotaur holds a sword higher than a goblin does. */
   gripUp = 13;
   private readonly cam = { x: 0, y: 0, ready: false };
@@ -146,7 +149,9 @@ export class View {
     private readonly loot: LootArt,
   ) {
     this.particles = new Particles(art.dot);
-    this.sky = new Sky(stage, scenery, this.particles);
+    this.sky = new Sky(stage, scenery);
+    // Where there is no war, small things fly about
+    this.flutter = (scenery.map.data.grow || scenery.map.data.open) && !scenery.theme.ash ? new Flutter(stage, scenery, scenery.map) : null;
     this.shadows = new Batch(stage.shadows);
     this.floor = new Batch(stage.decals);
     this.sorted = new Batch(stage.sorted);
@@ -171,6 +176,12 @@ export class View {
     const P = this.particles;
     if (this.magic.react(e)) return;
     switch (e.type) {
+      case 'splash': {
+        const k = e.power;
+        P.burst(Math.round(5 + k * 5), e.x, e.y, 0.1, 1.2 + k, { tint: 0xe8f6ff, tint2: 0x7ab0cc, fall: 9, vz: 2 + k, life: 0.4, size: 1 });
+        this.rings.push({ x: e.x, y: e.y, r: 0.6 + k * 0.5, age: 0, life: 0.6, tint: 0xd8f0ff, broken: false });
+        return;
+      }
       case 'dust':
         // Grit trickles from the ceiling
         for (let i = 0; i < 7; i++) P.add({ x: e.x + (Math.random() - 0.5) * 1.2, y: e.y + (Math.random() - 0.5) * 0.6, z: 2.6 + Math.random(), vz: -1.4 - Math.random() * 2, fall: 4, tint: 0xb8b0c0, tint2: 0x6a6274, life: 1.1, alpha: 0.8 });
@@ -577,6 +588,7 @@ export class View {
   /** `alpha` is how far we are between two game updates. */
   draw(world: World, alpha: number, dt: number): void {
     this.time += dt;
+    wind.update(dt);
     if (world.wallTop !== !!deck.lift) {
       const { map } = world;
       deck.lift = world.wallTop ? (x, y) => Math.max(0, map.rise(x, y, 9)) : null;
@@ -613,6 +625,7 @@ export class View {
     this.drawPillars(dt);
     this.drawSlashes(dt, alpha);
     this.particles.draw(this.above, this.glow);
+    this.flutter?.draw(this.time, dt, this.above, this.glow);
     this.ambientEmbers();
     this.drawWords(dt);
     this.drawBoxes(world);
@@ -1245,23 +1258,23 @@ export class View {
   /** Embers drift up from the lava and fires all the time. */
   private ambientEmbers(): void {
     const trail = Math.random() < 0.3 ? this.scenery.someTrail() : null;
-    if (trail) this.particles.add({ x: trail.x + (Math.random() - 0.5) * 0.5, y: trail.y, z: trail.z, picture: this.art.smoke[Math.floor(Math.random() * this.art.smoke.length)]!, tint: 0x9a94a4, tint2: 0xc8c8d8, vx: 0.45, vz: 1.2, life: 4, size: 0.6, grow: 0.8, alpha: 0.45 });
+    if (trail) this.particles.add({ x: trail.x + (Math.random() - 0.5) * 0.5, y: trail.y, z: trail.z, picture: this.art.smoke[Math.floor(Math.random() * this.art.smoke.length)]!, tint: 0x9a94a4, tint2: 0xc8c8d8, vx: wind.way * wind.power * 1.3, vz: 1.2, life: 4, size: 0.6, grow: 0.8, alpha: 0.45 });
     if (this.scenery.theme.ash) {
       const k = 1 / (PPM * SQUASH);
       const spot = (): { x: number; y: number } => ({ x: (this.cam.x + (Math.random() - 0.5) * this.stage.viewW * 1.1) / PPM, y: (this.cam.y + (Math.random() - 0.5) * this.stage.viewH) * k });
       if (settings.quality !== 'low' && !this.lean) for (let i = 0; i < 3; i++) {
         const f = this.scenery.someFire();
-        if (f) this.particles.add({ x: f.x + (Math.random() - 0.5), y: f.y, z: f.z + 1.6, picture: this.art.smoke[Math.floor(Math.random() * this.art.smoke.length)]!, tint: 0x54464e, tint2: 0x2a2228, vx: 0.5 + Math.random() * 0.5, vz: 1.3 + Math.random(), life: 3.4, size: 1.1, grow: 1.1, alpha: 0.4 });
+        if (f) this.particles.add({ x: f.x + (Math.random() - 0.5), y: f.y, z: f.z + 1.6, picture: this.art.smoke[Math.floor(Math.random() * this.art.smoke.length)]!, tint: 0x54464e, tint2: 0x2a2228, vx: wind.way * wind.power * (1 + Math.random() * 1.2), vz: 1.3 + Math.random(), life: 3.4, size: 1.1, grow: 1.1, alpha: 0.4 });
       }
-      if (Math.random() < 0.34) this.particles.add({ ...spot(), z: 3 + Math.random() * 3, vx: 0.5 + Math.random() * 0.6, vz: -0.55, life: 6, tint: Math.random() < 0.5 ? 0xb8acb0 : 0x786c74, tint2: 0x5a5058, alpha: 0.7 });
-      if (Math.random() < 0.3) this.particles.add({ ...EMBERS, ...spot(), z: 0.4 + Math.random() * 2, vx: 0.6 + Math.random(), vz: 0.7 + Math.random(), life: 3 });
+      if (Math.random() < 0.34) this.particles.add({ ...spot(), z: 3 + Math.random() * 3, vx: wind.way * wind.power * (1 + Math.random()), vz: -0.55, life: 6, tint: Math.random() < 0.5 ? 0xb8acb0 : 0x786c74, tint2: 0x5a5058, alpha: 0.7 });
+      if (Math.random() < 0.3) this.particles.add({ ...EMBERS, ...spot(), z: 0.4 + Math.random() * 2, vx: wind.way * wind.power * (1 + Math.random() * 1.6), vz: 0.7 + Math.random(), life: 3 });
     }
     const leaves = this.scenery.theme.leaves;
     if (leaves && Math.random() < 0.3) {
       // Leaves and petals let go of the trees and drift across the view
       const k = 1 / (PPM * SQUASH);
       this.particles.add({
-        x: (this.cam.x + (Math.random() - 0.4) * this.stage.viewW) / PPM, y: (this.cam.y + (Math.random() - 0.2) * this.stage.viewH) * k, z: 3 + Math.random() * 2, vx: -0.7 - Math.random() * 0.8, vz: -0.5, drag: 0, life: 5.5, size: 1, tint: leaves[Math.floor(Math.random() * leaves.length)]!,
+        x: (this.cam.x + (Math.random() - 0.4) * this.stage.viewW) / PPM, y: (this.cam.y + (Math.random() - 0.2) * this.stage.viewH) * k, z: 3 + Math.random() * 2, vx: wind.way * (0.3 + wind.power * (1.4 + Math.random())), vz: -0.5, drag: 0, life: 5.5, size: 1, tint: leaves[Math.floor(Math.random() * leaves.length)]!,
       });
     }
     for (const l of this.scenery.lights) {

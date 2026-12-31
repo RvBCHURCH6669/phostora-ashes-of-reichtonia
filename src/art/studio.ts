@@ -36,6 +36,9 @@ class Studio {
   house(plan: Extract<Job, { kind: 'house' }>['plan']): Promise<Done['house']> {
     return this.ask({ kind: 'house', plan }, () => true, false) as Promise<Done['house']>;
   }
+  country(map: string, night: number, open: boolean, x: number, y: number, w: number, h: number, coarse: number): Promise<Done['country']> {
+    return this.ask({ kind: 'country', map, night, open, x, y, w, h, coarse }, () => true, false) as Promise<Done['country']>;
+  }
   walls(night: number, from: number, to: number): Promise<Done['walls']> {
     return this.ask({ kind: 'walls', night, from, to }, () => true, false) as Promise<Done['walls']>;
   }
