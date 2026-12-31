@@ -6,6 +6,7 @@ import { cove } from './cove';
 import { crossing } from './crossing';
 import { march } from './march';
 import { MIDFOLK, WATCH } from './citizens';
+import { greatHall } from './greatHall';
 import { midstad } from './midstad';
 import { pass } from './pass';
 import { theWall } from './wall';
@@ -41,11 +42,34 @@ export interface ChapterPlan {
 const CLANS = ['highlander_a', 'highlander_b', 'highlander_f', 'highlander_bow'];
 const FRIENDS = ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian'];
 const LEFT_ATHANOR = { side: 'brandaria', ewan: true, stirred: true, stood: true };
-const SAVED_ALL = { ...LEFT_ATHANOR, survivors: 30, erlen: 1, kornau: 1, konrad: 1, stein: 1, hoch: 1 };
+export const SAVED_ALL = { ...LEFT_ATHANOR, survivors: 30, erlen: 1, kornau: 1, konrad: 1, stein: 1, hoch: 1 };
 const VILLAGERS = ['farmer_spear', 'farmer_bow', 'farm_woman', 'farm_elder', 'old_legionary'];
 const CROWD = ['citizen_a', 'citizen_b', 'citizen_c', 'citizen_d', 'citizen_e'];
 const KEEPERS = ['legionary', 'centurion', 'highlander_calm', 'highlander_calm_f', 'dwarf_guard', 'dwarf_guard_f', 'sun_guard', 'silva_guard'];
 const AT_THE_DOORS = { cast: [...AT_DOORS, 'ewan_calm'], speakers: DOOR_SPEAKERS };
+const FOES = ['burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute'];
+const LINE = [...CLANS, 'captain_aila', 'wounded', ...FOES];
+/** Who else is there on the days and in the nights of the siege. */
+const TRADERS = ['mid_smith', 'mid_nurse', 'quartermaster', 'old_seer'];
+const CLIMB = [...LINE, 'rory', 'rory_up', 'rory_low', 'siege_ladder'];
+const DEAD = [...LINE, 'pinned_0', 'pinned_1', 'pinned_2'];
+const DARK = ['lamp', 'lamp_out', 'pots', 'hellhound', 'mid_old', 'mid_weaver', 'mid_girl', 'mid_boy', 'long_table_bare', ...FOES];
+const ENDING = [...LINE, 'rider_a', 'rider_b', 'nolan', 'thane', 'dwarf_guard', 'dwarf_guard_f', 'azure', 'azure_woman', 'reich_smith', 'legionary', 'mother_kerr', 'quartermaster', ...MIDFOLK];
+const SIEGE: NonNullable<ChapterPlan['more']> = {
+  day1: { cast: [...CLIMB, ...TRADERS, 'mother_kerr'], speakers: ['captain_aila', 'rory', 'mother_kerr', 'highlander_calm', 'mid_boy', 'mid_monk', 'mid_sergeant'] },
+  night1: { cast: CLIMB, speakers: ['captain_aila', 'rory'] },
+  night1b: { cast: [...LINE, 'siege_ladder'], speakers: ['captain_aila'] },
+  day10: { cast: [...DEAD, ...TRADERS, 'mother_kerr'], speakers: ['captain_aila', 'mother_kerr', 'mid_tam', 'mid_widow', 'mid_nurse'] },
+  night10: { cast: DEAD, speakers: ['captain_aila'] },
+  night10b: { cast: DEAD, speakers: ['captain_aila'] },
+  day20: { cast: [...LINE, ...TRADERS, 'butcher'], speakers: ['captain_aila', 'butcher', 'highlander_calm', 'highlander_calm_f', 'mid_wean', 'mid_smith', 'mid_monk'] },
+  night20: { cast: LINE, speakers: ['captain_aila'] },
+  night35: { cast: DARK, speakers: ['highlander_a'] },
+  night50: { cast: [...LINE, 'demon_lord'], speakers: ['captain_aila', 'lucian'] },
+  night50b: { cast: [...LINE, 'demon_lord'], speakers: ['captain_aila', 'lucian'] },
+  night60: { cast: ENDING, speakers: ['captain_aila', 'lucian'] },
+  ending: { cast: ENDING, speakers: ['lucian'] },
+};
 export const CHAPTERS: Record<string, ChapterPlan> = {
   tripolis_jail: {
     area: 'tripolis_jail', run: cell,
@@ -116,7 +140,15 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
     area: 'midstad', run: midstad,
     cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian', 'lucian_cart', 'piper', ...VILLAGERS, ...CROWD, ...WATCH, ...MIDFOLK, 'highlander_calm', 'highlander_calm_f', 'wagon'],
     speakers: ['decimus', 'ewan', 'lucian', ...story.midstad.talkers.map((x) => String(x[1]))],
+    more: SIEGE,
     day: 0.7,
+    ready: { level: 5, side: 'brandaria', flags: { ...SAVED_ALL, flask: true } },
+  },
+  midstad_hall: {
+    area: 'midstad_hall', run: greatHall,
+    cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian', 'captain_aila', 'quartermaster', 'old_seer', 'mid_old', 'mid_tam', 'mid_weaver', 'mid_drover', 'mid_lass', 'mid_monk', 'mid_widow', 'highlander_calm', 'highlander_calm_f', 'citizen_b', 'citizen_c', ...CLANS],
+    more: { day50: { cast: ['wounded', 'dying_boy', 'mid_nurse', 'mid_smith', 'pallet', 'long_table_bare'], speakers: ['mid_nurse', 'dying_boy', 'highlander_f', 'mid_tam'] } },
+    speakers: ['decimus', 'ewan', 'lucian', 'captain_aila', 'quartermaster', 'old_seer'],
     ready: { level: 5, side: 'brandaria', flags: { ...SAVED_ALL, flask: true } },
   },
 };

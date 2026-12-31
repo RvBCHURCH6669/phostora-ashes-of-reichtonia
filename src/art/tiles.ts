@@ -126,6 +126,15 @@ export const THEMES: Record<string, Theme> = {
     rim: 0xd0cce0,
     runner: [0x142a5e, 0x24489c, 0x2c56b0],
   },
+  /** The great hall of Midstad: worn flagstones, firelight, oak. */
+  greathall: {
+    slabs: [0x847e88, 0x908890, 0x78727e], joint: 0x3e3842,
+    brick: 0x6a6470, wall: 0x7a7480, ledge: 0xa89c98, top: 0x1e181c,
+    ambient: [0.6, 0.52, 0.56],
+    wallHeight: 58,
+    block: [18, 10],
+    runner: [0x10382a, 0x1c5c40, 0x2c7a52],
+  },
   /** The council chamber of Athanor: the picture of the room is painted in council.ts. */
   council: {
     slabs: [0xd8d2e0, 0xe6e0ea, 0xc8c4d4], joint: 0x9a96b0, brick: 0xb8b4c8, wall: 0xc4c0d4, ledge: 0xf0ecf6, top: 0x343c66,

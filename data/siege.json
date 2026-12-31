@@ -1,0 +1,888 @@
+{
+  "deed": {
+    "coins": 8,
+    "xp": 14,
+    "wear": 0.45,
+    "seconds": 17,
+    "again": 22,
+    "saved": 3,
+    "volley": 42
+  },
+  "refill": 7,
+  "bold": 0.55,
+  "cover": 34,
+  "gate": {
+    "barred": 0.34
+  },
+  "cries": [
+    "Leave me. No. Don't leave me.",
+    "I can't feel my legs. Is that good?",
+    "Somebody? Anybody?",
+    "Tell them I held it. Please."
+  ],
+  "last": [
+    "That's all of them! Now YOU!",
+    "In! In! In! Shut it!",
+    "What are you waiting for? An invitation?"
+  ],
+  "shop": {
+    "prices": {
+      "uncommon": 45,
+      "rare": 110,
+      "epic": 230
+    },
+    "sells": 0.3,
+    "wares": 6,
+    "potion": 14,
+    "mostPotions": 9,
+    "food": 25,
+    "foodGives": 3,
+    "mostFood": 12,
+    "oil": 18,
+    "mostOil": 4,
+    "respec": 320
+  },
+  "days": {
+    "1": {
+      "day": 1,
+      "start": [
+        120,
+        127.6
+      ],
+      "goal": [
+        120,
+        212
+      ],
+      "aim": "goal.day1",
+      "light": 0.36,
+      "traders": {
+        "smith": [
+          111,
+          206
+        ],
+        "healer": [
+          128,
+          172
+        ],
+        "supplies": [
+          129,
+          207
+        ],
+        "seer": [
+          126.4,
+          159
+        ]
+      },
+      "folk": [
+        [
+          "day1_isla",
+          "mother_kerr",
+          130.4,
+          181,
+          "once"
+        ],
+        [
+          "day1_ewan_friend",
+          "highlander_calm",
+          114,
+          186
+        ],
+        [
+          "day1_boy",
+          "mid_boy",
+          124.6,
+          164
+        ],
+        [
+          "day1_monk",
+          "mid_monk",
+          112,
+          170
+        ],
+        [
+          "mid_sergeant",
+          "mid_sergeant",
+          126,
+          214.6
+        ]
+      ]
+    },
+    "10": {
+      "day": 10,
+      "start": [
+        120,
+        186
+      ],
+      "goal": [
+        120,
+        213
+      ],
+      "aim": "goal.day10",
+      "light": 0.62,
+      "traders": {
+        "smith": [
+          111,
+          206
+        ],
+        "healer": [
+          128,
+          172
+        ],
+        "supplies": [
+          129,
+          207
+        ],
+        "seer": [
+          126.4,
+          159
+        ]
+      },
+      "folk": [
+        [
+          "day10_aila",
+          "captain_aila",
+          116.4,
+          209,
+          "once"
+        ],
+        [
+          "day10_tam",
+          "mid_tam",
+          124,
+          179
+        ],
+        [
+          "day10_widow",
+          "mid_widow",
+          113,
+          181
+        ],
+        [
+          "day10_nurse",
+          "mid_nurse",
+          130,
+          175
+        ]
+      ]
+    },
+    "20": {
+      "day": 20,
+      "start": [
+        120,
+        160
+      ],
+      "goal": [
+        120,
+        188.6
+      ],
+      "aim": "goal.day20",
+      "light": 0.72,
+      "traders": {
+        "smith": [
+          110,
+          176
+        ],
+        "healer": [
+          131,
+          173
+        ],
+        "supplies": [
+          127.6,
+          164
+        ],
+        "seer": [
+          113,
+          160
+        ]
+      },
+      "folk": [
+        [
+          "day20_aila",
+          "captain_aila",
+          117,
+          187,
+          "once"
+        ],
+        [
+          "day20_soup",
+          "mid_smith",
+          125.4,
+          181
+        ],
+        [
+          "day20_monk",
+          "mid_monk",
+          112.6,
+          168
+        ]
+      ]
+    }
+  },
+  "night1": {
+    "watch": {
+      "defenders": 48,
+      "least": 20,
+      "wear": 25
+    },
+    "posts": [
+      79.6,
+      82,
+      84.4,
+      87,
+      93.2,
+      95.8,
+      98.2,
+      100.6
+    ],
+    "heaps": [
+      84.6,
+      95.6
+    ],
+    "ladders": [
+      81,
+      91.4,
+      99.6
+    ],
+    "between": 0.62,
+    "waves": [
+      {
+        "wait": 2,
+        "heap": {
+          "hell_thrall": 7
+        },
+        "ladders": 1,
+        "climb": {
+          "hell_thrall": 4
+        },
+        "say": "Here they come! Let them come!"
+      },
+      {
+        "wait": 3,
+        "heap": {
+          "hell_thrall": 6,
+          "imp": 5
+        },
+        "ladders": 2,
+        "climb": {
+          "hell_thrall": 5
+        },
+        "say": "Ladders! Push the ladders off!"
+      },
+      {
+        "wait": 3,
+        "heap": {
+          "hell_thrall": 7,
+          "imp": 5
+        },
+        "ladders": 2,
+        "climb": {
+          "burning_legion": 2,
+          "hell_thrall": 4
+        },
+        "say": "Armour! Those are the ones that can fight!"
+      },
+      {
+        "wait": 3,
+        "heap": {
+          "hell_thrall": 8,
+          "imp": 6
+        },
+        "ladders": 3,
+        "climb": {
+          "burning_legion": 3,
+          "hell_thrall": 5
+        },
+        "say": "Until the horn! Only until the horn!"
+      }
+    ],
+    "left": 3,
+    "patience": 38,
+    "cover": {
+      "hell_thrall": 6,
+      "imp": 6,
+      "burning_legion": 1
+    },
+    "coins": 60
+  },
+  "night10": {
+    "watch": {
+      "defenders": 44,
+      "least": 18,
+      "wear": 12
+    },
+    "posts": [
+      [
+        108.5,
+        211.5
+      ],
+      [
+        111.5,
+        213
+      ],
+      [
+        114.6,
+        213.6
+      ],
+      [
+        117.4,
+        214
+      ],
+      [
+        122.8,
+        214
+      ],
+      [
+        125.6,
+        213.6
+      ],
+      [
+        128.6,
+        213
+      ],
+      [
+        131.4,
+        211.5
+      ]
+    ],
+    "dead": [
+      [
+        121.6,
+        212.4
+      ],
+      [
+        115.2,
+        210.6
+      ],
+      [
+        126.4,
+        211
+      ],
+      [
+        118.4,
+        207.4
+      ],
+      [
+        124.2,
+        206.8
+      ]
+    ],
+    "row": [
+      106.4,
+      204.6
+    ],
+    "names": [
+      "That's Hamish Breck. He owed me four coppers.",
+      "Wee Donal. He wasn't wee. That was the joke.",
+      "Alasdair and his brother. Of course. They never went anywhere alone.",
+      "I taught this one to dance. Badly.",
+      "...I don't know him. I should know him."
+    ],
+    "stairs": [
+      [
+        131.6,
+        216
+      ],
+      [
+        108.6,
+        216
+      ]
+    ],
+    "fire": {
+      "every": [
+        2.6,
+        4.6
+      ],
+      "warning": 1.5,
+      "radius": 2.1,
+      "damage": 26,
+      "burn": 6,
+      "wear": 3,
+      "helps": 9
+    },
+    "gate": {
+      "seconds": 105,
+      "every": 2.6,
+      "blow": 0.055
+    },
+    "waves": [
+      {
+        "wait": 5,
+        "spawn": {
+          "imp": 5
+        }
+      },
+      {
+        "wait": 17,
+        "spawn": {
+          "hell_thrall": 6
+        }
+      },
+      {
+        "wait": 19,
+        "spawn": {
+          "imp": 5,
+          "burning_legion": 2
+        }
+      },
+      {
+        "wait": 20,
+        "spawn": {
+          "hell_thrall": 6,
+          "burning_legion": 2
+        }
+      }
+    ],
+    "brute": 1.15,
+    "after": {
+      "hell_thrall": 6,
+      "burning_legion": 2,
+      "imp": 4
+    },
+    "cover": {
+      "hell_thrall": 8,
+      "imp": 5,
+      "burning_legion": 2
+    },
+    "coins": 80
+  },
+  "night20": {
+    "watch": {
+      "defenders": 38,
+      "least": 14,
+      "wear": 19
+    },
+    "weak": 0.72,
+    "order": 0.82,
+    "alley": [
+      135.6,
+      171.2
+    ],
+    "posts": [
+      [
+        109.4,
+        183
+      ],
+      [
+        112.6,
+        184.4
+      ],
+      [
+        115.8,
+        185
+      ],
+      [
+        118.2,
+        185.4
+      ],
+      [
+        122,
+        185.4
+      ],
+      [
+        124.6,
+        185
+      ],
+      [
+        127.8,
+        184.4
+      ],
+      [
+        130.8,
+        183
+      ]
+    ],
+    "roofs": [
+      [
+        108,
+        180
+      ],
+      [
+        132,
+        180
+      ],
+      [
+        113,
+        174
+      ],
+      [
+        127,
+        174
+      ]
+    ],
+    "patience": 40,
+    "waves": [
+      {
+        "wait": 2,
+        "say": "The gate's gone! SHIELDS!",
+        "gate": {
+          "hell_thrall": 9
+        },
+        "air": {
+          "winged_fiend": 2
+        }
+      },
+      {
+        "wait": 4,
+        "say": "Witches! Don't listen to them! DON'T LISTEN!",
+        "gate": {
+          "burning_legion": 3,
+          "infernal_hexer": 2,
+          "hell_thrall": 3
+        },
+        "air": {}
+      },
+      {
+        "wait": 4,
+        "say": "Above you! ABOVE!",
+        "gate": {
+          "imp": 7,
+          "infernal_hexer": 1
+        },
+        "air": {
+          "winged_fiend": 4
+        }
+      },
+      {
+        "wait": 4,
+        "say": "Stay together! Don't let them get you alone!",
+        "gate": {
+          "burning_legion": 3,
+          "hell_thrall": 6
+        },
+        "air": {
+          "winged_fiend": 2
+        }
+      },
+      {
+        "wait": 4,
+        "say": "They're singing. Why are they SINGING?",
+        "gate": {
+          "infernal_hexer": 3,
+          "imp": 5
+        },
+        "air": {
+          "winged_fiend": 2
+        }
+      },
+      {
+        "wait": 4,
+        "say": "One more! Everybody has one more in them!",
+        "gate": {
+          "burning_legion": 4,
+          "infernal_hexer": 2,
+          "hell_thrall": 5
+        },
+        "air": {
+          "winged_fiend": 3
+        }
+      }
+    ],
+    "cover": {
+      "hell_thrall": 7,
+      "imp": 6,
+      "burning_legion": 2
+    },
+    "coins": 100
+  },
+  "night35": {
+    "dark": 0.1,
+    "start": -56,
+    "seconds": 46,
+    "perOil": 10,
+    "torch": [
+      1.7,
+      5
+    ],
+    "lamps": [
+      -34,
+      -10,
+      14,
+      36,
+      56,
+      74
+    ],
+    "lamp": {
+      "r": 6.6,
+      "seconds": 38,
+      "gives": 0.4
+    },
+    "oil": [
+      [
+        -46,
+        93
+      ],
+      [
+        -24,
+        84
+      ],
+      [
+        -17,
+        95
+      ],
+      [
+        -2,
+        85
+      ],
+      [
+        6,
+        95
+      ],
+      [
+        22,
+        83
+      ],
+      [
+        30,
+        95
+      ],
+      [
+        44,
+        84
+      ],
+      [
+        50,
+        95
+      ],
+      [
+        64,
+        84
+      ],
+      [
+        69,
+        95
+      ],
+      [
+        80,
+        86
+      ]
+    ],
+    "oilGives": 0.5,
+    "window": [
+      27,
+      95
+    ],
+    "room": [
+      22,
+      22
+    ],
+    "hounds": 3,
+    "stub": 0.35,
+    "wordsEvery": [
+      6,
+      11
+    ],
+    "coins": 70,
+    "voices": [
+      [
+        "",
+        "Open the door. It's cold out here."
+      ],
+      [
+        "rory",
+        "It's Rory. I can't find my legs. Can you see them?"
+      ],
+      [
+        "",
+        "You there. With the light. We're friends. We're all friends out here."
+      ],
+      [
+        "rory=1",
+        "You told her I was brave. Come and say it to ME."
+      ],
+      [
+        "rory=2",
+        "You told her I was scared. I'm not scared now. Come here."
+      ],
+      [
+        "flask",
+        "Did he like the flask? Tell him Fergus is thirsty."
+      ],
+      [
+        "",
+        "Don't let Reichtonia fall. You promised. You said nothing, and that's a promise."
+      ],
+      [
+        "konrad",
+        "It's Konrad. From the shrine. I prayed for you. Why did you stop walking?"
+      ],
+      [
+        "",
+        "Decimus. DECIMUS. You left the cell door open."
+      ],
+      [
+        "carried_dead",
+        "You carried me. Your hands were warm. Carry me again."
+      ],
+      [
+        "butcher",
+        "I only did it so that we could eat. You ate too."
+      ],
+      [
+        "",
+        "It's going out. We can wait. We're very good at waiting."
+      ],
+      [
+        "",
+        "Mama? Somebody shut the gate. Mama?"
+      ]
+    ],
+    "edge": 1.0,
+    "gust": {
+      "at": 40,
+      "left": 0.24
+    }
+  },
+  "night50": {
+    "watch": {
+      "defenders": 26,
+      "least": 4,
+      "wear": 5
+    },
+    "posts": [
+      [
+        112,
+        146.6
+      ],
+      [
+        115,
+        147.2
+      ],
+      [
+        118,
+        147.4
+      ],
+      [
+        122,
+        147.4
+      ],
+      [
+        125,
+        147.2
+      ],
+      [
+        128,
+        146.6
+      ]
+    ],
+    "from": [
+      120,
+      166
+    ],
+    "seconds": {
+      "story": 170,
+      "normal": 235,
+      "grim": 290
+    },
+    "floor": 0.07,
+    "bleed": 26,
+    "coins": 200,
+    "words": [
+      [
+        "aila",
+        "Hold! HOLD! You're not dead yet, so HOLD!"
+      ],
+      [
+        "ewan",
+        "Is that all, you overgrown candle?"
+      ],
+      [
+        "lucian",
+        "If it sits on my castle, I'm sending it the bill!"
+      ],
+      [
+        "d",
+        "I've had worse jailers!"
+      ],
+      [
+        "aila",
+        "Somebody pick up that shield! ANYBODY!"
+      ],
+      [
+        "ewan",
+        "I'm still bonny! STILL BONNY!"
+      ],
+      [
+        "lucian",
+        "Don't you dare die in front of my door!"
+      ]
+    ],
+    "tough": 2.1,
+    "gifts": {
+      "below": 0.4,
+      "every": 26,
+      "most": {
+        "story": 6,
+        "normal": 4,
+        "grim": 2
+      },
+      "words": [
+        [
+          "lucian",
+          "Catch! And give me back the bottle!"
+        ],
+        [
+          "aila",
+          "Potion! Behind you!"
+        ],
+        [
+          "lucian",
+          "That was my last one. The one before it was also my last one."
+        ],
+        [
+          "aila",
+          "Drink! DRINK!"
+        ]
+      ]
+    }
+  },
+  "night60": {
+    "weak": 0.5,
+    "horde": 58,
+    "riders": 15,
+    "groups": [
+      {
+        "at": 160,
+        "spawn": {
+          "hell_thrall": 8
+        },
+        "who": "ewan",
+        "say": "THROUGH THEM!"
+      },
+      {
+        "at": 174,
+        "spawn": {
+          "burning_legion": 4,
+          "hell_thrall": 4
+        }
+      },
+      {
+        "at": 188,
+        "spawn": {
+          "imp": 7,
+          "hell_thrall": 3
+        },
+        "who": "d",
+        "say": "They're running! They're RUNNING!",
+        "blast": 1
+      },
+      {
+        "at": 204,
+        "spawn": {
+          "pit_brute": 1,
+          "hell_thrall": 5
+        },
+        "who": "ewan",
+        "say": "The big one's MINE! ...Ours! It's OURS!"
+      },
+      {
+        "at": 219,
+        "spawn": {
+          "burning_legion": 5,
+          "imp": 5
+        },
+        "blast": 1
+      }
+    ]
+  },
+  "fireXp": 40
+}

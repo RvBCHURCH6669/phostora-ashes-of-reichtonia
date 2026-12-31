@@ -484,6 +484,35 @@ class BossBrain implements Brain {
         yield* this.wait(0.45);
         return;
       }
+      case 'sweep': {
+        // One blow with something as long as a cart, straight ahead
+        self.angle = toward(self, t);
+        self.play('windup');
+        world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: n('length'), width: n('width'), windup, damage: n('damage'), knock: n('knock'), owner: self, linger: 0.15 });
+        yield* this.wait(windup, flush);
+        self.flush = 0;
+        self.play('attack', 1, true);
+        world.emit({ type: 'shake', power: 5 });
+        for (let k = 2; k < n('length'); k += 2.2) world.emit({ type: 'stomp', x: self.x + Math.cos(self.angle) * k, y: self.y + Math.sin(self.angle) * k, r: 1.6 });
+        yield* this.wait(0.7);
+        return;
+      }
+      case 'summon': {
+        self.play('cast');
+        world.emit({ type: 'roar', actor: self });
+        yield* this.wait(windup, flush);
+        self.flush = 0;
+        for (const id of ['hell_thrall', 'infernal_hexer']) for (let i = 0; i < n(id); i++) {
+          if (world.hunters.length > n('most')) break;
+          const p = world.spotNear(self, 2.5, 6, 0.5);
+          world.emit({ type: 'burst', x: p.x, y: p.y, r: 1 });
+          const b = world.spawn(id, p.x, p.y);
+          b.alert = true;
+          b.poor = true;
+        }
+        yield* this.wait(0.6);
+        return;
+      }
       case 'charge': {
         self.angle = toward(self, t);
         self.play('windup');

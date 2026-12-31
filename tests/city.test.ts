@@ -1,4 +1,5 @@
 import { ATHANOR } from '../src/art/athanor';
+import { GREAT_HALL } from '../src/art/greatHall';
 import { HOUSES } from '../src/art/houses';
 import { MIDSTAD } from '../src/art/midstad';
 import { WHITE_CITY } from '../src/art/whiteCity';
@@ -59,7 +60,11 @@ describe('Midstad', () => {
     }
   });
   it('never shares the name of a house with another city, or one of them gets the wrong houses', () => {
-    const names = [ATHANOR, WHITE_CITY, HOUSES, MIDSTAD].flatMap((x) => Object.keys(x));
+    const names = [ATHANOR, WHITE_CITY, HOUSES, MIDSTAD, GREAT_HALL].flatMap((x) => Object.keys(x));
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+    // And every city only builds in its own style
+    const styles = (id: string): string[] => [...new Set(mapData(id).objects.filter((o) => o.type === 'building').map((o) => String(o.style)))];
+    expect(styles('midstad').filter((n) => !(n in MIDSTAD))).toEqual([]);
+    expect(styles('athanor').filter((n) => n in MIDSTAD)).toEqual([]);
   });
 });

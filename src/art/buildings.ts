@@ -1,5 +1,6 @@
 import { hash2, Rng } from '../core/rng';
 import { ATHANOR } from './athanor';
+import { GREAT_HALL } from './greatHall';
 import { HOUSES } from './houses';
 import { MIDSTAD } from './midstad';
 import { WHITE_CITY } from './whiteCity';
@@ -11,7 +12,7 @@ import { blank, dot } from './tiles';
 /** Houses, temples and gates of Tripolis: Roman stone among steep northern roofs. Drawn from the front, a little from above. */
 export interface BuildingPlan {
   style: 'timber' | 'row' | 'insula' | 'temple' | 'jail' | 'gate' | 'wall' | 'manor' | 'villa' | 'hall' | 'stoa' | 'spire' | 'clanhall' | 'deephall' | 'sunhouse' | 'glasshouse' | 'legate'
-    | 'upper_wall' | 'great_temple' | 'library' | 'tholos' | 'longhall' | 'townhouse' | 'gallery' | 'lighthouse' | 'shipshed' | 'arch' | 'aqueduct' | 'theatre' | 'terrace' | 'baths' | 'monument' | 'pergola'
+    | 'hall_end' | 'upper_wall' | 'great_temple' | 'library' | 'tholos' | 'longhall' | 'townhouse' | 'gallery' | 'lighthouse' | 'shipshed' | 'arch' | 'aqueduct' | 'theatre' | 'terrace' | 'baths' | 'monument' | 'pergola'
     | 'blackhouse' | 'croft' | 'towerhouse' | 'broch' | 'barracks' | 'granary' | 'smithy' | 'kirk' | 'store' | 'tenement' | 'tolbooth' | 'terrace' | 'cathedral' | 'roundtower' | 'castle' | 'bastion' | 'gatetower';
   /** Width, depth and height of the walls, in metres. */
   w: number;
@@ -482,7 +483,7 @@ function wall(plan: BuildingPlan): BuildingPicture {
 export function building(asked: BuildingPlan): BuildingPicture {
   // Whole pixels only, whatever the map says
   const plan = { ...asked, w: Math.round(asked.w * 16) / 16, h: Math.round(asked.h * 16) / 16 };
-  const far = ATHANOR[plan.style] ?? WHITE_CITY[plan.style] ?? HOUSES[plan.style] ?? MIDSTAD[plan.style];
+  const far = ATHANOR[plan.style] ?? WHITE_CITY[plan.style] ?? HOUSES[plan.style] ?? MIDSTAD[plan.style] ?? GREAT_HALL[plan.style];
   if (far) return far.make(new Site(plan, plan.w * 16 + 44, Math.round(far.tall(plan)) + 8, 22));
   switch (plan.style) {
     case 'timber':

@@ -10,7 +10,8 @@ import * as F from './furniture';
 import { BRUTE_CLIPS, burningLegion, FLY_CLIPS, infernalHexer, pitBrute, wingedFiend } from './legion';
 import * as H from './highland';
 import { hero, measure } from './hero';
-import { centaur, stretcher } from './riders';
+import { centaur, halved, horseman, pinned, stretcher } from './riders';
+import { demonLord, LORD_CLIPS } from './demonLord';
 import * as R from './wagon';
 import { EXTRA_CLIPS, PERSON_CLIPS, personPose, type Clip } from './skeleton';
 
@@ -73,6 +74,8 @@ export function figureDef(id: string): FigureDef {
   if (f) return f;
   if (inCast(id)) {
     const c = cast(id);
+    if (c.dress.half) return { id, w: 48, h: 40, ox: 24, oy: 24, ppm: 17.5, sides: [DOWN], clips: { idle: { frames: 2, fps: 1.4, loop: true }, talk: { frames: 4, fps: 3, loop: true } }, shapes: (clip, t, f) => halved(c, c.dress.half === 'up', clip, t, f) };
+    if (c.dress.horse && c.dress.rider) return { id, w: 104, h: 100, ox: 52, oy: 74, ppm: 17.5, clips: { idle: PERSON_CLIPS.idle!, walk: { frames: 8, fps: 15, loop: true } }, shapes: (clip, t, f) => horseman(c, clip, t, f) };
     if (c.dress.horse) return { id, w: 92, h: 92, ox: 46, oy: 70, ppm: 17.5, clips: { idle: PERSON_CLIPS.idle!, walk: { frames: 8, fps: 10, loop: true }, talk: EXTRA_CLIPS.talk! }, shapes: (clip, t, f) => centaur(c, clip, t, f) };
     if (c.dress.carried) return { id, w: 84, h: 74, ox: 42, oy: 48, ppm: 17.5, clips: { idle: { frames: 2, fps: 1.2, loop: true }, walk: PERSON_CLIPS.walk! }, shapes: (clip, t, f) => stretcher(c, clip, t, f) };
     return { ...heroDef(c), id };
@@ -86,16 +89,16 @@ const THINGS: FigureDef[] = [
   thing('bunk', 44, 62, 12, F.bunk), thing('cot', 40, 26, 10, F.cot), thing('bucket', 18, 20, 6, F.bucket), thing('cards', 58, 42, 14, F.cards), thing('stool', 18, 20, 6, F.stool), thing('desk', 46, 44, 14, F.desk),
   thing('shelf', 40, 58, 8, F.shelf), thing('rack', 40, 52, 8, F.rack), thing('crate', 24, 30, 9, F.crate), thing('barrel', 20, 30, 7, F.barrel), thing('rubble', 56, 40, 14, F.rubble), thing('barricade', 60, 42, 10, F.barricade),
   thing('column', 26, 82, 10, () => F.column()), thing('stump', 60, 50, 14, () => F.column(true)), thing('fountain', 70, 84, 26, F.fountain), thing('stall', 50, 56, 12, () => F.stall()), thing('stall_1', 50, 56, 12, () => F.stall(0x2c56b0, [0xe8e0d0, 0x8ab0e0, 0xd8b060])), thing('stall_2', 50, 56, 12, () => F.stall(0xc88a2c, [0xa04a8a, 0xe8d8a0, 0x6a4a8a])), thing('stall_3', 50, 56, 12, () => F.stall(0x3a7a54, [0xe8c0a0, 0xf0f0f4, 0xb06a48])), thing('bollard', 34, 28, 13, F.bollard), thing('cargo', 60, 44, 10, F.cargo),
-  thing('torch', 14, 34, 6, F.torch), thing('chained', 34, 48, 14, F.chained),
+  thing('torch', 14, 34, 6, F.torch), thing('long_table', 72, 50, 20, () => F.longTable()), thing('long_table_bare', 72, 50, 20, () => F.longTable(true)), thing('high_seat', 34, 58, 10, F.highSeat), thing('pallet', 40, 24, 11, F.pallet), thing('chained', 34, 48, 14, F.chained),
   thing('round_table', 94, 86, 36, R.roundTable), thing('throne', 26, 52, 9, R.throne), thing('railing', 40, 24, 6, () => R.railing()), thing('railing_broken', 40, 24, 6, () => R.railing(true)), thing('well', 34, 46, 12, R.well), thing('shrine', 22, 42, 8, R.shrine), thing('scarecrow', 30, 38, 5, R.scarecrow),
-  thing('wreck', 52, 46, 14, R.wreck), thing('ladder', 22, 44, 8, R.ladder), thing('nets', 42, 34, 6, R.nets), thing('beached', 60, 34, 12, R.beached), thing('charred_0', 40, 54, 6, () => R.charred(0)), thing('charred_1', 40, 58, 6, () => R.charred(1)), thing('charred_2', 36, 48, 6, () => R.charred(2)),
+  thing('wreck', 52, 46, 14, R.wreck), thing('ladder', 22, 44, 8, R.ladder), thing('siege_ladder', 26, 102, 26, R.siegeLadder), ...[0, 1, 2].map((i) => thing(`pinned_${i}`, 52, 36, 15, () => pinned(i))), thing('nets', 42, 34, 6, R.nets), thing('beached', 60, 34, 12, R.beached), thing('charred_0', 40, 54, 6, () => R.charred(0)), thing('charred_1', 40, 58, 6, () => R.charred(1)), thing('charred_2', 36, 48, 6, () => R.charred(2)),
   thing('menhir_0', 24, 48, 9, () => H.menhir(0)), thing('menhir_1', 24, 40, 9, () => H.menhir(1)), thing('menhir_2', 24, 48, 9, () => H.menhir(2)), thing('cairn', 30, 30, 11, H.cairn), thing('high_cross', 28, 56, 11, H.highCross), thing('mercat_cross', 62, 108, 27, H.mercatCross),
   thing('dummy', 28, 40, 7, H.dummy), thing('anvil', 24, 26, 8, H.anvil), thing('peat', 34, 28, 10, H.peat), thing('laundry_0', 62, 44, 6, () => H.laundry(0)), thing('laundry_1', 62, 44, 6, () => H.laundry(1)), thing('woodpile', 36, 34, 12, H.woodpile), thing('sacks', 30, 24, 9, H.sacks), thing('signpost', 40, 46, 7, H.signpost),
   thing('fallen_0', 52, 24, 13, () => H.fallen(0)), thing('fallen_1', 52, 24, 13, () => H.fallen(1)), thing('fallen_2', 52, 24, 13, () => H.fallen(2)), thing('basket', 20, 32, 9, H.basket),
 ];
 
 /** Demons that only some places need. They are drawn when a chapter asks for them. */
-export const LATE: readonly string[] = ['stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
+export const LATE: readonly string[] = ['lamp_out', 'siege_ladder', 'pinned_0', 'pinned_1', 'pinned_2', 'demon_lord', 'long_table', 'long_table_bare', 'high_seat', 'pallet', 'stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2'];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
@@ -109,6 +112,7 @@ export const FIGURES: Record<string, FigureDef> = {
   winged_fiend: { id: 'winged_fiend', w: 104, h: 84, ox: 52, oy: 60, ppm: 24, clips: FLY_CLIPS, shapes: wingedFiend },
   infernal_hexer: { id: 'infernal_hexer', w: 72, h: 84, ox: 36, oy: 66, ppm: 21, clips: PERSON_CLIPS, shapes: (c, t, f) => infernalHexer(personPose(c, t, f), t) },
   pit_brute: { id: 'pit_brute', w: 176, h: 152, ox: 88, oy: 118, ppm: 36, clips: BRUTE_CLIPS, shapes: pitBrute },
+  demon_lord: { id: 'demon_lord', w: 236, h: 212, ox: 118, oy: 168, ppm: 58, clips: LORD_CLIPS, shapes: demonLord },
   fallen_angel: { id: 'fallen_angel', w: 148, h: 132, ox: 74, oy: 100, ppm: 20.5, clips: ANGEL_CLIPS, shapes: fallenAngel },
   fergus_head: { id: 'fergus_head', w: 30, h: 34, ox: 15, oy: 17, ppm: 21, clips: { idle: { frames: 8, fps: 14, loop: true } }, sides: [DOWN], shapes: (_, t) => headAlone(t) },
   wagon: { id: 'wagon', w: 104, h: 104, ox: 52, oy: 66, ppm: 17.5, clips: { idle: { frames: 2, fps: 1.4, loop: true }, walk: { frames: 8, fps: 9, loop: true } }, shapes: (c, t) => R.wagon(c, t) },
@@ -119,6 +123,7 @@ export const FIGURES: Record<string, FigureDef> = {
   tent: { id: 'tent', w: 60, h: 48, ox: 30, oy: 32, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => tent() },
   cart: { id: 'cart', w: 52, h: 56, ox: 26, oy: 44, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => cart() },
   lamp: { id: 'lamp', w: 24, h: 40, ox: 10, oy: 34, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => lamp() },
+  lamp_out: { id: 'lamp_out', w: 24, h: 40, ox: 10, oy: 34, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => lamp(false) },
   waystone: { id: 'waystone', w: 24, h: 44, ox: 12, oy: 36, ppm: 18, clips: STILL, sides: [DOWN], shapes: () => waystone() },
   campfire: { id: 'campfire', w: 28, h: 24, ox: 14, oy: 14, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => campfire() },
   board: { id: 'board', w: 48, h: 52, ox: 24, oy: 40, ppm: 19, clips: STILL, sides: [DOWN], shapes: () => board() },

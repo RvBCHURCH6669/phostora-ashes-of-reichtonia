@@ -178,6 +178,18 @@ export function beached(): Shape[] {
     { k: 'tube', a: [-1.1, 0.5, 0.62], b: [0.9, 0.62, 0.1], ra: 0.03, rb: 0.03, m: wood(0xa8845c), part: 3 },
   ];
 }
+/** The whole of one, seen from the field: twenty rungs against the outer wall of Midstad. */
+export function siegeLadder(): Shape[] {
+  const s: Shape[] = [];
+  const pole = wood(0x4a3026);
+  for (const x of [-0.34, 0.34]) s.push({ k: 'tube', a: [x, 1.5, 0], b: [x, 0.1, 4.9], ra: 0.07, rb: 0.06, m: pole, part: 1 });
+  for (let i = 0; i < 13; i++) {
+    const k = (i + 0.6) / 13;
+    s.push({ k: 'tube', a: [-0.36, 1.5 - k * 1.4, k * 4.9], b: [0.36, 1.5 - k * 1.4, k * 4.9], ra: 0.045, rb: 0.045, m: wood(i % 4 ? 0x7a5438 : 0xb8a888), part: 2 });
+  }
+  for (const x of [-0.34, 0.34]) s.push({ k: 'tube', a: [x, 0.1, 4.85], b: [x, -0.24, 4.6], ra: 0.06, rb: 0.03, m: mat(0x4a4562, { shine: 0.5 }), part: 3 });
+  return s;
+}
 /** The top of a ladder that somebody has put against the wall. */
 export function ladder(): Shape[] {
   const s: Shape[] = [];

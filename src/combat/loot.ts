@@ -88,6 +88,13 @@ export function spill(world: World, from: Actor): void {
   }
 }
 
+/** Somebody throws the hero a potion. It lands beside them, on the side it came from. */
+export function throwPotion(world: World, from: { x: number; y: number }): void {
+  const { hero: h } = world;
+  const a = Math.atan2(from.y - h.y, from.x - h.x);
+  toss(world, 'potion', h.x + Math.cos(a) * 1.6, h.y + Math.sin(a) * 1.6, 0.6);
+}
+
 export function tickDrops(world: World): void {
   const h = world.hero;
   for (const d of world.drops) {

@@ -64,6 +64,11 @@ export class Sky {
   /** Time of day from 0 to 1. */
   day = data.start;
   private rage = 0;
+  /** The hour the story has set, for places where the sun does not move by itself. */
+  fixed: number | null = null;
+  /** How much of the light is left: 0.05 is a night without a moon and without a lamp. */
+  dim = 1;
+  private dimmed = 1;
   /** How strongly the sun throws shadows right now, 0 to 1. */
   shadow = 0;
   private readonly shafts: Sprite[] = [];
@@ -85,14 +90,27 @@ export class Sky {
     }
   }
 
+  /** Sets the hour and the darkness at once, without a slow change. */
+  set(day: number | null, dim = 1): void {
+    this.fixed = day;
+    if (day !== null) this.day = day;
+    this.dim = this.dimmed = dim;
+  }
+
   draw(time: number, dt: number, fury: boolean): void {
-    const outside = !!this.scenery.map.data.grow;
-    if (outside) this.day = (this.day + dt / ((this.scenery.map.data.dayMinutes ?? data.dayMinutes) * 60)) % 1;
+    const outside = !!this.scenery.map.data.grow || this.fixed !== null;
+    if (this.fixed !== null) {
+      const way = ((this.fixed - this.day + 1.5) % 1) - 0.5;
+      this.day = (this.day + way * (1 - Math.exp(-dt * 0.9)) + 1) % 1;
+    } else if (outside) this.day = (this.day + dt / ((this.scenery.map.data.dayMinutes ?? data.dayMinutes) * 60)) % 1;
     this.rage += ((fury ? 1 : 0) - this.rage) * (1 - Math.exp(-dt * 2.2));
     const now = outside ? skyAt(this.day) : null;
     this.shadow = now ? Math.min(0.9, now.beams * 1.9) : 0;
     this.scenery.dark = now ? Math.max(0, Math.min(1, 1.45 - (now.light[0]! + now.light[1]!) * 1.0)) : 0;
-    const base = now?.light ?? this.scenery.theme.ambient;
+    this.dimmed += (this.dim - this.dimmed) * (1 - Math.exp(-dt * 1.4));
+    // In a city of stone and lamps a clear day is never quite as bright as in the fields
+    const own = this.scenery.theme.ambient;
+    const base = (now ? (this.fixed !== null ? now.light.map((v, i) => Math.min(own[i]!, v)) : now.light) : own).map((v) => v * this.dimmed);
     const r = this.rage;
     this.stage.ambient = base.map((v, i) => v + (data.fury.light[i]! - v) * r) as [number, number, number];
     this.scenery.setMist(now ? now.mist : 0, mix(now?.mistColour ?? 0xffffff, 0xff4060, r));
@@ -114,7 +132,7 @@ export class Sky {
       s.alpha = strength * (0.2 + 0.16 * hash2(i, 7)) * (0.8 + 0.2 * Math.sin(time * 0.6 + i * 2.1));
     });
 
-    if (now && now.fireflies > 0.05 && Math.random() < now.fireflies * 0.22) {
+    if (now && now.fireflies > 0.05 && this.dim > 0.4 && Math.random() < now.fireflies * 0.22) {
       this.particles.add({
         x: (cam.x + (Math.random() - 0.5) * viewW) / PPM, y: (cam.y + (Math.random() - 0.5) * viewH) / (PPM * SQUASH), z: 0.5 + Math.random(), vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.7, vz: (Math.random() - 0.3) * 0.3,
         life: 3.5, tint: 0xe8ff9a, tint2: 0x7ad860, glow: true, size: 1,

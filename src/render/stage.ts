@@ -184,8 +184,19 @@ export class Stage {
     r.render({ container: this.screen, clear: true });
   }
 
+  /** Up on a wall the ground is part of the picture that is sorted: stains, warnings and shadows go right on top of the walls. */
+  raise(on: boolean): void {
+    const low = [this.decals, this.warnings, this.shadows];
+    low.forEach((c, i) => {
+      if (on) {
+        c.zIndex = -4e3 + i;
+        this.sorted.addChild(c);
+      } else this.world.addChildAt(c, 1 + i);
+    });
+  }
   /** Empties every layer when the player goes somewhere new. */
   clear(): void {
+    if (this.decals.parent !== this.world) this.raise(false);
     for (const c of [this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above, this.lights, this.glow, this.labels]) {
       for (const child of c.removeChildren()) child.destroy({ children: true });
     }

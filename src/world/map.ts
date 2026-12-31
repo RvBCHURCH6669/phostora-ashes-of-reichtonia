@@ -60,6 +60,7 @@ const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number,
   bunk: [[-0.6, 0, 0.4], [0, 0, 0.4], [0.6, 0, 0.4]], cot: [[-0.5, 0, 0.34], [0, 0, 0.34], [0.5, 0, 0.34]], bucket: 0.2, cards: [[-0.95, 0, 0.55], [-0.3, 0, 0.55], [0.35, 0, 0.55], [0.95, 0, 0.55]], stool: 0.18,
   desk: [[-0.65, 0, 0.45], [0, 0, 0.45], [0.65, 0, 0.45]], shelf: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], rack: [[-0.5, 0, 0.25], [0, 0, 0.25], [0.5, 0, 0.25]], crate: 0.45, barrel: 0.34,
   rubble: [[-0.6, 0.1, 0.5], [0.1, 0, 0.6], [0.7, 0.1, 0.5]], barricade: [[-1.1, 0.1, 0.4], [-0.4, 0.1, 0.4], [0.4, 0.1, 0.4], [1.1, 0.1, 0.4]], column: 0.42, stump: [[0, 0, 0.42], [0.9, 0.3, 0.35]], fountain: 1.8,
+  long_table: [[-1.5, 0, 0.8], [-0.75, 0, 0.8], [0, 0, 0.8], [0.75, 0, 0.8], [1.5, 0, 0.8]], long_table_bare: [[-1.5, 0, 0.8], [-0.75, 0, 0.8], [0, 0, 0.8], [0.75, 0, 0.8], [1.5, 0, 0.8]], high_seat: 0.55, pallet: [[-0.6, 0, 0.32], [0, 0, 0.32], [0.6, 0, 0.32]],
   stall: STALL, stall_1: STALL, stall_2: STALL, stall_3: STALL, bollard: 0.25, cargo: [[-0.6, 0, 0.45], [0.2, 0, 0.45], [1.1, 0.1, 0.4]], brazier: 0.4, pillar: 0.75, statue: 0.95, tree: 0.32, rock: 0.5, tent: 1.05, cart: 0.95, lamp: 0.2, waystone: 0.38, campfire: 0.5, board: 0.75, hay: 0.5, pots: 0.4, trader: 0.4 };
 
 export interface Obstacle extends Point {
@@ -238,7 +239,13 @@ export class GameMap {
   }
 
   /** True when nothing tall stands between two places. */
-  clearPath(a: Point, b: Point): boolean {
+  clearPath(a: Point & { z?: number }, b: Point & { z?: number }): boolean {
+    if (this.fort) {
+      // Those on a wall see each other, and nobody below reaches them
+      const [up, too] = [(a.z ?? 0) > 1.9, (b.z ?? 0) > 1.9];
+      if (up && (too || b.z === undefined)) return true;
+      if (up !== too && b.z !== undefined && a.z !== undefined) return false;
+    }
     const d = Math.hypot(b.x - a.x, b.y - a.y);
     const steps = Math.ceil(d * 3);
     for (let i = 1; i < steps; i++) {

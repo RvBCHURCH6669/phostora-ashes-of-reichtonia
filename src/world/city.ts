@@ -18,8 +18,14 @@ export interface NightPlan {
   dead?: Record<string, number>;
   /** Rings in which no lamp burns any more. */
   dark?: string[];
+  /** No oil, no candle, no fire: nothing shines in the dark rings any more. */
+  pitch?: boolean;
+  /** The river before the palace is full of stones, and the houses behind it are gone. */
+  filled?: boolean;
   /** Fires in the streets. */
   fires?: number;
+  /** Where the defenders keep a small fire going by day. */
+  hearth?: number[];
 }
 export interface CityPlan extends FortPlan {
   size: number[];
@@ -93,7 +99,7 @@ function build(plan: CityPlan, night: number): City {
   // ---- Walls, water and bare ground
   const river = plan.river;
   const bridge = (r: number, a: number, wide = 2.2): boolean => river.bridges.some((b) => Math.abs(swing(b * RAD, a)) * r < (b === 90 ? plan.mile / 2 + 0.4 : wide));
-  const wet = (r: number, a: number): boolean => r > river.from && r < river.to && Math.abs(swing(S, a)) < ((river.between[1]! - river.between[0]!) / 2) * RAD && !bridge(r, a);
+  const wet = (r: number, a: number): boolean => r > river.from && r < river.to && Math.abs(swing(S, a)) < ((river.between[1]! - river.between[0]!) / 2) * RAD && !bridge(r, a) && !(hurt.filled && Math.abs(swing(S, a)) * r < 17);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
     const [px, py] = [x + 0.5, y + 0.5];
@@ -186,10 +192,14 @@ function build(plan: CityPlan, night: number): City {
   const burnt = (x: number, y: number): number => {
     const luck = new Rng(Math.floor(x * 31 + y * 17) + 5).next();
     const s = share(x, y);
+    const black = hurt.pitch && hurt.dark?.includes(fort.section(x, y)?.ring.id ?? '');
+    if (black) return luck > s ? 4 : 2;
     if (luck > s) return 0;
     return luck > s * 0.82 ? 1 : luck > s * 0.62 ? 3 : 2;
   };
   const house = (style: string, x: number, y: number, bw: number, bd: number, bh: number, look: number, burn = burnt(x, y)): void => {
+    // What stood before the gate of the palace was pulled down for the barricades
+    if (hurt.filled && y > fort.cy + 22 && y < fort.cy + 34 && Math.abs(x + bw / 2 - fort.cx) < 21) return;
     claim(x, y, bw, bd, C.House);
     objects.push({ type: 'building', style, x, y, w: bw, d: bd, h: bh, look, burn });
     built++;
@@ -230,6 +240,7 @@ function build(plan: CityPlan, night: number): City {
   const loose = (type: string, x: number, y: number, more: Record<string, unknown> = {}): boolean => {
     const c = cell(x, y);
     if (c === C.Wall || c === C.House || c === C.Water) return false;
+    if (type === 'campfire' && hurt.pitch && hurt.dark?.includes(fort.section(x, y)?.ring.id ?? '')) return false;
     put(type, x, y, more);
     return true;
   };
@@ -512,6 +523,7 @@ function build(plan: CityPlan, night: number): City {
     else if (k < 0.97) put('tree', p.x, p.y, { kind: 'pine', look: rng.int(0, 2) });
     else put(`menhir_${rng.int(0, 2)}`, p.x, p.y);
   }
+  if (hurt.hearth) put('campfire', hurt.hearth[0]!, hurt.hearth[1]!);
   for (const [x, y, t] of [[fort.cx + 11, outer.to + fort.cy + 7, 'signpost'], [fort.cx - 9, fort.cy + 118, 'tent'], [fort.cx - 14, fort.cy + 121, 'tent'], [fort.cx - 11, fort.cy + 122.6, 'campfire'], [fort.cx + 24, fort.cy + 122, 'cart'], [fort.cx + 32, fort.cy + 134, 'high_cross'], [fort.cx - 22, fort.cy + 126, 'menhir_2']] as const) put(t, x, y);
   put('signpost', fort.cx + 4.4, fort.cy + 86.4);
   put('signpost', fort.cx + 4.6, fort.cy + 56.4);
@@ -536,7 +548,7 @@ function build(plan: CityPlan, night: number): City {
       const rings = Object.entries(hurt.rings ?? {}).filter(([id]) => id !== 'palace');
       const id = rings[i % Math.max(1, rings.length)]?.[0];
       const ring = fort.rings.find((q) => q.id === id);
-      if (!ring) continue;
+      if (!ring || (hurt.pitch && hurt.dark?.includes(ring.id))) continue;
       for (let t = 0; t < 12; t++) {
         const p = fort.at(wreckage.range(ring.from + 2, ring.to - 2), S + (wreckage.next() - 0.5) * Math.PI * 1.9);
         if (cell(p.x, p.y) === C.House || fort.gap(p.x, p.y) < 1) continue;

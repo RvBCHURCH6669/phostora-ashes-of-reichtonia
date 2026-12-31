@@ -31,7 +31,7 @@ await fast(1);
 await talk(0, 'door');
 await wish(null);
 check('Lucian waits at the castle', said.some((x) => /You took your time/.test(x)), said.at(-1));
-await page.waitForFunction(() => /being written/.test(document.querySelector('.dark')?.textContent ?? ''), null, { timeout: 25000 }).then(() => check('here the story rests for now', true), () => check('here the story rests for now', false));
+await page.waitForFunction(() => window.game.world?.map.data.id === 'midstad_hall' && window.game.mode === 'playing', null, { timeout: 40000 }).then(() => check('the door leads into the great hall', true), () => check('the door leads into the great hall', false));
 check('no errors', !g.errors.length, g.errors.join(' | ').slice(0, 300));
 await g.browser.close();
 finish();

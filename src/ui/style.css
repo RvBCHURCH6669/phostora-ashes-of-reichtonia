@@ -251,7 +251,7 @@ textarea {
 .levelup.show { animation: level 3.6s forwards; }
 .levelup strong { display: block; font-size: 2.7em; line-height: 1; font-weight: 600; color: #ffd76a; text-shadow: 0 3px 0 #6a3a10, 0 4px 0 #08040e, 0 0 16px rgb(255 180 60 / 70%), 0 0 5px #08040e; }
 .levelup i { display: block; width: min(300px, 46vw); height: 2px; margin: 7px auto; background: linear-gradient(90deg, transparent, #e02a4a 20% 80%, transparent); }
-.levelup.news strong { font-size: 1.8em; color: #ffe9c8; text-shadow: 0 2px 0 #5c0a26, 0 3px 0 #08040e, 0 0 8px #08040e; }
+.levelup.news strong { font-weight: 500; font-size: 1.8em; color: #ffe9c8; text-shadow: 0 2px 0 #5c0a26, 0 3px 0 #08040e, 0 0 8px #08040e; }
 .levelup.news.show { animation-duration: 4.2s; }
 .levelup.news span { max-width: 30em; margin: 0 auto; }
 .levelup span { display: block; font-size: 1.1em; }
@@ -651,6 +651,7 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 
 /* Long bars of the story: how near the hunt is, how the column is doing */
 .gauges { position: absolute; left: 50%; top: calc(10px + var(--safe-t)); translate: -50% 0; display: grid; gap: 6px; justify-items: center; zoom: var(--hud); }
+.bar.boss:not([style*='none']) ~ .gauges { top: calc(58px + var(--safe-t)); }
 .gauges > div { display: flex; align-items: center; gap: 12px; text-shadow: 0 1px 0 #08040e, 0 0 4px #08040e; }
 .gauges b { font-weight: 500; color: #ffe2a0; }
 .bar.gauge { width: min(30vw, 340px); height: 16px; overflow: visible; }
@@ -699,3 +700,32 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .sections canvas { display: block; height: min(230px, 48vh); image-rendering: pixelated; }
 .sections i { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #000; }
 .sections p { margin: 3px 0 0; }
+
+/* A trader's table */
+.shop .rpanel { width: min(820px, 96vw); }
+.wares { display: flex; flex-direction: column; gap: 6px; min-height: 0; flex: 1 1 auto; }
+.ware { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 5px 10px; background: rgb(20 12 40 / 80%); border: 2px solid #5a4d90; }
+.wpic { width: 48px; height: 48px; display: grid; place-items: center; }
+.wpic canvas, .wpic svg { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+.wtext { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.wtext span { color: var(--dim); font-size: 0.92em; }
+.ware .btn { min-width: 118px; }
+.shop .btn[disabled] { opacity: 0.45; pointer-events: none; }
+.shop .row { justify-content: space-between; align-items: center; }
+.shop .purse { display: flex; align-items: center; gap: 6px; font-size: 1.15em; color: var(--gold); }
+.shop .purse svg { width: 24px; height: 24px; }
+.points { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; }
+.points > div { display: grid; grid-template-columns: minmax(0, 1fr) 48px 34px 48px; gap: 6px; align-items: center; text-align: center; }
+.points span { text-align: left; }
+.btn.step { min-width: 0; min-height: 44px; padding: 0; }
+@media (max-height: 480px) { .shop .rhead p { display: none; } .ware { padding: 2px 8px; } .wpic { width: 40px; height: 40px; } .wpic canvas, .wpic svg { width: 38px; height: 38px; } }
+
+/* The last page */
+.theend .panel { width: min(560px, 94vw); gap: 4px; }
+.theend .paths { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.theend .paths li { display: flex; justify-content: space-between; gap: 18px; padding: 3px 12px; background: rgb(255 255 255 / 5%); border-left: 3px solid var(--gold); }
+.theend .paths b { font-weight: 500; color: #ffe2a0; }
+.theend .paths span { color: var(--dim); }
+.theend .last { margin: 8px 0 4px; text-align: center; font-size: 1.15em; color: #fff1cf; }
+.theend .credits { display: flex; justify-content: center; gap: 2em; color: var(--dim); }
+.theend .credits p { margin: 2px 0 8px; }

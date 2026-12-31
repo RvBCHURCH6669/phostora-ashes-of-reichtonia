@@ -72,6 +72,7 @@ export class Music {
 
   /** Which place the player is in. Unknown places are silent. */
   scene(id: string): void {
+    this.beat = 0;
     if (id === 'cut') {
       // Not a fade: one moment there is music, the next there is none
       this.place = null;
@@ -164,6 +165,72 @@ export class Music {
     g.gain.value = 0.55;
     n.connect(f).connect(g).connect(out);
     n.start(now);
+  }
+
+  /** A horn from very far away. It is the most beautiful sound anybody has ever heard. */
+  farHorn(): void {
+    const c = this.ctx;
+    if (!c || this.asleep) return;
+    const out = c.createGain();
+    out.gain.value = Math.min(1, settings.master * settings.effects * 0.7);
+    const f = c.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 900;
+    // The mountains answer
+    const echo = c.createDelay(2);
+    echo.delayTime.value = 0.62;
+    const back = c.createGain();
+    back.gain.value = 0.42;
+    out.connect(f).connect(c.destination);
+    f.connect(echo).connect(back).connect(echo);
+    back.connect(c.destination);
+    const blow = (at: number, long: number, hz: number): void => {
+      const t = c.currentTime + at;
+      for (const [k, detune, loud] of [[1, -5, 0.24], [1, 5, 0.24], [2, 2, 0.07], [0.5, 0, 0.16]] as const) {
+        const o = c.createOscillator();
+        const g = c.createGain();
+        o.type = 'sawtooth';
+        o.detune.value = detune;
+        o.frequency.setValueAtTime(hz * k * 0.97, t);
+        o.frequency.linearRampToValueAtTime(hz * k, t + 0.4);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(loud, t + long * 0.45);
+        g.gain.linearRampToValueAtTime(0.0001, t + long);
+        o.connect(g).connect(out);
+        o.start(t);
+        o.stop(t + long + 0.05);
+      }
+    };
+    blow(0, 2.2, 174.6);
+    blow(1.9, 2.4, 233.1);
+    blow(4, 4.4, 349.2);
+  }
+
+  private beat = 0;
+  private nextBeat = 0;
+  /** A heart in the dark. 0 is silence, 1 beats fast and loud. */
+  heart(k: number): void {
+    this.beat = k;
+  }
+  private thump(): void {
+    const c = this.ctx;
+    if (!c || this.asleep || this.beat <= 0.02) return;
+    const now = c.currentTime;
+    if (now < this.nextBeat - 0.25) return;
+    const at = Math.max(now + 0.02, this.nextBeat);
+    this.nextBeat = at + 1.15 - 0.62 * this.beat;
+    for (const [late, hz, loud] of [[0, 62, 1], [0.24 - 0.08 * this.beat, 50, 0.7]] as const) {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.frequency.setValueAtTime(hz, at + late);
+      o.frequency.exponentialRampToValueAtTime(hz * 0.55, at + late + 0.16);
+      g.gain.setValueAtTime(0.0001, at + late);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, settings.master * settings.effects * loud * (0.25 + 0.6 * this.beat)), at + late + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + late + 0.26);
+      o.connect(g).connect(c.destination);
+      o.start(at + late);
+      o.stop(at + late + 0.3);
+    }
   }
 
   /** A war horn, somewhere close: two rough notes, a fifth apart. */
@@ -367,6 +434,7 @@ export class Music {
 
   /** Near the end of a track the next round already starts underneath. */
   private watch(): void {
+    this.thump();
     const d = this.decks.find((x) => !x.leaving && !x.last);
     if (!d || this.asleep) return;
     const long = d.el.duration;

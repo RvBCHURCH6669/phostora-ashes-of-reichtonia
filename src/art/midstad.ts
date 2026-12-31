@@ -18,7 +18,7 @@ const PALE = 0xb4a898;
 /** Has the fire eaten this part of the roof? */
 function lost(s: Site, x: number, t: number, wide: number, deep: number): boolean {
   const { burn, look } = s.plan;
-  if (!burn || burn === 3) return burn === 3 && Math.hypot(x / wide - 0.62, (t / deep - 0.5) * 0.8) < 0.16 + clouds(x * 0.1, t * 0.1, look, 2) * 0.1;
+  if (!burn || burn > 2) return burn === 3 && Math.hypot(x / wide - 0.62, (t / deep - 0.5) * 0.8) < 0.16 + clouds(x * 0.1, t * 0.1, look, 2) * 0.1;
   const v = clouds(x * 0.055 + look * 3, t * 0.07, look + 40, 2);
   const mid = 1 - Math.hypot((x / wide - 0.5) * 1.5, (t / deep - 0.55) * 1.3);
   return v * 0.7 + mid * (burn === 2 ? 0.95 : 0.6) > (burn === 2 ? 0.72 : 0.7);
@@ -29,7 +29,7 @@ function inside(s: Site, x: number, y: number, u: number, t: number): void {
   const hot = clouds(u * 0.12, t * 0.12, 71, 2);
   const c = beam ? 0x1c1016 : burn === 1 ? FIRE[Math.min(3, Math.floor(hot * 4.2))]! : mix(0x1a0e14, 0x5a1c18, Math.max(0, hot - 0.4) * (burn === 2 ? 1.6 : 0.2));
   s.put(x, y, c);
-  if (!beam && burn !== 3 && (burn === 1 || hot > 0.62)) s.shine(x, y, c, burn === 1 ? 230 : 130);
+  if (!beam && burn < 3 && (burn === 1 || hot > 0.62)) s.shine(x, y, c, burn === 1 ? 230 : 130);
 }
 /** Fires on what burns, soot and a hole on what has burnt. */
 function ablaze(s: Site, wide: number, wall: number, deep: number): void {
@@ -40,7 +40,7 @@ function ablaze(s: Site, wide: number, wall: number, deep: number): void {
 /** A small deep window with a stone frame. Some have light in them. */
 function pane(s: Site, x: number, y: number, w: number, h: number, frame = PALE, bars = true): void {
   const { burn } = s.plan;
-  const lit = burn === 1 || (burn !== 2 && hash2(x | 0, y | 0, s.plan.look + 3) > 0.62);
+  const lit = burn === 1 || (burn !== 2 && burn !== 4 && hash2(x | 0, y | 0, s.plan.look + 3) > 0.62);
   if (burn === 1 || burn === 2) for (let j = 0; j < 12; j++) for (let i = -1; i <= w; i++) if (hash2(x + i, y + j, 5) > 0.3 + j * 0.055) s.put(x + i, y + h + 1 + j, mix(0x1c1218, 0x4a3a40, j / 14));
   for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
     if (i < 0 || j < 0 || i >= w || j >= h) {

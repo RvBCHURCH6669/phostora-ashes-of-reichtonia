@@ -9,6 +9,11 @@ export const TAU = Math.PI * 2;
 /** Turns a place on the ground (metres) into a place in the picture (art pixels). */
 export const toPicture = (x: number, y: number, z = 0): Point => ({ x: x * PPM, y: y * PPM * SQUASH - z * PPM });
 
+/** While people fight on top of a wall, everything that lies on its walk is drawn up there. 0 everywhere else. */
+export const deck: { lift: ((x: number, y: number) => number) | null } = { lift: null };
+/** Like toPicture, for things that lie or hover over whatever ground the fight is on. */
+export const toFloor = (x: number, y: number, z = 0): Point => toPicture(x, y, z + (deck.lift?.(x, y) ?? 0));
+
 /** The shortest way round from one angle to another, from -PI to PI. */
 export function turnTo(from: number, to: number): number {
   let d = (to - from) % TAU;

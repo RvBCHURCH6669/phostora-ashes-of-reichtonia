@@ -4,7 +4,15 @@ import { t } from '../core/strings';
 import type { Point } from '../core/settings';
 import type { Actor } from '../entities/actor';
 import { Bystander } from '../entities/allies';
+import type { City } from '../world/city';
 import { populate, settle } from './citizens';
+import { dawn } from './dawn';
+import { dayOne, dayTen, dayTwenty } from './days';
+import { nightDark } from './nightDark';
+import { nightLord } from './nightLord';
+import { nightOne } from './nightOne';
+import { nightTen } from './nightTen';
+import { nightTwenty } from './nightTwenty';
 import { party } from './party';
 import { Column, Road } from './road';
 import type { Script, Story } from './story';
@@ -12,6 +20,16 @@ import type { Script, Story } from './story';
 const NORTH = -Math.PI / 2;
 const SOUTH = Math.PI / 2;
 const M = story.midstad;
+
+/** The days and nights of the siege, each a part of its own that a save can go on from. */
+const PARTS: Record<string, (s: Story, city: City) => Script> = {
+  day1: dayOne, night1: nightOne, night1b: nightOne,
+  day10: dayTen, night10: nightTen, night10b: nightTen,
+  day20: dayTwenty, night20: nightTwenty,
+  night35: nightDark,
+  night50: nightLord, night50b: nightLord,
+  night60: dawn, ending: dawn,
+};
 
 /** The end of the long road: a city of walls inside walls. First from the road, then from above, and then from inside. */
 export function* midstad(s: Story): Script {
@@ -23,6 +41,8 @@ export function* midstad(s: Story): Script {
   h.cap = 5;
   const gate = fort.at(fort.walls[0]!.to, SOUTH);
   const siege = city.night;
+  const part = PARTS[s.place];
+  if (part) return yield* part(s, city);
   if (s.place === 'start') yield* arrive(s, gate);
 
   // ---- Inside the gate
@@ -115,13 +135,9 @@ export function* midstad(s: Story): Script {
   yield* s.wait(1.4);
   yield* s.talk('midstad_door');
   w.scene = true;
-  s.look({ x: fort.cx, y: fort.cy + 8 });
-  screen.zoom(M.last, 5);
-  yield* s.wait(4.2);
   screen.black('');
-  screen.music('credits');
-  yield* s.wait(1.8);
-  screen.end();
+  yield* s.wait(1.2);
+  screen.go('midstad_hall', 'start');
   yield* s.wait(99);
 }
 

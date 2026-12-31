@@ -457,7 +457,7 @@ export class Hud {
       const y = Math.min(n - 4, Math.max(4, oy + k.y));
       g.fillStyle = '#1a0c14';
       g.fillRect(Math.round(x) - 3, Math.round(y) - 3, 7, 7);
-      g.fillStyle = k.kind === 'village' || k.kind === 'house' || k.kind === 'rescue' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
+      g.fillStyle = k.kind === 'village' || k.kind === 'house' || k.kind === 'rescue' || k.kind === 'task' ? '#ffd24a' : k.kind === 'column' ? '#5fe08a' : '#8a8098';
       g.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
       if (k.kind === 'rescue' && Math.floor(world.time * 2.4) % 2) {
         g.strokeStyle = '#ffd24a';

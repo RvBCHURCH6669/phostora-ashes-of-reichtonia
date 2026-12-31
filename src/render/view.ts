@@ -5,7 +5,7 @@ import { DOWN, SIDE, UP, type Figure, type Side } from '../art/figures';
 import { speech, words, type Tone } from '../art/font';
 import { hash2 } from '../core/rng';
 import { settings, type Point } from '../core/settings';
-import { clamp, pictureAngle, PPM, SQUASH, TAU, toPicture, turnTo } from '../core/space';
+import { clamp, pictureAngle, PPM, SQUASH, TAU, deck, toFloor, toPicture, turnTo } from '../core/space';
 import { t } from '../core/strings';
 import type { Warning } from '../combat/hazards';
 import type { World, WorldEvent } from '../combat/world';
@@ -312,7 +312,7 @@ export class View {
     for (let i = Math.max(1, from); i < Math.min(world.map.w - 1, to); i++) {
       for (const [dx, dy, s] of this.lean ? ([[0.4, 0, 1.05]] as const) : ([[0.2, 0, 0.8], [0.7, -0.45, 0.62]] as const)) {
         const y = f.y + dy + Math.sin(i * 1.7 + this.time * 1.4) * 0.16;
-        const p = toPicture(i + dx, y);
+        const p = toFloor(i + dx, y);
         const t = large[Math.floor(this.time * 12 + i * 5 + dy * 7) % large.length]!;
         const o = { ay: 1, sx: s * (i % 2 ? -1 : 1), sy: s * (0.9 + 0.2 * Math.sin(this.time * 5 + i)), z: p.y + 2 };
         this.sorted.draw(t, Math.round(p.x), Math.round(p.y), o);
@@ -325,7 +325,7 @@ export class View {
   private drawBeacon(world: World): void {
     const b = world.beacon;
     if (!b || this.film) return;
-    const p = toPicture(b.x, b.y);
+    const p = toFloor(b.x, b.y);
     const { cam, viewW, viewH } = this.stage;
     const dx = p.x - cam.x;
     const dy = p.y - cam.y;
@@ -344,7 +344,7 @@ export class View {
       const o = (a.brain as unknown as Companion).told;
       if (!o) continue;
       const at = o.kind === 'attack' ? o.target : o.at;
-      const p = toPicture(at.x, at.y);
+      const p = toFloor(at.x, at.y);
       if (o.kind === 'attack') this.labels.draw((this.arrow ??= arrowPicture()), Math.round(p.x), Math.round(p.y - (o.target.r > 0.7 ? 88 : 46) - Math.abs(Math.sin(this.time * 5)) * 4), { turn: Math.PI / 2, sx: 0.8, sy: 0.8, tint: 0xff9a80 });
       else this.floor.draw(this.art.dot, p.x, p.y, { sx: 5, sy: 3.6, tint: 0x8fd0ff, alpha: 0.35 + 0.15 * Math.sin(this.time * 4) });
     }
@@ -369,6 +369,22 @@ export class View {
         continue;
       }
       const p = toPicture(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, f.z + (f.tz - f.z) * k + Math.sin(k * Math.PI) * 1.8);
+      if (f.what === 'arrow' || f.what === 'fire') {
+        const turn = pictureAngle(Math.atan2(f.ty - f.y, f.tx - f.x)) + (k - 0.5) * 1.1;
+        if (f.what === 'arrow') this.above.draw(this.art.arrow, p.x, p.y, { turn });
+        else {
+          this.glow.draw(this.art.dot, p.x, p.y, { sx: 5, sy: 5, tint: 0xff8a2a, alpha: 0.95, z: AIR_GLOW });
+          this.glow.draw(this.art.dot, p.x, p.y, { sx: 2.6, sy: 2.6, tint: 0xfff0b0, alpha: 1, z: AIR_GLOW });
+          this.scenery.drawLight({ x: f.x + (f.tx - f.x) * k, y: f.y + (f.ty - f.y) * k, z: 1, r: 6, colour: 0xff7a34, power: 0.9, flicker: 0.8 }, this.time, this.lights);
+          for (let i = 0; i < 2; i++) this.particles.add({ ...EMBERS, x: p.x / PPM, y: p.y / PPM / SQUASH, z: 0, vx: (Math.random() - 0.5) * 2, vz: Math.random() * 2, life: 0.7 });
+        }
+        continue;
+      }
+      if (f.what === 'drop') {
+        this.above.draw(this.art.dot, p.x, p.y, { sx: 1.1, sy: 1.5, tint: 0xd8922c });
+        this.glow.draw(this.art.dot, p.x, p.y, { sx: 0.8, sy: 1, tint: 0xffc060, alpha: 0.5, z: AIR_GLOW });
+        continue;
+      }
       const own = f.what ? this.figures[f.what] : null;
       if (own) {
         // It turns over as it falls, and bleeds
@@ -386,17 +402,27 @@ export class View {
     if (this.film) return;
     for (const m of world.marks) {
       if (m.kind === 'rescue') this.drawRescue(m);
+      if (m.kind === 'task') this.drawTask(m);
       if (m.kind !== 'village') continue;
-      const p = toPicture(m.x, m.y);
+      const p = toFloor(m.x, m.y);
       const y = p.y - 78 - Math.abs(Math.sin(this.time * 2.4)) * 4;
       if (!this.stage.sees(p.x, y, 30)) continue;
       this.labels.draw((this.plea ??= pleaPicture()), Math.round(p.x), Math.round(y), {});
     }
   }
   private plea: Texture | null = null;
+  /** Something to do for the others: a golden arrow over the place, and a ring on the ground. */
+  private drawTask(m: Point): void {
+    const p = toFloor(m.x, m.y);
+    if (!this.stage.sees(p.x, p.y, 90)) return;
+    const beat = 0.5 + 0.5 * Math.sin(this.time * 4);
+    this.scenery.drawLight({ x: m.x, y: m.y, z: 0.5, r: 3 + beat, colour: 0xffc85a, power: 0.8, flicker: 0 }, this.time, this.lights);
+    this.glow.draw(this.art.dot, p.x, p.y, { sx: 7 + beat * 2, sy: 4 + beat, tint: 0xffc85a, alpha: 0.2 + 0.12 * beat, z: FLOOR_GLOW });
+    this.labels.draw((this.arrow ??= arrowPicture()), Math.round(p.x), Math.round(p.y - 50 - beat * 5), { turn: Math.PI / 2, sx: 1.1, sy: 1.1 });
+  }
   /** The door to open: light on the ground in front of it, rings that spread, and a sign with an open door over it. */
   private drawRescue(m: Point): void {
-    const p = toPicture(m.x, m.y);
+    const p = toFloor(m.x, m.y);
     if (!this.stage.sees(p.x, p.y, 90)) return;
     const beat = 0.5 + 0.5 * Math.sin(this.time * 4);
     this.scenery.drawLight({ x: m.x, y: m.y + 0.5, z: 0.5, r: 4.4 + beat, colour: 0xffc85a, power: 0.95, flicker: 0 }, this.time, this.lights);
@@ -430,7 +456,7 @@ export class View {
       }
       // It drops faster and faster, turning slowly
       const z = 13 * (1 - k * k);
-      const p = toPicture(f.x + (1 - k) * 1.6, f.y, z);
+      const p = toFloor(f.x + (1 - k) * 1.6, f.y, z);
       const turn = f.turn + k * 1.4;
       for (const [w, t, tint] of [[17, 3.2, 0x140c14], [15, 2.2, 0x4a2a22]] as const) this.above.draw(this.art.dot, p.x, p.y, { sx: w, sy: t, turn, tint });
       this.above.draw(this.art.dot, p.x + 4, p.y + 3, { sx: 9, sy: 2.4, turn: turn + 1.1, tint: 0x3a2020 });
@@ -439,7 +465,7 @@ export class View {
     }
     const pile = this.figures.rubble;
     if (pile) for (const w of this.wrecks) {
-      const p = toPicture(w.x, w.y);
+      const p = toFloor(w.x, w.y);
       this.sorted.draw(pile.at('idle', DOWN, 0).body, Math.round(p.x), Math.round(p.y), { ax: pile.def.ox / pile.def.w, ay: pile.def.oy / pile.def.h, z: p.y });
     }
     // Foam along everything that sails
@@ -473,7 +499,7 @@ export class View {
   private drawStage(world: World): void {
     for (const h of this.holes) {
       // A shaft of burning sky
-      const p = toPicture(h.x, h.y);
+      const p = toFloor(h.x, h.y);
       const beat = 0.8 + 0.2 * Math.sin(this.time * 2.3);
       for (const [w, a] of [[1, 0.16], [0.6, 0.2], [0.3, 0.2]] as const) this.glow.draw(this.art.dot, p.x + 14, p.y + 4, { ay: 1, sx: 16 * w, sy: 90, turn: 0.16, tint: 0xff5a34, alpha: a * beat, z: AIR_GLOW });
       this.scenery.drawLight({ x: h.x, y: h.y, z: 0.4, r: 6.5, colour: 0xff6a44, power: 0.95 * beat, flicker: 0.2 }, this.time, this.lights);
@@ -481,7 +507,7 @@ export class View {
     }
     // A glint on everything that waits to be picked up
     for (const it of world.items) {
-      const p = toPicture(it.x, it.y, 0.5);
+      const p = toFloor(it.x, it.y, 0.5);
       const beat = 0.5 + 0.5 * Math.sin(this.time * 4 + it.x);
       this.glow.draw(this.art.spark, p.x, p.y, { sx: 0.9 + beat * 0.8, sy: 0.9 + beat * 0.8, turn: this.time * 0.8, tint: 0xffe08a, alpha: 0.5 + beat * 0.5, z: p.y + 20 });
       for (let i = 0; i < 4; i++) {
@@ -494,7 +520,7 @@ export class View {
     if (!l) return;
     const h = world.hero;
     const art = this.weapons[h.weapon.picture];
-    const p = toPicture(l.x, l.y);
+    const p = toFloor(l.x, l.y);
     if (!art) return;
     const o = { ax: 0.42, ay: 0.5, turn: 0.5, z: p.y };
     this.sorted.draw(art.picture, p.x, p.y, o);
@@ -545,6 +571,11 @@ export class View {
   /** `alpha` is how far we are between two game updates. */
   draw(world: World, alpha: number, dt: number): void {
     this.time += dt;
+    if (world.wallTop !== !!deck.lift) {
+      const { map } = world;
+      deck.lift = world.wallTop ? (x, y) => Math.max(0, map.rise(x, y, 9)) : null;
+      this.scenery.wallTop(world.wallTop);
+    }
     this.hero = world.hero;
     this.many = world.actors.length > 45;
     this.lean = this.many && (world.load < 0.85 || settings.quality === 'low');
@@ -568,6 +599,7 @@ export class View {
     this.drawThrown(dt);
     this.drawMarks(world);
     this.drawFront(world);
+    for (const l of world.lamps) this.scenery.drawLight({ ...l, flicker: 0.7 }, this.time, this.lights);
     this.drawBeacon(world);
     this.drawOrders(world);
     this.magic.draw(world, dt);
@@ -627,7 +659,8 @@ export class View {
       x += dx * k;
       y += dy * k;
     }
-    const p = toPicture(x, y, 0.8 + (!at && h.riding ? h.z : 0));
+    if (world.wallTop) y += 2;
+    const p = toPicture(x, y, 0.8 + (!at && (h.riding || world.wallTop) ? h.z : at && world.wallTop ? Math.max(0, world.map.rise(at.x, at.y, 9)) : 0));
     const halfW = this.stage.viewW / 2;
     const halfH = this.stage.viewH / 2;
     const w = world.map.w * PPM;
@@ -657,7 +690,7 @@ export class View {
         this.stains.splice(i, 1);
         continue;
       }
-      const p = toPicture(s.x, s.y);
+      const p = toFloor(s.x, s.y);
       this.floor.draw(s.picture, Math.round(p.x), Math.round(p.y), { sx: s.size, alpha: s.alpha * Math.min(1, (s.life - s.age) / 1.5) });
       if (s.picture === this.art.crack) this.glow.draw(s.picture, Math.round(p.x), Math.round(p.y), { sx: s.size, alpha: 0.6 * Math.max(0, 1 - s.age / 2.5), z: FLOOR_GLOW });
     }
@@ -679,7 +712,7 @@ export class View {
         this.rings.splice(i, 1);
         continue;
       }
-      const p = toPicture(r.x, r.y);
+      const p = toFloor(r.x, r.y);
       const size = r.r * Math.sqrt(k) * PPM;
       if (r.broken) {
         // Pieces of a circle that fly apart
@@ -710,7 +743,7 @@ export class View {
     const hot = { color: landed ? 0xff6a6a : 0xff2850, alpha: 0.72 * seen };
     const edge = { width: 1.6, color: 0xffd2d8, alpha: 0.95 * seen };
     const lit = { color: 0xffc0c8, alpha: 0.62 * seen };
-    const p = toPicture(w.x, w.y);
+    const p = toFloor(w.x, w.y);
     if (w.shape === 'circle') {
       const r = w.r * PPM;
       g.ellipse(p.x, p.y, r, r * SQUASH).fill(fill);
@@ -723,7 +756,7 @@ export class View {
     const at = (along: number, across: number): Point => {
       const c = Math.cos(w.angle);
       const s = Math.sin(w.angle);
-      return toPicture(w.x + c * along - s * across, w.y + s * along + c * across);
+      return toFloor(w.x + c * along - s * across, w.y + s * along + c * across);
     };
     if (w.shape === 'lane') {
       const box = (from: number, to: number, half: number): number[] => [at(from, -half), at(to, -half), at(to, half), at(from, half)].flatMap((q) => [q.x, q.y]);
@@ -760,7 +793,7 @@ export class View {
       const n = 18;
       for (let i = 0; i <= n; i++) {
         const a = w.angle - w.spread / 2 + (w.spread * i) / n;
-        const q = toPicture(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r);
+        const q = toFloor(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r);
         out.push(q.x, q.y);
       }
       return out;
@@ -773,7 +806,7 @@ export class View {
 
   /** A single small flame standing on the ground, with its own light. */
   private flameAt(x: number, y: number, size: keyof typeof FLAME_SIZE, seed: number, scale = 1): void {
-    const p = toPicture(x, y);
+    const p = toFloor(x, y);
     if (!this.stage.sees(p.x, p.y, 30)) return;
     const set = this.art.flames[size];
     const t = set[Math.floor(this.time * 12 + seed) % set.length]!;
@@ -826,8 +859,8 @@ export class View {
 
   /** A lance of hellfire along the ground, white in the middle. */
   private drawBeam(h: { x: number; y: number; angle: number; length: number; width: number; left: number }): void {
-    const a = toPicture(h.x, h.y, 0.9);
-    const b = toPicture(h.x + Math.cos(h.angle) * h.length, h.y + Math.sin(h.angle) * h.length, 0.6);
+    const a = toFloor(h.x, h.y, 0.9);
+    const b = toFloor(h.x + Math.cos(h.angle) * h.length, h.y + Math.sin(h.angle) * h.length, 0.6);
     const turn = Math.atan2(b.y - a.y, b.x - a.x);
     const len = Math.hypot(b.x - a.x, b.y - a.y);
     const thin = Math.min(1, h.left * 5) * (0.88 + 0.12 * Math.sin(this.time * 50));
@@ -846,7 +879,7 @@ export class View {
   private drawFolk(world: World): void {
     for (const f of world.folk) {
       const figure = this.figures[f.kind]!;
-      const p = toPicture(f.x, f.y);
+      const p = toFloor(f.x, f.y);
       if (!this.stage.sees(p.x, p.y, 60)) continue;
       const c = Math.cos(f.angle);
       const s = Math.sin(f.angle) * SQUASH;
@@ -868,7 +901,7 @@ export class View {
       const x = d.px + (d.x - d.px) * alpha;
       const y = d.py + (d.y - d.py) * alpha;
       const z = d.pz + (d.z - d.pz) * alpha;
-      const floor = toPicture(x, y);
+      const floor = toFloor(x, y);
       if (!this.stage.sees(floor.x, floor.y, 70)) continue;
       const small = d.kind === 'coin' || d.kind === 'vial';
       // Nearly gone: it blinks
@@ -925,7 +958,7 @@ export class View {
         this.pillars.splice(i, 1);
         continue;
       }
-      const p = toPicture(q.actor.x, q.actor.y);
+      const p = toFloor(q.actor.x, q.actor.y);
       const wide = 15 * (1 - k) ** 0.6 * Math.min(1, q.age * 9);
       for (const [w, tint, alpha] of [[1, 0xe88a2a, 0.28], [0.62, 0xffd070, 0.42], [0.26, 0xffffff, 0.75]] as const) this.glow.draw(this.art.dot, p.x, p.y + 2, { ay: 1, sx: wide * w, sy: 110, tint, alpha: alpha * (1 - k), z: AIR_GLOW });
       if (Math.random() < 0.7) this.particles.add({ x: q.actor.x + (Math.random() - 0.5) * 1.6, y: q.actor.y + (Math.random() - 0.5), z: 0.1, vz: 4 + Math.random() * 3, tint: 0xfff2b8, tint2: 0xffa83a, glow: true, life: 0.8 });
@@ -965,7 +998,7 @@ export class View {
     const crowd = settings.quality !== 'high' && world.actors.length > 32 && a.team === 'demon' && !a.boss;
     const long = settings.quality === 'low' || crowd ? 0 : this.sky.shadow * fade;
     if (long > 0.05) this.shadows.draw(this.art.shadow, X + a.r * 30, ground + a.r * 7, { sx: a.r * 3.4 + a.length * 0.5, sy: a.r * 0.85, turn: 0.22, alpha: long });
-    const tint = a.hidden ? 0xb8a0ff : a.on.has('chilled') ? 0x9fd0ff : a.on.has('poisoned') ? 0xb4ee9a : a.on.has('feared') ? 0xd8c0ff : 0xffffff;
+    const tint = a.hidden ? 0xb8a0ff : a.on.has('chilled') ? 0x9fd0ff : a.on.has('poisoned') ? 0xb4ee9a : a.on.has('feared') ? 0xd8c0ff : a.eyes ? 0x050308 : 0xffffff;
     this.sorted.draw(frame.body, X, Y, { ...o, z: a.aloft ? AIR_GLOW - 10 : z, tint });
     if (seen) this.magic.sight(a, frame.body, X, Y, o);
     // You can always find yourself, even when nobody else can
@@ -973,8 +1006,18 @@ export class View {
     // A dark shape hides the glow of whatever stands behind this body.
     // Only big ones need it: on small ones nobody sees the difference, and a crowd of them is slow.
     if (a.r > 0.7) this.shades.draw(frame.body, X, Y, { ...o, tint: 0, z });
-    if (frame.glow && close) this.glow.draw(frame.glow, X, Y, { ...o, alpha: fade * (a.alive ? 0.85 : 0.4), z: z + 0.1 });
-    if (a.flash > 0 && !(this.film && a.team !== 'demon')) {
+    if (frame.glow && close && !a.eyes) this.glow.draw(frame.glow, X, Y, { ...o, alpha: fade * (a.alive ? 0.85 : 0.4), z: z + 0.1 });
+    if (a.eyes) {
+      // They blink, but never all at once
+      const shut = (this.time * 0.37 + a.id * 0.31) % 1 > 0.94;
+      const lean = Math.cos(a.angle) * 1.6;
+      if (!shut) for (const d of [-2.1, 2.1]) {
+        this.glow.draw(this.art.dot, X + d + lean, Y - 27, { sx: 1.5, sy: 1.1, tint: 0xff5a1e, alpha: 0.5, z: 9e4 });
+        this.glow.draw(this.art.dot, X + d + lean, Y - 27, { sx: 0.62, sy: 0.55, tint: 0xffe27a, alpha: 1, z: 9e4 });
+      }
+    }
+    if (a.flash > 0 && a.boss && a.r > 1.46) this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff90a0, alpha: 0.3, z: z + 0.1 });
+    else if (a.flash > 0 && !(this.film && a.team !== 'demon')) {
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xffb6c4, alpha: 1, z: z + 0.1 });
       this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff90a0, alpha: 0.9, z: z + 0.1 });
     } else if (a.flush > 0) this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff1a3a, alpha: a.flush * (0.75 + 0.25 * Math.sin(this.time * 30)), z: z + 0.1 });
@@ -993,14 +1036,17 @@ export class View {
         this.above.draw(this.art.spark, X + Math.cos(q) * (a.boss ? 24 : 9), Y - (a.boss ? 88 : 36) + Math.sin(q) * (a.boss ? 8 : 3), { sx: a.boss ? 1.4 : 0.9, tint: 0xffe08a });
       }
     }
-    if (a.data && a.alive && !crowd && (a.boss || settings.quality !== 'low')) this.scenery.drawLight({ x, y, z: 0.6, r: a.boss ? 7 : 2, colour: 0xff7040, power: a.boss ? 0.62 : 0.3, flicker: 0.5 }, this.time, this.lights);
+    // Up on a wall, or on somebody's shoulders, the light goes along
+    const up = a.riding ? 0 : a.z;
+    if (a.data && a.alive && !crowd && !world.torch && (a.boss || settings.quality !== 'low')) this.scenery.drawLight({ x, y, z: 0.6 + up, r: a.boss ? 7 : 2, colour: 0xff7040, power: a.boss ? 0.62 : 0.3, flicker: 0.5 }, this.time, this.lights);
     // Friends carry a little light, so they are never lost among the demons
-    if (!hero && a.team !== 'demon' && a.alive && (a.keeps || !this.many)) this.scenery.drawLight({ x, y, z: 0.6, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
+    if (!hero && a.team !== 'demon' && a.alive && (a.keeps || !this.many)) this.scenery.drawLight({ x, y, z: 0.6 + up, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
     if (hero && a.alive) {
+      if (hero.load === 'arrows') for (const d of [-3, 0, 3]) this.above.draw(this.art.arrow, X + d, Y - 26 - Math.abs(d), { turn: -1.25 + d * 0.06 });
       // When something huge stands in front of you, your outline still shows through.
       const hidden = this.big.some((b) => b.z > z && Math.abs(b.x - X) < b.w && Y - 12 > b.y - b.h && Y - 12 < b.y);
       if (hidden) this.above.draw(frame.body, X, Y, { ...o, tint: 0x4fe0c8, alpha: 0.55 });
-      this.scenery.drawLight({ x, y, z: 0.6, r: 4.6, colour: 0xb8c4ff, power: 0.42, flicker: 0 }, this.time, this.lights);
+      this.scenery.drawLight(world.torch ? { x, y, z: 1.1 + up, r: world.torch.r, colour: 0xffb060, power: 1, flicker: 1 } : { x, y, z: 0.6 + up, r: 4.6, colour: 0xb8c4ff, power: 0.42, flicker: 0 }, this.time, this.lights);
       if (!hero.isRolling && !hero.hidden && !hero.unarmed && a.clip !== 'song' && a.clip !== 'death') this.drawWeapon(hero, X, Y, z);
       if ((a.clip === 'walk' || a.clip === 'guardwalk') && this.time - this.step > 0.26) {
         this.step = this.time;
@@ -1020,7 +1066,7 @@ export class View {
       // A boss at the top of the screen still speaks below her own health bar
       const words = speech(a.bark.text);
       const top = this.stage.cam.y - this.stage.viewH / 2 + 30 + words.height;
-      this.labels.draw(words, X, Math.round(Math.max(a.boss ? top : top - 24, Y - a.r * 60 - 20)), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
+      this.labels.draw(words, X, Math.round(Math.max(a.boss || world.torch ? top : top - 24, Y - a.r * 60 - 20)), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
     }
   }
 
@@ -1126,7 +1172,7 @@ export class View {
         continue;
       }
       const a = s.actor;
-      const p = toPicture(a.px + (a.x - a.px) * alpha, a.py + (a.y - a.py) * alpha, 0.75);
+      const p = toFloor(a.px + (a.x - a.px) * alpha, a.py + (a.y - a.py) * alpha, 0.75);
       const size = (s.reach * PPM * 1.12) / 30;
       const o = { turn: pictureAngle(s.angle), sx: size, sy: size * s.dir * 0.9, tint: s.heavy ? 0xffe2a0 : 0xe6ecff };
       this.above.draw(this.art.slash[f]!, Math.round(p.x), Math.round(p.y), { ...o, alpha: 0.75 });
@@ -1138,7 +1184,7 @@ export class View {
     for (const s of world.shots) {
       const x = s.px + (s.x - s.px) * alpha;
       const y = s.py + (s.y - s.py) * alpha;
-      const p = toPicture(x, y, 0.75);
+      const p = toFloor(x, y, 0.75);
       const turn = pictureAngle(Math.atan2(s.vy, s.vx));
       if (s.kind === 'fire') {
         const ball = this.art.fireball[Math.floor(this.time * 16 + s.x) % 4]!;
@@ -1211,7 +1257,7 @@ export class View {
       }
       const k = f.age / f.life;
       const pop = f.age < 0.08 ? 1.35 - (f.age / 0.08) * 0.35 : 1;
-      const p = toPicture(f.x + f.vx * f.age, f.y, f.z + 1.1 * (1 - (1 - k) ** 2));
+      const p = toFloor(f.x + f.vx * f.age, f.y, f.z + 1.1 * (1 - (1 - k) ** 2));
       const step = 1 / this.stage.scale;
       this.labels.draw(words(f.text, f.tone), Math.round(p.x / step) * step, Math.round(p.y / step) * step, { sx: f.size * pop, alpha: k > 0.7 ? (1 - k) / 0.3 : 1 });
     }
@@ -1227,13 +1273,13 @@ export class View {
       const c = a.team === 'hero' ? 0x5fff8a : 0xff5f5f;
       const half = a.length / 2;
       for (const k of a.length > 0 ? [-half, 0, half] : [0]) {
-        const p = toPicture(a.x + Math.cos(a.angle) * k, a.y + Math.sin(a.angle) * k);
+        const p = toFloor(a.x + Math.cos(a.angle) * k, a.y + Math.sin(a.angle) * k);
         g.ellipse(p.x, p.y, a.r * PPM, a.r * PPM * SQUASH).stroke({ width: 1, color: c });
       }
     }
     const h = world.hero;
-    const p = toPicture(h.x, h.y);
-    const q = toPicture(h.x + Math.cos(h.angle) * h.weapon.reach, h.y + Math.sin(h.angle) * h.weapon.reach);
+    const p = toFloor(h.x, h.y);
+    const q = toFloor(h.x + Math.cos(h.angle) * h.weapon.reach, h.y + Math.sin(h.angle) * h.weapon.reach);
     g.moveTo(p.x, p.y).lineTo(q.x, q.y).stroke({ width: 1, color: 0xffff66 });
   }
 }

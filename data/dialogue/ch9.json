@@ -1,0 +1,246 @@
+{
+  "night1_start": [
+    {"who": "captain_aila", "mood": "grim", "text": "Aila Muir, Captain of the Gatewatch. You're the ones who came with the King? Good. Stand here. Kill what comes up. That's the whole plan."},
+    {"who": "rory", "mood": "warm", "text": "Is it true that you came over the old wall? With Fergus Mac Doran? I'm Rory. Rory Kerr. I'm on this wall too. This one, I mean. It's my first."},
+    {"who": "ewan", "mood": "warm", "text": "Then look at my back, lad, and do what it does."},
+    {"who": "captain_aila", "mood": "calm", "text": "We've got grain for sixty days. So we need sixty days."},
+    {"who": "decimus", "mood": "calm", "text": "Sixty days? I've done longer sentences."}
+  ],
+  "night1_rory": [
+    {"who": "rory", "mood": "calm", "text": "I fell. Did I fall? I can't... give me a hand up, will you?"},
+    {"who": "captain_aila", "mood": "sad", "text": "Stay down, Rory. Just for a moment."},
+    {"who": "rory", "mood": "calm", "text": "My feet are cold. That's stupid. It isn't even cold tonight. ...My mother's at the market. The one with the onions. Isla. Will you tell her?"},
+    {"who": "rory", "mood": "sad", "text": "Tell her I wasn't scared. Will you say that? It's a wee bit of a lie.", "choices": [{"text": "I'll tell her you were the bravest man on this wall.", "set": {"rory": 1}, "then": [{"who": "rory", "mood": "warm", "text": "On this wall. Ha. She'll like... she'll like that one."}]}, {"text": "I'll tell her the truth. That you were scared, and you stayed.", "set": {"rory": 2}, "then": [{"who": "rory", "mood": "calm", "text": "Aye. Aye, that's... that's better, isn't it? I stayed."}]}, {"text": "[Hold his hand and say nothing]", "set": {"rory": 3}, "then": [{"who": "rory", "mood": "calm", "text": "You've got warm hands. She's got... warm..."}]}]}
+  ],
+  "night1_after": [
+    {"who": "captain_aila", "mood": "sad", "text": "...Nineteen."},
+    {"who": "decimus", "mood": "grim", "text": "Up. All of you, get up. They're putting the ladders back, and he'd want his wall."}
+  ],
+  "hall_plan": [
+    {"who": "lucian", "mood": "calm", "text": "There's soup. Don't ask what's in it, I'm the King and they won't tell me either."},
+    {"who": "lucian", "mood": "grim", "text": "Right. The plan. I'll use small words, because Ewan's here."},
+    {"who": "lucian", "mood": "calm", "text": "We hold a ring. When too few of us are left on it, the horn blows, and everybody falls back to the next one. Then we hold that. We've got four of them. Behind the last one is my bed."},
+    {"who": "decimus", "mood": "calm", "text": "That's not a plan. That's a slow way to lose."},
+    {"who": "lucian", "mood": "warm", "text": "Yes! Finally, somebody who listens. The word I like in it is SLOW."},
+    {"who": "captain_aila", "mood": "calm", "text": "Nolan went north over the hills this morning, to the dwarves. Joseph is gathering whatever is left of the legions. Sixty days, they both said."},
+    {"who": "quartermaster", "mood": "grim", "text": "And I've got grain for sixty days. Not for sixty-one. I've counted it four times."},
+    {"who": "ewan", "mood": "warm", "text": "Sixty days! That's nothing! I was once drunk for longer than that!"},
+    {"who": "lucian", "mood": "calm", "text": "I know. I was at the wedding. Go to sleep, all of you. They'll be here tomorrow."}
+  ],
+  "hall_lucian_chair": [
+    {"who": "lucian", "mood": "calm", "text": "That chair? That's the high seat of Brandaria. My father sat in it for thirty years, and it ruined his back and his temper."},
+    {"who": "lucian", "mood": "sad", "text": "I'll sit in it when this is over. If I sit in it now, I'll have to look the part."}
+  ],
+  "hall_lucian_chair_again": [
+    {"who": "lucian", "mood": "calm", "text": "Still not sitting in it."}
+  ],
+  "hall_aila": [
+    {"who": "captain_aila", "mood": "calm", "text": "Nobody expects you to be a hero up there. Carry arrows. Drag somebody out of the way. Hold a gate shut. It's never the big things that keep a wall standing."}
+  ],
+  "hall_aila_again": [
+    {"who": "captain_aila", "mood": "calm", "text": "Arrows, wounded, gates. In any order you like."}
+  ],
+  "hall_pike": [
+    {"who": "quartermaster", "mood": "calm", "text": "Mairead Pike. I hold the keys, the lists and the grudges. If you've got coins, you'll find me near the great gate. Bread for the wall costs, and so does oil. And you'll want oil."}
+  ],
+  "hall_pike_again": [
+    {"who": "quartermaster", "mood": "calm", "text": "Bread. Oil. Near the gate. I don't give credit, not even to him over there."}
+  ],
+  "hall_morag": [
+    {"who": "old_seer", "mood": "calm", "text": "You're standing on the wrong life, dear. Oh, don't look so worried. Most people are."},
+    {"who": "old_seer", "mood": "warm", "text": "I brew one thing. You drink it, and you may be somebody else. Stronger, or cleverer, or whatever it is that you wish you'd been. It costs more than you have. It always does."}
+  ],
+  "hall_morag_again": [
+    {"who": "old_seer", "mood": "warm", "text": "By the river, dear. Third day of the week, and all the others."}
+  ],
+  "day1_isla": [
+    {"who": "mother_kerr", "mood": "warm", "text": "Onions! Last ones till spring! ...You're one of those who came with the King, aren't you? My Rory will be on the wall with you tonight. Rory Kerr. Nineteen."},
+    {"who": "mother_kerr", "mood": "calm", "text": "He thinks nothing can happen to him. He gets that from me. Here, take an onion. No, take it. I've been giving them away all morning, and I couldn't tell you why."}
+  ],
+  "day1_isla_again": [
+    {"who": "mother_kerr", "mood": "warm", "text": "Tell him to wear the scarf. He'll say no. Tell him anyway."}
+  ],
+  "day1_ewan_friend": [
+    {"who": "highlander_calm", "mood": "calm", "text": "That big one with the sword, is that Ewan Mac Brannoch? He still owes me a tooth."}
+  ],
+  "day1_boy": [
+    {"who": "mid_boy", "mood": "warm", "text": "I'm allowed to carry arrows! Mother said until it gets dark. When does it get dark?"}
+  ],
+  "day1_monk": [
+    {"who": "mid_monk", "mood": "calm", "text": "We rang all the bells at noon. All of them, for the first time in forty years. If somebody up there is asleep, it isn't for lack of trying."}
+  ],
+  "day10_isla": [
+    {"who": "mother_kerr", "mood": "calm", "text": "Don't. I know why you've come. They've all walked past my stall for nine days now, and nobody has bought an onion."},
+    {"who": "mother_kerr", "mood": "sad", "text": "You were beside him. What did he say?", "choices": [{"text": "That he wasn't scared.", "then": [{"who": "mother_kerr", "mood": "tears", "text": "Rory? Ha. He was scared of geese. ...Thank you for saying it."}]}, {"text": "That he was scared, and that he stayed.", "then": [{"who": "mother_kerr", "mood": "sad", "text": "He stayed. ...That's my boy. That's exactly my boy."}]}, {"text": "His feet were cold. He asked for you.", "then": [{"who": "mother_kerr", "mood": "tears", "text": "I TOLD him to wear the thick socks. I told him. I..."}]}]},
+    {"who": "mother_kerr", "mood": "calm", "text": "I'm going up there tonight. I can carry arrows. I carried HIM long enough, so what's a few arrows?"}
+  ],
+  "day10_aila": [
+    {"who": "captain_aila", "mood": "grim", "text": "They've been building something behind the ridge. Big, with ropes. They don't look like ladders."},
+    {"who": "captain_aila", "mood": "calm", "text": "If you see red on the ground tonight, don't stand on it. I'm told that sounds simple."}
+  ],
+  "day10_aila_again": [
+    {"who": "captain_aila", "mood": "grim", "text": "Ropes. I don't like ropes."}
+  ],
+  "day10_tam": [
+    {"who": "mid_tam", "mood": "calm", "text": "I live on the eighth floor. You can see all of them from up there. I've moved my bed away from the window."}
+  ],
+  "day10_widow": [
+    {"who": "mid_widow", "mood": "sad", "text": "We bury them behind the kirk, and we sing the short version. There isn't time for the long one any more."}
+  ],
+  "day10_nurse": [
+    {"who": "mid_nurse", "mood": "calm", "text": "Forty beds. Sixty-one people. The ones who can sit have to sit."}
+  ],
+  "night10_ewan": [
+    {"who": "ewan", "mood": "sad", "text": "That's a Mac Doran plaid. ...They're from the wall. Those are Fergus's."},
+    {"who": "ewan", "mood": "sad", "text": "This is Hamish Breck. I drank with him. The night before we took the boats, I drank with every one of them."},
+    {"who": "decimus", "mood": "grim", "text": "They want us to look at it. That's all it's for. Come away from there, Ewan."},
+    {"who": "ewan", "mood": "sad", "text": "No. They held that wall so that I could stand here. I'm carrying them down. All of them. One at a time.", "choices": [{"text": "[Help him carry them]", "set": {"carried_dead": 1}, "then": [{"who": "ewan", "mood": "sad", "text": "...Take his feet. Mind his head. I know. Mind it anyway."}]}, {"text": "[Stand guard while he does it]", "then": [{"who": "decimus", "mood": "calm", "text": "I'll take the left. You take the right. Nobody touches him."}]}]}
+  ],
+  "night10_after": [
+    {"who": "ewan", "mood": "sad", "text": "I looked at every one of them. Fergus isn't here."},
+    {"who": "decimus", "mood": "sad", "text": "Is that good?"},
+    {"who": "ewan", "mood": "sad", "text": "I don't know. I don't know what's good any more. ...Sleep well, lads. I'll be along."},
+    {"who": "captain_aila", "mood": "grim", "text": "Something's burning. Up. UP! Look at the sky!"}
+  ],
+  "day20_aila": [
+    {"who": "captain_aila", "mood": "sad", "text": "I've told them that the soup is mutton. They've all been so kind about it."},
+    {"who": "captain_aila", "mood": "grim", "text": "They'll come through the Middle Gate tonight. My people haven't eaten since yesterday. If you've got coins, buy bread."}
+  ],
+  "day20_aila_again": [
+    {"who": "captain_aila", "mood": "grim", "text": "Bread. If there is any."}
+  ],
+  "day20_soup": [
+    {"who": "mid_smith", "mood": "calm", "text": "Boiled leather. You start with the belts, they're the softest. Then the straps. Never the boots. You'll need the boots."},
+    {"who": "mid_smith", "mood": "warm", "text": "Mine was my grandfather's saddle. He'd laugh himself sick. So did we, but that was the saddle."}
+  ],
+  "day20_monk": [
+    {"who": "mid_monk", "mood": "sad", "text": "Somebody took the candles from the kirk. They weren't for light. You can eat them."}
+  ],
+  "day20_loaf": [
+    {"who": "highlander_calm", "mood": "angry", "text": "It was on MY shelf!"},
+    {"who": "highlander_calm_f", "mood": "angry", "text": "It was on OUR shelf, you greedy goat, and you've got a knife in your hand, so be careful what you say next!"},
+    {"who": "mid_wean", "mood": "sad", "text": "Is somebody going to eat that?"},
+    {"who": "", "text": "Two soldiers, half a loaf, one knife. And a child who hasn't blinked once.", "choices": [{"text": "[Give the child your own bread]", "set": {"loaf": 1, "kindness": 1}, "then": [{"who": "mid_wean", "mood": "warm", "text": "All of it? For ME?"}, {"who": "highlander_calm", "mood": "sad", "text": "...Put the knife away, Mairi. Look at us."}, {"who": "highlander_calm_f", "mood": "sad", "text": "Give the wee one the rest. Go on. I'm not even hungry."}]}, {"text": "Cut it in three. Now.", "set": {"loaf": 2}, "then": [{"who": "highlander_calm", "mood": "sad", "text": "Three. Aye. ...Aye, all right."}, {"who": "highlander_calm_f", "mood": "calm", "text": "The child picks first."}]}, {"text": "[INT 12] Look at the crust. That's yesterday's ration, and it belongs to neither of you.", "need": "int 12", "set": {"loaf": 3, "respect": 1}, "then": [{"who": "highlander_calm_f", "mood": "sad", "text": "It was Donnie's. ...He won't be needing it, will he?"}, {"who": "highlander_calm", "mood": "sad", "text": "No. Give it to the wee one."}]}]}
+  ],
+  "day20_butcher": [
+    {"who": "butcher", "mood": "afraid", "text": "It's horse. It's only horse. ...All right. You're not stupid."},
+    {"who": "butcher", "mood": "sad", "text": "They're dead. They don't need it. There's a cellar full of children under the bakery, and they do. I didn't tell them what it was. I'll never tell anybody what it was."},
+    {"who": "decimus", "mood": "grim", "text": "I've been hungry in worse places than this. There was always somebody like him. ...It's your call. I won't say which one I'd make."},
+    {"who": "butcher", "mood": "afraid", "text": "Are you going to call the Captain?", "choices": [{"text": "[Call the Captain. He'll hang for it.]", "set": {"butcher": 1}}, {"text": "[Look away]", "set": {"butcher": 2}}]}
+  ],
+  "day20_hanged": [
+    {"who": "decimus", "mood": "sad", "text": "They stood straighter when it was over. All of them. I watched. ...And then they looked at you the way they look at a gate."},
+    {"who": "decimus", "mood": "grim", "text": "It had to be done. I keep saying that. I'm going to stop saying it now."}
+  ],
+  "day20_spared": [
+    {"who": "butcher", "mood": "sad", "text": "Thank you. I won't... thank you. You'll never see me again."},
+    {"who": "decimus", "mood": "grim", "text": "No. But we'll smell the soup."},
+    {"who": "decimus", "mood": "sad", "text": "Two of the Captain's men saw us walk out of there. They didn't salute."}
+  ],
+  "night20_start": [
+    {"who": "captain_aila", "mood": "grim", "text": "They've got witches with them tonight. If your hands start shaking and you want to run, that's not you. That's her. Kill HER."},
+    {"who": "decimus", "mood": "calm", "text": "I haven't eaten in two days, I've got one good boot, and I'm on a wall with a Brandari. If my father could see me now."},
+    {"who": "ewan", "mood": "warm", "text": "He'd say: that's a fine-looking Brandari!"},
+    {"who": "decimus", "mood": "warm", "text": "He would not say that."}
+  ],
+  "night35_start": [
+    {"who": "decimus", "mood": "afraid", "text": "Stay in the light. Whatever you hear, stay in the light."},
+    {"who": "decimus", "mood": "grim", "text": "They could have had us an hour ago. They're not hunting. They're WAITING. Down the street, to the Middle Gate. And if somebody calls your name, it isn't them."}
+  ],
+  "night35_gate": [
+    {"who": "", "mood": "", "text": "The gate is shut. Somebody is breathing behind it."},
+    {"who": "highlander_a", "mood": "afraid", "text": "Go away. Every night. Every night you come here with their voices."},
+    {"who": "decimus", "mood": "angry", "text": "Open the gate, you idiot, it's US!"},
+    {"who": "highlander_a", "mood": "afraid", "text": "That's what my brother said yesterday. My brother's dead. Tell me something they wouldn't know. What did Fergus Mac Doran ask us to save for him?", "choices": [{"text": "A place by the fire.", "set": {"word": 2}}, {"text": "A drink. In Midstad.", "set": {"word": 1}}, {"text": "Please! They're right behind us!", "set": {"word": 2}}]}
+  ],
+  "night35_again": [
+    {"who": "highlander_a", "mood": "afraid", "text": "No. No, that's not it. ...Once more. What did he ask us to save for him?", "choices": [{"text": "His sword.", "set": {"word": 2}}, {"text": "A drink. In Midstad.", "set": {"word": 1}}]}
+  ],
+  "night35_open": [
+    {"who": "highlander_a", "mood": "tears", "text": "...There's a full cup standing in the hall for him. Nobody's allowed to touch it. Get in. GET IN! Shut it! SHUT IT!"},
+    {"who": "decimus", "mood": "sad", "text": "Doors. I take back everything I ever said about doors."}
+  ],
+  "day50_start": [
+    {"who": "captain_aila", "mood": "sad", "text": "That's everybody. This room. That's the whole of Brandaria."},
+    {"who": "ewan", "mood": "sad", "text": "It was bigger yesterday."},
+    {"who": "captain_aila", "mood": "calm", "text": "Somebody found charcoal in the hearth. They've started to write their names on the wall. You don't have to."}
+  ],
+  "day50_lucian": [
+    {"who": "lucian", "mood": "calm", "text": "My ancestors spent three hundred years on those tapestries, and somebody has just written 'Tam owes me a goat' across the wall beside them. It's the best thing in the room."},
+    {"who": "lucian", "mood": "sad", "text": "I've been thinking about the chair. I might sit in it tomorrow. ...If there's a tomorrow, I'll complain about it properly."}
+  ],
+  "day50_lucian_again": [
+    {"who": "lucian", "mood": "calm", "text": "Go and write something. Make it rude. It lasts longer."}
+  ],
+  "day50_aila": [
+    {"who": "captain_aila", "mood": "calm", "text": "There were four hundred of us on the first night. I know all of the names. I say them when I can't sleep, and I never get to the end."}
+  ],
+  "day50_aila_again": [
+    {"who": "captain_aila", "mood": "calm", "text": "Hamish. Donal. Rory..."}
+  ],
+  "day50_names": [
+    {"who": "highlander_f", "mood": "calm", "text": "'Mairi. I had the good bread.'"},
+    {"who": "mid_tam", "mood": "calm", "text": "'Tam. Eighth floor. Mind the third step.'"},
+    {"who": "decimus", "mood": "calm", "text": "'Decimus Varro. Not dead yet. Ask me tomorrow.'"},
+    {"who": "ewan", "mood": "warm", "text": "'Tell them I was bonny.'"},
+    {"who": "", "text": "The charcoal is still warm from Ewan's hand. There is a clean stone at the height of your eyes.", "choices": [{"text": "'{name}. I was here.'", "set": {"wrote": 1}, "then": [{"who": "decimus", "mood": "calm", "text": "Short. I like it."}]}, {"text": "'{name}. I came for the soup.'", "set": {"wrote": 2, "humour": 1}, "then": [{"who": "ewan", "mood": "warm", "text": "HA! That's the best one!"}]}, {"text": "'Rory Kerr. He stayed.'", "set": {"wrote": 3, "kindness": 1}, "then": [{"who": "ewan", "mood": "sad", "text": "...Aye. There's room for him."}]}, {"text": "[Leave the stone empty]", "set": {"wrote": 4}, "then": [{"who": "decimus", "mood": "calm", "text": "Superstitious? Good. One of us should be."}]}]}
+  ],
+  "day50_boy": [
+    {"who": "mid_nurse", "mood": "sad", "text": "I've got four bandages, and nine people who need one. So I've had to choose. I've never had to choose before."},
+    {"who": "mid_nurse", "mood": "sad", "text": "This is Finlay. He's twelve. He carried arrows. ...It won't be long. I can't stay with him, I've got the others. Would you hold his hand?"},
+    {"who": "dying_boy", "mood": "calm", "text": "Is it still night?", "choices": [{"text": "[Hold his hand]", "set": {"held_hand": 1, "kindness": 1}, "then": [{"who": "dying_boy", "mood": "calm", "text": "You've got a big hand. ...Did we win?"}, {"who": "", "text": "You sit with him.", "choices": [{"text": "Yes. We won. Listen, they're all asleep.", "then": [{"who": "dying_boy", "mood": "warm", "text": "Good. That's... I carried two hundred arrows. I counted."}]}, {"text": "Not yet. But we're still here.", "then": [{"who": "dying_boy", "mood": "calm", "text": "Me too. I'm still... I carried two hundred arrows. I counted."}]}]}]}, {"text": "[Go. You can't do this.]", "then": [{"who": "mid_nurse", "mood": "sad", "text": "No. No, I understand. Go. It's all right."}]}]}
+  ],
+  "day50_boy_after": [
+    {"who": "mid_nurse", "mood": "sad", "text": "...He's gone. You can let go now."},
+    {"who": "mid_nurse", "mood": "sad", "text": "You can let go."}
+  ],
+  "night50_start": [
+    {"who": "lucian", "mood": "calm", "text": "So. The last gate. I'd like it to be known that I've never been late for anything in my life, and that Nolan is late."},
+    {"who": "captain_aila", "mood": "grim", "text": "Nobody has to kill it. Do you hear me? NOBODY has to kill it. We only have to be standing here when the horn comes."},
+    {"who": "decimus", "mood": "calm", "text": "And if it doesn't come?"},
+    {"who": "lucian", "mood": "warm", "text": "Then we'll have been standing here. That's a good thing to have been."}
+  ],
+  "night50_lord": [
+    {"who": "", "mood": "", "text": "It has to bend down to look at you. When it breathes, the snow melts off the roofs."},
+    {"who": "lucian", "mood": "calm", "text": "You're standing in my flowerbed."}
+  ],
+  "night50_horn": [
+    {"who": "ewan", "mood": "tears", "text": "...That's not ours."},
+    {"who": "captain_aila", "mood": "tears", "text": "No. No, it's not."}
+  ],
+  "night60_start": [
+    {"who": "captain_aila", "mood": "sad", "text": "There are more of them than yesterday. They're all coming up the Mile."},
+    {"who": "lucian", "mood": "calm", "text": "The grain ran out last night. Mairead cried, and then she locked the empty room, because that's how she is."},
+    {"who": "decimus", "mood": "calm", "text": "Day sixty. I told you that I'd done longer sentences."},
+    {"who": "ewan", "mood": "sad", "text": "Does anybody want to say something clever? No? Good."}
+  ],
+  "night60_charge": [
+    {"who": "lucian", "mood": "warm", "text": "He's late. He's TEN DAYS late. I'm going to kill him, and then I'm going to kiss him, and Alexandria can decide the order."},
+    {"who": "captain_aila", "mood": "angry", "text": "OPEN THE GATE!"},
+    {"who": "ewan", "mood": "angry", "text": "HIGHLAND AND LOWLAND! WITH ME!"}
+  ],
+  "ending_flask": [
+    {"who": "lucian", "mood": "sad", "text": "He'd have asked for more."}
+  ],
+  "day1_fire": [
+    {"who": "ewan", "mood": "warm", "text": "Sit! There's a fire, there's bread, and nobody has shot at us since breakfast."},
+    {"who": "decimus", "mood": "calm", "text": "Give it an hour."},
+    {"who": "ewan", "mood": "warm", "text": "You know what your trouble is? You've never been to a Brandari wedding."},
+    {"who": "decimus", "mood": "calm", "text": "I've been to one. We were besieging it.", "choices": [{"text": "Who won?", "then": [{"who": "decimus", "mood": "warm", "text": "The bride."}]}, {"text": "[Eat, and say nothing]", "then": [{"who": "decimus", "mood": "calm", "text": "See? That one has manners."}]}]},
+    {"who": "ewan", "mood": "warm", "text": "HA! ...Wait. Which wedding?"}
+  ],
+  "day10_fire": [
+    {"who": "ewan", "mood": "sad", "text": "Ten days. I keep waiting for Fergus to come round the corner and ask who drank his beer."},
+    {"who": "decimus", "mood": "calm", "text": "Who did?"},
+    {"who": "ewan", "mood": "sad", "text": "Me."},
+    {"who": "decimus", "mood": "sad", "text": "Twenty-two years I served. I can still tell you who snored.", "choices": [{"text": "Tell me one of their names.", "then": [{"who": "decimus", "mood": "sad", "text": "Gaius Falk. Like a saw in wet wood. I'd give my good boot to hear it tonight."}]}, {"text": "They'd be proud of you.", "then": [{"who": "decimus", "mood": "calm", "text": "They'd ask why I'm sitting down."}]}]},
+    {"who": "ewan", "mood": "calm", "text": "Sleep, the two of you. I'll snore for both of them."}
+  ],
+  "day20_fire": [
+    {"who": "ewan", "mood": "calm", "text": "Here. I'm full."},
+    {"who": "decimus", "mood": "angry", "text": "You're a terrible liar. You've got a face like an open door."},
+    {"who": "ewan", "mood": "warm", "text": "Then shut it, and eat."},
+    {"who": "", "text": "He has broken his bread in three. It was never a big piece.", "choices": [{"text": "[Take it]", "then": [{"who": "ewan", "mood": "warm", "text": "There. THAT's how it's done, old man."}]}, {"text": "[Give it back]", "then": [{"who": "ewan", "mood": "sad", "text": "...Halves, then. And not a word to anybody. I've got a name to keep up."}]}]},
+    {"who": "decimus", "mood": "sad", "text": "They gave me sixty days in that cell. Bad soup, every noon. ...I dream about that soup."}
+  ]
+}

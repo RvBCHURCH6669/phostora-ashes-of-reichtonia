@@ -66,6 +66,8 @@ export class Actor {
   /** A shell of light that takes blows first. */
   shell = 0;
   shellLeft = 0;
+  /** Somebody who stands where no light falls. Only the eyes can be seen. */
+  eyes = false;
   /** Nobody can see it. */
   hidden = false;
   /** Flies too high to be touched, or to touch anything. */

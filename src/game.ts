@@ -47,6 +47,7 @@ import { keepPlace } from './ui/keepPlace';
 import { Menus } from './ui/menus';
 import { PadMenu } from './ui/padmenus';
 import { Rewards } from './ui/rewards';
+import { Shop } from './ui/shop';
 import { Picker } from './ui/picker';
 import { Sheet } from './ui/sheet';
 import { TalkBox } from './ui/talkbox';
@@ -69,6 +70,9 @@ const PLACES = [
 
 /** The nights of the siege after which Midstad looks different. */
 const NIGHTS = Object.keys(midstad.nights).map(Number).filter((n) => n > 0);
+
+/** The parts of the siege, and how many nights the city has seen when each of them begins. */
+const SIEGE_PARTS: [string, number][] = [['day1', 0], ['night1', 0], ['day10', 1], ['night10', 1], ['day20', 10], ['night20', 10], ['night35', 35], ['night50', 50], ['night60', 60], ['ending', 60]];
 
 /** Holds everything together: the title, the menus and the place the player is in. */
 export class Game {
@@ -99,6 +103,11 @@ export class Game {
   });
   readonly talk = new TalkBox(document.getElementById('ui')!);
   readonly rewards = new Rewards(document.getElementById('ui')!);
+  readonly shop = new Shop(document.getElementById('ui')!);
+  /** A page of the story lies over the game: an offer, or a trader's table. */
+  private get covered(): boolean {
+    return this.rewards.open || this.shop.open;
+  }
   private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
@@ -128,9 +137,10 @@ export class Game {
       root: this.root,
       talk: this.talk,
       picker: this.picker,
-      playing: () => this.mode === 'playing' && !this.root.querySelector('.debug') && !this.rewards.open && !this.curtain.slow,
+      playing: () => this.mode === 'playing' && !this.root.querySelector('.debug') && !this.covered && !this.curtain.slow,
       back: () => {
         if (this.rewards.open) return this.rewards.back();
+        if (this.shop.open) return this.shop.back();
         if (this.mode === 'title' || this.mode === 'paused') this.menus.back() || (this.mode === 'paused' && this.resume());
       },
       start: () => this.onPress('pause'),
@@ -177,14 +187,15 @@ export class Game {
       givePotions: (n) => this.world && (this.world.hero.potions += n),
       setLevel: (n) => this.world?.hero.setLevel(n),
       level: () => this.world?.hero.level ?? 1,
-      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true }))],
+      places: () => [...Object.values(CHAPTERS).map((c) => ({ id: c.area, name: t(`area.${c.area}`), ready: true })), ...SIEGE_PARTS.map(([place, night]) => ({ id: `midstad/${night}/${place}`, name: t('midstad.part', { part: place === 'ending' ? t('midstad.ending') : t(place.startsWith('night') ? 'siege.night' : 'siege.day', { n: place.replace(/\D/g, '') }) }), ready: true })), ...NIGHTS.map((n) => ({ id: `midstad/${n}`, name: t('midstad.after', { n }), ready: true })), { id: 'midstad/0', name: t('midstad.inside'), ready: true }, { id: 'midstad_hall/50/day50', name: t('midstad.part', { part: t('siege.day', { n: 50 }) }), ready: true }, ...PLACES.map((p) => ({ id: p.id, name: t(`area.${p.id}`), ready: true }))],
       goTo: (id) => {
-        const [area, night] = id.split('/');
+        const [area, night, place] = id.split('/');
         const d = this.fresh(this.world?.hero.who ?? plainCharacter(), area!);
         if (night !== undefined) {
           // Midstad as it stands after some nights of the siege, straight inside the gate
-          d.checkpoint = 'city';
+          d.checkpoint = place ?? 'city';
           if (Number(night)) Object.assign(d.flags, { siege: Number(night), day: 0.8 });
+          if (place) d.player.potions = 5;
         }
         this.go(d);
       },
@@ -239,6 +250,7 @@ export class Game {
     this.director = null;
     this.talk.close();
     this.rewards.close();
+    this.shop.close();
     this.curtain.clear();
     this.stage.zoom(1);
     this.stage.clear();
@@ -417,6 +429,8 @@ export class Game {
       this.flags = { ...told };
       this.talk.close();
       this.rewards.close();
+      this.shop.close();
+    this.shop.close();
       this.curtain.clear();
       if (chapter) this.director = new Story(this.world, this.screen(), this.flags, d.checkpoint, chapter.run, LINES);
       else {
@@ -503,6 +517,17 @@ export class Game {
         });
         this.padMenu.settle();
       },
+      shop: (kind, over) => {
+        this.input.release();
+        this.touch.setActive(false);
+        this.shop.show(kind, this.world!.hero, this.flags, () => {
+          this.touch.setActive(this.mode === 'playing');
+          this.redress();
+          this.reach(this.place());
+          over();
+        });
+        this.padMenu.settle();
+      },
       redress: () => this.redress(),
       banners: (state, kind) => this.view?.scenery.banners(state, kind),
       alarm: (side) => {
@@ -511,6 +536,15 @@ export class Game {
       },
       place: (name) => this.hud.where(name),
       ahead: (area) => void this.ahead(area),
+      sky: (day, dim = 1, slow = false) => {
+        const sky = this.view?.sky;
+        if (!sky) return;
+        if (slow) [sky.fixed, sky.dim] = [day, dim];
+        else sky.set(day, dim);
+      },
+      heart: (k) => this.music.heart(k),
+      horn: (far) => (far ? this.music.farHorn() : this.music.horn(0.6)),
+      finale: () => this.finale(),
       roar: () => this.music.roar(),
       doors: (id, shut) => this.view?.scenery.doors(id, shut),
       hint: (key) => this.curtain.hint(key ? t(`hint.${key}.${pc()}`, signs()) : null),
@@ -544,6 +578,30 @@ export class Game {
       news: (title, line) => this.hud.moment('news', title, line),
       move: (id, dx, dy) => this.view?.scenery.move(id, dx, dy),
     };
+  }
+
+  /** The last page: the title falls, then what is still to come, and who made this. */
+  private finale(): void {
+    this.curtain.shut();
+    this.music.scene('credits');
+    const page = (): void => {
+      this.setMode('paused');
+      this.menus.closeAll();
+      this.curtain.clear();
+      const paths = ['aeriador', 'reichtonia', 'dwarves', 'sundarians', 'silvacin'].map((id) => h('li', {}, h('b', {}, SIDES[id]!.name), h('span', {}, t('end.developing'))));
+      this.menus.plain(
+        'theend',
+        h('h2', {}, t('end.soon')),
+        h('ul', { class: 'paths' }, ...paths),
+        h('p', { class: 'last' }, t('end.last')),
+        h('div', { class: 'credits' }, h('p', {}, t('end.design')), h('p', {}, t('end.build'))),
+        h('div', { class: 'row' }, button(t('end.title'), () => this.toTitle(), 'crimson'), button(t('end.load'), () => { this.toTitle(); this.menus.slots('load'); })),
+      );
+    };
+    this.curtain.slam(() => {
+      this.music.boom();
+      this.input.rumble?.(1, 600);
+    }, page);
   }
 
   /** Tripolis from above, then black, then the title with the last swell of the menu music. */
@@ -638,8 +696,8 @@ export class Game {
   }
 
   private onPress(a: Action): void {
-    if (this.rewards.open) {
-      if (a === 'pause') this.rewards.back();
+    if (this.covered) {
+      if (a === 'pause') (this.rewards.open ? this.rewards : this.shop).back();
       return;
     }
     if (a === 'debug') this.debugMenu.toggle();
@@ -694,7 +752,7 @@ export class Game {
     w.god = debug.god;
     if (debug.cooldowns) w.hero.powers.cool[0] = w.hero.powers.cool[1] = 0;
     // The world holds its breath while a spell is chosen
-    if (this.picker.open || this.talk.open || this.rewards.open) {
+    if (this.picker.open || this.talk.open || this.covered) {
       this.input.sample();
       return;
     }
@@ -766,7 +824,7 @@ export class Game {
     if (this.world && this.view) {
       const still = this.mode === 'paused';
       const held = this.picker.open;
-      const talk = this.talk.open || this.rewards.open;
+      const talk = this.talk.open || this.covered;
       this.view.draw(this.world, still || held || talk ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);

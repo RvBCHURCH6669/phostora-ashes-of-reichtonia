@@ -83,3 +83,70 @@ export function centaur(c: Npc, clip: string, t: number, frame: number): Shape[]
   s.push({ k: 'tube', a: B([0, 0.3, 1.32]), b: B([0, 0.16, 0.98]), ra: 0.05, rb: 0.07, m: mane, part: 31 });
   return s;
 }
+
+/** Half of somebody, on the ground. `up` still has a face, and is still talking. */
+export function halved(c: Npc, up: boolean, clip: string, t: number, frame: number): Shape[] {
+  const breath = Math.sin(t * TAU) * 0.02;
+  const talk = clip === 'talk';
+  const q: Pose = { frame, lean: 0, nod: up ? 0.16 + (talk ? Math.sin(t * TAU * 2) * 0.05 : 0) : 0, legL: [0.2, 0.3], legR: [-0.1, 0.12], armL: [0.5, 0.5, 0.9 + (talk ? Math.sin(t * TAU) * 0.2 : 0)], armR: [0.2, 0.7, 0.4], cloak: 0 };
+  const WAIST = 0.93;
+  const mid = (s: Shape): number => (s.k === 'tube' ? (s.a[2] + s.b[2]) / 2 : s.c[2]);
+  if (!up) q.armL = q.armR = [2.9, 0.1, 0.1];
+  const part = hero(c, q).filter((s) => (up ? mid(s) > WAIST : mid(s) < WAIST));
+  const s: Shape[] = [];
+  const gore = mat(0x8c0f20, { shine: 0.7 });
+  const gut = mat(0xb8586a, { shine: 0.8, pattern: (u) => (Math.sin(u * 34) > 0.4 ? -0.3 : 0) });
+  // Up on his elbows against nothing at all, or just two legs that lie there
+  const lie = up ? -1.02 - breath : -Math.PI / 2;
+  s.push(...place(part, (p) => pitch(p, lie), up ? [0, 0.28, -WAIST + 0.16] : [0, -0.4, -WAIST + 0.12], [0, 0, WAIST]));
+  const cut: V3 = up ? [0, 0.3, 0.14] : [0, -0.38, 0.13];
+  s.push({ k: 'egg', c: cut, r: [0.19, 0.09, 0.13], m: gore, part: 300 }, { k: 'egg', c: add(cut, [0, up ? 0.05 : -0.05, -0.1]), r: [0.42, 0.34, 0.012], m: mat(0x5e0a16, { shine: 0.5 }), part: 301 });
+  if (up) for (const [x, y, k] of [[0.06, 0.34, 0.05], [-0.08, 0.42, 0.045], [0.12, 0.5, 0.04], [-0.02, 0.58, 0.036]] as const) s.push({ k: 'tube', a: add(cut, [x * 0.4, 0, -0.04]), b: [cut[0] + x, cut[1] + y - 0.2, 0.04], ra: k, rb: k * 0.8, m: gut, part: 302 });
+  return s;
+}
+
+/** Two dead men from the old wall, pinned together on one spear, as they came back over the walls of Midstad. */
+export function pinned(look: number): Shape[] {
+  const s: Shape[] = [];
+  const skin = mat(0xb09a94);
+  const steel = mat(0x8a92a4, { shine: 0.8 });
+  const wool = (c: number): Material => mat(c, { pattern: (u, v) => (Math.abs((((u * 8) % 1) + 1) % 1 - 0.5) < 0.1 || Math.abs((((v * 8) % 1) + 1) % 1 - 0.5) < 0.1 ? 0.5 : 0) });
+  for (const k of [0, 1]) {
+    const d = k ? -1 : 1;
+    const y = k ? -0.24 : 0.14;
+    const z = k ? 0.32 : 0.14;
+    const plaid = wool([[0x2a5a3a, 0x5a2a30], [0x3a4a6a, 0x2a5a3a], [0x5a2a30, 0x4a5a3a]][look % 3]![k]!);
+    s.push({ k: 'egg', c: [0.08 * d, y, z], r: [0.36, 0.2, 0.14], m: plaid, part: 10 * k + 1 }, { k: 'egg', c: [0.52 * d, y + 0.02, z - 0.01], r: [0.14, 0.13, 0.13], m: skin, part: 10 * k + 2 });
+    s.push({ k: 'egg', c: [0.58 * d, y - 0.03, z + 0.03], r: [0.15, 0.14, 0.11], m: mat([0xa84a22, 0x6a3a20, 0xb8b0a8, 0xd0a050][(look * 2 + k) % 4]!), part: 10 * k + 3 });
+    for (const e of [-1, 1]) s.push({ k: 'tube', a: [-0.24 * d, y + e * 0.08, z - 0.02], b: [-0.78 * d, y + e * 0.17, z * 0.4], ra: 0.08, rb: 0.055, m: skin, part: 10 * k + 4 }, { k: 'tube', a: [0.26 * d, y + e * 0.15, z], b: [(0.42 + e * 0.1) * d, y + e * 0.44, 0.05], ra: 0.055, rb: 0.042, m: skin, part: 10 * k + 5 });
+  }
+  s.push({ k: 'tube', a: [-0.32, 0.5, 0.02], b: [0.34, -0.62, 0.98], ra: 0.03, rb: 0.026, m: mat(0x6a4a34), part: 40 }, { k: 'tube', a: [0.34, -0.62, 0.98], b: [0.44, -0.8, 1.14], ra: 0.05, rb: 0.006, m: steel, part: 41 });
+  s.push({ k: 'egg', c: [0, 0.1, 0.02], r: [0.62, 0.42, 0.01], m: mat(0x4a0a14, { shine: 0.3 }), part: 42 });
+  return s;
+}
+
+/** Somebody in armour on a war horse, lance down. Reichtonia comes riding. */
+export function horseman(c: Npc, clip: string, t: number, frame: number): Shape[] {
+  // The horse is a centaur's body with a neck and a head where the person was
+  const all = centaur(c, clip === 'idle' ? 'idle' : 'walk', t, frame).filter((s) => ((('part' in s ? s.part : 0) ?? 0) as number) < 200);
+  const look = c.dress.horse!;
+  const coat = fur(parseInt(look.coat, 16));
+  const steel = mat(0xa8b0c2, { shine: 0.8 });
+  const up = clip === 'idle' ? 0 : Math.sin(t * TAU * 2) * 0.035;
+  const s: Shape[] = [...all];
+  const B = (p: V3): V3 => add(p, [0, 0, up]);
+  s.push({ k: 'tube', a: B([0, 0.44, 0.92]), b: B([0, 0.74, 1.36]), ra: 0.17, rb: 0.11, m: coat, part: 40 }, { k: 'tube', a: B([0, 0.72, 1.4]), b: B([0, 1.02, 1.2]), ra: 0.115, rb: 0.07, m: coat, part: 41 });
+  s.push({ k: 'tube', a: B([0, 0.76, 1.46]), b: B([0, 1.0, 1.28]), ra: 0.08, rb: 0.05, m: steel, part: 42 });
+  for (const x of [-1, 1]) s.push({ k: 'tube', a: B([x * 0.06, 0.68, 1.46]), b: B([x * 0.08, 0.66, 1.6]), ra: 0.035, rb: 0.01, m: coat, part: 43 }, { k: 'dab', c: B([x * 0.1, 0.84, 1.36]), r: 0.026, m: mat(0x140c10) });
+  for (let i = 0; i < 6; i++) s.push({ k: 'tube', a: B([0, 0.66 - i * 0.055, 1.46 - i * 0.075]), b: B([0, 0.5 - i * 0.06, 1.42 - i * 0.08]), ra: 0.05, rb: 0.02, m: mat(0x2a2024), part: 44 });
+  // The rider sits deep, legs along the flanks, shield arm in, lance arm forward
+  const q: Pose = { frame, lean: clip === 'idle' ? 0.02 : 0.24, nod: -0.1, armL: [0.8, 0.2, 1.1], armR: [0.9, 0.24, 0.8], cloak: clip === 'idle' ? 0.06 : 0.5 };
+  s.push(...place(hero(c, { ...q, legL: [0, 0], legR: [0, 0] }, { legless: true }), (p) => p, B([0, -0.12, 0.26])).map((x): Shape => ({ ...x, part: (('part' in x ? x.part : 0) ?? 0) + 200 }) as Shape));
+  const boot = mat(0x5a4030);
+  for (const x of [-1, 1]) s.push({ k: 'tube', a: B([x * 0.17, -0.04, 1.06]), b: B([x * 0.27, 0.14, 0.76]), ra: 0.1, rb: 0.075, m: mat(parseInt(c.dress.wear?.second ?? '4a2a6a', 16)), part: 50 }, { k: 'tube', a: B([x * 0.27, 0.14, 0.76]), b: B([x * 0.27, 0.06, 0.46]), ra: 0.075, rb: 0.06, m: boot, part: 51 });
+  const low = clip === 'idle' ? 0.9 : 0.05;
+  const h = B([-0.32, 0.36, 1.12]);
+  s.push({ k: 'tube', a: add(h, [0, -0.6, -0.1 - low * 0.7]), b: add(h, [0.06, 1.35, 0.1 + low * 1.3]), ra: 0.034, rb: 0.026, m: mat(0x7a5236), part: 60 }, { k: 'tube', a: add(h, [0.06, 1.35, 0.1 + low * 1.3]), b: add(h, [0.065, 1.62, 0.12 + low * 1.56]), ra: 0.05, rb: 0.006, m: steel, part: 61 });
+  s.push({ k: 'box', c: add(h, [0.05, 1.1, 0.02 + low * 1.1]), r: [0.02, 0.16, 0.1], m: mat(0x5e2a9c), part: 62 });
+  return s;
+}

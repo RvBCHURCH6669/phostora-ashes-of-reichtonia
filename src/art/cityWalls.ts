@@ -415,6 +415,7 @@ export function bridgePieces(c: City): Piece[] {
   const out: Piece[] = [];
   const stone = ashlar(0xb4aa9a, 15, 9, 5, 0.2);
   for (const b of plan.river.bridges) for (const e of [-1, 1]) {
+    if (c.hurt.filled && b === 90) continue;
     const a = b * RAD;
     const half = (b === 90 ? plan.mile / 2 + 0.4 : 2.2) - 0.2;
     const [cos, sin] = [Math.cos(a), Math.sin(a)];

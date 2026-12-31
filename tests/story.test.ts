@@ -262,7 +262,7 @@ describe('chapters', () => {
     expect(r.to).toBe('midstad');
     expect(tell('the_wall', 'fighter', SKILLS.normal!, { level: 5, place: 'flask', flags: { ...HOME } }).to).toBe('midstad');
     const city = tell('midstad', 'fighter', SKILLS.normal!, { level: 5, flags: { ...HOME } });
-    expect(city.to).toBe('end');
+    expect(city.to).toBe('midstad_hall');
     expect(city.saves).toEqual(['start', 'city']);
     // Up the King's Mile, through a part of every ring
     expect(city.flown.filter((x) => x.startsWith('place'))).toEqual(['place Gatewatch', 'place Mercat Cross', 'place The Quays', 'place The Palace']);

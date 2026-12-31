@@ -42,12 +42,22 @@ export interface Screen {
   zoom(far: number, seconds: number): void;
   /** Shows what a people offers. Calls back with true when the hero stands with them. */
   side(id: string, over: (chosen: boolean) => void): void;
+  /** Opens a trader's table. */
+  shop(kind: 'smith' | 'healer' | 'supplies' | 'seer', over: () => void): void;
   /** Draws the hero again, in what they wear now. */
   redress(): void;
   /** The old flags burn, and new ones fall down where they hung. `kind` picks the flags of one people. */
   banners(state: 'burn' | 'new', kind?: string): void;
   /** A horn, a red edge and a few words: they come from this side of the screen. */
   alarm(side: 'left' | 'right' | 'up' | 'down'): void;
+  /** The hour of the day where the sun does not move by itself, and how much light is left. `slow` lets it change before everybody's eyes. */
+  sky(day: number | null, dim?: number, slow?: boolean): void;
+  /** A horn: one close by, or one from far away that changes everything. */
+  horn(far?: boolean): void;
+  /** The title, what comes next, and who made this. */
+  finale(): void;
+  /** A heart that can be heard: 0 is silence, 1 is fear. */
+  heart(k: number): void;
   /** Begins to draw the next place while this one is still quiet. */
   ahead(area: string): void;
   /** The name of the part of a city the hero has just walked into. */
@@ -145,6 +155,29 @@ export class Story {
       chosen(yes);
     });
     yield;
+  }
+  /** A trader. The world waits while their table is open. */
+  trade(a: Actor, kind: Parameters<Screen['shop']>[0]): void {
+    this.world.uses.push({ x: a.x, y: a.y, r: 1.8, label: `use.shop.${kind}`, on: a, act: () => {
+      this.talking = true;
+      this.world.scene = true;
+      this.screen.shop(kind, () => {
+        this.talking = false;
+        this.world.scene = false;
+      });
+    } });
+  }
+  /** Everything that runs beside the main thread of the story stops. */
+  hush(): void {
+    this.extras.length = 0;
+    this.gauges = [];
+    this.tally = [];
+    this.quiet();
+    this.world.marks = [];
+    this.world.items = [];
+    this.world.beacon = null;
+    this.world.lookAt = null;
+    for (const a of this.world.actors) if (a !== this.world.hero && a !== this.world.pet) a.gone = true;
   }
   /** Somebody who can be spoken to when you stand beside them. */
   chat(a: Actor, id: string, label = 'use.talk'): void {

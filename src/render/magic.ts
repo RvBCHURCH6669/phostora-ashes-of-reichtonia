@@ -2,7 +2,7 @@ import type { EffectArt } from '../art/effects';
 import { STATUSES, type Element } from '../core/data';
 import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
-import { PPM, SQUASH, TAU, toPicture } from '../core/space';
+import { PPM, SQUASH, TAU, toFloor } from '../core/space';
 import type { World, WorldEvent } from '../combat/world';
 import type { Actor } from '../entities/actor';
 import type { Hero } from '../entities/hero';
@@ -258,7 +258,7 @@ export class Magic {
       for (let k = 0; k < 11; k++) {
         const q = k * 2.4;
         const d = Math.sqrt((k + 0.4) / 11) * r.r;
-        const p = toPicture(r.x + Math.cos(q) * d, r.y + Math.sin(q) * d);
+        const p = toFloor(r.x + Math.cos(q) * d, r.y + Math.sin(q) * d);
         const o = { ay: 0.9, sx: k % 2 ? 1 : -1, sy: grow, z: p.y - 1 };
         this.on.sorted.draw(this.art.root, Math.round(p.x), Math.round(p.y), o);
         this.on.glow.draw(this.art.root, Math.round(p.x), Math.round(p.y), { ...o, tint: 0x6fae4a, alpha: 0.35 });
@@ -271,7 +271,7 @@ export class Magic {
       for (let i = 0; i < n; i++) {
         const q = hash2(i, h.seed) * TAU + this.time * (0.3 + hash2(i, h.seed, 3) * 0.4) * (i % 2 ? 1 : -1);
         const d = Math.sqrt(hash2(i, h.seed, 2)) * h.r * 0.86;
-        const p = toPicture(h.x + Math.cos(q) * d, h.y + Math.sin(q) * d, 0.35 + 0.25 * Math.sin(this.time * 1.7 + i));
+        const p = toFloor(h.x + Math.cos(q) * d, h.y + Math.sin(q) * d, 0.35 + 0.25 * Math.sin(this.time * 1.7 + i));
         if (!this.stage.sees(p.x, p.y, 30)) continue;
         this.on.above.draw(this.art.smoke[i % 3]!, p.x, p.y, { sx: 1.7 + hash2(i, 7) * 1.3, turn: this.time * 0.4 + i, tint: i % 3 ? 0x5a9a34 : 0x9fd85a, alpha: fade });
       }
@@ -286,8 +286,8 @@ export class Magic {
 
   private ray(a: Arc, k: number): void {
     const [hot, mid, deep] = ELEMENTS[a.element];
-    const p = toPicture(a.x, a.y, 0.85);
-    const q = toPicture(a.tx, a.ty, 0.7);
+    const p = toFloor(a.x, a.y, 0.85);
+    const q = toFloor(a.tx, a.ty, 0.7);
     const w = Math.max(2, a.wide * PPM) * (0.85 + 0.15 * Math.sin(this.time * 60));
     for (const [s, tint, alpha] of [[1.5, deep, 0.5], [0.9, mid, 0.7], [0.35, hot, 1]] as const) this.line(p.x, p.y, q.x, q.y, w * s, tint, alpha * Math.min(1, k * 2));
     this.on.above.draw(this.art.dot, p.x, p.y, { ax: 0, turn: Math.atan2(q.y - p.y, q.x - p.x), sx: Math.hypot(q.x - p.x, q.y - p.y) / 2, sy: (w * 0.5) / 2, tint: mid, alpha: 0.5 * k });
@@ -301,8 +301,8 @@ export class Magic {
   /** Forked lightning: a new crooked path every few frames. */
   private bolt(a: Arc, k: number): void {
     const [hot, mid, deep] = ELEMENTS[a.element];
-    const p = toPicture(a.x, a.y, 0.9);
-    const q = toPicture(a.tx, a.ty, 0.8);
+    const p = toFloor(a.x, a.y, 0.9);
+    const q = toFloor(a.tx, a.ty, 0.8);
     const long = Math.hypot(q.x - p.x, q.y - p.y);
     const n = Math.max(3, Math.round(long / 9));
     const step = Math.floor(a.age / 0.05) + a.seed;
@@ -329,7 +329,7 @@ export class Magic {
     this.on.glow.draw(body, X, Y, { ...o, tint: 0x5ae04a, alpha: beat, z: AIR - 1 });
   }
   pointer(a: Actor): void {
-    const p = toPicture(a.x, a.y, 0.8);
+    const p = toFloor(a.x, a.y, 0.8);
     const dx = p.x - this.stage.cam.x;
     const dy = p.y - this.stage.cam.y;
     const k = Math.min((this.stage.viewW / 2 - 14) / Math.abs(dx || 1), (this.stage.viewH / 2 - 14) / Math.abs(dy || 1));

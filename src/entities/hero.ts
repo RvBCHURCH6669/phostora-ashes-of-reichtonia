@@ -23,6 +23,8 @@ export class Hero extends Actor {
   mana: number;
   maxMana: number;
   weapon: WeaponData;
+  /** What the hero carries for somebody else. It makes every step slower. */
+  load: '' | 'arrows' | 'wounded' | 'dead' | 'torch' = '';
   coins = 0;
   /** Empty hands: the story has not given out a weapon yet. */
   unarmed = false;
@@ -130,6 +132,12 @@ export class Hero extends Actor {
     }
   }
 
+  /** The points were spent anew. */
+  rescore(): void {
+    this.scores = scoresOf(this.who);
+    this.refresh();
+    this.refill();
+  }
   canWear(g: GearData): boolean {
     return g.fits === 'any' || g.fits === this.weapon.family;
   }
@@ -286,7 +294,7 @@ export class Hero extends Actor {
     P.move(world, push, moveAngle, false);
 
     const busy = this.swing > 0 || this.attackCooldown > 0.1;
-    const speed = T.hero.speed * (1 + (this.bonus.speed + peopleOf(this.who).speed) / 100) * P.pace * push * (this.blocking ? T.block.moveSpeed : busy ? T.hero.attackMoveSpeed : 1);
+    const speed = T.hero.speed * (1 + (this.bonus.speed + peopleOf(this.who).speed) / 100) * P.pace * push * (this.load === 'wounded' ? 0.55 : this.load === 'torch' ? 0.66 : this.load ? 0.82 : 1) * (this.blocking ? T.block.moveSpeed : busy ? T.hero.attackMoveSpeed : 1);
     if (push > 0.1) {
       this.wx = Math.cos(moveAngle) * speed;
       this.wy = Math.sin(moveAngle) * speed;

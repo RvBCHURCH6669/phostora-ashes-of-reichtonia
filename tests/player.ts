@@ -42,7 +42,7 @@ const LEADERS = ['nolan', 'joseph_hurt', 'thane', 'sunspeaker', 'envoy', 'lucian
 export function tell(area: string, job: string, skill: Skill, o: { place?: string; seed?: number; people?: string; body?: 'm' | 'f'; flags?: Flags; limit?: number; pick?: number; level?: number; each?: (w: World) => void; help?: readonly string[]; watch?: (s: Story) => void } = {}): Told {
   const plan = CHAPTERS[area]!;
   const seed = o.seed ?? 1;
-  const map = new GameMap(mapData(area));
+  const map = new GameMap(mapData(area, Number(o.flags?.siege ?? 0)));
   const who = plainCharacter(job, o.people ?? 'reichtonian', o.body ?? 'm');
   who.name = 'Tessa Vale';
   if (job === 'sorcerer') who.path = Object.keys(abilities.bloodlines)[seed % 5]!;
@@ -64,7 +64,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
       over();
     },
-    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, zoom: () => undefined, roar: () => void out.flown.push('roar'), ahead: () => undefined, place: (name) => void out.flown.push(`place ${name}`), caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: (state, kind) => void out.flown.push(`${state} ${kind ?? 'all'}`), doors: () => undefined, alarm: (side) => void out.flown.push(`alarm ${side}`),
+    black: () => undefined, film: () => undefined, hint: () => undefined, gate: () => undefined, torn: () => undefined, music: () => undefined, news: () => undefined, card: () => undefined, move: () => undefined, sails: () => undefined, wreck: () => undefined, zoom: () => undefined, roar: () => void out.flown.push('roar'), ahead: () => undefined, shop: (_kind, over) => over(), sky: () => undefined, heart: () => undefined, horn: () => undefined, finale: () => void (out.to = 'end'), place: (name) => void out.flown.push(`place ${name}`), caption: () => undefined, outro: (over) => over(), redress: () => undefined, banners: (state, kind) => void out.flown.push(`${state} ${kind ?? 'all'}`), doors: () => undefined, alarm: (side) => void out.flown.push(`alarm ${side}`),
     side: (id, over) => {
       // Reads all six offers before taking one, as the story invites them to
       out.sides.push(id);
@@ -76,6 +76,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
   };
   const story = new Story(w, screen, flags, o.place ?? 'start', plan.run, LINES);
   const flow = new Flow(map);
+  const siege = area === 'midstad_hall' || (area === 'midstad' && !['start', 'city'].includes(o.place ?? 'start'));
   const way = map.data.grow ? new Road(map.data.grow.roads[0]!.points.map(([x, y]) => ({ x, y }))) : null;
   /** Where a player would go next. */
   const goal = (): Point | null => {
@@ -118,6 +119,12 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       const s = passRoad.near(last).s;
       return passRoad.at(Math.max(1, s - 3));
     }
+    if (siege) {
+      if (!w.scene && w.beacon) return w.beacon;
+      const task = w.marks.find((m) => m.kind === 'task');
+      const foe = w.foes().filter((a) => !a.untouchable && !a.riding).sort((a, b) => a.gap(hero.x, hero.y) - b.gap(hero.x, hero.y))[0];
+      return task && (!foe || foe.gap(hero.x, hero.y) > 5) ? task : (foe ?? null);
+    }
     if (area === 'midstad') return story.goal === t('goal.midstad') ? { x: 120, y: Math.max(126.5, hero.y - 9) } : null;
     if (area === 'the_wall') return story.goal === t('goal.fergus') ? { x: 32.2, y: 24.5 } : story.goal === t('goal.wall') ? { x: 30, y: 24.4 } : null;
     if (area === 'tripolis_street') {
@@ -139,7 +146,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
     const to = goal();
     const hurry = area === 'tripolis_docks' && story.goal === t('goal.fall');
     let i: Intent = think(w, skill, to ?? hero, hurry || story.goal === t('goal.gate') ? 1.4 : area === 'tripolis_docks' ? 7 : 8);
-    if (!i.attack) {
+    if (!i.attack || (siege && w.beacon)) {
       const d = to ? Math.hypot(to.x - hero.x, to.y - hero.y) : 0;
       if (to && d > 0.6) {
         flow.aim(to, w.time);
@@ -156,6 +163,7 @@ export function tell(area: string, job: string, skill: Skill, o: { place?: strin
       }
     }
     if (area === 'athanor' && story.goal === t('goal.sides') && w.use?.on?.kind === (LEADERS[out.sides.length] ?? 'lucian')) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
+    if (siege && !w.scene && w.use && !/shop|talk|sit|look/.test(w.use.label) && (w.beacon || hero.load || !w.foes().some((a) => a.gap(hero.x, hero.y) < 3))) i = { ...i, move: { x: 0, y: 0 }, attack: false, held: true, pressed: w.use.hold ? new Set() : new Set(['interact']) };
     if (area === 'the_wall' && w.use) i = { ...i, move: { x: 0, y: 0 }, pressed: new Set(['interact']) };
     if (area === 'march' && w.use && !w.foes().some((a) => a.alert && a.gap(hero.x, hero.y) < 5)) i = { ...i, move: { x: 0, y: 0 }, held: true, pressed: new Set(['interact']) };
     w.tick(i, false);

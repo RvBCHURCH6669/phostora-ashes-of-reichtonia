@@ -52,12 +52,12 @@ export function cart(): Shape[] {
 }
 
 /** A road lantern. Travellers light one for the next. */
-export function lamp(): Shape[] {
+export function lamp(lit = true): Shape[] {
   return [
     { k: 'tube', a: [0, 0, 0], b: [0, 0, 1.45], ra: 0.06, rb: 0.045, m: darkWood, part: 1 },
     { k: 'tube', a: [0, 0, 1.42], b: [0.3, 0.05, 1.48], ra: 0.035, rb: 0.03, m: darkWood, part: 1 },
     { k: 'box', c: [0.3, 0.05, 1.3], r: [0.13, 0.13, 0.03], m: iron, part: 2 },
-    { k: 'box', c: [0.3, 0.05, 1.16], r: [0.1, 0.1, 0.12], m: lampLight, part: 3 },
+    { k: 'box', c: [0.3, 0.05, 1.16], r: [0.1, 0.1, 0.12], m: lit ? lampLight : mat(0x2a2834, { shine: 0.5 }), part: 3 },
     { k: 'box', c: [0.3, 0.05, 1.02], r: [0.13, 0.13, 0.03], m: iron, part: 4 },
     { k: 'egg', c: [0, 0, 0.03], r: [0.17, 0.15, 0.08], m: mat(0x5c5078), part: 5 },
   ];

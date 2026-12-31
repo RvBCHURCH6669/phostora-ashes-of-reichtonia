@@ -1,6 +1,6 @@
 import type { Texture } from 'pixi.js';
 import { settings } from '../core/settings';
-import { PPM, SQUASH } from '../core/space';
+import { deck, PPM, SQUASH } from '../core/space';
 import type { Batch } from './batch';
 import { QUALITY } from './stage';
 
@@ -25,6 +25,8 @@ export interface Particle {
   glow: boolean;
   alpha: number;
   turn: number;
+  /** How high the ground is where it began. */
+  base: number;
 }
 
 const blend = (a: number, b: number, k: number): number => {
@@ -41,7 +43,7 @@ export class Particles {
   add(p: Partial<Particle> & { x: number; y: number }): void {
     if (Math.random() > QUALITY[settings.quality].particles || this.list.length > 700) return;
     const life = p.life ?? 0.6;
-    this.list.push({ z: 0, vx: 0, vy: 0, vz: 0, fall: 0, drag: 0, size: 1, grow: 0, tint: 0xffffff, tint2: p.tint ?? 0xffffff, picture: this.dot, glow: false, alpha: 1, turn: 0, ...p, life, left: life });
+    this.list.push({ z: 0, vx: 0, vy: 0, vz: 0, fall: 0, drag: 0, size: 1, grow: 0, tint: 0xffffff, tint2: p.tint ?? 0xffffff, picture: this.dot, glow: false, alpha: 1, turn: 0, base: deck.lift?.(p.x, p.y) ?? 0, ...p, life, left: life });
   }
 
   /** Throws a handful outward in all directions, or in a cone around an angle. */
@@ -83,7 +85,7 @@ export class Particles {
     for (const p of this.list) {
       const k = p.left / p.life;
       const x = Math.round(p.x * PPM);
-      const y = Math.round(p.y * PPM * SQUASH - p.z * PPM);
+      const y = Math.round(p.y * PPM * SQUASH - (p.z + p.base) * PPM);
       const o = { sx: p.size, tint: blend(p.tint2, p.tint, k), alpha: p.alpha * Math.min(1, k * 2.4), turn: p.turn, z: 1e5 };
       (p.glow ? glow : solid).draw(p.picture, x, y, o);
     }

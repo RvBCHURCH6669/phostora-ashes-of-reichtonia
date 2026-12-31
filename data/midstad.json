@@ -48,12 +48,12 @@
   "river": { "from": 32.6, "to": 36.4, "between": [31, 149], "bridges": [58, 90, 122] },
   "mile": 6,
   "nights": {
-    "0": {},
-    "1": { "rings": { "outer": 0.1 }, "walls": { "outer": 0.35 }, "dead": { "outer": 9 }, "fires": 5 },
-    "10": { "rings": { "outer": 0.38 }, "walls": { "outer": 0.8 }, "gates": ["outer"], "dead": { "outer": 20 }, "fires": 14 },
+    "0": { "hearth": [114.6, 207.4] },
+    "1": { "hearth": [116.8, 184], "rings": { "outer": 0.1 }, "walls": { "outer": 0.35 }, "dead": { "outer": 9 }, "fires": 5 },
+    "10": { "hearth": [109.4, 156.6], "rings": { "outer": 0.38 }, "walls": { "outer": 0.8 }, "gates": ["outer"], "dead": { "outer": 20 }, "fires": 14 },
     "20": { "rings": { "outer": 0.72, "old": 0.12 }, "walls": { "outer": 1, "middle": 0.4 }, "gates": ["outer"], "dead": { "outer": 26, "middle": 10 }, "fires": 18 },
-    "35": { "rings": { "outer": 0.92, "old": 0.34 }, "walls": { "outer": 1, "middle": 0.85 }, "gates": ["outer"], "dead": { "outer": 30, "middle": 16 }, "dark": ["outer"], "fires": 12 },
-    "50": { "rings": { "outer": 0.96, "old": 0.84, "inner": 0.46, "palace": 0.3 }, "walls": { "outer": 1, "middle": 1, "divider": 0.9, "inner": 0.75 }, "gates": ["outer", "middle", "divider"], "dead": { "outer": 30, "middle": 24, "inner": 14 }, "dark": ["outer", "old"], "fires": 26 },
-    "60": { "rings": { "outer": 0.96, "old": 0.86, "inner": 0.52, "palace": 0.36 }, "walls": { "outer": 1, "middle": 1, "divider": 1, "inner": 0.85 }, "gates": ["outer", "middle", "divider"], "dead": { "outer": 30, "middle": 26, "inner": 18 }, "dark": ["outer", "old"], "fires": 14 }
+    "35": { "rings": { "outer": 0.92, "old": 0.34 }, "walls": { "outer": 1, "middle": 0.85 }, "gates": ["outer"], "dead": { "outer": 30, "middle": 16 }, "dark": ["outer"], "pitch": true, "fires": 12 },
+    "50": { "rings": { "outer": 0.96, "old": 0.84, "inner": 0.46, "palace": 0.3 }, "walls": { "outer": 1, "middle": 1, "divider": 0.9, "inner": 0.75 }, "gates": ["outer", "middle", "divider"], "dead": { "outer": 30, "middle": 24, "inner": 14 }, "dark": ["outer", "old"], "filled": true, "fires": 26 },
+    "60": { "rings": { "outer": 0.96, "old": 0.86, "inner": 0.52, "palace": 0.36 }, "walls": { "outer": 1, "middle": 1, "divider": 1, "inner": 0.85 }, "gates": ["outer", "middle", "divider"], "dead": { "outer": 30, "middle": 26, "inner": 18 }, "dark": ["outer", "old"], "filled": true, "fires": 14 }
   }
 }

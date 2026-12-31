@@ -49,6 +49,8 @@ export interface Shot {
   damage: number;
   knock: number;
   by: Actor;
+  /** Shot from the top of a wall: it flies over whatever stands below. */
+  high?: boolean;
   team: Actor['team'];
 }
 
@@ -146,7 +148,7 @@ export interface Mark {
   x: number;
   y: number;
   /** `rescue` hangs over a door that can be opened to save somebody. */
-  kind: 'village' | 'rescue' | 'house' | 'done' | 'column';
+  kind: 'village' | 'rescue' | 'house' | 'done' | 'column' | 'task';
 }
 const NOBODY: Intent = { move: { x: 0, y: 0 }, aim: null, attack: false, block: false, pressed: new Set() };
 
@@ -238,6 +240,12 @@ export class World {
     }
     return true;
   }
+  /** The fight is on top of a city wall. */
+  wallTop = false;
+  /** In the dark the hero carries a torch: how far it shines, in metres. */
+  torch: { r: number } | null = null;
+  /** Lights the story has lit. */
+  lamps: { x: number; y: number; z: number; r: number; colour: number; power: number }[] = [];
   /** During a scene the hero does only what the story says. */
   scene = false;
   /** A place where nobody fights. The story can change it, for places that are quiet by day only. */
@@ -411,12 +419,22 @@ export class World {
     return a;
   }
 
+  /** Puts somebody on top of the wall that is here. */
+  lift(a: Actor): Actor {
+    a.z = this.map.rise(a.x, a.y, 9);
+    return a;
+  }
   /** A free spot at a comfortable distance from the hero. */
   spotNear(p: Point, from: number, to: number, r: number): Point {
     for (let i = 0; i < 40; i++) {
       const a = this.rng.range(0, Math.PI * 2);
       const d = this.rng.range(from, to);
       const q = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d };
+      if ((p as { z?: number }).z! > 1.9 && this.map.fort) {
+        // On top of a wall: anywhere on its walk
+        if (this.map.rise(q.x, q.y, 9) > 1.9) return q;
+        continue;
+      }
       if (this.map.blocks(q.x, q.y) || !this.map.clearPath(p, q)) continue;
       const moved = { ...q };
       if (!this.map.collide(moved, r)) return q;
@@ -717,13 +735,14 @@ export class World {
       s.px = s.x;
       s.py = s.y;
       s.left -= TICK;
+      s.high ??= !!this.map.fort && !s.by.riding && s.by.z > 1.9;
       let gone = s.left <= 0;
       let struck: Actor | null = null;
       // Two small steps, so a fast arrow cannot jump over someone.
       for (let step = 0; step < 2 && !gone; step++) {
         s.x += (s.vx * TICK) / 2;
         s.y += (s.vy * TICK) / 2;
-        if (this.map.stopsShots(s.x, s.y)) gone = true;
+        if (!s.high && this.map.stopsShots(s.x, s.y)) gone = true;
         for (const a of this.actors) {
           if (gone || !a.alive || a.team === s.team || a.team === 'folk' || a.gap(s.x, s.y) > 0.16) continue;
           if (s.by === this.hero) this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });

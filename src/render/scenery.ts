@@ -2,6 +2,7 @@ import { Graphics, Rectangle, Sprite, Texture, TilingSprite, type Container } fr
 import { packAll, single } from '../art/atlas';
 import { planKey, planOf, type Baked } from '../art/bakery';
 import { gateDoors } from '../art/cityWalls';
+import { truss } from '../art/greatHall';
 import { Cull } from './cull';
 import type { EffectArt } from '../art/effects';
 import type { Figure } from '../art/figures';
@@ -239,6 +240,21 @@ export class Scenery {
     return r;
   }
   /** The ground and the walls of Midstad. */
+  /** The walls without their battlements, and where they belong in the picture. */
+  private readonly bodies: { s: Sprite; z: number }[] = [];
+  /** While a fight goes on up there, the walls are the ground: everything stands on them, and nothing behind them. */
+  wallTop(on: boolean): void {
+    for (const b of this.bodies) b.s.zIndex = on ? b.z - 1e5 : b.z;
+    for (const q of this.loose) q.s.visible = !on || !this.behind(q.x, q.y);
+    this.stage.raise(on);
+  }
+  private readonly loose: { s: Sprite; x: number; y: number }[] = [];
+  /** Whether a high wall further down the picture stands in front of this spot. */
+  private behind(x: number, y: number): boolean {
+    if (this.map.rise(x, y, 9) > 0) return false;
+    for (let k = 0.5; k < 6; k += 0.5) if (this.map.rise(x, y + k, 9) * TW > k * TH) return true;
+    return false;
+  }
   private paving(): void {
     const { baked, stage } = this;
     for (const g of baked?.ground ?? []) {
@@ -264,7 +280,10 @@ export class Scenery {
         return s;
       };
       const s = put(stage.sorted, 0xffffff);
-      if (!p.rail) put(stage.glow, 0);
+      if (!p.rail) {
+        put(stage.glow, 0);
+        this.bodies.push({ s, z: p.z });
+      }
       // A stretch of wall in front of the hero turns to glass, a little wider than the hero
       this.standing.push({ s, x: p.x + p.w / 2, y: p.z, w: 74, h: p.z - p.y, tall: true, low: p.y + p.h, netted: true });
     });
@@ -591,6 +610,8 @@ export class Scenery {
   }
   private house(o: MapObject): void {
     const { p, body, hot: fire } = this.picture(planOf(o));
+    // On the darkest nights nothing burns any more: whatever could burn has burnt
+    const flames = this.map.data.city?.hurt.pitch && Number(o.burn ?? 0) > 1 ? [] : p.fires;
     const [x, y] = [Math.round(o.x * TW), Math.round(o.y * TH)];
     // The castle stands on its rock
     const up = Math.round(this.map.rise(o.x + Number(o.w) / 2, o.y) * TW) * (o.type === 'building' ? 1 : 0);
@@ -614,7 +635,7 @@ export class Scenery {
     this.standing.push({ s, x: x + p.w / 2 - p.ox, y: y - up, w: p.w / 2, h: p.h, tall: true, netted: !!this.net });
     for (const m of o.burn ? [] : p.smoke) this.trails.push({ x: (x + m.x) / TW, y: o.y, z: (m.y + up) / TW });
     if (o.type === 'tower') {
-      for (const f of p.fires) this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: f.size, seed: this.fires.length * 3 });
+      for (const f of flames) this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: f.size, seed: this.fires.length * 3 });
       return;
     }
     if (o.style === 'gate') {
@@ -626,9 +647,9 @@ export class Scenery {
       this.lights.push({ x: o.x + w / 2, y: o.y - d - 2, z: 0.4, r: 5, colour: 0xff5a2a, power: 0.9, flicker: 0.5 });
     }
     const burning = Number(o.burn ?? 0) === 1;
-    for (const f of p.fires) this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: f.size, seed: this.fires.length * 3 });
+    for (const f of flames) this.fires.push({ x: (x + f.x) / TW, y: o.y + 0.02, z: f.y / TW, size: f.size, seed: this.fires.length * 3 });
     if (burning) for (let i = 1; i <= Math.ceil(Number(o.w) / 5); i++) this.lights.push({ x: o.x + (Number(o.w) * i) / (Math.ceil(Number(o.w) / 5) + 1), y: o.y + 1.4, z: 0.4, r: 8.5, colour: 0xff6a34, power: 0.72, flicker: 0.8 }, { x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) + 1.6, r: 9, colour: 0xff5a30, power: 0.6, flicker: 0.6 });
-    else this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) * 0.7, r: Math.min(9, Number(o.w) * 0.8), colour: 0xc8a0b0, power: 0.35, flicker: 0 });
+    else if (!this.map.data.city?.hurt.pitch) this.lights.push({ x: o.x + Number(o.w) / 2, y: o.y, z: Number(o.h) * 0.7, r: Math.min(9, Number(o.w) * 0.8), colour: 0xc8a0b0, power: 0.35, flicker: 0 });
   }
 
   /** Things that move by themselves, such as water. */
@@ -645,7 +666,10 @@ export class Scenery {
         s.position.set(Math.round(p.x), Math.round(p.y));
         s.zIndex = p.y + 3;
         // What lies on a wall is sorted by the wall, not by how high it is drawn
-        if (this.map.fort) s.zIndex = o.y * TH + 3;
+        if (this.map.fort) {
+          s.zIndex = o.y * TH + 3;
+          this.loose.push({ s, x: o.x, y: o.y });
+        }
         this.place(s, this.stage.sorted);
         if (f.def.clips.idle!.frames > 1) this.lively.push({ s, f, seed: o.x });
         if (frame.glow) {
@@ -664,6 +688,15 @@ export class Scenery {
       };
       if (o.type === 'council') {
         this.chamber(o);
+        continue;
+      }
+      if (o.type === 'truss') {
+        // It hangs over everybody's head. On weak phones there is one less in every two
+        const pic = truss(Math.round(Number(o.w) * TW), o.y);
+        const s = new Sprite(single(pic));
+        s.anchor.set(0, 1);
+        s.position.set(Math.round(o.x * TW), Math.round(o.y * TH) - pic.up);
+        this.stage.above.addChild(s);
         continue;
       }
       if (o.type === 'rampart') {

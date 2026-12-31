@@ -70,6 +70,10 @@ export interface Dress {
   wreath?: boolean;
   /** Somebody took it. */
   headless?: boolean;
+  /** Only half of somebody. */
+  half?: 'up' | 'low';
+  /** Sits on a war horse instead of growing out of one. */
+  rider?: boolean;
   /** Curved black horns, as tieflings have. */
   horns?: boolean;
   /** A skin that no people of the creator has. */

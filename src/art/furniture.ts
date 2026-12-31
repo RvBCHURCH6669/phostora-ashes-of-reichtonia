@@ -48,6 +48,39 @@ export function cards(): Shape[] {
 export function stool(): Shape[] {
   return [{ k: 'drum', c: [0, 0, 0.42], r: 0.2, h: 0.04, m: wood, part: 1 }, ...[[-0.12, -0.1], [0.12, -0.1], [0, 0.13]].map(([x, y]): Shape => ({ k: 'tube', a: [x!, y!, 0.4], b: [x! * 1.4, y! * 1.4, 0], ra: 0.035, rb: 0.03, m: dark, part: 2 }))];
 }
+/** A long board on trestles, with whatever is left of dinner. `bare`: near the end there is nothing on it. */
+export function longTable(bare = false): Shape[] {
+  const s: Shape[] = [box([0, 0, 0.74], [1.9, 0.42, 0.05], wood, 1), box([0, 0.4, 0.66], [1.84, 0.03, 0.05], dark, 2)];
+  for (const x of [-1.5, 0, 1.5]) s.push(box([x, 0, 0.36], [0.05, 0.32, 0.36], dark, 3), box([x, 0, 0.06], [0.07, 0.4, 0.05], dark, 3));
+  for (const y of [-0.78, 0.78]) {
+    s.push(box([0, y, 0.42], [1.8, 0.14, 0.035], pale, 4));
+    for (const x of [-1.5, 1.5]) s.push(box([x, y, 0.2], [0.05, 0.12, 0.2], dark, 5));
+  }
+  const mug = mat(0x8a6a4a, { shine: 0.4 });
+  const cups: [number, number][] = bare ? [[-1.1, 0.1], [0.9, -0.16]] : [[-1.6, 0.18], [-1.1, -0.2], [-0.5, 0.2], [0.35, -0.22], [0.9, 0.16], [1.5, -0.12]];
+  for (const [x, y] of cups) s.push({ k: 'tube', a: [x, y, 0.79], b: [x, y, 0.96], ra: 0.065, rb: 0.06, m: mug, part: 6 });
+  if (!bare) {
+    for (const [x, y] of [[-0.8, 0.02], [1.2, 0.02]] as const) s.push({ k: 'drum', c: [x, y, 0.82], r: 0.2, h: 0.02, m: mat(0xc8c0b8, { shine: 0.5 }), part: 7 }, { k: 'egg', c: [x, y, 0.88], r: [0.13, 0.1, 0.08], m: mat(0xc8904a), part: 8 });
+    s.push({ k: 'egg', c: [0, -0.04, 0.9], r: [0.2, 0.13, 0.12], m: mat(0x9a5a34, { shine: 0.5 }), part: 9 });
+  }
+  for (const x of [-0.25, 0.62]) s.push({ k: 'tube', a: [x, 0.05, 0.78], b: [x, 0.05, bare ? 0.86 : 1.0], ra: 0.035, rb: 0.03, m: mat(0xe8e0d0), part: 10 }, { k: 'egg', c: [x, 0.05, bare ? 0.91 : 1.06], r: [0.028, 0.028, 0.055], m: glowing(0xffc05a), part: 11 });
+  return s;
+}
+/** The seat of the kings of Brandaria: black oak, a wolf's fur, and antlers over it. */
+export function highSeat(): Shape[] {
+  const s: Shape[] = [box([0, 0, 0.28], [0.42, 0.36, 0.28], wood, 1), box([0, 0.3, 1.0], [0.42, 0.07, 0.75], dark, 2), box([0, 0.26, 1.1], [0.3, 0.05, 0.5], mat(0x1f6a40, { pattern: (u, v) => (Math.abs(Math.sin(u * 14) * Math.sin(v * 14)) > 0.7 ? 0.5 : 0) }), 3)];
+  for (const x of [-0.42, 0.42]) s.push(box([x, 0.02, 0.7], [0.06, 0.34, 0.05], pale, 4), box([x, -0.26, 0.48], [0.055, 0.055, 0.24], dark, 5), { k: 'egg', c: [x, -0.32, 0.74], r: [0.08, 0.09, 0.08], m: gold, part: 6 });
+  s.push({ k: 'egg', c: [0, -0.06, 0.6], r: [0.38, 0.3, 0.07], m: mat(0x8a8490, { pattern: (u, v, w) => (noise3(u * 20, v * 12, w * 20, 5) - 0.5) * 0.8 }), part: 7 });
+  for (const e of [-1, 1]) {
+    s.push({ k: 'tube', a: [e * 0.12, 0.28, 1.72], b: [e * 0.5, 0.26, 2.0], ra: 0.04, rb: 0.032, m: gold, part: 8 }, { k: 'tube', a: [e * 0.5, 0.26, 2.0], b: [e * 0.44, 0.26, 2.36], ra: 0.032, rb: 0.015, m: gold, part: 8 });
+    s.push({ k: 'tube', a: [e * 0.36, 0.27, 1.9], b: [e * 0.24, 0.27, 2.2], ra: 0.025, rb: 0.012, m: gold, part: 8 }, { k: 'tube', a: [e * 0.5, 0.26, 2.04], b: [e * 0.72, 0.26, 2.2], ra: 0.025, rb: 0.012, m: gold, part: 8 });
+  }
+  return s;
+}
+/** A straw bed on the floor for somebody who was carried in. */
+export function pallet(): Shape[] {
+  return [box([0, 0, 0.07], [0.95, 0.36, 0.07], straw, 1), { k: 'egg', c: [0.2, 0, 0.18], r: [0.68, 0.32, 0.07], m: cloth(0x8a7a6a), part: 2 }, { k: 'egg', c: [-0.74, 0, 0.18], r: [0.16, 0.24, 0.08], m: cloth(0xd0c4ac), part: 3 }];
+}
 /** The jailer's desk: the book of names, an ink pot, a candle. */
 export function desk(): Shape[] {
   const page = mat(0xf2e8cc);

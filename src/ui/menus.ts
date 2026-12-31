@@ -155,7 +155,7 @@ export class Menus {
     this.panel(t('title.credits'), '', h('div', { style: 'text-align:center;padding:6px 16px' }, ...lines, h('p', { style: 'color:var(--dim);font-size:.85em' }, t('credits.font'))));
   }
 
-  private slots(mode: 'save' | 'load'): void {
+  slots(mode: 'save' | 'load'): void {
     const list = h('div', { class: 'slots scroll' });
     const draw = (): void => {
       list.replaceChildren();
