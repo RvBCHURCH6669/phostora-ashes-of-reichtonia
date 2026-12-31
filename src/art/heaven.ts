@@ -23,7 +23,7 @@ export function heavenPicture(w: number, h: number): Picture {
     // Deep blue high up, then rose, then gold
     let c = mix(mix(0x26305e, 0x6a6a9a, smooth(k * 1.5)), 0xf0b088, smooth((k - 0.42) * 1.8) * 0.8);
     c = mix(c, 0xffe0a0, warm * 0.72);
-    if (near < 0.034) c = 0xfff6d8;
+    if (Math.hypot(x - sun.x, y - sun.y) < h * 0.05) c = 0xfff6d8;
     // Two layers of clouds, lit from below
     for (const [sx, sy, seed, at, up] of [[0.006, 0.03, 71, 0.53, 5], [0.013, 0.055, 83, 0.6, 3]] as const) {
       const n = clouds(x * sx, y * sy, seed, 4);

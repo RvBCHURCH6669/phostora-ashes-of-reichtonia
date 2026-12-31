@@ -38,6 +38,12 @@ await g.wait(12500);
 await g.shot(`lastnight-${way}-c`);
 const fps = await page.evaluate(() => Math.round(window.game.loop.fps));
 check('and it runs smoothly', fps >= (size === 'desktop' ? 45 : 28), `${fps} fps`);
+if (way === 'dead') {
+  // Somebody loads the save in the middle of the film: it begins again, and nothing of the old one is left
+  await page.evaluate(() => { window.game.pause(); window.old = window.game.outro; window.game.go(window.game.saves.read('auto')); });
+  check('a save can be loaded in the middle of it', await until(() => window.game.outro && window.game.outro !== window.old && window.game.outro.seconds < 6, null, 40000));
+  await g.wait(1500);
+}
 await g.press(page.locator('.filmskip.on'));
 check('it can be skipped, and the charge begins', await until(() => window.game.director.place === 'night60b' && window.game.director.goal && !window.game.world.scene, null, 40000));
 await g.wait(900);

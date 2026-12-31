@@ -17,7 +17,7 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `companions.json` | What the character menu shows about companions, and under `fight` how strong they are and what they shout. |
 | `crowds.json` | The people of a town: how many for each graphics quality, who they are, the streets they walk, the places where they stand and talk, and what they say. `acts` says who works where. |
 | `cast.json` | Everybody in the story: name, people, face, hair and clothes. `like` starts from somebody else and changes only what is written. In `dress`, `bandage` is a bandage, and `horse` makes a centaur with a coat of that colour. |
-| `tuning.json` | The main rules: running speed, dodge, block, potions, how fast a weapon is put away and drawn (`sheathe`), difficulty. |
+| `tuning.json` | The main rules: running speed, dodge, block, potions, how fast a weapon is put away and drawn (`sheathe`), difficulty, the lost rings of Midstad (`fallen`), **the Demon Lord** (`demonLord`: health, damage, time, phases), the size of the armies (`armies`), and the levels of the cap. |
 | `classes.csv` | Health, armour, recommended scores, first weapon and the two abilities of each class. |
 | `class_choices.json` | Fighting styles, ranger animals and sorcerer bloodlines. |
 | `races.csv` | The eight races and four homelands: score bonuses, health and speed in percent, size, sign and texts. |
@@ -29,11 +29,22 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `levels.csv` | How much experience each level needs in total. |
 | `sky.json` | Day and night outdoors: how many real minutes a day lasts, and the light at each time (0 is midnight, 0.5 is noon). |
 | `enemies.csv` | Demons: health, damage, speed. `windup` is the warning time before a blow, in seconds. `pierce` is the share of your armour that it ignores (0.6 is 60%). `leap` is how far it can pounce, in metres. |
-| `bosses.json` | Boss phases and attacks. `warning` is how long the red mark shows. `below` 0.66 means "under 66% health". `guard` is a helper pack that shields the boss until it is dead. `fury` turns the light red. `stunBonus` 0.5 means half as much damage again while stunned. `lines` is what the boss says. |
+| `outlaws.csv` | The people and the beasts of the open world. Same columns as `enemies.csv`. |
+| `outlaws.json` | How they fight. `levels`: how much stronger they are with each level. `lead`: how well they aim ahead of somebody who moves (0 to 1). `rush`: how much faster they run from far away. |
+| `open.json` | The open world: how the maps hang together, the level of each country, camps, packs, chests, shops and their prices (`market`), and the demon rifts (`rift`: how often, how long, which waves). |
+| `armoury.csv` | The plain things all other gear is made from. A tier, a level and a small difference are added by the game. |
+| `bag.json` | Slots of the bag, how strong and how dear each tier is (`tiers`, `gear`), what each class may wear, and every filter and sort. |
+| `goods.csv` | Potions, food, scrolls, herbs, letters and everything else that comes in stacks. |
+| `villages.json` | Every village: where it is, who lives there, which houses it has. See `docs/villages.md`. |
+| `people.json` | How many of a hundred people in a region belong to which people, how they look, what they do all day, and what they say. |
+| `quests.json` | The small tasks of the open world, with their words and rewards. |
+| `wildlife.json` | The harmless animals: how many, where, and how close you may come. |
+| `atlas.json`, `worldland.json` | The great map in the council chamber: places, stories, routes, and the land itself. |
+| `bosses.json` | Boss phases and attacks. (The phases of the Demon Lord are in `tuning.json`.) `warning` is how long the red mark shows. `below` 0.66 means "under 66% health". `guard` is a helper pack that shields the boss until it is dead. `fury` turns the light red. `stunBonus` 0.5 means half as much damage again while stunned. `lines` is what the boss says. |
 | `encounters.json` | Which demons come in which wave, and where. |
 | `barks.json` | Short shouts over a demon's head, and the hints after a defeat. |
 | `midstad.json` | The whole city: rings, their parts with names, walls, gates, stairs, the river, and how much is broken after each night (`nights`). Numbers are metres from the palace and degrees, 90 is south. |
-| `siege.json` | The siege. `days`: where the traders and talkers stand. `shop`: prices. `deed`: what helping is worth. For each night: `watch` (defenders, when the horn sounds, how many are lost a minute), the waves, what is shouted, and the coins. `night35` holds the torch, lamps, oil and voices, `night50` the seconds until the horn. |
+| `siege.json` | The siege. `days`: where the traders and talkers stand. `shop`: prices. `deed`: what helping is worth. For each night: `watch` (defenders, when the horn sounds, how many are lost a minute), the waves, what is shouted, and the coins. `night35` holds the torch, lamps, oil and voices, `night50` the words and the posts. How hard the Demon Lord is stands in `tuning.json`. |
 | `maps/athanor.json` | Written by `tools/maps/athanor.py`. `decor` is what is laid out on the ground: mosaics, pools, gardens. |
 | `art.json` | Swap a code-drawn figure for your own picture file. Empty for now. |
 

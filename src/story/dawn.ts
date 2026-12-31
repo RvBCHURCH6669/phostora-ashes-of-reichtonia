@@ -179,6 +179,8 @@ function* ending(s: Story, city: City): Script {
   for (const a of w.actors) if (a !== h) a.gone = true;
 
   // ---- Bread
+  // Nobody needs a blade any more
+  w.quietPlace = true;
   screen.music('brandari');
   screen.sky(0.34);
   screen.zoom(1.25, 0);

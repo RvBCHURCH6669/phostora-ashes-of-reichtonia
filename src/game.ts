@@ -128,6 +128,14 @@ export class Game {
   /** The camera over Tripolis, or over the last field of the war. While it runs, nothing else is drawn. */
   private outro: Outro | Pincer | null = null;
   private stopOutro: (() => void) | null = null;
+  /** Clocks that still run for such a film. */
+  private outroClocks: number[] = [];
+  /** Somebody leaves in the middle of a film: nothing of it may turn up later, in another place. */
+  private dropOutro(): void {
+    for (const c of this.outroClocks) clearTimeout(c);
+    this.outroClocks = [];
+    this.outro = this.stopOutro = null;
+  }
   private titleScene: TitleScene | null = null;
   private effects!: EffectArt;
   private weaponArt: Record<string, WeaponArt> = {};
@@ -280,7 +288,7 @@ export class Game {
     this.music.wheels(0);
     this.passage.stop();
     this.curtain.late(null);
-    this.outro = this.stopOutro = null;
+    this.dropOutro();
     this.world = this.view = null;
     this.director = null;
     this.talk.close();
@@ -490,6 +498,7 @@ export class Game {
   private go(d: SaveData, film = false): void {
     this.turn++;
     this.music.heart(0);
+    this.dropOutro();
     if (!film) this.music.wheels(0);
     if (!this.passage.running) this.passage.begin(`to ${d.area}/${d.checkpoint}`);
     const turn = this.turn;
@@ -915,7 +924,7 @@ export class Game {
     // Only now, with everything painted: the last swell has to meet the title
     this.music.ending('menu', O.seconds + S.black + S.rush);
     this.curtain.black(null);
-    const waits: number[] = [];
+    const waits = (this.outroClocks = [] as number[]);
     let slam: (() => void) | null = null;
     waits.push(window.setTimeout(() => this.curtain.shut(), O.seconds * 1000));
     waits.push(window.setTimeout(() => {

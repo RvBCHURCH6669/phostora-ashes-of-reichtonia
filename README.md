@@ -5,23 +5,28 @@ A 2D top-down action RPG for the browser, made for phones first. Designed by Nic
 **Play:** https://rvbchurch6669.github.io/phostora-ashes-of-reichtonia/
 
 ## Controls
+Every attack is one press. Nothing attacks by itself.
+
 | | Phone | PC | Controller (Xbox names) |
 |---|---|---|---|
 | Move | left thumb | W A S D | left stick |
-| Aim and attack | right thumb | mouse, left click | right stick |
-| Abilities | two big buttons | 1 and 2 (or Q and E) | RT and LT |
-| Dodge roll | runner button | Space | X |
-| Block | shield button | right click or Shift | B |
-| Health potion | flask button | R | Y |
-| Talk and open | hand button | F | A |
-| Character menu | person button | C | Back |
-| Bag | bag button | Tab or I | right stick click |
-| Companion command: next, give | two small buttons | Z, X | RB, LB |
-| Zoom the map | | M | left stick click |
-| Pause | menu button | Esc | Start |
+| Aim | drag on the right | mouse | right stick |
+| Attack 1, light | big sword button | 1 or left click | RB |
+| Attack 2, heavy | hammer button | 2 or right click | RT |
+| Attacks 3 and 4, abilities | two round buttons | 3 and 4 | LB and LT |
+| Attack 5, special (from level 4) | star button | 5 | Y |
+| Dodge roll | runner button | Space | B |
+| Block with a shield | shield button | Shift | rises by itself when you keep an enemy in sight |
+| Keep an enemy in sight | target button | Tab | right stick click |
+| Health potion | flask button | R | X |
+| Talk and open | hand button | E | A |
+| Character, bag, talents, quests, map | buttons at the top right | C, I, T, J, M | D-pad down: bag, up: talents, Back: map |
+| Companions: next command, give it | two small buttons | Z, X | D-pad left, right |
+| Zoom the minimap | + and - | mouse wheel over it | left stick click |
+| Menu | menu button | Esc | Start |
 | Debug menu | hold the title for a second | ` or F1 | |
 
-Every key and controller button can be changed in Settings.
+Every key and controller button can be changed under Options, Controls.
 
 ## Changing numbers and text
 Everything lives in the [data](data) folder. See [data/README.md](data/README.md).

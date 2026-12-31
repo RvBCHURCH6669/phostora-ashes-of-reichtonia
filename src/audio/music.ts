@@ -174,7 +174,7 @@ export class Music {
     if (!c || this.asleep) return;
     const now = c.currentTime + 0.2;
     const out = c.createGain();
-    out.gain.value = settings.master * settings.music * 0.5;
+    out.gain.value = Math.min(1, settings.master * settings.music * 1.2);
     const soft = c.createBiquadFilter();
     soft.type = 'lowpass';
     soft.frequency.value = 2100;

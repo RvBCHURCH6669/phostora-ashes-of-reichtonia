@@ -70,7 +70,7 @@ The finer points of the author's plan, for the milestone that needs them. `desig
   wounded, bar a gate. Days are for talking, preparing, resting and shopping.
 - Night 1: demons climb each other. Night 10: the catapults, and Ewan carries the dead. Night 20: hunger, and a choice
   about a man cutting meat. Night 35: almost total darkness, keep the torch lit. Night 50: a dying boy's hand, then the
-  Demon Lord (4 times normal size, about 12,000 health; fire cone, slam, sweep, summons; hold until the horn).
+  Demon Lord (4 times normal size, 18,000 health since Round 6; fire cone, slam, sweep, summons; kill him or hold until the horn).
   Night 60: the charge, then "COMING SOON".
 - Rings fall on nights 1 and 10 (outer wall), 20 (second), 35 (fallen outer), 50 (palace), 60 (gates).
 
