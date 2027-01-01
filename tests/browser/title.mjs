@@ -4,9 +4,9 @@ import { check, finish, open } from './driver.mjs';
 const [size = 'phone', slow = '1', quality = ''] = process.argv.slice(2);
 const g = await open(size);
 if (quality) {
-  await g.page.evaluate((q) => localStorage.setItem('phostora-ashes.settings', JSON.stringify({ quality: q })), quality);
+  await g.page.evaluate((q) => localStorage.setItem('phostora-ashes.settings', JSON.stringify({ quality: q, taught: true, controls: 2 })), quality);
   await g.page.reload();
-  await g.page.waitForSelector('.title .logo canvas');
+  await g.again();
 }
 await g.wait(900);
 
@@ -67,7 +67,7 @@ await g.cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 if (slow === '1') {
   // Into a place and back again, three times: nothing may pile up
   for (let i = 0; i < 3; i++) {
-    await g.click('The Old Road');
+    await g.place('The Old Road');
     await g.press(g.page.locator('.card').first());
     await g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 30000 });
     await g.wait(400);

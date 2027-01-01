@@ -1,5 +1,6 @@
 import { h } from './dom';
 import { icon } from './icons';
+import { pageSize, size } from './size';
 
 export interface Choice {
   id: string;
@@ -64,11 +65,12 @@ export class Picker {
     this.el = el;
     this.mark(Math.max(0, list.findIndex((c) => c.now)));
     // Above the button, kept inside the screen, with the arrow under it
-    const box = el.getBoundingClientRect();
-    const mid = anchor.left + anchor.width / 2;
-    const left = Math.min(Math.max(8, mid - box.width / 2), innerWidth - box.width - 8);
+    const now = el.getBoundingClientRect();
+    const box = { width: now.width / size.zoom, height: now.height / size.zoom };
+    const mid = (anchor.left + anchor.width / 2) / size.zoom;
+    const left = Math.min(Math.max(8, mid - box.width / 2), pageSize().w - box.width - 8);
     el.style.left = `${left}px`;
-    el.style.top = `${Math.max(6, anchor.top - box.height - 16)}px`;
+    el.style.top = `${Math.max(6, anchor.top / size.zoom - box.height - 16)}px`;
     el.style.setProperty('--arrow', `${mid - left}px`);
   }
 

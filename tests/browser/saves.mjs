@@ -27,7 +27,7 @@ for (const [area, place, flags, extra] of [
   await g.wait(600);
   await page.evaluate(() => window.game.saves.write('auto', window.game.snapshot(window.game.director.place)));
   await page.reload();
-  await page.waitForFunction(() => window.game?.mode === 'title', null, { timeout: 40000 });
+  await g.again();
   await g.press(page.getByRole('button', { name: /continue/i }).first());
   await playing();
   await g.wait(2600);

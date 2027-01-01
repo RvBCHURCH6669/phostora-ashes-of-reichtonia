@@ -1,7 +1,7 @@
 import { gearPicture, goodPicture } from '../art/loot';
 import { putDown } from '../combat/loot';
 import type { World } from '../combat/world';
-import { BONUSES, gear, loot, need, placesFor, type GearData, type GearSlot } from '../core/data';
+import { BONUSES, gear, loot, need, placesFor, tuning, type GearData, type GearSlot } from '../core/data';
 import { bagRules, goods, POTION, type GoodData } from '../core/items';
 import { arrange, plainView, type BagView } from '../core/sorting';
 import { t } from '../core/strings';
@@ -53,6 +53,7 @@ export function compared(hero: Hero, g: GearData, worn: GearSlot | null): { line
     const label = t(`bonus.${b}`);
     lines.push(h('p', { class: g.bonus[b] < 0 ? 'bad' : 'good' }, `${g.bonus[b] >= 0 ? '+' : '−'}${Math.abs(g.bonus[b])}${label.startsWith('%') ? '' : ' '}${label}`, old && d ? h('small', { class: d > 0 ? 'good' : 'bad' }, ` ${d > 0 ? '▲' : '▼'}${Math.abs(d)}`) : null));
   }
+  if (g.sub === 'shield') lines.push(h('p', { class: 'good' }, t('bag.block', { n: Math.round((tuning.block.blockChance + tuning.block.tiers[g.rarity]) * 1000) / 10 })));
   if (g.element) lines.push(h('p', { class: 'good' }, t('bag.element', { what: t(`element.${g.element}`).toLowerCase() })));
   return { lines, old };
 }

@@ -103,7 +103,7 @@ check('B closes it', true);
 await page.evaluate(() => { window.game.world.calm = 99; window.game.save('1'); });
 const saved = await known();
 await page.reload();
-await page.waitForSelector('.title .logo canvas');
+await g.again();
 await page.evaluate(() => window.game.go(window.game.saves.read('1')));
 await page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 90000 });
 await g.wait(300);

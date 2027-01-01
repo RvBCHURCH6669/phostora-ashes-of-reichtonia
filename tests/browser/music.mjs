@@ -1,7 +1,7 @@
 // Is there really sound, does it follow the player, loop, pause and obey the volume?
 // Needs a browser that plays AAC, so it uses the Edge that comes with Windows. node tests/browser/music.mjs phone
 import { check, finish, open } from './driver.mjs';
-const g = await open(process.argv[2] ?? 'phone', { channel: 'msedge' });
+const g = await open(process.argv[2] ?? 'phone', { channel: 'msedge', gate: true });
 const { page } = g;
 const state = () => page.evaluate(() => window.game.music.state);
 /** How loud the last moment was, in decibels, and how much of it was bright. */
@@ -24,17 +24,19 @@ const hear = (ms = 900) => page.evaluate(async (ms) => {
 
 await g.wait(600);
 check('silent before the first tap', !(await state()).running);
+await g.begin();
+await page.waitForSelector('.title .logo canvas', { timeout: 30000 });
 await g.press(page.locator('.title .logo'));
 await g.wait(3600);
 const first = await state();
 const loud = await hear();
-check('the menu music starts with the first tap', first.running && first.track === 'menu' && loud.db > -45, JSON.stringify({ ...first, ...loud }));
+check('the menu music starts with the first tap', first.running && first.track === 'title' && loud.db > -45, JSON.stringify({ ...first, ...loud }));
 
 await g.click('New Game');
 await g.wait(500);
 check('the creator keeps the menu music', (await state()).file === first.file && (await state()).time > first.time && (await state()).decks === 1);
 await g.click('Back');
-await g.press(page.getByRole('button', { name: 'The Old Road' }));
+await g.place('The Old Road');
 await g.press(page.locator('.card').first());
 await page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 20000 });
 await page.evaluate(() => { window.game.director.finished = true; window.game.world.calm = 99; });

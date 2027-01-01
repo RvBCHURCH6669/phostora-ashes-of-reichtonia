@@ -102,7 +102,7 @@ export function sign(g: CanvasRenderingContext2D, kind: string, x: number, y: nu
       break;
     case 'quest_end':
       g.arc(0, 0, 8.5, 0, 7); fill('#8fe07a');
-      g.fillStyle = '#123a14'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 1);
+      g.fillStyle = '#123a14'; g.font = "700 13px 'Alegreya Sans', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 0, 1);
       break;
     case 'goal':
       // Here is something to do: a star
@@ -149,7 +149,7 @@ function words(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
   g.save();
   g.translate(x, y);
   g.rotate(turn);
-  g.font = `600 ${size}px 'Pixelify Sans', monospace`;
+  g.font = `700 ${size}px 'Alegreya Sans', sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   (g as { letterSpacing?: string }).letterSpacing = `${wide}px`;

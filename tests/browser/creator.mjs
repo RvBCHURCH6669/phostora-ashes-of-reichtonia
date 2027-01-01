@@ -148,8 +148,8 @@ if (job !== 'look') {
   await g.wait(150);
   check('it saves', (await toast()) === 'Saved.' || /saved/i.test(await toast()), await toast());
   await page.reload();
-  await page.waitForSelector('.title .menu .btn.crimson');
-  await g.press($('.title .menu .btn.crimson'));
+  await g.again();
+  await g.press($('.tmenu .titem.crimson'));
   await playing();
   check('after a reload the same hero stands there', (await who()) === before, await who());
 }

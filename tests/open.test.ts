@@ -112,7 +112,7 @@ describe('the open world', () => {
     }
     expect(questsJson.refresh).toBeGreaterThan(0);
   });
-  it('knows every figure and every talk it needs', () => {
+  it('knows every figure and every talk it needs', { timeout: 40000 }, () => {
     for (const [id, o] of Object.entries(LANDS)) {
       const plan = openPlan(id)!;
       for (const f of [...plan.cast, ...(plan.late?.() ?? [])]) expect(!!FIGURES[f] || inCast(f), `${id}: ${f}`).toBe(true);

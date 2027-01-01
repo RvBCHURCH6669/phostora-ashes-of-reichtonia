@@ -1,9 +1,11 @@
 import films from '../../data/films.json';
 import { t } from '../core/strings';
+import type { Later } from '../core/later';
+import { DEV } from '../core/mode';
 import { settings } from '../core/settings';
 import { story } from '../core/storyData';
 import { button, h } from './dom';
-import { icon } from './icons';
+import { lanternSign } from './lantern';
 import { logo } from './logo';
 
 /** Black screens, black bars and small hints that the story puts over the picture. */
@@ -15,8 +17,9 @@ export class Curtain {
 
   private readonly words = h('p', { class: 'caption', role: 'status' });
   private title: HTMLElement | null = null;
-  private readonly skip: HTMLElement;
-  private readonly saving = h('div', { class: 'saving', 'aria-label': t('save.auto') }, icon('save'), h('span', {}, t('save.auto')));
+  /** Only with `?debug`, for whoever tests the game. Players see every film to its end. */
+  private readonly skip: HTMLElement | null = DEV ? h('button', { class: 'filmskip', type: 'button' }) : null;
+  private readonly saving = h('div', { class: 'saving', 'aria-label': t('save.auto') }, lanternSign(), h('span', {}, t('save.auto')));
   /** The message that something takes too long, while it shows. */
   slow: HTMLElement | null = null;
   /** True while the picture is black. */
@@ -29,17 +32,20 @@ export class Curtain {
   private spent = false;
   private readonly hold = h('span', {}, t('story.hold.touch'));
 
-  constructor(private readonly root: HTMLElement, private readonly onSkip: () => void) {
-    this.skip = h('button', { class: 'filmskip', type: 'button' }, this.hold, h('i', {}));
+  constructor(private readonly root: HTMLElement, private readonly onSkip: () => void, private readonly later: Later) {
+    root.append(this.eyelid, this.top, this.bottom, this.tip, this.dark, this.words, this.saving);
+    const { skip } = this;
+    if (!skip) return;
+    skip.append(this.hold, h('i', {}));
     const off = (): void => void (this.finger = false);
-    this.skip.addEventListener('pointerdown', (e) => {
+    skip.addEventListener('pointerdown', (e) => {
       this.finger = true;
       // A finger that slips a little is still on the button
-      if (e.isTrusted) this.skip.setPointerCapture(e.pointerId);
+      if (e.isTrusted) skip.setPointerCapture(e.pointerId);
     });
-    for (const e of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) this.skip.addEventListener(e, off);
-    this.skip.addEventListener('contextmenu', (e) => e.preventDefault());
-    root.append(this.top, this.bottom, this.tip, this.dark, this.words, this.skip, this.saving);
+    for (const e of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) skip.addEventListener(e, off);
+    skip.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.words.after(skip);
   }
 
   black(words: string | null): void {
@@ -47,6 +53,11 @@ export class Curtain {
     this.dark.classList.toggle('on', words !== null);
     this.isDark = words !== null;
   }
+  /** A dark moment on the way through a door: a third of a second there, and as long back. */
+  blink(on: boolean): void {
+    this.eyelid.classList.toggle('on', on);
+  }
+  private readonly eyelid = h('div', { class: 'eyelid' });
   /** The small sign that something was saved. It shows over everything, also over black. */
   saved(): void {
     this.saving.classList.remove('on');
@@ -72,8 +83,9 @@ export class Curtain {
     void this.dark.offsetWidth;
     this.dark.style.transition = '';
   }
-  /** Skip has to be held for a moment, so that nobody loses a film by accident. `also` is a key or a button that is down. */
+  /** The hidden fast-forward for testing. It has to be held for a moment. `also` is a key or a button that is down. */
   holding(dt: number, also: boolean, words: string): void {
+    if (!this.skip) return;
     const on = this.skip.classList.contains('on') && !this.isDark && (this.finger || also);
     if (!on) this.spent = false;
     if (on && !this.spent) this.held += dt;
@@ -90,7 +102,7 @@ export class Curtain {
     if (!on) this.finger = false;
     this.top.classList.toggle('on', on);
     this.bottom.classList.toggle('on', on);
-    this.skip.classList.toggle('on', on);
+    this.skip?.classList.toggle('on', on);
   }
   get hinting(): boolean {
     return this.tip.classList.contains('on');
@@ -115,15 +127,15 @@ export class Curtain {
     this.title = el;
     this.dark.after(el);
     const times = [
-      setTimeout(() => {
+      this.later.in(S.rush, () => {
         el.classList.add('hit');
         hit();
-      }, S.rush * 1000),
-      setTimeout(() => el.classList.add('leaving'), (S.rush + S.hold) * 1000),
-      setTimeout(() => end(), (S.rush + S.hold + S.fade) * 1000),
+      }),
+      this.later.in(S.rush + S.hold, () => el.classList.add('leaving')),
+      this.later.in(S.rush + S.hold + S.fade, () => end()),
     ];
     const end = (): void => {
-      for (const t of times) clearTimeout(t);
+      for (const stop of times) stop();
       if (this.title !== el) return;
       el.remove();
       this.title = null;
@@ -132,6 +144,7 @@ export class Curtain {
     return end;
   }
   clear(): void {
+    this.blink(false);
     this.caption(null);
     this.title?.remove();
     this.title = null;

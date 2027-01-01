@@ -33,6 +33,8 @@ export interface Baked {
 type Step = (done: number, all: number) => void;
 /** One large place that is being drawn before anybody goes there. */
 let early: { key: string; baked: Promise<Baked>; step: Step } | null = null;
+/** The place where the hero was last. Whoever falls gets up in the same one, and nobody should wait for that. */
+let last: { key: string; baked: Promise<Baked> } | null = null;
 const keyOf = (map: MapData): string => `${map.id}/${map.city?.night ?? 0}/${!!map.open}/${settings.quality === 'low'}`;
 /** Starts on a place while the story is still somewhere else, so that the way there is short. */
 export function bakeAhead(map: MapData): void {
@@ -44,10 +46,16 @@ export function bakeAhead(map: MapData): void {
 /** `step` is called with every finished piece: how many are done, out of how many. */
 export function bakeMap(map: MapData, step: Step): Promise<Baked> {
   const e = early;
+  const key = keyOf(map);
   early = null;
-  if (e?.key !== keyOf(map)) return bake(map, step);
-  e.step = step;
-  return e.baked;
+  if (last?.key === key) return last.baked;
+  last = null;
+  const baked = e?.key === key ? e.baked : bake(map, step);
+  if (e?.key === key) e.step = step;
+  last = { key, baked };
+  // What has failed once may work the next time
+  baked.catch(() => (last = null));
+  return baked;
 }
 async function bake(map: MapData, step: Step): Promise<Baked> {
   const out: Baked = { houses: new Map(), walls: [], ground: [], coarse: settings.quality === 'low' ? 2 : 1 };

@@ -1,3 +1,4 @@
+import { size } from './size';
 import { areaSheet } from '../art/parchment';
 import type { World } from '../combat/world';
 import { tuning } from '../core/data';
@@ -67,7 +68,7 @@ export class MiniMap {
   private draw(world: World): void {
     const { map, veil, canvas: c } = this;
     if (!map || !veil || !c.isConnected) return;
-    const n = Math.round(Math.min(2, devicePixelRatio || 1) * (c.clientWidth || 84));
+    const n = Math.round(Math.min(2, (devicePixelRatio || 1) * size.zoom) * (c.clientWidth || 84));
     if (c.width !== n) c.width = c.height = this.part.width = this.part.height = n;
     const { hero } = world;
     const k = n / this.span;

@@ -21,8 +21,9 @@ const LABELS: Record<PadKind, Record<PadButton, string>> = {
 };
 export const kindOf = (id: string): PadKind => (/xbox|xinput|045e/i.test(id) ? 'xbox' : /playstation|dualshock|dualsense|054c|^wireless controller/i.test(id) ? 'playstation' : /nintendo|switch|joy-?con|057e|pro controller/i.test(id) ? 'switch' : 'xbox');
 
-/** How far a trigger goes down before it counts. */
-const TRIGGER = 0.45;
+/** How far a trigger goes down before it counts, and how far it has to come back up before it can count again. */
+const TRIGGER = 0.4;
+const RELEASE = 0.25;
 const HOLD = 0.36;
 const REPEAT = 0.13;
 
@@ -48,6 +49,11 @@ export class Pad {
   }
   private readonly watchers = new Set<() => void>();
   private catcher: ((b: PadButton) => void) | null = null;
+  /** The controller that was in somebody's hands is gone, or is back. */
+  onLost: () => void = () => undefined;
+  onFound: () => void = () => undefined;
+  /** Any button at all, before anybody else hears of it. Returns true when nobody else should. */
+  onAny: () => boolean = () => false;
   private way: Point = { x: 0, y: 0 };
   private again = 0;
 
@@ -61,8 +67,11 @@ export class Pad {
       this.index = -1;
       this.connected = false;
       this.input.pad = null;
-      if (this.input.device === 'gamepad') this.input.use('keyboard');
+      this.was.clear();
+      const held = this.input.device === 'gamepad';
+      if (held) this.input.use('keyboard');
       for (const f of this.watchers) f();
+      if (held) this.onLost();
     });
     input.rumble = (power, ms) => this.rumble(power, ms);
   }
@@ -83,6 +92,7 @@ export class Pad {
     this.connected = true;
     this.kind = kindOf(p.id);
     for (const f of this.watchers) f();
+    this.onFound();
   }
 
   private find(): Gamepad | null {
@@ -114,7 +124,9 @@ export class Pad {
     const down = new Set<PadButton>();
     PAD_BUTTONS.forEach((b, i) => {
       const v = p.buttons[i];
-      if (v && (v.pressed || v.value > TRIGGER)) down.add(b);
+      // Triggers say how far they are down. Some say "pressed" at the slightest touch, so only the distance counts there
+      const far = b === 'lt' || b === 'rt';
+      if (v && (far && v.value > 0 && v.value < 1 ? v.value > (this.was.has(b) ? RELEASE : TRIGGER) : v.pressed || v.value > TRIGGER)) down.add(b);
     });
     const left = Pad.stick(p.axes[0] ?? 0, p.axes[1] ?? 0);
     const right = Pad.stick(p.axes[2] ?? 0, p.axes[3] ?? 0);
@@ -122,6 +134,7 @@ export class Pad {
     this.was.clear();
     for (const b of down) this.was.add(b);
     if (fresh.length || Math.hypot(left.x, left.y) > 0.3 || Math.hypot(right.x, right.y) > 0.3) this.input.use('gamepad');
+    if (fresh.length && this.onAny()) return;
     if (this.input.device !== 'gamepad') return;
 
     if (this.catcher && fresh[0]) {

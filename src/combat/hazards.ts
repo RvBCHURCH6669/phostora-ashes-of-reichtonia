@@ -27,6 +27,8 @@ export interface Warning {
   /** Keep showing for a while after it lands (a charge that is still running, a breath of fire). */
   linger: number;
   owner: Actor | null;
+  /** No shield can stop it. Without a word from the data, that is everything that fills a piece of the ground. */
+  unblockable: boolean;
 }
 
 export function inside(w: Warning, x: number, y: number, r: number): boolean {
@@ -54,7 +56,7 @@ export type Hazard =
 
 export type NewWarning = Partial<Warning> & Pick<Warning, 'shape' | 'x' | 'y' | 'windup' | 'damage'>;
 export function warning(w: NewWarning): Warning {
-  return { angle: 0, r: 1, length: 1, width: 1, spread: 1, time: 0, knock: 0, team: 'demon', element: 'blow', linger: 0, owner: null, ...w };
+  return { angle: 0, r: 1, length: 1, width: 1, spread: 1, time: 0, knock: 0, team: 'demon', element: 'blow', linger: 0, owner: null, unblockable: w.damage > 0, ...w };
 }
 
 export function tickHazards(world: World, dt: number): void {
@@ -64,7 +66,7 @@ export function tickHazards(world: World, dt: number): void {
     if (before < w.windup && w.time >= w.windup) {
       if (w.damage > 0) {
         for (const a of world.actors) {
-          if (a.alive && a.team !== w.team && (a.team !== 'folk' || a.hunted) && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner, kind: w.element });
+          if (a.alive && a.team !== w.team && (a.team !== 'folk' || a.hunted) && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner, kind: w.element, unblockable: w.unblockable });
         }
       }
       w.land?.(world);

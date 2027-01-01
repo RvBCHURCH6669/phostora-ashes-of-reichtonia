@@ -74,6 +74,14 @@ export function* march(s: Story): Script {
 
   // ---- The column
   const { column, enrol, follow } = muster(s, road, from - 3, M.clans, M.shown);
+  // Whoever is found in one of the other houses walks with the column as well, and gives it a little courage
+  s.freed = (people, at) => {
+    flags.survivors = Number(flags.survivors) + people.length;
+    flags.rescued = Number(flags.rescued ?? 0) + people.length;
+    pursuit = Math.max(0, pursuit - P.perRescue * 0.6);
+    people.forEach((m, i) => enrol(m.who, { x: at.x + (i % 3) * 0.7 - 0.7, y: at.y + 0.6 }));
+    screen.news(t(people.length === 1 ? 'march.joined.one' : 'march.joined', { n: people.length }), t('march.joined.line'));
+  };
   const places = new Map(STOPS.map((v) => [v.id, placeOf(w.map.data, v)]));
   const trek: Trek = {
     column, road,

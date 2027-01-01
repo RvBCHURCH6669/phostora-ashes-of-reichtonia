@@ -98,10 +98,12 @@ export class Input {
     addEventListener('blur', () => this.release());
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
+      // Browsers also report a mouse that only lies there, whenever the page changes under it. Only a new place counts
+      const far = this.mouse.seen ? Math.abs(e.clientX - this.mouse.x) + Math.abs(e.clientY - this.mouse.y) : this.device === 'gamepad' ? 0 : 9;
       this.mouse.x = e.clientX;
       this.mouse.y = e.clientY;
       this.mouse.seen = true;
-      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.use('keyboard');
+      if (far > 2) this.use('keyboard');
     });
     canvas.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse') return this.use('touch');

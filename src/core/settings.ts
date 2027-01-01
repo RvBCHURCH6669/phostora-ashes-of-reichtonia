@@ -16,7 +16,8 @@ export interface Settings {
   fps: 'auto' | '30' | '60' | 'none';
   /** How many small animals there are. */
   wildlife: 'normal' | 'low' | 'off';
-  shake: boolean;
+  /** How strongly the picture shakes, from 0 to 1. */
+  shake: number;
   difficulty: Difficulty;
   /** Which set of controls the chosen keys belong to. When the controls change, old choices are forgotten. */
   controls: number;
@@ -24,6 +25,10 @@ export interface Settings {
   minimap: 'small' | 'medium' | 'large' | 'off';
   buttonSize: number;
   hudScale: number;
+  /** Everything on the page together: small, medium or large. */
+  uiScale: 's' | 'm' | 'l';
+  /** The card with the controls was read and put away. It never comes again. */
+  taught: boolean;
   textScale: number;
   camera: 'near' | 'normal' | 'far';
   /** Where the player dragged each touch button: distance from the right and bottom edges. */
@@ -68,18 +73,20 @@ export function defaultSettings(): Settings {
     autoQuality: true,
     fps: 'auto',
     wildlife: 'normal',
-    shake: true,
+    shake: 1,
     difficulty: 'normal',
     controls: CONTROLS,
     minimap: 'medium',
     buttonSize: 1,
     hudScale: 1,
+    uiScale: 'm',
+    taught: false,
     textScale: 1,
     camera: 'normal',
     touchLayout: {},
     keys: {},
     pad: {},
-    padDead: 0.18,
+    padDead: 0.2,
     padSense: 1,
     rumble: true,
   };
@@ -93,6 +100,8 @@ function load(): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
     if ((saved.controls ?? 1) < CONTROLS) Object.assign(saved, { keys: {}, pad: {}, touchLayout: {}, controls: CONTROLS });
+    // It was a switch once
+    if (typeof saved.shake === 'boolean') saved.shake = saved.shake ? 1 : 0;
     return { ...base, ...saved };
   } catch {
     return base;

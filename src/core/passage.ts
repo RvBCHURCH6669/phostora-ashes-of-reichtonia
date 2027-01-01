@@ -1,5 +1,5 @@
 /** From here on the player is told that something is slow, and may try again. In seconds. */
-export const SLOW = 8;
+export const SLOW = 16;
 
 /**
  * Times the way from one part of the story to the next: the fade to black, the drawing of the figures, building the

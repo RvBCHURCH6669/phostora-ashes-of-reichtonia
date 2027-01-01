@@ -1,5 +1,5 @@
 import type { Character } from '../core/character';
-import type { Side } from './defs';
+import { handheld } from '../core/settings';
 import { doJob, type Done, type Job } from './jobs';
 
 interface Wait {
@@ -23,8 +23,8 @@ class Studio {
   private readonly later: Wait[] = [];
   private inline = false;
 
-  strip(who: string | Character, clip: string, side: Side, thin: boolean): Promise<Done['strip']> {
-    return this.ask({ kind: 'strip', who, clip, side, thin }, () => true, false) as Promise<Done['strip']>;
+  figure(who: string | Character, thin: boolean): Promise<Done['figure']> {
+    return this.ask({ kind: 'figure', who, thin }, () => true, false) as Promise<Done['figure']>;
   }
   portrait(who: Character, size: number, whole: boolean, wanted: () => boolean): Promise<Done['portrait'] | null> {
     return this.ask({ kind: 'portrait', who, size, whole }, wanted, false) as Promise<Done['portrait'] | null>;
@@ -58,8 +58,10 @@ class Studio {
 
   private hire(): Hand[] {
     if (typeof Worker === 'undefined') return [];
-    // One core stays free for the game itself
-    const n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+    // One core stays free for the game itself, and a second one on a computer that has many
+    const cores = navigator.hardwareConcurrency || 4;
+    // On the local server every worker loads all files one by one, so there are fewer of them
+    const n = Math.max(1, import.meta.env.DEV || handheld() ? Math.min(4, cores - 1) : Math.min(6, cores - (cores > 5 ? 2 : 1)));
     const hands: Hand[] = [];
     try {
       for (let i = 0; i < n; i++) {

@@ -14,6 +14,8 @@ export interface BookHost {
   /** A small number on a tab that wants to be looked at, or nothing. */
   badge(tab: Tab): string;
   close(): void;
+  /** A scene is running: only the last page can be opened. */
+  only(): boolean;
   /** What the two bumpers of the controller in use are called. */
   bumpers(): [string, string];
 }
@@ -43,9 +45,13 @@ export class Book {
     this.el.addEventListener('click', () => setTimeout(() => this.el.isConnected && this.tabs()));
   }
 
+  /** The pages that can be opened now. */
+  get list(): readonly Tab[] {
+    return this.host.only() ? ['options'] : TABS;
+  }
   private tabs(): void {
     const had = this.bar.contains(document.activeElement);
-    this.bar.replaceChildren(...TABS.map((id) => {
+    this.bar.replaceChildren(...this.list.map((id) => {
       const on = id === this.tab;
       const n = this.host.badge(id);
       return h('button', { class: `booktab ${on ? 'on' : ''}`, type: 'button', role: 'tab', 'aria-selected': String(on), 'aria-label': t(`book.${id}`), title: t(`book.${id}`), 'data-key': `book-${id}`, onclick: () => this.open(id) }, icon(SIGNS[id]), h('span', {}, t(`book.${id}`)), n ? h('b', { class: 'nudge' }, n) : null);
@@ -58,6 +64,7 @@ export class Book {
 
   /** Turns to a page. With `keys` the highlight goes there as well. */
   open(tab: Tab, keys = false): void {
+    if (!this.list.includes(tab)) return;
     const way = Math.sign(TABS.indexOf(tab) - TABS.indexOf(this.tab));
     this.tab = tab;
     this.tabs();
@@ -70,7 +77,8 @@ export class Book {
     else this.active?.focus({ preventScroll: true });
   }
   turn(by: number, keys: boolean): void {
-    this.open(TABS[(TABS.indexOf(this.tab) + by + TABS.length) % TABS.length]!, keys);
+    const { list } = this;
+    this.open(list[(list.indexOf(this.tab) + by + list.length) % list.length]!, keys);
   }
 
   /** Down from the tabs: to where the highlight was the last time, or to where somebody would begin. */

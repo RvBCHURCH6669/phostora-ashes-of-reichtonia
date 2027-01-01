@@ -2,7 +2,8 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
-export const URL_ = process.env.GAME_URL ?? 'http://localhost:5183/';
+// ?debug brings back the fast way through films. Players never see it
+export const URL_ = `${process.env.GAME_URL ?? 'http://localhost:5183/'}?debug`;
 export const SHOTS = process.env.SHOTS ?? 'tests/browser/shots';
 mkdirSync(SHOTS, { recursive: true });
 
@@ -13,22 +14,51 @@ export const SIZES = {
 };
 
 /** Opens the game at one screen size and hands back helpers. Every console error is collected. */
-export async function open(size, { channel } = {}) {
+export async function open(size, { channel, gate = false, taught = true, url = URL_ } = {}) {
   const browser = await chromium.launch({ channel, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const context = await browser.newContext({ ...SIZES[size], acceptDownloads: true });
   const page = await context.newPage();
-  page.setDefaultTimeout(12000); // A missing button should fail quickly
+  page.setDefaultTimeout(Number(process.env.PATIENCE ?? 20000)); // A missing button should fail quickly, but not on a computer that is held back
+  // SLOW=3 gives everything three times as long: for a computer that is held back, or busy with something else
+  const slow = Number(process.env.SLOW ?? 1);
+  if (slow > 1) for (const k of ['waitForFunction', 'waitForSelector']) {
+    const own = page[k].bind(page);
+    page[k] = (a, b, c) => (k === 'waitForFunction' ? own(a, b, { ...c, timeout: (c?.timeout ?? 20000) * slow }) : own(a, { ...b, timeout: (b?.timeout ?? 20000) * slow }));
+  }
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(URL_);
-  await page.waitForSelector('.title .logo canvas', { timeout: 30000 });
+  // The card with the controls comes once in a lifetime. Only the test that is about it wants to see it
+  await page.addInitScript((known) => {
+    const key = 'phostora-ashes.settings';
+    const s = JSON.parse(localStorage.getItem(key) ?? '{}');
+    if (s.taught === undefined) localStorage.setItem(key, JSON.stringify({ controls: 2, ...s, taught: known }));
+  }, taught);
+  await page.goto(url);
+  await page.waitForSelector('.gate', { timeout: 30000 });
+  // The first press, which also lets the browser make sounds
+  const begin = () => (SIZES[size].hasTouch ? page.locator('.gate').tap() : page.locator('.gate').click());
+  if (!gate) {
+    await begin();
+    await page.waitForSelector('.title .logo canvas', { timeout: 30000 });
+  }
   const cdp = await context.newCDPSession(page);
   const touches = new Map();
   const send = (type) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...touches].map(([id, p]) => ({ id, x: p.x, y: p.y })) });
   return {
-    browser, page, errors, cdp,
+    browser, page, errors, cdp, begin,
+    /** The title again, after the page was loaded afresh. */
+    async again() {
+      await page.waitForSelector('.gate', { timeout: 30000 });
+      await begin();
+      await page.waitForSelector('.title .logo canvas', { timeout: 30000 });
+    },
+    /** One of the training grounds of the title. */
+    async place(name) {
+      await this.click('Training Grounds');
+      await this.click(name);
+    },
     shot: (name) => page.screenshot({ path: `${SHOTS}/${size}-${name}.png` }),
     async finger(id, x, y) {
       const isNew = !touches.has(id);

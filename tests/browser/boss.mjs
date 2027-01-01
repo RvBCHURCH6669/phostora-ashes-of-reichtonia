@@ -5,7 +5,7 @@ import { check, finish, open } from './driver.mjs';
 const size = process.argv[2] ?? 'desktop';
 const card = Number(process.argv[3] ?? 2);
 const g = await open(size);
-await g.press(g.page.getByRole('button', { name: "Gravemaw's Lair" }));
+await g.place("Gravemaw's Lair");
 await g.press(g.page.locator('.card').nth(card));
 await g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });
 // Keeps the hero alive, faces the boss, and presses the attack buttons through the game's own controls

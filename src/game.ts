@@ -1,13 +1,15 @@
 import { glowOf, pack } from './art/atlas';
 import type { Bytes } from './art/atlas';
 import { makeEffects, type EffectArt } from './art/effects';
-import { LATE } from './art/defs';
+import { HOME_THINGS, LATE } from './art/defs';
 import { FIGURES, makeFigure, type Figure } from './art/figures';
 import { measure, portrait } from './art/hero';
 import { bakeAhead, bakeMap } from './art/bakery';
 import { studio } from './art/studio';
 import { Score } from './audio/score';
+import { Foley, type Ground, type Noise } from './audio/foley';
 import { Music } from './audio/music';
+import { Chime } from './audio/chime';
 import { Clicks } from './audio/clicks';
 import { Nature } from './audio/nature';
 import { WEAPON_IDS, weaponPicture } from './art/people';
@@ -17,10 +19,11 @@ import { copyCharacter, dressed, plainCharacter, readCharacter, weaponOf, type C
 import { barks, bosses, enemies, gear, spells, tuning, type GearSlot } from './core/data';
 import { coin, gearPicture, goodPicture, scrollPicture, vial } from './art/loot';
 import { bagRules, goods } from './core/items';
-import { showError, startAgain, wantsAgain } from './core/errors';
+import { recoverWith, showError, startAgain, wantsAgain } from './core/errors';
 import { Pad } from './core/gamepad';
 import { Input, type Action } from './core/input';
 import { Journal, type Explored } from './core/journal';
+import { Later } from './core/later';
 import { Loop } from './core/loop';
 import { Passage } from './core/passage';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
@@ -45,6 +48,10 @@ import { journalOf } from './open/errands';
 import { OpenState } from './open/state';
 import { OPEN } from './world/open';
 import { Director } from './story/director';
+import { Households, housesIn } from './story/households';
+import { indoors, type Household, type Inmate } from './story/indoors';
+import { DEV } from './core/mode';
+import films from '../data/films.json';
 import { Story, type Screen } from './story/story';
 import type { Flags } from './story/talk';
 import { debug, DebugMenu } from './ui/debug';
@@ -57,6 +64,7 @@ import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
 import { keepPlace } from './ui/keepPlace';
+import { LanternScreen, warmLantern } from './ui/lantern';
 import { AtlasScreen, warmAtlas } from './ui/atlas';
 import { MapScreen } from './ui/mapscreen';
 import { Menus } from './ui/menus';
@@ -64,6 +72,9 @@ import type { Tab } from './ui/book';
 import { questPage, type QuestEntry } from './ui/quests';
 import { talentPage } from './ui/talents';
 import { PadMenu } from './ui/padmenus';
+import { primer } from './ui/primer';
+import { toggleFull } from './ui/fullscreen';
+import { fitPage } from './ui/size';
 import { Rewards } from './ui/rewards';
 import { Shop } from './ui/shop';
 import { Picker } from './ui/picker';
@@ -71,6 +82,7 @@ import { Sheet } from './ui/sheet';
 import { TalkBox } from './ui/talkbox';
 import { TouchControls } from './ui/touch';
 import { GameMap } from './world/map';
+import { furnish, houses, type Door, type Home } from './world/home';
 import { mapData, sparse } from './world/maps';
 
 type Mode = 'title' | 'loading' | 'playing' | 'paused' | 'fallen';
@@ -115,7 +127,9 @@ export class Game {
   private readonly hud: Hud;
   private readonly corner: HTMLElement;
   private readonly picker = new Picker(document.getElementById('ui')!);
-  private readonly curtain = new Curtain(document.getElementById('ui')!, () => this.skipFilm());
+  /** Timers of the story. They stand still while the game is paused. */
+  readonly later = new Later();
+  private readonly curtain = new Curtain(document.getElementById('ui')!, () => this.skipFilm(), this.later);
   readonly talk = new TalkBox(document.getElementById('ui')!);
   readonly rewards = new Rewards(document.getElementById('ui')!);
   readonly shop = new Shop(document.getElementById('ui')!);
@@ -142,10 +156,10 @@ export class Game {
     return this.projector.now;
   }
   /** Clocks that still run for such a film. */
-  private filmClocks: number[] = [];
+  private filmClocks: (() => void)[] = [];
   /** Somebody leaves in the middle of a film: nothing of it may turn up later, in another place. */
   private dropFilm(): void {
-    for (const c of this.filmClocks) clearTimeout(c);
+    for (const stop of this.filmClocks) stop();
     this.filmClocks = [];
     this.endFilm = null;
     this.projector.drop();
@@ -174,20 +188,44 @@ export class Game {
       talk: this.talk,
       picker: this.picker,
       playing: () => this.mode === 'playing' && !this.root.querySelector('.debug') && !this.covered && !this.curtain.slow,
+      talking: () => this.talk.open && !this.talk.held,
       back: () => {
+        if (this.notice) return this.notice.close();
         if (this.rewards.open) return this.rewards.back();
         if (this.shop.open) return this.shop.back();
         if (this.mode === 'title' || this.mode === 'paused') this.menus.back() || (this.mode === 'paused' && this.resume());
       },
-      start: () => this.onPress('pause'),
+      start: () => {
+        // In the character creator Start means: done
+        if (this.mode === 'title' && this.creator?.el.isConnected) return this.creator.confirm();
+        this.onPress('pause');
+      },
       select: () => this.onPress('map'),
       film: () => document.body.classList.contains('filming'),
     });
     this.pad = new Pad(this.input, this.padMenu);
+    this.pad.onAny = () => {
+      // A browser lets a game make sounds after the first press, and a controller's buttons count as well
+      this.music.wake();
+      if (!this.gate) return false;
+      this.gate.go();
+      return true;
+    };
+    this.pad.onLost = () => this.unplugged();
+    this.pad.onFound = () => {
+      this.gate?.redraw();
+      if (this.notice?.kind === 'lost') this.notice.close();
+    };
+    this.talk.onLetter = (voice) => this.foley.letter(voice);
     this.talk.onReady = () => this.input.device === 'gamepad' && this.padMenu.settle();
     this.input.onDevice(() => {
-      document.body.classList.toggle('usingpad', this.input.device === 'gamepad');
-      if (this.input.device === 'gamepad') this.padMenu.settle();
+      const pad = this.input.device === 'gamepad';
+      document.body.classList.toggle('usingpad', pad);
+      this.padTime = 0;
+      document.body.classList.remove('nocursor');
+      fitPage(pad);
+      this.gate?.redraw();
+      if (pad) this.padMenu.settle();
     });
     this.hud = new Hud(this.input, this.touch, this.pad);
     this.corner = h('div', { class: 'corner' }, h('button', { class: 'btn icon-btn', 'aria-label': t('sheet.title'), onclick: () => this.openMenu('sheet') }, icon('person')), h('button', { class: 'btn icon-btn', 'aria-label': t('bag.title'), onclick: () => this.openMenu('bag') }, icon('bag')), h('button', { class: 'btn icon-btn', 'aria-label': t('pause.title'), onclick: () => this.pause() }, icon('menu')), h('button', { class: 'btn icon-btn', 'aria-label': t('map.open'), onclick: () => this.openMenu('map') }, icon('map')));
@@ -207,6 +245,9 @@ export class Game {
       page: (tab) => this.page(tab),
       badge: (tab) => (tab === 'talents' && this.world?.hero.talents.left ? String(this.world.hero.talents.left) : ''),
       bumpers: () => [this.pad.label('lb'), this.pad.label('rb')],
+      only: () => this.acted,
+      last: () => this.go(this.saves.read('auto') ?? this.checkpoint!),
+      opened: () => this.input.device === 'gamepad' && requestAnimationFrame(() => this.padMenu.settle()),
       controls: (bind) => controlsPage(this.input, this.pad, bind),
       quit: () => this.toTitle(),
       toggleDebug: () => this.debugMenu.toggle(),
@@ -259,16 +300,21 @@ export class Game {
 
   async start(): Promise<void> {
     await this.stage.init(this.canvas);
+    warmLantern();
     this.effects = makeEffects();
     this.input.attach(this.canvas);
     this.input.onPress((a) => this.onPress(a));
-    onSettings((s) => {
-      const css = document.documentElement.style;
-      css.setProperty('--hud', String(s.hudScale));
-      css.setProperty('--text', String(s.textScale));
-      css.setProperty('--btn', String(s.buttonSize));
+    onSettings(() => {
+      fitPage(this.input.device === 'gamepad');
       this.stage.resize();
     });
+    addEventListener('resize', () => fitPage(this.input.device === 'gamepad'));
+    addEventListener('keydown', (e) => {
+      if (e.code !== 'F11') return;
+      e.preventDefault();
+      void toggleFull();
+    });
+    recoverWith(() => this.recover());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.mode === 'playing') this.pause();
     });
@@ -277,7 +323,9 @@ export class Game {
       console.warn('[picture] The graphics were taken away by the device.');
       setTimeout(() => (this.stage.renderer as { context?: { isLost: boolean } }).context?.isLost && this.curtain.late(startAgain), 2500);
     });
-    const newest = wantsAgain() ? this.saves.latest() : null;
+    const newest = wantsAgain() ? (this.saves.read('auto') ? 'auto' : this.saves.latest()) : null;
+    // Whoever comes back from an accident has already begun
+    this.begun ||= !!newest;
     this.toTitle();
     this.loop.start();
     if (newest) this.go(this.saves.read(newest)!);
@@ -285,17 +333,232 @@ export class Game {
 
   private setMode(mode: Mode): void {
     this.mode = mode;
+    const live = mode === 'playing';
+    this.talk.held = !live;
+    document.body.classList.toggle('halted', mode === 'paused');
     this.picker.close();
     this.music.muffle(mode === 'paused' || mode === 'fallen');
     this.input.release();
     this.input.enabled = mode === 'playing';
-    this.touch.setActive(mode === 'playing');
+    this.touch.setActive(live && !this.talk.open && !document.body.classList.contains('filming'));
     this.corner.style.display = mode === 'playing' ? '' : 'none';
     this.hud.show(mode === 'playing' || mode === 'paused' || mode === 'fallen');
   }
 
+  // ---- Houses ----
+
+  /** The world outside, which holds its breath while the hero is in a house. */
+  private outside: { world: World; view: View; director: Director | Story | null; back: (keep: boolean) => void; home: Home; house: Household; saved: Inmate[] } | null = null;
+  private households: Households | null = null;
+  /** On the way through a door. */
+  private crossing = false;
+  /** The place on the map, wherever the hero is right now. */
+  private get land(): World | null {
+    return this.outside?.world ?? this.world;
+  }
+  /** Every door of this place that opens. */
+  private openDoors(w: World, v: View): void {
+    const open = this.flags.open === true;
+    const mode = this.director instanceof Story ? housesIn(w.map.data.id, open, Number(this.flags.siege ?? 0)) : null;
+    this.households = null;
+    if (!mode) return;
+    // Houses that have a part in the story open when the story says so
+    const doors = v.scenery.entries.filter((d) => mode === 'peace' || !d.name);
+    this.households = new Households(this.flags, w, doors, mode, (who) => !!this.figures[who], () => (open ? OpenState.load(this.flags).days : 0) + (this.view?.sky.day ?? 0));
+    w.doors = doors.map((d) => ({ x: d.x, y: d.y, r: houses.reach, label: 'use.enter', act: () => void this.goIn(d) }));
+    // The furniture is made while nobody needs it yet
+    const { turn } = this;
+    void (async () => {
+      for (const id of [...HOME_THINGS, 'sacks', 'woodpile', 'peat', 'chest', 'flowers_0', 'flowers_1']) {
+        if (turn !== this.turn) return;
+        this.figures[id] ??= await makeFigure(id);
+      }
+    })();
+  }
+  /** Through the door: a short dark moment, and the hero stands inside. */
+  private async goIn(door: Door): Promise<void> {
+    const w = this.world;
+    const v = this.view;
+    if (!w || !v || this.crossing || this.outside || !this.households || this.mode !== 'playing') return;
+    this.crossing = true;
+    const { turn } = this;
+    w.scene = true;
+    this.input.release();
+    this.foley.play('door');
+    this.curtain.blink(true);
+    const house = this.households.of(door);
+    const home = furnish(door, door.burning ? 'fire' : v.scenery.dark > 0.55 ? 'night' : 'day');
+    const need = new Set([...home.map.objects.map((o) => o.type).filter((t) => t in FIGURES), ...house.inmates.map((m) => m.who), ...house.foes.flatMap((k) => enemies.get(k)?.figures ?? [])]);
+    // Only if it takes really long does the lantern come
+    let cover: LanternScreen | null = null;
+    const slow = window.setTimeout(() => {
+      cover = new LanternScreen();
+      this.root.append(cover.el);
+    }, 1100);
+    try {
+      await Promise.all([new Promise((r) => setTimeout(r, houses.fade * 1000)), ...[...need].filter((id) => !this.figures[id]).map(async (id) => (this.figures[id] = await makeFigure(id)))]);
+    } finally {
+      clearTimeout(slow);
+      (cover as LanternScreen | null)?.finish();
+    }
+    this.crossing = false;
+    if (turn !== this.turn || this.world !== w) return;
+    const h = w.hero;
+    const map = new GameMap(home.map);
+    const back = this.stage.aside();
+    const inner = new World(map, Math.round(door.x * 100 + door.y), h);
+    const view = new View(this.stage, new Scenery(this.stage, map, this.effects, this.figures, 3, null), this.effects, this.figures, this.weaponArt, this.lootArt!);
+    view.gripUp = v.gripUp;
+    view.onStep = (x, y, power) => this.hear('step', x, y, power);
+    h.lock = null;
+    h.put(home.sill.x, home.sill.y - 0.75);
+    h.angle = -Math.PI / 2;
+    for (const [i, a] of w.crew().entries()) {
+      a.put(h.x + (i % 2 ? 0.8 : -0.8), h.y - 0.35);
+      inner.actors.push(a);
+    }
+    inner.pet?.put(h.x + 0.5, h.y - 0.9);
+    const saved: Inmate[] = [];
+    this.outside = { world: w, view: v, director: this.director, back, home, house, saved };
+    this.world = inner;
+    this.view = view;
+    inner.usedAt = 0;
+    this.director = new Story(inner, this.screen(), this.flags, 'home', indoors(home, house, saved, () => this.goOut()), LINES);
+    // As near as the whole room allows, in whole steps
+    const s = this.stage.scale;
+    const r = this.stage.renderer;
+    const near = Math.max(s, Math.min(s * 2, Math.floor(Math.min(r.width / (map.w * 16 + 20), r.height / (map.h * 12 + 68)))));
+    this.stage.zoom(s / near);
+    document.body.classList.add('indoors');
+    this.hud.say(t(`area.home.${door.land}`), 1.8);
+    this.curtain.blink(false);
+  }
+  /** Out into the street again, in front of the same door. `up`: somebody has fallen in there, and wakes up outside. */
+  private goOut(up = false): void {
+    const o = this.outside;
+    if (!o || (this.crossing && !up)) return;
+    this.crossing = true;
+    const { turn } = this;
+    const inner = this.world!;
+    inner.scene = true;
+    this.input.release();
+    this.foley.play('door');
+    this.curtain.blink(true);
+    setTimeout(() => {
+      this.crossing = false;
+      if (turn !== this.turn || this.outside !== o) return;
+      const { world: w, home, house, saved } = o;
+      const { door } = home;
+      const h = w.hero;
+      this.outside = null;
+      this.view?.scenery.dispose();
+      this.stage.clear();
+      this.stage.zoom(1);
+      o.back(true);
+      document.body.classList.remove('indoors');
+      this.world = w;
+      this.view = o.view;
+      this.director = o.director;
+      h.lock = null;
+      h.put(door.x, door.y + 0.35);
+      h.angle = Math.PI / 2;
+      if (up) {
+        h.dead = -1;
+        h.hp = Math.round(h.maxHp * 0.75);
+        h.on.clear();
+        h.play('idle', 1, true);
+        this.fallenIn = 0;
+      }
+      w.map.collide(h, h.r);
+      for (const [i, a] of w.crew().entries()) {
+        a.put(door.x + (i % 2 ? 0.9 : -0.9), door.y + 0.9);
+        w.map.collide(a, a.r);
+      }
+      if (w.pet) w.pet.put(door.x + 0.5, door.y + 1.1);
+      this.households?.keep(door, house);
+      w.scene = false;
+      w.usedAt = w.time;
+      if (up) this.setMode('playing');
+      if (saved.length) {
+        const s = this.director;
+        if (s instanceof Story && s.freed) s.freed(saved, door);
+        this.foley.play('quest');
+        this.hud.moment('news done', t(saved.length === 1 ? 'indoors.out.one' : 'indoors.out', { n: saved.length }), t('indoors.out.line'));
+      }
+      this.curtain.blink(false);
+    }, houses.fade * 1000);
+  }
+  /** The hero is taken somewhere else from inside a house: nothing of the street is needed any more. */
+  private forgetHouse(): void {
+    const o = this.outside;
+    this.crossing = false;
+    document.body.classList.remove('indoors');
+    if (!o) return;
+    this.outside = null;
+    this.stage.zoom(1);
+    o.view.scenery.dispose();
+    o.back(false);
+  }
+
+  /** The very first screen waits for one press, because without it no browser lets a game make a sound. */
+  private begun = false;
+  private gate: { redraw(): void; go(): void } | null = null;
+  /** Seconds since the mouse was last moved, while a controller is in use. */
+  private padTime = 0;
+  /** A scene is running, a talk or a film: whoever pauses now gets the options and nothing else. */
+  private get acted(): boolean {
+    return !!this.world && (this.talk.open || this.covered || !!this.projector.now || this.curtain.isDark || this.world.scene || document.body.classList.contains('filming'));
+  }
+
+  /** A card that wants to be read before anything goes on. The game waits behind it. */
+  private notice: { kind: 'lost' | 'primer'; close: () => void } | null = null;
+  private tell(kind: 'lost' | 'primer', make: (close: () => void) => HTMLElement, over: () => void = () => undefined): void {
+    this.notice?.close();
+    const held = this.mode === 'playing';
+    const before = document.activeElement as HTMLElement | null;
+    const close = (): void => {
+      if (this.notice?.close !== close) return;
+      this.notice = null;
+      el.remove();
+      if (held && this.mode === 'paused') this.setMode('playing');
+      else if (before?.isConnected) before.focus({ preventScroll: true });
+      over();
+    };
+    const el = make(close);
+    if (held) this.setMode('paused');
+    this.root.append(el);
+    this.notice = { kind, close };
+    el.querySelector('button')?.focus({ preventScroll: true });
+  }
+  /** The controller went to sleep, or its cable came out. Nobody should die of that. */
+  private unplugged(): void {
+    if (this.mode !== 'playing' && this.mode !== 'paused') return;
+    this.tell('lost', (close) => h('div', { class: 'screen shade cover notice', role: 'alert' }, h('div', { class: 'panel' }, h('h2', {}, t('pad.lost')), h('p', { class: 'dimmed' }, t('pad.lost.note')), h('div', { class: 'row' }, button(t('pad.lost.go'), close)))));
+  }
+  /** The buttons that matter, once in a lifetime, as soon as the hero can be moved. */
+  private teachControls(): void {
+    if (settings.taught || this.notice) return;
+    this.tell('primer', (close) => primer(this.input, this.pad, close), () => changeSettings({ taught: true }));
+  }
+
+  /** Something broke. Everything that was going on is thrown away, and the last autosave is loaded. */
+  private recover(): void {
+    const save = this.saves.read('auto') ?? this.checkpoint;
+    if (!save || this.mode === 'title') return startAgain();
+    studio.restart();
+    this.notice = null;
+    for (const el of this.root.querySelectorAll('.notice, .cover')) el.remove();
+    this.passage.stop();
+    this.closing = this.dive = null;
+    if (this.loop.stopped) this.loop.start();
+    this.go(save);
+  }
+
   private toTitle(): void {
     this.show = false;
+    this.later.clear();
+    this.cover?.drop();
+    this.notice?.close();
     this.turn++;
     this.closing = this.dive = null;
     this.hidden = false;
@@ -304,26 +567,37 @@ export class Game {
     this.passage.stop();
     this.curtain.late(null);
     this.dropFilm();
+    this.forgetHouse();
     this.world = this.view = null;
     this.director = null;
     this.talk.close();
+    document.body.classList.remove('talking');
     this.rewards.close();
     this.shop.close();
     this.curtain.clear();
     this.stage.zoom(1);
     this.stage.clear();
-    this.titleScene = new TitleScene(this.stage, this.effects, this.figures);
-    // The people on the wall and what falls on them are drawn while the menu is already there
-    for (const id of ['menu_a', 'menu_b', 'menu_c', 'imp', 'hell_thrall']) if (!this.figures[id]) void makeFigure(id).then((f) => (this.figures[id] ??= f));
+    this.titleScene = new TitleScene(this.stage, this.effects);
     this.setMode('title');
     this.music.scene('title');
-    this.menus.title();
+    if (this.begun) return this.menus.title();
+    const words = (): (Node | string)[] => {
+      if (this.input.device === 'gamepad' || this.pad.connected) return [t('gate.press'), h('kbd', { class: `glyph ${this.pad.kind} a` }, this.pad.label('a')), t('gate.begin')];
+      return [t(this.input.device === 'touch' ? 'gate.touch' : 'gate.any')];
+    };
+    this.gate = this.menus.gate(words, () => {
+      this.gate = null;
+      this.begun = true;
+      this.music.wake();
+      this.menus.title(true);
+    });
   }
 
   /** The small sounds of buttons and pages. */
   readonly clicks = new Clicks(() => this.music.context);
   /** Straight from the game into one page of the menu. Only a film or a talk is in the way. */
   private openMenu(tab: Tab, keys = this.input.device !== 'touch'): void {
+    if (this.notice) return;
     if (this.mode === 'paused' && this.menus.tab) {
       // The same key again closes the menu, another one turns to its page
       if (this.menus.tab === tab) this.resume();
@@ -345,7 +619,7 @@ export class Game {
       case 'crew': return new Sheet(w, true).el;
       case 'talents': return talentPage({ world: w, say, sound: (id) => this.clicks.play(id) });
       case 'quests': return questPage(this.quests(), () => this.menus.open('map', this.input.device !== 'touch'));
-      case 'map': return this.mapPage(w, say);
+      case 'map': return this.mapPage(this.land!, say);
       case 'bag': return bagPage({
         world: w,
         say,
@@ -359,8 +633,8 @@ export class Game {
   }
   /** Everything there is to do: the story first, then what people have asked for, then what is done. */
   private quests(): QuestEntry[] {
-    const now = this.director?.goal ?? '';
-    const here = this.world ? this.nameOf(this.world.map.data.id) : '';
+    const now = (this.outside?.director ?? this.director)?.goal ?? '';
+    const here = this.land ? this.nameOf(this.land.map.data.id) : '';
     const list: QuestEntry[] = [];
     const plain = { who: '', where: '', reward: '', done: false };
     if (now) list.push({ ...plain, id: 'story', title: this.flags.open ? t('quests.world') : here, text: now, main: true });
@@ -405,7 +679,7 @@ export class Game {
   }
   /** Nobody travels out of a fight, or out of the middle of a talk. */
   private mayTravel(w: World): boolean {
-    return this.flags.open === true && w.calm > 3 && !w.scene && w.hero.alive;
+    return this.flags.open === true && !this.outside && w.calm > 3 && !w.scene && w.hero.alive;
   }
   private leaveFor(area: string, place: string): void {
     if (this.world) this.world.scene = true;
@@ -415,6 +689,7 @@ export class Game {
   private seenAt = { x: -99, y: -99 };
   private look(w: World): void {
     const h = w.hero;
+    if (this.outside) return;
     if (!this.explored || !h.alive || w.scene || Math.hypot(h.x - this.seenAt.x, h.y - this.seenAt.y) < 0.8) return;
     this.seenAt = { x: h.x, y: h.y };
     this.explored.reveal(h.x, h.y, w.map.data.city ? tuning.map.city : tuning.map.reveal);
@@ -435,13 +710,13 @@ export class Game {
   /** The map lies over everything: what is under it does not have to be drawn. */
   private hidden = false;
   private owed = 0;
-  /** Down to the table and into the map, without a cut, and the same way back. Any button makes it short. */
+  /** Down to the table and into the map, without a cut, and the same way back. */
   private openAtlas(at: { x: number; y: number }, over: () => void): void {
     const view = this.view!;
     const { turn } = this;
     const { sound } = this.projector;
     const page = new AtlasScreen({ journal: this.journal, flags: this.flags, back: () => this.resume() }, { el: this.stage.renderer.canvas, page: (x, y, z) => this.stage.toPage(x, y, z) }, at);
-    const hurry = (): void => page.dive.hurry();
+    const hurry = (): void => void (DEV && page.dive.hurry());
     const quick = (on: boolean): void => {
       for (const e of ['keydown', 'pointerdown'] as const) (on ? addEventListener : removeEventListener)(e, hurry, true);
     };
@@ -499,6 +774,27 @@ export class Game {
     this.closing = leave;
   }
 
+  /** How long the scene that runs now has been on without anybody saying a word, in seconds of play. */
+  private sceneFor = 0;
+  /** No scene may hold the game forever. Three times as long as planned is long enough: then it ends, and the story goes on. */
+  private guard(dt: number): void {
+    const film = this.projector.now;
+    const on = this.mode === 'playing' && (!!film || document.body.classList.contains('filming')) && !this.talk.open;
+    if (!on) return void (this.mode === 'playing' && (this.sceneFor = 0));
+    this.sceneFor += dt;
+    const most = (film ? film.seconds : films.scene) * 3;
+    if (this.sceneFor < most) return;
+    console.warn(`[cutscene] "${film ? 'film' : this.place()}" in ${this.world?.map.data.id} ran for ${Math.round(this.sceneFor)} s and was ended.`);
+    this.sceneFor = 0;
+    this.skipFilm();
+  }
+  /** Saves right before a scene that cannot be skipped, so that nobody has to play up to it again. */
+  private beforeScene(): void {
+    const w = this.world;
+    if (!w || this.outside || !w.hero.alive || w.inCombat || !(this.director instanceof Story) || this.leaving === this.turn) return;
+    if (this.checkpoint && Date.now() - this.checkpoint.savedAt < 8000) return;
+    this.reach(this.place());
+  }
   private skipFilm(): void {
     if (this.director instanceof Story) this.director.skipped = true;
     this.endFilm?.(true);
@@ -545,6 +841,8 @@ export class Game {
   /** `film`: a film goes on in the next place, so the way there stays black and quiet. */
   private go(d: SaveData, film = false): void {
     this.turn++;
+    this.later.clear();
+    this.forgetHouse();
     this.hidden = false;
     this.music.heart(0);
     this.dropFilm();
@@ -593,13 +891,16 @@ export class Game {
     }
   }
 
+  /** The lantern in the dark, while a place is being made ready. */
+  private cover: LanternScreen | null = null;
+  private readonly chime = new Chime(() => this.music.context);
   private async enter(d: SaveData, turn: number, film = false): Promise<void> {
     this.menus.closeAll();
-    for (const old of this.root.querySelectorAll('.loading')) old.remove();
+    this.cover?.drop();
     this.setMode('loading');
-    const fill = h('i', {});
-    const cover = h('div', { class: film ? 'loading bare' : 'loading' }, h('p', {}, t('loading.title')), h('div', { class: 'track' }, fill), h('p', { style: 'color:var(--gold)' }, `“${t('loading.line')}”`));
-    this.root.append(cover);
+    const cover = (this.cover = new LanternScreen(film, () => this.chime.out()));
+    this.root.append(cover.el);
+    if (!film) this.chime.light();
     try {
       const who = readCharacter(d.player.character, String(d.player.job ?? 'fighter'));
       who.name ||= d.title.name;
@@ -615,14 +916,12 @@ export class Game {
       const things = new Set(land.objects.map((o) => o.type).filter((t) => LATE.includes(t)));
       for (const id of new Set([...things, ...(chapter?.cast ?? []), ...(chapter?.more?.[d.checkpoint]?.cast ?? []), ...(chapter?.crowd?.() ?? []), ...rift])) if (!this.figures[id]) jobs.push([id, () => makeFigure(id)]);
       this.talk.prepare([...(chapter?.speakers ?? []), ...(chapter?.more?.[d.checkpoint]?.speakers ?? [])], LINES);
-      let ready = 0;
       await Promise.all(
         jobs.map(async ([id, make]) => {
           const f = await make();
           // The hero of a journey that was given up must not replace the one who is here now
           if (turn !== this.turn && id === 'hero') return;
           this.figures[id] = f;
-          fill.style.transform = `scaleX(${++ready / jobs.length})`;
           this.passage.moved();
         }),
       );
@@ -643,10 +942,7 @@ export class Game {
       if (d.area === 'athanor_hall') Score.warm(['wind', 'fire']);
       if (d.area === 'athanor_hall') warmAtlas({ journal: this.journal, flags: this.flags, back: () => undefined });
       const large = !!land.city || !!land.decor || !!land.grow;
-      const baked = large ? await bakeMap(land, (n, all) => {
-        fill.style.transform = `scaleX(${n / all})`;
-        this.passage.moved();
-      }) : null;
+      const baked = large ? await bakeMap(land, () => this.passage.moved()) : null;
       if (turn !== this.turn) return;
       if (baked) this.passage.step(`${baked.houses.size} houses, ${baked.walls.length} pieces of wall, ${baked.ground.length} of ground`);
       const map = new GameMap(land);
@@ -677,11 +973,13 @@ export class Game {
       const scenery = new Scenery(this.stage, map, this.effects, this.figures, 3, baked);
       this.world = new World(map, d.seed, hero);
       this.view = new View(this.stage, scenery, this.effects, this.figures, this.weaponArt, this.lootArt);
+      this.view.onStep = (x, y, power) => this.hear('step', x, y, power);
       if (chapter?.day !== undefined && d.checkpoint === 'start') this.view.sky.day = chapter.day;
       else this.view.sky.day = typeof d.flags.day === 'number' ? d.flags.day : this.view.sky.day;
       const { day: _day, ...told } = d.flags;
       this.flags = { ...told };
       this.talk.close();
+      document.body.classList.remove('talking');
       this.rewards.close();
       this.shop.close();
       this.curtain.clear();
@@ -695,7 +993,10 @@ export class Game {
           this.bossDied = '';
         };
       }
+      this.openDoors(this.world, this.view);
       this.checkpoint = d;
+      // The start of a chapter and of every new area is a checkpoint as well
+      if (chapter && !this.show) this.keep('auto', { ...d, savedAt: Date.now() });
       this.fallenIn = 0;
       for (const id of ['interact']) this.touch.setShown(id, false);
       this.hud.portrait(who);
@@ -717,7 +1018,8 @@ export class Game {
       this.passage.step('map');
       if (!chapter) this.hud.banner(t(`area.${map.data.id}`), t(`area.${map.data.id}.line`), t('banner.checkpoint'));
     } finally {
-      cover.remove();
+      if (this.cover === cover) cover.finish();
+      else cover.drop();
     }
   }
 
@@ -774,7 +1076,9 @@ export class Game {
         const { hero } = this.world!;
         this.input.release();
         this.touch.setActive(false);
+        document.body.classList.add('talking');
         this.talk.start(lines, { who: hero.who, scores: hero.scores, flags: this.flags }, (chose) => {
+          document.body.classList.remove('talking');
           this.touch.setActive(this.mode === 'playing' && !document.body.classList.contains('filming'));
           over();
           // Whatever the player has answered is kept
@@ -790,6 +1094,8 @@ export class Game {
       },
       film: (on) => {
         if (this.director instanceof Story) this.director.skipped = false;
+        if (on) this.beforeScene();
+        this.sceneFor = 0;
         this.curtain.film(on);
         if (this.view) this.view.film = on;
         this.input.release();
@@ -848,35 +1154,39 @@ export class Game {
       hint: (key) => {
         this.teaching = 0;
         this.curtain.hint(key ? this.hintText(key) : null);
+        if (key === 'move') this.teachControls();
       },
       save: (place, area) => this.reach(place, area),
       go: (area, place, film = false) => {
         // Until the next chapter is written, the story pauses here
         if (!this.plan(area, this.flags.open === true)) {
           this.curtain.black(t('story.next'));
-          setTimeout(() => this.toTitle(), 5200);
+          this.later.in(5.2, () => this.toTitle());
           return;
         }
         this.curtain.black('');
         const save = this.reach(place, area);
         this.passage.begin(`${this.world!.map.data.id} to ${area}/${place}`);
         const turn = (this.leaving = ++this.turn);
-        setTimeout(() => {
+        this.later.in(0.95, () => {
           // Back at the title in the meantime? Then that is where the player wants to be
           if (turn !== this.turn) return;
           this.passage.step('fade');
           this.go(save, film);
-        }, 950);
+        });
       },
       end: () => {
         this.curtain.black(t('story.next'));
-        setTimeout(() => this.toTitle(), 5200);
+        this.later.in(5.2, () => this.toTitle());
       },
       gate: (squares) => this.view?.scenery.openGate(squares),
       torn: (k) => this.view && (this.view.scenery.torn = k),
       music: (id) => this.music.scene(id),
       card: (pic, title, line) => this.hud.card(null, t(title), t(line), '#ffd978', pic),
-      news: (title, line, loud) => this.hud.moment(loud ? 'news loud' : 'news', title, line),
+      news: (title, line, loud, done) => {
+        this.hud.moment(loud ? 'news loud' : done ? 'news done' : 'news', title, line);
+        if (done) this.foley.play('quest');
+      },
       move: (id, dx, dy) => this.view?.scenery.move(id, dx, dy),
     };
   }
@@ -929,6 +1239,8 @@ export class Game {
   /** One of the great films. The world stands still for it, and goes on when it is over. */
   private showFilm(id: FilmId, over: () => void): void {
     const { turn } = this;
+    this.beforeScene();
+    this.sceneFor = 0;
     const end = (): void => {
       if (this.endFilm !== end || turn !== this.turn) return;
       this.endFilm = null;
@@ -949,6 +1261,8 @@ export class Game {
 
   /** Tripolis for the last time, then black, then the title with the last swell of the menu music. */
   private pullBack(over: () => void): void {
+    this.beforeScene();
+    this.sceneFor = 0;
     const S = story.slam;
     const { turn } = this;
     let slam: (() => void) | null = null;
@@ -960,16 +1274,16 @@ export class Game {
     const title = (): void => {
       this.curtain.shut();
       this.projector.drop();
-      this.filmClocks.push(window.setTimeout(() => {
+      this.filmClocks.push(this.later.in(S.black, () => {
         slam = this.curtain.slam(() => {
           this.music.boom();
           this.input.rumble?.(1, 600);
         }, end);
-      }, S.black * 1000));
+      }));
     };
     const step = (skipped: boolean): void => {
       if (!skipped) return title();
-      for (const c of this.filmClocks) clearTimeout(c);
+      for (const stop of this.filmClocks) stop();
       this.curtain.shut();
       this.music.scene('silence');
       this.projector.drop();
@@ -988,23 +1302,27 @@ export class Game {
 
   private snapshot(place: string): SaveData {
     const hero = this.world!.hero;
-    const { map } = this.world!;
+    // In a house the save stands in front of its door
+    const { map } = this.land!;
+    const at = this.outside ? { x: this.outside.home.door.x, y: this.outside.home.door.y + 0.35 } : hero;
     if (this.explored) this.journal.share.set(map.data.id, this.explored.share((x, y) => !map.blocks(x, y)));
     return {
       version: SAVE_VERSION,
       savedAt: Date.now(),
-      title: { name: hero.name, place: this.nameOf(this.world!.map.data.id), level: hero.level },
-      area: this.world!.map.data.id,
+      title: { name: hero.name, place: this.nameOf(map.data.id), level: hero.level },
+      area: map.data.id,
       checkpoint: place,
       seed: this.world!.rng.int(0, 1e9),
-      player: { job: hero.job.id, character: copyCharacter(hero.who), x: hero.x, y: hero.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn }, pack: hero.pack.save(), talents: hero.talents.save(), moments: hero.talents.extra, map: { size: settings.minimap, near: this.hud.map.level } },
-      flags: { ...this.flags, day: Number((this.view?.sky.day ?? 0.3).toFixed(3)) },
+      player: { job: hero.job.id, character: copyCharacter(hero.who), x: at.x, y: at.y, hp: Math.round(hero.hp), potions: hero.potions, mana: Math.round(hero.mana), unarmed: hero.unarmed, gift: hero.gift, powers: hero.powers.save(), xp: hero.xp, coins: hero.coins, bag: [...hero.bag], worn: { ...hero.worn }, pack: hero.pack.save(), talents: hero.talents.save(), moments: hero.talents.extra, map: { size: settings.minimap, near: this.hud.map.level } },
+      flags: { ...this.flags, day: Number(((this.outside?.view ?? this.view)?.sky.day ?? 0.3).toFixed(3)) },
       journal: this.journal.save(),
     };
   }
 
   /** A checkpoint: saves by itself and becomes the place to get up after a defeat. With `area` it lies in the next part of the story. */
   private reach(place: string, area?: string): SaveData {
+    // Nothing is saved by itself while the hero is in a house
+    if (this.outside) return this.checkpoint!;
     const save = this.snapshot(place);
     if (area && area !== save.area) {
       save.area = area;
@@ -1028,12 +1346,23 @@ export class Game {
     return save;
   }
 
+  /** Writes a save and makes no fuss when the browser has no room. */
+  private keep(slot: Slot, save: SaveData): void {
+    try {
+      this.saves.write(slot, save);
+    } catch {
+      this.hud.say(t('save.failed'));
+    }
+  }
   private save(slot: Slot): string | null {
     if (!this.world) return t('save.failed');
     if (this.world.inCombat) return t('save.blocked');
     try {
       // In the story a save takes you back to the last checkpoint, with everything you carry
-      this.saves.write(slot, this.snapshot(this.place()));
+      const save = this.snapshot(this.place());
+      this.saves.write(slot, save);
+      // So that "Continue" goes on from here as well
+      if (slot !== 'auto') this.keep('auto', save);
       return null;
     } catch {
       return t('save.failed');
@@ -1042,12 +1371,17 @@ export class Game {
 
   /** The checkpoint a save would start at. */
   private place(): string {
-    const d = this.director;
+    const d = this.outside?.director ?? this.director;
     return d instanceof Story ? d.place : String(d?.finished ? 0 : (d?.wave ?? 0));
   }
 
   private onPress(a: Action): void {
-    if (this.covered) {
+    if (this.notice) {
+      if (a === 'pause') this.notice.close();
+      return;
+    }
+    if (this.gate) return;
+    if (this.covered && this.mode === 'playing') {
       if (a === 'pause') (this.rewards.open ? this.rewards : this.shop).back();
       return;
     }
@@ -1063,7 +1397,7 @@ export class Game {
       }
       if (a === 'commandUse' && !this.world.peace && this.world.crew().length) this.hud.say(t(this.world.giveCommand() ? `command.${this.world.command}` : 'command.none'));
     }
-    if (a !== 'pause' || this.talk.open) return;
+    if (a !== 'pause') return;
     if (this.mode === 'playing') this.pause();
     else if (!this.menus.back() && this.mode === 'paused') this.resume();
   }
@@ -1097,7 +1431,12 @@ export class Game {
       'fallen',
       h('h2', {}, t('fallen.title')),
       h('p', { style: 'margin:0;text-align:center;max-width:460px' }, hints[Math.floor(Math.random() * hints.length)]!),
-      h('div', { class: 'row' }, button(t('fallen.again'), () => this.go(this.checkpoint!), 'crimson'), button(t('fallen.title.quit'), () => this.toTitle(), 'blood')),
+      h('div', { class: 'row' }, button(t('fallen.again'), () => {
+        if (!this.outside) return this.go(this.checkpoint!);
+        // Whoever falls in a house gets up in front of its door
+        this.menus.closeAll();
+        this.goOut(true);
+      }, 'crimson'), button(t('fallen.title.quit'), () => this.toTitle(), 'blood')),
     );
   }
 
@@ -1118,7 +1457,10 @@ export class Game {
       return;
     }
     w.tick(this.input.sample(), this.input.device !== 'keyboard');
-    if (this.mode === 'playing') this.director?.tick(w);
+    if (this.mode === 'playing') {
+      this.director?.tick(w);
+      if (!this.outside && !w.inCombat) this.households?.tick();
+    }
     this.look(w);
     this.music.fight(w.inCombat);
     // A phone that cannot keep up gets a smaller battle, not a slower one
@@ -1129,17 +1471,22 @@ export class Game {
     this.teach(w);
     for (const e of w.events) {
       this.view?.react(e);
+      if (this.mode === 'playing') this.listenTo(e, w);
       if (e.type === 'swing' && e.actor === w.hero) this.blows++;
       if (e.type === 'hit' && !e.quiet && this.mode === 'playing') {
-        // Big blows are felt in the hands
-        if (e.target === w.hero && e.amount > w.hero.maxHp * 0.06) this.pad.rumble(Math.min(1, 0.35 + e.amount / w.hero.maxHp * 2.4), 200);
+        // Every blow is felt in the hands, and a big one shakes them
+        const hard = e.amount / w.hero.maxHp;
+        if (e.target === w.hero && e.amount > 0) this.pad.rumble(hard > 0.06 ? Math.min(1, 0.35 + hard * 2.4) : 0.22, hard > 0.06 ? 200 : 90);
         else if (e.mine && e.crit) this.pad.rumble(0.4, 90);
       }
+      if (e.type === 'roll' && e.actor === w.hero) this.pad.rumble(0.16, 110);
+      if (e.type === 'block' && e.actor === w.hero) this.pad.rumble(e.parry ? 0.45 : 0.25, e.parry ? 130 : 80);
       if (e.type === 'stomp' && e.r > 2) this.pad.rumble(0.7, 240);
       if (e.type === 'note') this.hud.say(t(e.key));
       if (e.type === 'menu') this.choose(e.slot);
       if (e.type === 'rest') this.rested();
       if (e.type === 'take' && e.spell && !e.coins) this.hud.card(null, spells.get(e.spell)!.name, t('take.scroll'), '#b494ff', `spell_${e.spell}`);
+      if (e.type === 'level') this.hud.flourish();
       if (e.type === 'level') this.hud.moment('level', t('level.title', { n: e.level }), t('level.point', { n: e.health }));
       if (e.type === 'reveal') this.explored?.reveal(e.x, e.y, e.r);
       if (e.type === 'full') this.hud.say(t('bag.fullItem', { what: e.name || t('bag.more'), n: w.hero.pack.used, max: w.hero.pack.size }), 3);
@@ -1162,6 +1509,22 @@ export class Game {
     }
   }
 
+  /** While somebody speaks the camera comes a little closer, in whole steps, so that every point stays as large as its neighbour. */
+  private closer = 0;
+  private leaning = false;
+  private lean(dt: number): void {
+    const { view, stage } = this;
+    const want = !!view && this.mode === 'playing' && this.talk.open && !this.talk.auto && !view.film && !this.world!.wallTop;
+    this.closer = want ? 0.35 : this.closer - dt;
+    if (!view) return void (this.leaning = false);
+    if (want && !this.leaning && stage.height === 1 && stage.scale >= 3) {
+      this.leaning = true;
+      view.zoom(stage.scale / (stage.scale + 1), 0.45);
+    } else if (this.leaning && this.closer <= 0 && !want) {
+      this.leaning = false;
+      if (stage.height < 1) view.zoom(1, 0.4);
+    }
+  }
   /** Seconds in which the pictures came too slowly. After a while the graphics go down one step, if the player has not chosen them. */
   private slow = 0;
   private ease(): void {
@@ -1196,6 +1559,47 @@ export class Game {
     this.hud.say(t('note.rested'));
   }
 
+  /** Steps, blows and steel. */
+  readonly foley = new Foley(() => this.music.context);
+  /** A sound somewhere in the world, as loud as it is near. */
+  private hear(id: Noise, x: number, y: number, power = 1): void {
+    const h = this.world?.hero;
+    if (!h) return;
+    const far = Math.hypot(x - h.x, y - h.y);
+    this.foley.play(id, far, (x - h.x) / 9, power, id === 'step' ? this.groundAt(x, y) : undefined);
+  }
+  private groundAt(x: number, y: number): Ground {
+    const w = this.world!;
+    if (w.hero.riding) return 'wood';
+    const c = w.map.cell(x, y);
+    return ({ grass: 'grass', field: 'grass', thicket: 'grass', straw: 'grass', road: 'earth', planks: 'wood', sand: 'sand', snow: 'snow', shallow: 'water', carpet: 'earth' } as Partial<Record<string, Ground>>)[c] ?? 'stone';
+  }
+  /** What can be heard of everything that has just happened. */
+  private listenTo(e: World['events'][number], w: World): void {
+    const h = w.hero;
+    switch (e.type) {
+      case 'swing': return this.hear(e.heavy ? 'heavy' : 'swing', e.actor.x, e.actor.y, e.actor === h ? 1 : 0.4);
+      case 'hit': return e.quiet || e.amount <= 0 ? undefined : this.hear(e.target === h ? 'hurt' : e.crit ? 'crit' : 'hit', e.x, e.y, e.mine ? 1 : 0.35);
+      case 'block': return this.hear(e.parry ? 'parry' : 'block', e.actor.x, e.actor.y);
+      case 'danger': return this.hear('danger', e.actor.x, e.actor.y, e.actor.boss ? 1 : 0.6);
+      case 'ward': return this.hear('block', e.actor.x, e.actor.y, 0.5);
+      case 'roll': return this.hear('roll', e.actor.x, e.actor.y);
+      case 'shoot': return this.hear(e.kind === 'arrow' ? 'bow' : e.kind === 'fire' ? 'fire' : 'bolt', e.x, e.y);
+      case 'spell': return this.hear('spell', e.x, e.y);
+      case 'blast': return this.hear('blast', e.x, e.y, e.big ? 1.4 : 0.8);
+      case 'burst': return this.hear('blast', e.x, e.y, 0.7);
+      case 'crash': return this.hear('blast', e.x, e.y, 1.4), this.hear('crumble', e.x, e.y);
+      case 'death': return e.actor.team === 'demon' ? this.hear('death', e.actor.x, e.actor.y) : undefined;
+      case 'stomp': return this.hear('stomp', e.x, e.y, Math.min(1.2, 0.5 + e.r * 0.2));
+      case 'splash': return this.hear('splash', e.x, e.y);
+      case 'roar': return this.hear('growl', e.actor.x, e.actor.y);
+      case 'level': return this.foley.play('level');
+      case 'heal': return e.actor === h && e.amount > 3 ? this.foley.play('heal') : undefined;
+      case 'take': return this.foley.play(e.coins ? 'coin' : e.kind === 'potion' || e.kind === 'vial' ? 'potion' : 'pickup');
+      default:
+    }
+  }
+
   /** What nature sounds like here: water, wind, fire, and whoever is awake. */
   readonly nature = new Nature(() => this.music.context);
   private listen(dt: number): void {
@@ -1203,12 +1607,17 @@ export class Game {
     if (!w || !v || this.mode !== 'playing') return this.nature.update(dt, null);
     if (!this.nature.due(dt)) return;
     const outside = !!w.map.data.grow || !!w.map.data.city || !!w.map.data.decor;
-    this.nature.update(0, { ...v.scenery.around(w.hero.x, w.hero.y), wind: wind.power, night: v.scenery.dark, peace: !v.scenery.theme.ash && !w.inCombat && (!!w.map.data.grow || !!w.map.data.open), outside });
+    let people = 0;
+    for (const a of w.actors) if (a.team === 'folk' && a.alive && Math.hypot(a.x - w.hero.x, a.y - w.hero.y) < 15) people += 0.09;
+    this.nature.update(0, { ...v.scenery.around(w.hero.x, w.hero.y), people: v.scenery.theme.ash ? 0 : Math.min(1, people), rain: v.rain, wind: wind.power, night: v.scenery.dark, peace: !v.scenery.theme.ash && !w.inCombat && (!!w.map.data.grow || !!w.map.data.open), outside });
   }
 
   private draw(alpha: number, dt: number): void {
     this.pad.poll(dt);
     const pad = this.input.device === 'gamepad';
+    if (pad && (this.padTime += dt) > 2) document.body.classList.add('nocursor');
+    if (this.mode !== 'paused') this.later.tick(dt);
+    this.guard(Math.min(dt, 0.25));
     this.curtain.holding(dt, pad ? this.pad.down('b') || this.pad.down('a') : this.mode === 'playing' && this.input.holds('Space', 'Enter'), pad ? t('story.hold.pad', { b: this.pad.label('b') }) : t(this.input.device === 'touch' ? 'story.hold.touch' : 'story.hold.pc'));
     if (this.passage.running) {
       if (this.projector.now || (this.mode === 'playing' && !this.curtain.isDark)) {
@@ -1225,7 +1634,8 @@ export class Game {
       if (this.projector.now?.done) this.endFilm?.(false);
       return;
     }
-    this.music.duck(this.talk.open);
+    this.music.duck(this.talk.open || document.body.classList.contains('filming'));
+    this.lean(dt);
     this.listen(dt);
     if (this.hidden) return;
     if (this.dive) {
@@ -1243,7 +1653,8 @@ export class Game {
       this.view.draw(this.world, still || held || talk || this.dive ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);
-      if (!this.dive) this.hud.update(this.world, this.director?.goal ?? '', dt, this.director instanceof Story ? this.director.tally : [], this.director instanceof Story ? this.director.gauges : []);
+      const told = this.outside?.director ?? this.director;
+      if (!this.dive) this.hud.update(this.world, told?.goal ?? '', dt, told instanceof Story ? (this.households?.waiting && told.goal && !this.outside ? [...told.tally, { label: t('tally.waiting'), n: this.households.waiting, tone: 'bad' as const }] : told.tally) : [], told instanceof Story && !this.outside ? told.gauges : []);
     } else this.titleScene?.draw(dt);
     const plan = this.world?.map.data.city;
     if (debug.sections && plan && this.mode !== 'loading') (this.parts ??= new Sections(this.root, plan)).at(this.world!.hero.x, this.world!.hero.y);

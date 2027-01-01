@@ -60,6 +60,7 @@ export function pane(s: Site, x: number, y: number, w: number, h: number, frame 
 /** A plank door in a stone frame, with iron bands. */
 export function plankDoor(s: Site, x: number, w: number, h: number, wood: number, round = false, y0 = 0, frame = PALE): void {
   const open = s.plan.burn === 2;
+  s.entry(x + w / 2, y0);
   for (let j = 0; j < h + 2; j++) for (let i = -2; i < w + 2; i++) {
     const up = round ? Math.max(0, j - (h - w / 2)) : 0;
     const d = Math.hypot(i + 0.5 - w / 2, up);

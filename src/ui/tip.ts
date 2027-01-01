@@ -1,4 +1,5 @@
 import { h } from './dom';
+import { pageSize, size } from './size';
 
 /** When the highlight was last moved by a key or a controller. A page that has just been opened shows no words by itself. */
 export const nav = { at: -1e9 };
@@ -23,12 +24,16 @@ function show(el: HTMLElement, make: () => (Node | null)[]): void {
   on = el;
   box.replaceChildren(...words);
   document.getElementById('ui')!.append(box);
-  const r = el.getBoundingClientRect();
-  const b = box.getBoundingClientRect();
+  const at = (e: HTMLElement): { left: number; right: number; top: number; width: number; height: number } => {
+    const q = e.getBoundingClientRect();
+    return { left: q.left / size.zoom, right: q.right / size.zoom, top: q.top / size.zoom, width: q.width / size.zoom, height: q.height / size.zoom };
+  };
+  const [r, b] = [at(el), at(box)];
+  const page = pageSize();
   // To the right if there is room, else to the left, and never off the screen
-  const x = r.right + 10 + b.width < innerWidth ? r.right + 10 : r.left - 10 - b.width;
-  box.style.left = `${Math.max(6, Math.min(innerWidth - b.width - 6, x))}px`;
-  box.style.top = `${Math.max(6, Math.min(innerHeight - b.height - 6, r.top - 6))}px`;
+  const x = r.right + 10 + b.width < page.w ? r.right + 10 : r.left - 10 - b.width;
+  box.style.left = `${Math.max(6, Math.min(page.w - b.width - 6, x))}px`;
+  box.style.top = `${Math.max(6, Math.min(page.h - b.height - 6, r.top - 6))}px`;
   requestAnimationFrame(watch);
 }
 

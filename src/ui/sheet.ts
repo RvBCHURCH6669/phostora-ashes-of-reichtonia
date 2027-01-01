@@ -128,6 +128,7 @@ export class Sheet {
       ...(x.maxMana ? [[t('sheet.mana'), `${Math.round(x.mana)} / ${x.maxMana}`] as [string, string]] : []),
       [t('sheet.armour'), percent(Math.min(tuning.hero.armourCap, x.armour))],
       [t('sheet.damage'), String(damage)],
+      ...(x.blockChance ? ([[t('sheet.block'), t('sheet.blockWhen', { n: Math.round(x.blockChance * 1000) / 10 })]] as [string, string][]) : []),
       [t('sheet.crit'), percent(tuning.hero.critChance + x.bonus.crit / 100)],
       [t('sheet.reach'), `${wide.reach} m`],
       [t('sheet.speed'), percent(1 + (x.bonus.speed + people.speed) / 100)],

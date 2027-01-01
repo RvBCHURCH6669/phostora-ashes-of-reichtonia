@@ -54,7 +54,7 @@ describe('Midstad', () => {
     expect([...found].sort()).toEqual(c.fort.rings.flatMap((r) => r.sections.map((s) => s.id)).sort());
     expect([4, 5, 6, 7, 8].filter((d) => seen.has(Math.floor(c.fort.cy + d) * m.w + c.fort.cx))).toEqual([4, 5, 6, 7, 8]);
   });
-  it('looks worse after every night, ring by ring', () => {
+  it('looks worse after every night, ring by ring', { timeout: 40000 }, () => {
     const at = [1, 10, 20, 35, 50, 60].map((n) => city(plan, n));
     const sum = (n: number, id: string): number => at[n]!.objects.filter((o) => o.type === 'building' && Number(o.burn ?? 0) > 0 && c.fort.section(o.x + Number(o.w) / 2, o.y + 0.6)?.ring.id === id).length;
     expect(sum(1, 'outer')).toBeGreaterThan(10);

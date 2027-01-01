@@ -32,6 +32,8 @@ export interface MapData {
   rows: string[];
   start: Point;
   objects: MapObject[];
+  /** The inside of a house: one or two small rooms, and the camera holds still. */
+  home?: boolean;
   /** Under the open sky, even though it is not grown from a plan. */
   outdoors?: boolean;
   /** How many real minutes a day lasts here, when it is not the usual number. */
@@ -67,6 +69,8 @@ const COLUMN = [[0, -0.8, 0.22], [0, -0.27, 0.22], [0, 0.27, 0.22], [0, 0.8, 0.2
 const FENCES = new Set(['drywall', 'drywall_v', 'parapet', 'parapet_v', 'railing', 'railing_v', 'railside', 'wattle', 'vines_0', 'vines_1', 'vines_2']);
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
+  ...Object.fromEntries([0, 1, 2].map((i) => [`home_bed_${i}`, [[0, -0.7, 0.5], [0, 0, 0.5], [0, 0.7, 0.46]] as const])), ...Object.fromEntries([0, 1, 2, 3].map((i) => [`home_table_${i}`, [[-0.4, 0, 0.45], [0.4, 0, 0.45]] as const])),
+  home_cradle: 0.34, home_hearth: [[-0.7, -0.1, 0.42], [0, -0.1, 0.42], [0.7, -0.1, 0.42]], home_chair: 0.2, home_dresser: [[-0.36, 0, 0.32], [0.36, 0, 0.32]], home_cupboard: [[-0.24, 0, 0.32], [0.24, 0, 0.32]], home_loom: [[-0.4, 0, 0.26], [0.4, 0, 0.26]], home_wheel: 0.36, home_counter: [[-0.64, 0, 0.36], [0, 0, 0.36], [0.64, 0, 0.36]], home_oven: 0.6, home_candle: 0.14, home_tub: 0.42, home_game_0: 0.24, home_game_1: 0.24,
   menhir_0: 0.34, menhir_1: 0.34, menhir_2: 0.34, cairn: 0.55, high_cross: 0.45, mercat_cross: 1.45, dummy: 0.26, anvil: 0.3, peat: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], laundry_0: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], laundry_1: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], woodpile: [[-0.45, 0, 0.32], [0.45, 0, 0.32]], sacks: 0.45, signpost: 0.12, basket: 0.3,
   bench: [[-0.45, 0, 0.24], [0.45, 0, 0.24]], trough: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], beehive: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], handcart: [[-0.35, 0, 0.42], [0.35, 0, 0.42]], drywall: ROW, drywall_v: COLUMN, railing_v: COLUMN, railside: COLUMN, railside_broken: [[0, -0.6, 0.2], [0, 0, 0.2]], wattle: ROW, vines_0: ROW, vines_1: ROW, vines_2: ROW,
   sheaves: 0.4, haystack: 0.9, milestone: 0.22, waysign: 0.14, grave_0: 0.24, grave_1: 0.2, memorial: [[-0.5, 0, 0.55], [0.5, 0, 0.55]], flowers_0: 0.26, flowers_1: 0.26, flowers_2: 0.26, parapet: [[-0.55, 0, 0.26], [0, 0, 0.26], [0.55, 0, 0.26]], parapet_v: [[0, -0.55, 0.26], [0, 0, 0.26], [0, 0.55, 0.26]], coop: 0.55, streetlight: 0.14, chest: 0.42, chest_open: 0.42, hides: ROW, millwheel: [[-1, 0, 0.5], [0, 0, 0.5], [1, 0, 0.5]],

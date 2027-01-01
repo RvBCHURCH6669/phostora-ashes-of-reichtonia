@@ -6,7 +6,7 @@ const size = process.argv[2] ?? 'phone';
 const part = process.argv[3] ?? 'all';
 const g = await open(size);
 await g.wait(400);
-await g.press(g.page.getByRole('button', { name: 'The Old Road' }));
+await g.place('The Old Road');
 await g.wait(200);
 const t0 = Date.now();
 await g.press(g.page.locator('.card').nth(1));

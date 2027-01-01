@@ -18,8 +18,10 @@ interface Host {
   /** What Start and Back do, wherever the player is. */
   start(): void;
   select(): void;
-  /** Is a film running? Then nothing but Skip works, and Skip has to be held. */
+  /** Is a film running? Then nothing but Start works. */
   film(): boolean;
+  /** Somebody speaks, and no menu lies over the talk. */
+  talking(): boolean;
 }
 
 /** Lets a controller steer every menu: the highlight, the tabs, the sliders, the talks and the small menus. */
@@ -27,8 +29,8 @@ export class PadMenu implements PadMenus {
   constructor(private readonly host: Host) {}
 
   busy(): boolean {
-    const { talk, picker } = this.host;
-    return !this.host.playing() || talk.open || picker.open || this.host.film();
+    const { picker } = this.host;
+    return !this.host.playing() || this.host.talking() || picker.open || this.host.film();
   }
 
   /** The part of the page that is in front of everything else. */
@@ -36,7 +38,7 @@ export class PadMenu implements PadMenus {
     const seen = (e: HTMLElement): boolean => e.getClientRects().length > 0;
     const covers = [...this.host.root.querySelectorAll<HTMLElement>('.cover')].filter(seen);
     if (covers.length) return covers.at(-1)!;
-    const screens = [...this.host.root.querySelectorAll<HTMLElement>('.screen, .creator, .debug')].filter(seen);
+    const screens = [...this.host.root.querySelectorAll<HTMLElement>('.screen:not(.leaving), .creator, .debug')].filter(seen);
     return screens.at(-1) ?? null;
   }
 
@@ -48,7 +50,7 @@ export class PadMenu implements PadMenus {
 
   /** The chart in front, unless something on it has the highlight. */
   sticks(left: Point, right: Point, dt: number): boolean {
-    const layer = this.host.talk.open || this.host.picker.open ? null : this.layer();
+    const layer = this.host.talking() || this.host.picker.open ? null : this.layer();
     const chart = layer && charts.get(layer);
     if (!chart?.canvas.isConnected) return false;
     // Whoever pushes the map has left the buttons
@@ -59,11 +61,11 @@ export class PadMenu implements PadMenus {
   move(dx: number, dy: number): void {
     const { talk, picker } = this.host;
     if (picker.open) return picker.pad(dx, dy);
-    if (talk.open && !talk.logOpen) return moveFocus(talk.box!, dx, dy);
+    if (this.host.talking() && !talk.logOpen) return moveFocus(talk.box!, dx, dy);
     const layer = this.layer();
     if (!layer) return;
     const now = document.activeElement as HTMLElement | null;
-    if (now instanceof HTMLInputElement && now.type === 'range' && dx) {
+    if (now instanceof HTMLInputElement && now.type === 'range' && dx && !(dx < 0 && Number(now.value) <= Number(now.min))) {
       // Left and right turn a slider up and down
       const step = (Number(now.max) - Number(now.min)) / 20;
       now.value = String(Number(now.value) + dx * step);
@@ -91,25 +93,26 @@ export class PadMenu implements PadMenus {
   settle(): void {
     const { talk, picker } = this.host;
     if (picker.open) return;
-    const layer = talk.open && !talk.logOpen ? talk.box : this.layer();
+    const talking = this.host.talking() && !talk.logOpen;
+    const layer = talking ? talk.box : this.layer();
     if (!layer || layer.contains(document.activeElement)) return;
     const book = this.book(layer);
     // On a map the sticks look around, and no button needs to be marked
     if (book) return void (charts.get(layer)?.canvas.isConnected || (book.el.contains(document.activeElement) && document.activeElement !== document.body) || book.enter());
-    if (talk.open && !talk.logOpen) layer.querySelector<HTMLElement>('.tanswer:not(.cannot)')?.focus();
+    if (talking) layer.querySelector<HTMLElement>('.tanswer:not(.cannot)')?.focus();
     else this.first(layer);
   }
 
   press(b: PadButton): void {
     const { host } = this;
     const { talk, picker } = host;
-    if (b === 'start' && !talk.open) return host.start();
+    if (b === 'start') return host.start();
     if (picker.open) {
       if (b === 'a') picker.take();
       else picker.cancel();
       return;
     }
-    if (talk.open) {
+    if (host.talking()) {
       if (talk.logOpen) {
         if (b === 'a' || b === 'b') talk.closeLog();
         return;
@@ -123,7 +126,7 @@ export class PadMenu implements PadMenus {
       this.settle();
       return;
     }
-    if (host.film()) return;
+    if (host.film() && host.playing()) return;
     if (b === 'back') return host.select();
     const layer = this.layer();
     if (!layer) return;

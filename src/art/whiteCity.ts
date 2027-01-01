@@ -153,6 +153,7 @@ function arched(s: Site, x: number, y: number, w: number, h: number, frame = MAR
   }
 }
 function gateway(s: Site, x: number, y: number, w: number, h: number, wood = DEEP): void {
+  s.entry(x + w / 2, y);
   for (let j = 0; j <= h + 3; j++) for (let i = -3; i <= w + 2; i++) {
     const over = Math.max(0, j - (h - w / 2));
     const d = Math.hypot(i + 0.5 - w / 2, over);

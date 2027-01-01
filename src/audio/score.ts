@@ -265,6 +265,35 @@ export class Score {
     for (let i = 0; i < 16; i++) this.ring(a.now + Math.random() * 0.5, 1100 + Math.random() * 3000, 0.09 * k);
     for (let i = 0; i < 7; i++) this.shout(a.now + Math.random() * 0.4, 0.1 * k);
   }
+  /** Old wood under weight: a ship that leans. */
+  creak(k = 1): void {
+    const a = this.open();
+    if (!a) return;
+    const long = 0.7 + Math.random() * 0.5;
+    const o = a.c.createOscillator();
+    const f = a.c.createBiquadFilter();
+    const g = a.c.createGain();
+    o.type = 'sawtooth';
+    const hz = 34 + Math.random() * 22;
+    o.frequency.setValueAtTime(hz, a.now);
+    o.frequency.linearRampToValueAtTime(hz * 1.7, a.now + long * 0.6);
+    o.frequency.linearRampToValueAtTime(hz * 1.2, a.now + long);
+    f.type = 'bandpass';
+    f.frequency.value = 520 + Math.random() * 260;
+    f.Q.value = 7;
+    g.gain.setValueAtTime(0.0001, a.now);
+    g.gain.exponentialRampToValueAtTime(0.2 * k, a.now + long * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, a.now + long);
+    o.connect(f).connect(g).connect(a.out);
+    o.start(a.now);
+    o.stop(a.now + long + 0.05);
+  }
+  /** People far away, over the water. One hears that they are many, and nothing else. */
+  cries(k = 1): void {
+    const a = this.open();
+    if (!a) return;
+    for (let i = 0; i < 5; i++) this.shout(a.now + Math.random() * 1.1, 0.022 * k, 300 + Math.random() * 260, 0.6 + Math.random() * 0.7);
+  }
   /** Stone that breaks and comes down, for so many seconds. */
   collapse(seconds: number, k = 1): void {
     const a = this.open();

@@ -116,7 +116,7 @@ class SlamBrain extends Scripted {
     self.angle = toward(self, t);
     const wide = this.rng.chance(own.sweep);
     const time = d.windup / (this.angry ? 1.15 : 1);
-    if (wide) world.warn({ shape: 'cone', x: self.x, y: self.y, angle: self.angle, length: own.sweepReach, spread: own.sweepSpread, windup: time * 0.82, damage: d.damage * 0.8, knock: 6, owner: self, land: (w) => w.emit({ type: 'swing', actor: self, angle: self.angle, dir: 1, reach: own.sweepReach, heavy: true }) });
+    if (wide) world.warn({ shape: 'cone', x: self.x, y: self.y, angle: self.angle, length: own.sweepReach, spread: own.sweepSpread, windup: time * 0.82, damage: d.damage * 0.8, knock: 6, owner: self, unblockable: false, land: (w) => w.emit({ type: 'swing', actor: self, angle: self.angle, dir: 1, reach: own.sweepReach, heavy: true }) });
     else {
       self.angle = ahead(d, self, t, time * 0.5);
       const at = { x: self.x + Math.cos(self.angle) * own.ahead, y: self.y + Math.sin(self.angle) * own.ahead };
@@ -177,7 +177,7 @@ class ChargeBrain extends Scripted {
       return;
     }
     self.angle = toward(self, t);
-    world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: C.length, width: C.width, windup: d.windup, damage: 0, owner: self, linger: 0.3 });
+    world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: C.length, width: C.width, windup: d.windup, damage: 0, unblockable: C.unblockable, owner: self, linger: 0.3 });
     const lane = world.warnings.at(-1)!;
     self.play('windup', 1, true);
     yield* this.wait(d.windup, (left) => {
@@ -201,7 +201,7 @@ class ChargeBrain extends Scripted {
       for (const a of world.actors) {
         if (!fair(a) || this.hit.has(a.id) || self.gap(a.x, a.y) > a.r + 0.2) continue;
         this.hit.add(a.id);
-        world.strike(a, { amount: d.damage, x: self.x, y: self.y, knock: 10, by: self });
+        world.strike(a, { amount: d.damage, x: self.x, y: self.y, knock: 10, by: self, unblockable: C.unblockable });
       }
       yield;
     }

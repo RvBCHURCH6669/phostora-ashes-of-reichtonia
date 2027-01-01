@@ -392,7 +392,11 @@ export class Hero extends Actor {
     // With an enemy in the eye the shield comes up by itself between two blows
     const wary = !!this.lock && this.swing <= 0 && this.drawing < 0 && this.sinceBlow > 0.4 && this.lock.gap(this.x, this.y) < 5 && this.stamina > this.maxStamina * 0.2;
     this.sinceBlow += TICK;
-    this.blocking = (intent.block || wary) && !peace && !this.unarmed && this.weapon.shield && this.stamina > 0;
+    this.guardUp = Math.max(0, this.guardUp - TICK);
+    this.looks.push(this.angle);
+    if (this.looks.length > Hero.LOOKS) this.looks.shift();
+    this.holding = intent.block && !peace && this.blockChance > 0;
+    this.blocking = (intent.block || wary || this.guardUp > 0) && !peace && !this.unarmed && this.weapon.shield && this.stamina > 0;
     if (this.strikeIn >= 0 && (this.strikeIn -= TICK) < 0) this.cut(world);
     if (this.drawing >= 0 && (this.drawing -= TICK) < 0) this.release(world);
     if (this.want && !this.unarmed && this.drawing < 0 && this.attackCooldown <= 0) {
@@ -674,6 +678,7 @@ export class Hero extends Actor {
   private cut(world: World): void {
     const w = this.weapon;
     const { heavy } = this;
+    const T = tuning;
     const H = R.heavy.melee;
     const reach = w.reach * (heavy ? H.reach : 1);
     const arc = this.powers.arc ?? w.arc * (heavy ? H.arc : 1);
@@ -686,6 +691,7 @@ export class Hero extends Actor {
       if (!inArc && gap > 0.1) continue;
       if (!world.map.clearPath(this, a)) continue;
       this.land(world, a, this.power * times, w.knock * (heavy ? H.knock : 1), this.x, this.y);
+      world.pause(heavy ? T.feel.heavy : T.feel.light);
       if (heavy) {
         world.emit({ type: 'shake', power: 1.8 });
         // A heavy blow knocks the wind out of anybody who is not a giant
@@ -731,14 +737,42 @@ export class Hero extends Actor {
     this.powers.landed(world, target, dealt, how);
   }
 
-  /** True when a raised shield faces the blow. Costs stamina. */
-  tryBlock(world: World, from: number): boolean {
-    if (!this.blocking || Math.abs(turnTo(this.angle, from)) > (tuning.block.arcDegrees / 2) * RAD) return false;
-    this.spend(tuning.block.staminaPerHit * this.powers.trait('blockCost', 1) * this.talents.less('block'));
-    if (this.stamina <= 0) {
-      this.blocking = false;
-      world.emit({ type: 'note', key: 'note.guardBroken' });
-    }
-    return true;
+  /** How likely the shield on the arm stops a blow from the front, or 0 without one. */
+  get blockChance(): number {
+    const off = this.worn.offhand ? need(gear, this.worn.offhand, 'gear.csv') : null;
+    const worn = off?.sub === 'shield';
+    if (this.unarmed || (!this.weapon.shield && !worn)) return 0;
+    return tuning.block.blockChance + (worn ? tuning.block.tiers[off.rarity] : 0);
   }
+  private price(base: number): number {
+    return Math.max(1, base * (1 - modifier(this.scores.str) * tuning.block.perStrength)) * this.powers.trait('blockCost', 1) * this.talents.less('block');
+  }
+  /** Where the hero looked during the last moments, newest last. A shield that comes round just in time is a parry. */
+  private readonly looks: number[] = [];
+  private static readonly LOOKS = Math.round(tuning.block.parryTime / TICK);
+  /** Seconds the shield stays up after it has stopped something. */
+  guardUp = 0;
+  private facing(angle: number, from: number): boolean {
+    return Math.abs(turnTo(angle, from)) <= (tuning.block.arcDegrees / 2) * RAD;
+  }
+  /** What the shield makes of a blow from this side: nothing at all, a blow that goes past it but loses its force, or a clean stop. */
+  tryBlock(world: World, from: number): 'no' | 'dull' | 'block' | 'parry' {
+    const chance = this.blockChance;
+    if (!chance || this.rolling > 0 || this.stunned > 0 || this.sheath > 0.5 || !this.facing(this.angle, from)) return 'no';
+    const cost = this.price(tuning.block.staminaPerHit);
+    if (this.stamina >= cost && world.rng.chance(chance)) {
+      this.spend(cost);
+      this.guardUp = 0.26;
+      return this.looks.some((a) => !this.facing(a, from)) ? 'parry' : 'block';
+    }
+    const dear = this.price(tuning.block.heldCost);
+    if (!this.holding || this.stamina < dear) {
+      if (this.holding) world.emit({ type: 'note', key: 'note.guardBroken' });
+      return 'no';
+    }
+    this.spend(dear);
+    return 'dull';
+  }
+  /** The button is held: the shield is up on purpose. */
+  private holding = false;
 }

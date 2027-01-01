@@ -36,6 +36,8 @@ export interface BuildingPicture extends Picture {
   flags: { x: number; y: number; kind: string }[];
   /** Chimneys that smoke, in pixels from that point. */
   smoke: { x: number; y: number }[];
+  /** The middle of every door at street level, in pixels from that point. */
+  doors: number[];
 }
 
 const INK = 0x140c18;
@@ -55,7 +57,7 @@ export class Site {
     this.W = W = Math.ceil(W);
     this.H = H = Math.ceil(H);
     const b = blank(W, H);
-    this.p = { ...b, glow: new Uint8ClampedArray(W * H * 4), ox, oy: H - 2, fires: [], flags: [], smoke: [] };
+    this.p = { ...b, glow: new Uint8ClampedArray(W * H * 4), ox, oy: H - 2, fires: [], flags: [], smoke: [], doors: [] };
     this.rng = new Rng(plan.look * 97 + 13);
   }
   /** x runs from the left end of the front, y upward from the ground. */
@@ -118,6 +120,11 @@ export class Site {
 
   // ---- Openings ----
 
+  /** Remembers a door that somebody can walk up to. */
+  entry(x: number, y: number): void {
+    if (y < 5) this.p.doors.push(Math.round(x));
+  }
+
   /** A window. In a burning house there is fire behind it, and soot above. */
   window(x: number, y: number, w: number, h: number, arched = false): void {
     const { burn } = this.plan;
@@ -141,6 +148,7 @@ export class Site {
     if (burn === 1 && this.rng.chance(0.55)) this.fire(x + w / 2, y + 2, 'small');
   }
   door(x: number, y: number, w: number, h: number, arched: boolean): void {
+    this.entry(x + w / 2, y);
     const open = this.plan.burn > 0;
     for (let j = 0; j < h; j++) {
       for (let i = -2; i < w + 2; i++) {

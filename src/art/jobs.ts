@@ -1,6 +1,7 @@
 import type { Character } from '../core/character';
 import { bake, type Picture } from './bake';
-import { figureDef, heroDef, strip, type Side } from './defs';
+import { DOWN, figureDef, heroDef, SIDE, strip, thinned, UP, type Bytes } from './defs';
+import { lay, type Sheet } from './sheet';
 import { hero, portrait, STAND } from './hero';
 import { building, type BuildingPicture, type BuildingPlan } from './buildings';
 import { midstad } from '../core/midstadData';
@@ -15,7 +16,8 @@ import { reel, type ReelJob, type ReelPicture } from './reel';
 
 /** Something to draw, written down so it can be sent to a worker. */
 export type Job =
-  | { kind: 'strip'; who: string | Character; clip: string; side: Side; thin: boolean }
+  /** Every move of somebody from every side, already on one sheet. */
+  | { kind: 'figure'; who: string | Character; thin: boolean }
   | { kind: 'portrait'; who: Character; size: number; whole: boolean }
   | { kind: 'stand'; who: Character; armed: boolean; w: number; h: number; ox: number; oy: number; ppm: number; facing: number }
   | { kind: 'house'; plan: BuildingPlan }
@@ -27,7 +29,11 @@ export type Job =
   /** A piece of open country, with the water in it. */
   | { kind: 'country'; map: string; night: number; open: boolean; x: number; y: number; w: number; h: number; coarse: number }
   | { kind: 'ground'; map?: string; night: number; x: number; y: number; w: number; h: number; coarse: number };
-export type Done = { reel: ReelPicture; country: Country; house: BuildingPicture; walls: Piece[]; ground: Uint8ClampedArray; strip: ReturnType<typeof strip>; portrait: Pick<Picture, 'w' | 'h' | 'px'>; stand: Pick<Picture, 'w' | 'h' | 'px'> };
+/** Which pictures of the sheet belong to which move: its name, and for every step the number of the body and of what shines on it, or -1. */
+export interface FigureSheet extends Sheet {
+  moves: { name: string; steps: [number, number][] }[];
+}
+export type Done = { figure: FigureSheet; reel: ReelPicture; country: Country; house: BuildingPicture; walls: Piece[]; ground: Uint8ClampedArray; portrait: Pick<Picture, 'w' | 'h' | 'px'>; stand: Pick<Picture, 'w' | 'h' | 'px'> };
 
 /** Every second pixel of every second row. */
 function half<T extends Uint8Array | Uint8ClampedArray>(px: T, w: number, h: number, out: T): T {
@@ -37,8 +43,19 @@ function half<T extends Uint8Array | Uint8ClampedArray>(px: T, w: number, h: num
 /** The place that was asked for last. Growing a forest again for every piece of it would take too long. */
 let grown: { key: string; map: MapData } | null = null;
 
+function figure(who: string | Character, thin: boolean): FigureSheet {
+  const full = typeof who === 'string' ? figureDef(who) : heroDef(who);
+  const def = thin ? { ...full, clips: Object.fromEntries(Object.entries(full.clips).map(([k, c]) => [k, thinned(c)])) } : full;
+  const pictures: Bytes[] = [];
+  const moves: FigureSheet['moves'] = [];
+  for (const clip of Object.keys(def.clips)) for (const side of def.sides ?? ([DOWN, SIDE, UP] as const)) {
+    moves.push({ name: `${clip}/${side}`, steps: strip(full, clip, side, thin).map((p) => [pictures.push(p.body) - 1, p.glow ? pictures.push(p.glow) - 1 : -1]) });
+  }
+  return { ...lay(pictures), moves };
+}
+
 export function doJob(job: Job): Done[Job['kind']] {
-  if (job.kind === 'strip') return strip(typeof job.who === 'string' ? figureDef(job.who) : heroDef(job.who), job.clip, job.side, job.thin);
+  if (job.kind === 'figure') return figure(job.who, job.thin);
   if (job.kind === 'house') return building(job.plan);
   if (job.kind === 'reel') return reel(job);
   if (job.kind === 'walls') {

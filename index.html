@@ -3,13 +3,32 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0612" />
+    <meta name="theme-color" content="#060908" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>Phostora: Ashes of Reichtonia</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23140b20' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23f07a2a' d='M7 2h2v2h1v2h2v6h-2v2H6v-2H4V7h2V5h1z'/%3E%3Cpath fill='%23ffd98a' d='M7 7h2v2h1v3H6V9h1z'/%3E%3C/svg%3E" />
+    <title>Ashes of Reichtonia</title>
+    <meta name="description" content="A dark pixel-art action role-playing game about a burning city and the people who refuse to leave anybody behind. Free, in the browser, best with a controller." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ashes of Reichtonia" />
+    <meta property="og:description" content="A dark pixel-art action role-playing game about a burning city and the people who refuse to leave anybody behind. Free, in the browser." />
+    <meta property="og:url" content="https://rvbchurch6669.github.io/phostora-ashes-of-reichtonia/" />
+    <meta property="og:image" content="https://rvbchurch6669.github.io/phostora-ashes-of-reichtonia/preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="%BASE_URL%favicon.png" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icon-192.png" />
+    <style>
+      html, body { margin: 0; background: #040606; }
+      /* The very first moment, before anything of the game is here: the lantern, already burning */
+      #boot { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: #040606; transition: opacity 0.6s; }
+      #boot img { width: 114px; image-rendering: pixelated; animation: boot 1.8s infinite alternate ease-in-out; filter: drop-shadow(0 0 26px rgb(86 156 255 / 60%)); }
+      #boot.off { opacity: 0; pointer-events: none; }
+      @keyframes boot { from { opacity: 0.55; } to { opacity: 1; } }
+    </style>
   </head>
   <body>
-    <canvas id="game" aria-label="Phostora: Ashes of Reichtonia"></canvas>
+    <div id="boot"><img alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACcAAAAyCAYAAADfuMIdAAAIj0lEQVR4AcyYfXBUVxnGn10VTQDr1KUzbbCktsl+ZJOQ0VJb+IMZW5VpDTJjp2IF69CKOo5iZwqFlGpnLG0AwWHqVNJWTSAQY0KSRUiKQYGOMDS0BrLZr6YlpdgI2X5oISrt7O37nN1z926yu0l2949m7rPvPe95zzm/fc69ezdrRwH/Pj6j2CjgdCgIHKGo1/55EYxUISDzhiPI+/+/DIKdHhxC7fIfou7JnQoyX8C84TTA50uuwbKv3Abf3qcxcLpfp/OKBYPLiyLD4LzhPrgyZvvEJ2eqreTWVt68WLnHfIY1p5zOG44rEeTxh1eD19xA3xGwzXy+Kgichni0boM+LUgsCBzv2I5Dx9HV2aruVrYLQVcQOIL0vezHs7s6MfxahM2CKG84urSh/lncd+83AJsdpTd5UPWlOz46n3MGbIgZgCGRgDaBRAH+cnaOjlHVC5fgoK8d9yy/D40NO3DqxBGMXhzBdTdWKfdYkytnTnBcsHbFz7B+8++xYeMvsKe5UeLPsXL1GqUvLrwdVPWiO1G98E4FmQvgtOEINn/RXTg3PITu/R14YtPjuHfl/RI3Yfdzv1F6+eQxHOlpw1sX/4Xo6AhKympyApwWHMH8w6P468E/4vCBFvT+eS969+/FX/bvUTrQ0w2tF06+hC07nsbWHb/Figd+ioc3/2HagNOC49bsbj2I548P4o3oGM6/NYY3RIyHjgfgDw1jT1uPqf6BEFpa2hEMBNBzoJPDp6UJcHQn0wx8LD259rtwld+ABVU1UeoWidT37l4WpbY/tj6a1IZod1tzlHdw/9HOrI+1dOumwLHg0tjlSe03jPT4M2Zfm75jko8Wrru+/rkJ66bAceZZxTOzvkPW8DON0SqCXXlvBIzWfPzcFg8ZXrkjT6xbNaHXhCP9pcuXJxRYE6zpGxrFbfNrosxrkMlid2tjdOmqRyY4wzmsGu+eCceiDLvFLlOGkXQhs1NQDrLfHGhLjjNzE05SaxQcHaFr6bZr/PiYJaEd06lPzblJn6qY2q+WUvlsL1b3zBFTcY2TGonC1IUBgv1vdEhF1mmZdVNxTtUk3UvCyaJ6YT1xusgac8FEAcF4WvOTgw5G3eY5perVwmxlliBg0D9gFiThJMVOCWkPbv3xcBSLvzA/ar2WrCDW9a151nfveSa69PuPZb0pAn4/KiorzfXtXPS9xF1qZKOTIbpbOSFtK4A0UVNdzGBK9+t6ILllSPPn8VaKc37Urlij3oRyjltFsT767+wfwsmFAF5jHEPNmuvFrZ8DGNmmrP3xcenhaNC6zY0IDPo5zJSC0y06Q+n2+Mg3wC3See0MgWxXZjh4tzOyzRrdz3M1Lj0bu0U2eCq8EnnEC1PgmJ5MdEAtJIXamUvn/SguuQVls6Ei29JtOst6jkOWbQ0F/OLcIGCpsfPR8elZM+UrNsy/C+9k3trkQvGPDw6iU44Kj/qqzsg289o5gnEcc+OltnTLrpS0b9d29Qg1nYsbmax58+1UQL6JRS4Hevv6HbpKO8etrPYWwS6TMLLNGt3P8yXf+ZGja+cjalG2KYKt3bIboQAdYyZV9tRmoiWLjLwzlmiMC9KnM9qZomsX4NbroeAY2WaN7uc5//2Jx9TXcDAAl6cikeQVT8WbKXA2yVFvvj2mdv6UPOT57iRtHuzXW6SdcXg94Gfcx6STkW0O0P2qnncTkwlx3qWr6lRrUuc4qaqUl5Krk59XfUNR9ZkjaXXI+uqhzgadKbrqRgcvWObt8lYZ2Wae/azjNceoFQfbCKfLI4aKUwSndEEiynRQ18FVclMox2R2HePABl58JQnInHJCJlDOJCbl9aYlXWpR1S8NVZ+oU2D3Pwqn24VwkNeawEmNOqTG17RN8bCt4HhCzf1sMQhWIpFt4QTFl5MCeCISxUKnA397qd+hFpQiIxbDhdNn8PdzALeVkW3mpRusW/Lt1Y6uho14aGuLaC/KXQIm/1fIO2CJyBCzCUlJM3GYcLwbPzN7Jjkwkrjm6BJll6E2GRAZeh0E5Lk01cLvnu2N1i6ahTvmAZHhEdjP/wMlRREwTzDWATGBakEkFJSmgYjcBJA5eUDc0rK6JoUw4djQIpCSJAjC8/DQMNxl80BAtqVLHV/+eq3DXToDF+QHnN81tuBV+X3uPyN9uGbuHPMjRy0uJOUupwJzutzCRpfiom9qsnEvKXB0z1s6R7mnoQgSjAhY+TxoQF5bkbNhR1i0/ZcPYvHN5UrrHvwBqB2/3ozdzU1oaPU5qHKnU5ZNOCZOhYN8hgqYIV9dpU14X9OvzGtNitWRAseMCSh0cihrK5ylCAmgRwDbOp8XyNdxrC+Ei+/+19SxU2FEXj2Hjv29cfkk7utEh4jbeLjHB+WYbLHL7Yk7J2CGOJoOjCwT4JgkYCUdFDrtnJwqwCqvU5w1YLMZoIMlVxfhOpG77HrYZCGvp0ymMESxBABjDLd/9S6E5flJl0L89iGuKbDGrRMck8HqSAvHHg0YCJ+F11kKQioJAEGp0CvD+PG6TTjaF0RkaBj72juUDvd0obVppzjlisvtFrBBeRLQsTjsZGBkyAjHTgJ+62sLUHUDr0MDdCYJaMDvD+Huby5D3UNr0Panfeg/eRTHDrXjbKgf96x4QID8akzcsRhCg/IVXLayq3ELfFkc49pUVjgWEJBaLpB0i4B22VJCVlc6MeAPosvXgYZtdXjxhR481dCEp57ZpaBcHrcA+RG/xmKyozF0CRjnozh/Nk0KpwdzMrpISIqQZ84E5LqKoaWtG9sa2sHH15mBICjINRWSf1bcHg/q165UUL4puKXXY5wyHIsJqEVA/qhTLz/s1Mvi1OETgwqE5/WS7xKXWKPHMHKeqWpacNZJuZBV7KObjNY8z5nLRTnDpVusubklXTrnXMHg6JD+ep0zzbiBHwIAAP//RFklPAAAAAZJREFUAwDyaBe0FUbc2QAAAABJRU5ErkJggg==" /></div>
+    <canvas id="game" aria-label="Ashes of Reichtonia"></canvas>
     <div id="ui"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -309,7 +309,7 @@ export class Errands {
     this.state.tasks[q.id] = { s: 'done', day: this.now(), n: 0 };
     flags.tasksDone = Number(flags.tasksDone ?? 0) + 1;
     const things = [t('task.coins', { n: R.coins }), t('task.xp', { n: R.xp }), ...Object.entries(R.goods ?? {}).map(([id, n]) => (id === 'potion' ? t('task.potions', { n }) : `${n} x ${goods.get(id)?.name ?? id}`)), ...(prize ? [prize] : [])];
-    screen.news(t('task.finished', { what: q.title }), things.join(', '));
+    screen.news(t('task.finished', { what: q.title }), things.join(', '), false, true);
     this.keep();
   }
 

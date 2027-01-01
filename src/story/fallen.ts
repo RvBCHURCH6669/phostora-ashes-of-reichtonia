@@ -148,7 +148,7 @@ export class Fallen {
       const far = Math.hypot(near.x - h.x, near.y - h.y);
       if (far < 6.5 && told !== near.id) {
         told = near.id;
-        screen.news(t('fallen.title'), t('fallen.line'), true);
+        screen.news(t('fallen.ring'), t('fallen.line'), true);
       } else if (far > 16) told = '';
       if (far > F.near) {
         for (const a of this.seen.splice(0)) a.gone = true;
@@ -224,7 +224,7 @@ function* fetch(s: Story, fallen: Fallen, gate: Gate, home: Point, B: typeof F.b
   yield* s.wait(0.2);
   screen.black(null);
   w.scene = false;
-  screen.news(t('fallen.title'), t('fallen.go'), true);
+  screen.news(t('fallen.ring'), t('fallen.go'), true);
   // ---- Everything out here is stronger than you. The way back is always open
   let left = B.seconds;
   let warned = false;

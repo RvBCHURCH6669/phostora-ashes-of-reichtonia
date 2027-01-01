@@ -43,6 +43,8 @@ export class TalkBox {
   get open(): boolean {
     return this.el !== null;
   }
+  /** The pause menu lies over it: no word goes on, and no key reaches it. */
+  held = false;
   /** For the controller. */
   get box(): HTMLElement | null {
     return this.el;
@@ -65,6 +67,10 @@ export class TalkBox {
   /** In a film the lines follow each other by themselves, slowly enough to be read. A tap still hurries them. */
   auto = false;
   private stood = 0;
+  /** A letter appears: how high this person speaks, from 0 to 1. */
+  onLetter: (voice: number) => void = () => undefined;
+  private ticked = 0;
+  private voice = 0.5;
   /** `over` is told whether the player gave an answer. */
   start(lines: readonly Line[], l: Listener, over: (chose: boolean) => void, auto = false): void {
     this.close();
@@ -105,7 +111,8 @@ export class TalkBox {
     const mine = line.who === 'you' && this.full === '...';
     this.shown = mine ? this.full.length : 0;
     this.last = 0;
-    this.stood = 0;
+    this.stood = this.ticked = 0;
+    this.voice = [...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 97, 7) / 97;
     this.name.textContent = name;
     this.name.style.display = name ? '' : 'none';
     this.words.textContent = '';
@@ -154,7 +161,7 @@ export class TalkBox {
 
   private frame(now: number): void {
     if (!this.el || !this.talk) return;
-    const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+    const dt = this.last && !this.held ? Math.min(0.1, (now - this.last) / 1000) : 0;
     this.shown += dt * SPEED;
     if (this.auto && this.words.textContent === this.full && !this.talk.choices.length && !this.logOpen) {
       // Time to read it, and a breath after that
@@ -166,7 +173,15 @@ export class TalkBox {
       const n = Math.floor(now / 170) % this.showing.length;
       if (n !== this.turned) this.face.replaceChildren(this.showing[(this.turned = n)]!);
     }
-    if (this.shown < this.full.length) this.words.textContent = this.full.slice(0, Math.floor(this.shown));
+    if (this.shown < this.full.length) {
+      const n = Math.floor(this.shown);
+      this.words.textContent = this.full.slice(0, n);
+      // Every third letter is heard
+      if (!this.held && n >= this.ticked + 3) {
+        this.ticked = n;
+        if (/[\p{L}]/u.test(this.full[n - 1] ?? '') && this.name.textContent) this.onLetter(this.voice);
+      }
+    }
     else if (this.words.textContent !== this.full) {
       this.words.textContent = this.full;
       this.ready();
@@ -202,6 +217,7 @@ export class TalkBox {
   }
 
   private tap(): void {
+    if (this.held) return;
     if (performance.now() - this.born < 200) return;
     if (this.shown < this.full.length) {
       this.shown = this.full.length;
@@ -234,7 +250,7 @@ export class TalkBox {
   }
 
   private key(e: KeyboardEvent): void {
-    if (!this.el || !this.el.isConnected) return;
+    if (!this.el || !this.el.isConnected || this.held) return;
     const logs = this.root.querySelector('.tlogs');
     if (e.code === 'Escape' && logs) {
       e.stopPropagation();

@@ -30,7 +30,7 @@ const TAG = 'PHOSTORA1:';
 function check(value: unknown): SaveData {
   const v = value as SaveData | null;
   if (!v || typeof v !== 'object' || typeof v.version !== 'number' || typeof v.area !== 'string' || !v.title) {
-    throw new Error('This is not a Phostora save.');
+    throw new Error('This is not a save of this game.');
   }
   // The gate of Midstad was a place of its own before the city behind it was built
   if (v.area === 'midstad_gate') [v.area, v.checkpoint] = ['midstad', 'start'];
@@ -84,7 +84,7 @@ export class Saves {
 
   importText(slot: Slot, text: string): SaveData {
     const clean = text.replace(/\s+/g, '');
-    if (!clean.startsWith(TAG)) throw new Error('This is not a Phostora save.');
+    if (!clean.startsWith(TAG)) throw new Error('This is not a save of this game.');
     let data: SaveData;
     try {
       const raw = atob(clean.slice(TAG.length));

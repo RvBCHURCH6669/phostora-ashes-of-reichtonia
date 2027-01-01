@@ -147,7 +147,7 @@ class Routine implements Brain {
     const clip = this.to.clip ?? 'idle';
     self.play(clip === 'talk' && Math.floor(world.time / 3.4 + r.off * 40) % 2 ? 'idle' : clip, 0.9);
     // Sparks fly from the anvil
-    if (clip === 'hammer' && (world.ticks + self.id) % 96 < 2) world.emit({ type: 'block', actor: self });
+    if (clip === 'hammer' && (world.ticks + self.id) % 96 < 2) world.emit({ type: 'block', actor: self, angle: self.angle, parry: false });
   }
 }
 

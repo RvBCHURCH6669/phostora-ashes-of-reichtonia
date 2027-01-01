@@ -2,7 +2,7 @@ import { Graphics, type Texture } from 'pixi.js';
 import { single } from '../art/atlas';
 import { FLAME_SIZE, type EffectArt } from '../art/effects';
 import { DOWN, SIDE, UP, type Figure, type Side } from '../art/figures';
-import { speech, words, type Tone } from '../art/font';
+import { engraved, speech, words, type Tone } from '../art/font';
 import { hash2 } from '../core/rng';
 import { settings, type Point } from '../core/settings';
 import { clamp, pictureAngle, PPM, SQUASH, TAU, deck, toFloor, toPicture, turnTo } from '../core/space';
@@ -24,6 +24,7 @@ import { debug } from '../ui/debug';
 import { Batch } from './batch';
 import { ELEMENTS, Magic } from './magic';
 import { Particles } from './particles';
+import { moodOf, rainOf } from './grade';
 import type { Light, Scenery } from './scenery';
 import { Flutter } from './flutter';
 import { Sky } from './sky';
@@ -60,6 +61,8 @@ interface FloatingWord {
   size: number;
   age: number;
   life: number;
+  /** In the letters of the titles, so many art pixels high. */
+  cut?: number;
 }
 
 /** Glows on the floor lie under every body. Glows in the air lie over everything. */
@@ -122,7 +125,7 @@ export class View {
   private readonly floorPaint = new Graphics();
   private readonly floorLight = new Graphics();
   private readonly boxes = new Graphics();
-  private readonly floating: FloatingWord[] = [];
+  private floating: FloatingWord[] = [];
   private readonly stains: { x: number; y: number; picture: Texture; size: number; age: number; life: number; alpha: number }[] = [];
   private readonly slashes: { actor: Actor; angle: number; dir: number; reach: number; age: number; heavy: boolean }[] = [];
   private readonly flashes: (Light & { left: number; life: number })[] = [];
@@ -132,6 +135,19 @@ export class View {
   readonly sky: Sky;
   private readonly magic: Magic;
   private readonly flutter: Flutter | null;
+  /** Called whenever a foot comes down: where, and how heavy. */
+  onStep: (x: number, y: number, power: number) => void = () => undefined;
+  /** The step each walker is in, so that every foot is heard once. */
+  private readonly feet = new WeakMap<Actor, number>();
+  /** The feet of a walk come down with its third and seventh picture. */
+  private tread(a: Actor, seconds: number, f: Figure, x: number, y: number, power: number): void {
+    const c = f.def.clips[a.clip];
+    if (!c || !/^(walk|run|guardwalk|limp|haul)$/.test(a.clip)) return void this.feet.delete(a);
+    const half = Math.floor((seconds * c.fps) / (c.frames / 2) + 0.5);
+    if (this.feet.get(a) === half) return;
+    this.feet.set(a, half);
+    this.onStep(x, y, power);
+  }
   /** How many picture pixels the weapon hand is above the ground. A minotaur holds a sword higher than a goblin does. */
   gripUp = 13;
   private readonly cam = { x: 0, y: 0, ready: false };
@@ -151,6 +167,7 @@ export class View {
     private readonly loot: LootArt,
   ) {
     this.particles = new Particles(art.dot);
+    stage.grade.reset();
     this.sky = new Sky(stage, scenery);
     // Where there is no war, small things fly about
     this.flutter = (scenery.map.data.grow || scenery.map.data.open) && !scenery.theme.ash ? new Flutter(stage, scenery, scenery.map) : null;
@@ -229,7 +246,7 @@ export class View {
         const tone: Tone = isHero ? 'red' : e.crit ? 'crit' : e.amount >= 20 ? 'gold' : 'white';
         const high = e.target.boss ? 2.6 : e.target.r * 2 + 1.1;
         // In a battle of many only the hero's own blows are worth reading, not every tick of a fire
-        if (e.amount > 0 && (!this.many || (e.mine && (isHero || !e.quiet)))) this.say(`${e.amount}${e.crit ? '!' : ''}`, tone, e.x + (Math.random() - 0.5) * 0.7, e.y, high + Math.random() * 0.4, e.crit ? 2 : isHero || e.amount >= 20 ? 1.5 : 1);
+        if (e.amount > 0 && (!this.many || (e.mine && (isHero || !e.quiet)))) this.say(`${e.amount}${e.crit ? '!' : ''}`, tone, e.x + (Math.random() - 0.5) * 0.7, e.y, high + Math.random() * 0.4, e.crit ? 2 : 1.35);
         if (e.quiet) return;
         // Far from the hero nobody can tell one drop of blood from another
         if (this.many && !e.mine && (this.lean || Math.random() < 0.7)) return;
@@ -274,6 +291,7 @@ export class View {
         if (!h) return;
         const tint = e.kind === 'vial' ? 0xff6a7e : e.kind === 'scroll' ? 0xb494ff : e.gear ? parseInt(loot.rarities[e.gear.rarity].colour.slice(1), 16) : 0xffe08a;
         P.burst(e.gear ? 16 : 4, h.x, h.y, 0.9, 1.6, { tint, tint2: tint, glow: true, vz: 1.6, fall: -0.5, drag: 2, life: 0.5 });
+        if (e.coins) this.say(`+${e.coins}`, 'gold', h.x, h.y, 2, 1.35);
         if (e.gear) this.rings.push({ x: h.x, y: h.y, r: 1.6, age: 0, life: 0.4, tint, broken: false });
         return;
       }
@@ -291,8 +309,28 @@ export class View {
       case 'roll':
         P.burst(7, e.actor.x, e.actor.y, 0.1, 1.8, DUST);
         return;
-      case 'block':
-        P.burst(8, e.actor.x + Math.cos(e.actor.angle) * 0.5, e.actor.y + Math.sin(e.actor.angle) * 0.5, 0.8, 4, { tint: 0xfff4c0, tint2: 0xe08a2a, glow: true, fall: 8, vz: 2, life: 0.3 }, e.actor.angle, 1.8);
+      case 'block': {
+        // Steel on steel: a bright star where the two met, and sparks that fly to the sides
+        const k = e.parry ? 1.7 : 1;
+        const [x, y] = [e.actor.x + Math.cos(e.angle) * 0.55, e.actor.y + Math.sin(e.angle) * 0.55];
+        P.burst(Math.round(9 * k), x, y, 0.85, 4.4 * k, { tint: 0xfffbe0, tint2: 0xe09a3a, glow: true, fall: 9, vz: 2.2, life: 0.26 + 0.12 * k }, e.angle, 2.2);
+        this.glints.push({ x, y, z: 0.9, age: 0, life: e.parry ? 0.26 : 0.16, size: e.parry ? 15 : 9, tint: 0xfff2c0 });
+        this.flashes.push({ x, y, z: 0.8, r: 2.2 + k, colour: 0xffe6a8, power: 0.9, flicker: 0, left: 0.12 * k, life: 0.12 * k });
+        if (e.parry) this.rings.push({ x, y, r: 1.5, age: 0, life: 0.22, tint: 0xfff0c8, broken: true });
+        // Two who only practise do it for themselves
+        if (e.actor.kind !== 'hero') return;
+        this.shake = Math.max(this.shake, e.parry ? 1.8 : 0.9);
+        if (this.film) return;
+        // The newest one takes the place of the last, so that a rain of blows stays readable
+        this.floating = this.floating.filter((f) => !f.cut);
+        this.floating.push({ text: t(e.parry ? 'fight.parry' : 'fight.block'), tone: e.parry ? 'gold' : 'white', x: e.actor.x, y: e.actor.y, z: 2.2, vx: 0, size: 1, age: 0, life: e.parry ? 0.95 : 0.6, cut: e.parry ? 11 : 7.5 });
+        return;
+      }
+      case 'danger':
+        // The red star means: no shield stops this one
+        if (this.film || this.glints.some((g) => g.on === e.actor)) return;
+        this.glints.push({ x: 0, y: 0, z: 0, age: 0, life: 0.62, size: e.actor.boss ? 34 : 19, tint: 0xff2038, on: e.actor });
+        this.flashes.push({ x: e.actor.x, y: e.actor.y, z: 1, r: 3 + e.actor.r * 2, colour: 0xff2a3a, power: 1, flicker: 0, left: 0.34, life: 0.34 });
         return;
       case 'heal':
         this.say(`+${e.amount}`, 'green', e.actor.x, e.actor.y, 2.2, 1.5);
@@ -456,9 +494,25 @@ export class View {
     this.labels.draw((this.eye ??= rows(['k.......k', 'kyk...kyk', '.kyk.kyk.', '..kykyk..', '...kyk...', '....k....'], { k: 0x1c0c14, y: 0xffd24a })), Math.round(p.x), y, { sx: 1.2, sy: 1.2 });
   }
   private eye: Texture | null = null;
+  /** Warm light on the sill of every door that opens, so that one can see which houses are more than a wall. */
+  private drawDoors(world: World): void {
+    const h = world.hero;
+    for (const d of world.doors) {
+      const far = Math.hypot(d.x - h.x, d.y - h.y);
+      if (far > 13) continue;
+      const k = Math.min(1, (13 - far) / 4);
+      const p = toFloor(d.x, d.y - 0.3);
+      if (!this.stage.sees(p.x, p.y, 40)) continue;
+      const near = far < d.r + 0.6 ? 1 : 0;
+      const beat = 0.5 + 0.5 * Math.sin(this.time * 2.6 + d.x);
+      this.scenery.drawLight({ x: d.x, y: d.y + 0.1, z: 0.7, r: 2.1 + near * 0.5, colour: 0xffb468, power: k * (0.62 + near * 0.3), flicker: 0.15 }, this.time, this.lights);
+      this.glow.draw(this.art.dot, p.x, p.y + 2, { sx: 7 + near * 2, sy: 1.6, tint: 0xffb468, alpha: k * (0.16 + 0.1 * beat + near * 0.2), z: FLOOR_GLOW });
+    }
+  }
   private drawMarks(world: World): void {
     this.drawZones(world);
     if (this.film) return;
+    this.drawDoors(world);
     for (const m of world.marks) {
       if (m.kind === 'rescue') this.drawRescue(m);
       if (m.kind === 'task' || (m.kind === 'questHere' && !m.r)) this.drawTask(m);
@@ -650,6 +704,7 @@ export class View {
     this.lean = this.many && (world.load < 0.85 || settings.quality === 'low');
     this.particles.update(dt);
     this.sky.draw(this.time, dt, world.fury);
+    this.stage.grade.aim(moodOf(world.map.data.id, world.map.data.open === true, this.scenery.dark, this.sky.hour), dt);
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.begin();
     this.camera(world, alpha, dt);
     this.scenery.draw(this.time, this.sorted, this.glow, this.lights, world.hero);
@@ -680,6 +735,8 @@ export class View {
     this.particles.draw(this.above, this.glow);
     this.flutter?.draw(this.time, dt, this.above, this.glow);
     this.ambientEmbers();
+    this.drawRain(world, dt);
+    this.drawGlints(dt);
     this.drawWords(dt);
     this.drawBoxes(world);
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.end();
@@ -716,13 +773,20 @@ export class View {
     this.stage.zoom(k >= 1 ? r.to : at === 1 ? 1.0001 : at);
     if (k >= 1) this.rise = null;
   }
+  private readonly lead = { x: 0, y: 0 };
   private camera(world: World, alpha: number, dt: number): void {
     this.climb(dt);
     const h = world.hero;
     const boss = world.boss();
     const at = world.lookAt;
-    let x = at ? at.x : h.px + (h.x - h.px) * alpha + Math.cos(h.angle) * 0.9;
-    let y = at ? at.y : h.py + (h.y - h.py) * alpha + Math.sin(h.angle) * 0.9;
+    // A little ahead: mostly where the feet go, and a bit where the eyes look
+    const pace = Math.hypot(h.wx, h.wy);
+    const ahead = pace > 0.5 ? Math.min(1, pace / 5) * 1.5 : 0;
+    const slow = 1 - Math.exp(-dt * 2.2);
+    this.lead.x += ((pace ? h.wx / pace : 0) * ahead + Math.cos(h.angle) * 0.5 - this.lead.x) * slow;
+    this.lead.y += ((pace ? h.wy / pace : 0) * ahead + Math.sin(h.angle) * 0.5 - this.lead.y) * slow;
+    let x = at ? at.x : h.px + (h.x - h.px) * alpha + this.lead.x;
+    let y = at ? at.y : h.py + (h.y - h.py) * alpha + this.lead.y;
     if (boss && !at) {
       // Lean toward the boss, so both stay in view.
       const dx = boss.x - x;
@@ -742,6 +806,10 @@ export class View {
     const past = world.map.data.grow || this.scenery.theme.open ? 0 : 24;
     p.x = w > halfW * 2 ? clamp(p.x, halfW - past, w - halfW + past) : w / 2;
     p.y = hh - top > halfH * 2 ? clamp(p.y, top + halfH - Math.min(past, 8), hh - halfH - Math.min(past, 4)) : (hh + top) / 2;
+    if (world.map.data.home) {
+      p.x += Math.sin(this.time * 0.23) * 3.2;
+      p.y += Math.sin(this.time * 0.31 + 1) * 1.6 - 6;
+    }
     const k = this.cam.ready ? 1 - Math.exp(-dt * (at ? 2.4 : 7)) : 1;
     this.cam.x += (p.x - this.cam.x) * k;
     this.cam.y += (p.y - this.cam.y) * k;
@@ -749,7 +817,7 @@ export class View {
     this.stage.cam.x = this.cam.x;
     this.stage.cam.y = this.cam.y;
     this.shake = Math.max(0, this.shake - dt * (6 + this.shake * 3));
-    const s = settings.shake ? this.shake : 0;
+    const s = this.shake * settings.shake;
     this.stage.shake.x = Math.sin(this.time * 71) * s;
     this.stage.shake.y = Math.cos(this.time * 83) * s * 0.8;
   }
@@ -1195,8 +1263,9 @@ export class View {
     }
     if (a.flash > 0 && a.boss && a.r > 1.46) this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff90a0, alpha: 0.3, z: z + 0.1 });
     else if (a.flash > 0 && !(this.film && a.team !== 'demon')) {
-      this.glow.draw(frame.body, X, Y, { ...o, tint: 0xffb6c4, alpha: 1, z: z + 0.1 });
-      this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff90a0, alpha: 0.9, z: z + 0.1 });
+      const pale = a.team === 'hero' ? [0xffb6c4, 0xff90a0] as const : [0xffffff, 0xfff0e4] as const;
+      this.glow.draw(frame.body, X, Y, { ...o, tint: pale[0], alpha: 1, z: z + 0.1 });
+      this.glow.draw(frame.body, X, Y, { ...o, tint: pale[1], alpha: 0.9, z: z + 0.1 });
     } else if (a.flush > 0) this.glow.draw(frame.body, X, Y, { ...o, tint: 0xff1a3a, alpha: a.flush * (0.75 + 0.25 * Math.sin(this.time * 30)), z: z + 0.1 });
     if (a.ward) {
       // Nothing gets through: a cold shell around the body
@@ -1218,6 +1287,7 @@ export class View {
     if (a.data && a.alive && !crowd && !world.torch && (a.boss || settings.quality !== 'low')) this.scenery.drawLight({ x, y, z: 0.6 + up, r: a.boss ? 7 : 2, colour: 0xff7040, power: a.boss ? 0.62 : 0.3, flicker: 0.5 }, this.time, this.lights);
     // Friends carry a little light, so they are never lost among the demons
     if (!hero && a.team !== 'demon' && a.team !== 'wild' && a.alive && (a.keeps || !this.many)) this.scenery.drawLight({ x, y, z: 0.6 + up, r: 3.2, colour: 0xd8e4ff, power: 0.62, flicker: 0 }, this.time, this.lights);
+    if (a.alive && !a.riding && (hero || (a.r > 0.7 && !this.many) || (a.keeps && !this.many))) this.tread(a, seconds, f, x, y, hero ? 1 : a.r > 0.7 ? 1.3 : 0.4);
     if (hero && a.alive) {
       if (hero.load === 'arrows') for (const d of [-3, 0, 3]) this.above.draw(this.art.arrow, X + d, Y - 26 - Math.abs(d), { turn: -1.25 + d * 0.06 });
       // When something huge stands in front of you, your outline still shows through.
@@ -1453,6 +1523,49 @@ export class View {
     }
   }
 
+  /** How hard it rains right now, also for the ears. */
+  rain = 0;
+  private readonly rainfall = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), v: 0.8 + Math.random() * 0.5, near: Math.random() > 0.7 }));
+  /** Thin slanted lines that fall past the camera, and small rings where they land. */
+  private drawRain(world: World, dt: number): void {
+    this.rain = rainOf(world.map.data.id, world.map.data.open === true);
+    if (!this.rain || settings.quality === 'low') return;
+    const { cam, viewW, viewH } = this.stage;
+    const [w, h] = [viewW + 60, viewH + 40];
+    const slant = 0.16 + wind.way * wind.power * 0.2;
+    const n = Math.round(this.rainfall.length * this.rain * (this.lean ? 0.4 : 1));
+    for (let i = 0; i < n; i++) {
+      const d = this.rainfall[i]!;
+      d.y += dt * d.v * 2.5;
+      d.x += dt * d.v * slant * 1.6;
+      if (d.y > 1) {
+        d.y -= 1;
+        // Every other one hits something the camera can see
+        if (i % 2) this.particles.add({ x: (cam.x + (Math.random() - 0.5) * viewW) / PPM, y: (cam.y + (Math.random() - 0.5) * viewH) / PPM / SQUASH, z: 0, vz: 0.9, fall: 9, tint: 0xb8c8cc, tint2: 0x7c8c92, life: 0.16, size: 0.6, alpha: 0.5 });
+      }
+      // It belongs to the place, not to the glass: walking goes through it
+      const px = ((((d.x * w - cam.x) % w) + w) % w) + cam.x - w / 2;
+      const py = ((((d.y * h - cam.y) % h) + h) % h) + cam.y - h / 2;
+      this.above.draw(this.art.dot, Math.round(px), Math.round(py), { sx: 0.5, sy: d.near ? 6.5 : 4, turn: -slant, tint: 0xa9bcc2, alpha: d.near ? 0.34 : 0.2 });
+    }
+  }
+  /** Small bright stars: a blow on a shield, or the red one that warns of something no shield can stop. */
+  private readonly glints: { x: number; y: number; z: number; age: number; life: number; size: number; tint: number; on?: Actor }[] = [];
+  private drawGlints(dt: number): void {
+    for (let i = this.glints.length - 1; i >= 0; i--) {
+      const g = this.glints[i]!;
+      g.age += dt;
+      if (g.age > g.life || (g.on && !g.on.alive)) {
+        this.glints.splice(i, 1);
+        continue;
+      }
+      const k = g.age / g.life;
+      const long = g.size * Math.sin(Math.min(1, k * 1.25 + 0.12) * Math.PI);
+      const p = g.on ? toPicture(g.on.x, g.on.y, g.on.z + (g.on.boss ? 3.4 : g.on.r > 0.7 ? 2.5 : 1.9)) : toPicture(g.x, g.y, g.z);
+      const [x, y] = [Math.round(p.x), Math.round(p.y)];
+      for (const [sx, sy, tint, alpha] of [[long, 1.2, g.tint, 0.9], [1.2, long * 0.8, g.tint, 0.9], [long * 0.5, 0.55, 0xffffff, 1], [0.55, long * 0.42, 0xffffff, 1], [long * 0.22, long * 0.22, g.tint, 0.55]] as const) this.glow.draw(this.art.dot, x, y, { sx: sx / 2, sy: sy / 2, tint, alpha, z: 9.2e4 });
+    }
+  }
   private drawWords(dt: number): void {
     for (let i = this.floating.length - 1; i >= 0; i--) {
       const f = this.floating[i]!;
@@ -1465,7 +1578,13 @@ export class View {
       const pop = f.age < 0.08 ? 1.35 - (f.age / 0.08) * 0.35 : 1;
       const p = toFloor(f.x + f.vx * f.age, f.y, f.z + 1.1 * (1 - (1 - k) ** 2));
       const step = 1 / this.stage.scale;
-      this.labels.draw(words(f.text, f.tone), Math.round(p.x / step) * step, Math.round(p.y / step) * step, { sx: f.size * pop, alpha: k > 0.7 ? (1 - k) / 0.3 : 1 });
+      const size = Math.max(1, Math.round(f.size * pop * this.stage.scale)) * step;
+      if (f.cut) {
+        const t = engraved(f.text, f.tone, Math.round(f.cut * this.stage.scale));
+        this.labels.draw(t, Math.round(p.x / step) * step, Math.round(p.y / step) * step, { sx: step * pop, alpha: k > 0.7 ? (1 - k) / 0.3 : 1 });
+        continue;
+      }
+      this.labels.draw(words(f.text, f.tone), Math.round(p.x / step) * step, Math.round(p.y / step) * step, { sx: size, alpha: k > 0.7 ? (1 - k) / 0.3 : 1 });
     }
   }
 

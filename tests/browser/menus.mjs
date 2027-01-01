@@ -9,7 +9,7 @@ await g.click('Settings');
 await g.wait(150);
 await g.shot('m-settings');
 await g.click('Back');
-await g.press(g.page.getByRole('button', { name: "Gravemaw's Lair" }));
+await g.place("Gravemaw's Lair");
 await g.wait(200);
 await g.shot('m-weapons');
 await g.press(g.page.locator('.card').first());

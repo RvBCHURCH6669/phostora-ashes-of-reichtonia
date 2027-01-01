@@ -1,16 +1,19 @@
 import { autoDetectRenderer, Container, RenderTexture, Sprite, type Renderer } from 'pixi.js';
 import { settings, type Point, type Quality } from '../core/settings';
 import { toPicture } from '../core/space';
+import { Grade } from './grade';
 
 export interface QualityLevel {
   bloom: number;
+  /** The colours of the place are laid over the finished picture. */
+  grade: boolean;
   particles: number;
   lightScale: number;
 }
 export const QUALITY: Record<Quality, QualityLevel> = {
-  low: { bloom: 0, particles: 0.35, lightScale: 0.25 },
-  medium: { bloom: 0.8, particles: 0.7, lightScale: 0.5 },
-  high: { bloom: 1, particles: 1, lightScale: 0.5 },
+  low: { bloom: 0, grade: false, particles: 0.35, lightScale: 0.25 },
+  medium: { bloom: 0.8, grade: true, particles: 0.7, lightScale: 0.5 },
+  high: { bloom: 1, grade: true, particles: 1, lightScale: 0.5 },
 };
 
 /**
@@ -53,6 +56,11 @@ export class Stage {
   private readonly lightSprite = new Sprite();
   private readonly glowSprite = new Sprite();
   private readonly bloomSprite = new Sprite();
+  /** The colours of the place. */
+  readonly grade = new Grade();
+  private readonly gradeHolder = new Container();
+  private readonly rawSprite = new Sprite();
+  private gradeRT: RenderTexture | null = null;
   private worldRT!: RenderTexture;
   private lightRT!: RenderTexture;
   private glowRT!: RenderTexture;
@@ -71,6 +79,8 @@ export class Stage {
     this.world.addChild(this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above);
     this.lightHolder.addChild(this.lightSprite);
     this.glowHolder.addChild(this.glowSprite);
+    this.gradeHolder.addChild(this.rawSprite);
+    this.rawSprite.filters = [this.grade.filter];
     this.glow.sortableChildren = true;
     this.lightSprite.blendMode = 'multiply';
     this.bloomSprite.blendMode = 'add';
@@ -96,12 +106,14 @@ export class Stage {
     this.viewW = Math.ceil((w * this.room) / this.scale) + 4;
     this.viewH = Math.ceil((h * this.room) / this.scale) + 4;
     const q = QUALITY[settings.quality];
-    for (const rt of [this.worldRT, this.lightRT, this.glowRT, this.bloomRT]) rt?.destroy(true);
+    for (const rt of [this.worldRT, this.lightRT, this.glowRT, this.bloomRT, this.gradeRT]) rt?.destroy(true);
+    this.gradeRT = q.grade ? RenderTexture.create({ width: this.viewW, height: this.viewH, scaleMode: 'nearest', antialias: false }) : null;
     this.worldRT = RenderTexture.create({ width: this.viewW, height: this.viewH, scaleMode: 'nearest', antialias: false });
     this.lightRT = RenderTexture.create({ width: Math.ceil(this.viewW * q.lightScale), height: Math.ceil(this.viewH * q.lightScale), scaleMode: 'linear' });
     this.glowRT = RenderTexture.create({ width: this.viewW, height: this.viewH, scaleMode: 'linear', antialias: false });
     this.bloomRT = RenderTexture.create({ width: Math.ceil(this.viewW / 4), height: Math.ceil(this.viewH / 4), scaleMode: 'linear' });
-    this.worldSprite.texture = this.worldRT;
+    this.worldSprite.texture = this.gradeRT ?? this.worldRT;
+    this.rawSprite.texture = this.worldRT;
     this.lightSprite.texture = this.lightRT;
     this.glowSprite.texture = this.glowRT;
     this.bloomSprite.texture = this.bloomRT;
@@ -171,6 +183,12 @@ export class Stage {
       r.render({ container: this.glowHolder, target: this.bloomRT, clear: true, clearColor: [0, 0, 0, 1] });
     }
 
+    if (this.gradeRT) {
+      // A camera that is far up fills more of the sheet than one on the ground
+      const { source } = this.worldRT;
+      this.grade.apply([Math.min(1, this.viewW / source.width), Math.min(1, this.viewH / source.height)]);
+      r.render({ container: this.gradeHolder, target: this.gradeRT, clear: true });
+    }
     const s = this.scale;
     const fx = Math.round((ox - left - 0) * s) + (this.renderer.width - this.viewW * s) / 2;
     const fy = Math.round((oy - top - 0) * s) + (this.renderer.height - this.viewH * s) / 2;
@@ -192,6 +210,15 @@ export class Stage {
         c.zIndex = -4e3 + i;
         this.sorted.addChild(c);
       } else this.world.addChildAt(c, 1 + i);
+    });
+  }
+  /** Takes everything off the stage without throwing it away. What it returns brings all of it back, or, with `false`, lets it go for good. */
+  aside(): (back: boolean) => void {
+    const layers = [this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above, this.lights, this.glow, this.labels];
+    const kept = layers.map((c) => c.removeChildren());
+    return (back) => layers.forEach((c, i) => {
+      for (const q of kept[i]!) if (back) c.addChild(q);
+      else q.destroy({ children: true });
     });
   }
   /** Empties every layer when the player goes somewhere new. */

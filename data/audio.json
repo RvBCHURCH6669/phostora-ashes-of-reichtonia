@@ -2,6 +2,17 @@
   "fade": 3,
   "duck": 0.42,
   "tracks": {
+    "title": {
+      "files": [
+        "menu_title.mp3",
+        "private/menu.m4a",
+        "menu.m4a",
+        "chant.m4a"
+      ],
+      "volume": 0.85,
+      "fade": 3,
+      "out": 2
+    },
     "menu": {
       "files": [
         "private/menu.m4a",
@@ -166,7 +177,7 @@
   },
   "scenes": {
     "title": {
-      "calm": "menu"
+      "calm": "title"
     },
     "proving_ground": {
       "calm": "calm",

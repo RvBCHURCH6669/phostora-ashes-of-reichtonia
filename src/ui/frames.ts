@@ -1,3 +1,5 @@
+import { flameColour } from '../art/fire';
+
 /** Draws the pixel-art frames for menus and buttons once, and hands them to the stylesheet. */
 const INK = '#08040e';
 const N = 24;
@@ -24,7 +26,7 @@ interface Paint {
 const plate = (c: Paint, chosen: boolean): string =>
   draw((box, g) => {
     box(0, INK, 1);
-    box(1, chosen ? '#ffe9b8' : c.low, chosen ? 1 : 0);
+    box(1, chosen ? '#f2e8cf' : c.low, chosen ? 1 : 0);
     if (chosen) box(2, INK);
     const e = chosen ? 3 : 1;
     g.fillStyle = c.fill;
@@ -69,16 +71,16 @@ function portrait(): string {
     for (let y = -r; y <= r; y++) g.fillRect(c - (r - Math.abs(y)), c + y, 2 * (r - Math.abs(y)) + 1, 1);
   };
   diamond(28, INK);
-  diamond(27, '#5c5348');
+  diamond(27, '#434945');
   // Light falls from the upper left
-  g.fillStyle = '#8d8272';
+  g.fillStyle = '#7c8279';
   for (let k = 0; k <= 26; k++) g.fillRect(c - k, c - 26 + k, 1, 2);
-  diamond(25, '#322c26');
+  diamond(25, '#242926');
   diamond(24, INK);
-  diamond(23, '#d9a24a');
-  g.fillStyle = '#ffe6ac';
+  diamond(23, '#a09a85');
+  g.fillStyle = '#e4ddc8';
   for (let k = 0; k <= 22; k++) g.fillRect(c - k, c - 22 + k, 1, 1);
-  diamond(21, '#8a5a24');
+  diamond(21, '#4c4d43');
   diamond(20, INK);
   g.globalCompositeOperation = 'destination-out';
   diamond(19, '#000');
@@ -86,9 +88,9 @@ function portrait(): string {
   for (const [x, y] of [[c, 3], [3, c], [n - 4, c], [c, n - 4]] as const) {
     g.fillStyle = INK;
     g.fillRect(x - 3, y - 3, 7, 7);
-    g.fillStyle = '#d9a24a';
+    g.fillStyle = '#8f8b78';
     g.fillRect(x - 2, y - 2, 5, 5);
-    g.fillStyle = '#fff0c4';
+    g.fillStyle = '#efe8d4';
     g.fillRect(x - 1, y - 1, 2, 2);
   }
   return `url(${canvas.toDataURL()})`;
@@ -122,7 +124,7 @@ function parchment(r: number, gr: number, b: number, deep: number): string {
   g.putImageData(d, 0, 0);
   return `url(${canvas.toDataURL()})`;
 }
-/** The border of a panel: a hammered iron band, a gold line inside it, and gold plates with a stud on the corners. */
+/** The border of a panel: a hammered iron band, a thin pale line inside it, and plates with a rivet on the corners. */
 function ironFrame(): string {
   const n = 48;
   const canvas = document.createElement('canvas');
@@ -138,15 +140,15 @@ function ironFrame(): string {
     if (edge > 7) continue;
     const lit = x === edge || y === edge ? 1.25 : 0.82;
     const v = (edge < 2 ? 1.18 : edge > 5 ? 0.7 : 1) * lit * (0.86 + grain(x >> 1, y >> 1, 7) * 0.28);
-    g.fillStyle = `rgb(${Math.round(84 * v)} ${Math.round(76 * v)} ${Math.round(66 * v)})`;
+    g.fillStyle = `rgb(${Math.round(64 * v)} ${Math.round(69 * v)} ${Math.round(65 * v)})`;
     g.fillRect(x, y, 1, 1);
   }
   box(8, INK);
-  box(9, '#c8923e');
-  g.fillStyle = '#ffe2a0';
+  box(9, '#8a8674');
+  g.fillStyle = '#d6cfba';
   g.fillRect(9, 9, n - 18, 1);
   g.fillRect(9, 9, 1, n - 18);
-  box(10, '#6a4418');
+  box(10, '#33372f');
   box(11, INK);
   g.clearRect(12, 12, n - 24, n - 24);
   for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
@@ -155,33 +157,52 @@ function ironFrame(): string {
       g.fillRect(fx ? n - x - w : x, fy ? n - y - h : y, w, h);
     };
     put(0, 0, 15, 15, INK);
-    put(1, 1, 13, 13, '#a87430');
-    put(1, 1, 13, 2, '#f0c470');
-    put(1, 1, 2, 13, '#f0c470');
-    put(12, 2, 2, 12, '#6a4418');
-    put(2, 12, 12, 2, '#6a4418');
+    put(1, 1, 13, 13, '#4f5650');
+    put(1, 1, 13, 1, '#a3a591');
+    put(1, 1, 1, 13, '#a3a591');
+    put(13, 2, 1, 12, '#272c28');
+    put(2, 13, 12, 1, '#272c28');
+    // A rivet, and a scratch beside it
     put(5, 5, 5, 5, INK);
-    put(5, 5, 4, 4, '#ffe8b4');
-    put(7, 7, 2, 2, '#b98336');
+    put(5, 5, 4, 4, '#cdc6b0');
+    put(7, 7, 2, 2, '#6d6c5a');
+    put(3, 10, 2, 1, '#6b726b');
+  }
+  return `url(${canvas.toDataURL()})`;
+}
+
+/** A small flame in eight pictures, side by side: the mark beside a chosen line. */
+function flame(): string {
+  const [w, high] = [15, 22];
+  const canvas = document.createElement('canvas');
+  canvas.width = w * 8;
+  canvas.height = high;
+  const g = canvas.getContext('2d')!;
+  for (let f = 0; f < 8; f++) for (let y = 0; y < high; y++) for (let x = 0; x < w; x++) {
+    const c = flameColour((x + 0.5 - w / 2) / (w * 0.36), (high - 2 - y) / (high - 4), f + 12);
+    if (c < 0) continue;
+    g.fillStyle = `#${c.toString(16).padStart(6, '0')}`;
+    g.fillRect(f * w + x, y, 1, 1);
   }
   return `url(${canvas.toDataURL()})`;
 }
 
 export function installFrames(): void {
   const css = document.documentElement.style;
-  const navy = { fill: '#3a322a', light: '#6c5e4c', low: '#1f1a15' };
-  const purple = { fill: '#6e4a1c', light: '#b98a40', low: '#3c260c' };
-  const crimson = { fill: '#96182c', light: '#d8546a', low: '#560a18' };
-  const blood = { fill: '#4c1518', light: '#7e2c2c', low: '#2a0a0c' };
+  css.setProperty('--flame', flame());
+  const navy = { fill: '#252b29', light: '#4b534e', low: '#131816' };
+  const purple = { fill: '#4b452f', light: '#918659', low: '#29261a' };
+  const crimson = { fill: '#6e1922', light: '#a84346', low: '#3a0c12' };
+  const blood = { fill: '#381416', light: '#642829', low: '#1e090a' };
   for (const [name, c] of Object.entries({ navy, purple, crimson, blood })) {
     css.setProperty(`--${name}`, plate(c, false));
     css.setProperty(`--${name}-on`, plate(c, true));
   }
-  css.setProperty('--frame-panel', panel('#d9a24a', '#5c5348', '#20160d'));
-  css.setProperty('--frame-slot', slot('#8a7c68', '#453c32', '#d8ccb4', '#1c140c'));
-  css.setProperty('--frame-gold', slot('#f0bd5e', '#8a5a24', '#fff0c4', '#3a230e'));
+  css.setProperty('--frame-panel', panel('#8f8b78', '#3c423e', '#101513'));
+  css.setProperty('--frame-slot', slot('#6d736b', '#323835', '#bdb9a6', '#0e1312'));
+  css.setProperty('--frame-gold', slot('#cdb67e', '#6a5b39', '#f6ecd2', '#211b10'));
   css.setProperty('--frame-portrait', portrait());
   css.setProperty('--frame-iron', ironFrame());
-  css.setProperty('--parchment', parchment(52, 37, 24, 1));
-  css.setProperty('--parchment-lit', parchment(84, 60, 36, 1.1));
+  css.setProperty('--parchment', parchment(31, 35, 32, 1));
+  css.setProperty('--parchment-lit', parchment(50, 52, 46, 1.1));
 }

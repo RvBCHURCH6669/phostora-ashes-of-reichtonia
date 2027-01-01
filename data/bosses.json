@@ -71,8 +71,7 @@
         "damage": 20,
         "knock": 9
       },
-      "charge": {
-        "warning": 1.15,
+      "charge": {"unblockable": true, "warning": 1.15,
         "length": 19,
         "width": 3.4,
         "speed": 19,
@@ -80,8 +79,7 @@
         "knock": 14,
         "dazed": 3
       },
-      "rain": {
-        "warning": 1.05,
+      "rain": {"unblockable": true, "warning": 1.05,
         "count": 7,
         "radius": 1.35,
         "every": 0.22,
@@ -89,24 +87,21 @@
         "burnFor": 5,
         "burnDamage": 6
       },
-      "breath": {
-        "warning": 1.0,
+      "breath": {"unblockable": true, "warning": 1.0,
         "length": 9.5,
         "spreadDegrees": 62,
         "damage": 8,
         "lasts": 1.5,
         "every": 0.22
       },
-      "ring": {
-        "warning": 0.8,
+      "ring": {"unblockable": true, "warning": 0.8,
         "speed": 6.5,
         "reach": 15,
         "damage": 16,
         "stomp": 3.4,
         "count": 1
       },
-      "doubleRing": {
-        "warning": 0.8,
+      "doubleRing": {"unblockable": true, "warning": 0.8,
         "speed": 6.5,
         "reach": 15,
         "damage": 16,
@@ -114,15 +109,13 @@
         "count": 2,
         "gap": 0.75
       },
-      "wall": {
-        "warning": 0.9,
+      "wall": {"unblockable": true, "warning": 0.9,
         "speed": 6,
         "reach": 24,
         "length": 11,
         "damage": 18
       },
-      "beam": {
-        "warning": 1.05,
+      "beam": {"unblockable": true, "warning": 1.05,
         "length": 26,
         "width": 1.7,
         "lasts": 1.2,
@@ -163,23 +156,20 @@
     "note": "His health, his phases and how much his blows are multiplied stand in tuning.json under demonLord.",
     "roar": 1.4,
     "attacks": {
-      "sweep": {
-        "warning": 1.15,
+      "sweep": {"unblockable": true, "warning": 1.15,
         "length": 8.6,
         "width": 4.6,
         "damage": 23,
         "knock": 14
       },
-      "breath": {
-        "warning": 1.45,
+      "breath": {"unblockable": true, "warning": 1.45,
         "length": 11.5,
         "spreadDegrees": 58,
         "lasts": 1.7,
         "every": 0.3,
         "damage": 10
       },
-      "ring": {
-        "warning": 1.25,
+      "ring": {"unblockable": true, "warning": 1.25,
         "stomp": 3.7,
         "damage": 19,
         "count": 1,
@@ -187,8 +177,7 @@
         "reach": 10,
         "speed": 7.5
       },
-      "doubleRing": {
-        "warning": 1.2,
+      "doubleRing": {"unblockable": true, "warning": 1.2,
         "stomp": 3.7,
         "damage": 19,
         "count": 2,
@@ -196,8 +185,7 @@
         "reach": 11,
         "speed": 8
       },
-      "rain": {
-        "warning": 1.15,
+      "rain": {"unblockable": true, "warning": 1.15,
         "count": 8,
         "radius": 1.5,
         "every": 0.2,

@@ -2,8 +2,8 @@ import { Assets, Rectangle, Texture } from 'pixi.js';
 import overrides from '../../data/art.json';
 import type { Character } from '../core/character';
 import { settings } from '../core/settings';
-import { pack } from './atlas';
-import { DOWN, figureDef, FIGURES, heroDef, SIDE, thinned, UP, type Bytes, type FigureDef, type Side } from './defs';
+import { unfold } from './atlas';
+import { DOWN, figureDef, FIGURES, heroDef, SIDE, thinned, UP, type FigureDef, type Side } from './defs';
 import { studio } from './studio';
 
 export { DOWN, FIGURES, heroDef, SIDE, UP, type FigureDef, type Side };
@@ -42,17 +42,10 @@ export async function makeFigure(who: string | Character): Promise<Figure> {
   const def = thin ? { ...full, clips: Object.fromEntries(Object.entries(full.clips).map(([k, c]) => [k, thinned(c)])) } : full;
   const custom = (overrides as Record<string, string>)[def.id];
   if (custom) return fromImage(full, custom);
-  const jobs = Object.keys(def.clips).flatMap((clip) => (def.sides ?? ([DOWN, SIDE, UP] as const)).map((side) => ({ name: `${clip}/${side}`, strip: studio.strip(who, clip, side, thin) })));
-  const pictures: Bytes[] = [];
-  const at: { name: string; body: number; glow: number | null }[] = [];
-  for (const job of jobs) for (const p of await job.strip) at.push({ name: job.name, body: pictures.push(p.body) - 1, glow: p.glow ? pictures.push(p.glow) - 1 : null });
-  const textures = pack(pictures);
+  const sheet = await studio.figure(who, thin);
+  const textures = unfold(sheet);
   const frames = new Map<string, Frame[]>();
-  for (const { name, body, glow } of at) {
-    const list = frames.get(name) ?? [];
-    list.push({ body: textures[body]!, glow: glow === null ? null : textures[glow]! });
-    frames.set(name, list);
-  }
+  for (const { name, steps } of sheet.moves) frames.set(name, steps.map(([body, glow]) => ({ body: textures[body]!, glow: glow < 0 ? null : textures[glow]! })));
   return new Figure(def, frames);
 }
 

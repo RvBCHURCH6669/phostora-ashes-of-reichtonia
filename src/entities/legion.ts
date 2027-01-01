@@ -330,7 +330,7 @@ export class BruteBrain extends Scripted {
   *charge(self: Actor, world: World, angle: number): Script {
     const D = demons.pit_brute;
     self.angle = angle;
-    world.warn({ shape: 'lane', x: self.x, y: self.y, angle, length: D.chargeLength, width: D.chargeWidth, windup: D.chargeWindup, damage: 0, owner: self, linger: 0.3 });
+    world.warn({ shape: 'lane', x: self.x, y: self.y, angle, length: D.chargeLength, width: D.chargeWidth, windup: D.chargeWindup, damage: 0, unblockable: D.unblockable, owner: self, linger: 0.3 });
     self.play('windup', 1, true);
     world.emit({ type: 'roar', actor: self });
     yield* this.wait(D.chargeWindup, (left) => (self.flush = (1 - left / D.chargeWindup) * 0.7));
@@ -349,7 +349,7 @@ export class BruteBrain extends Scripted {
       for (const a of world.actors) {
         if (!fair(a) || this.hit.has(a.id) || a.gap(self.x, self.y) > self.r + 0.25) continue;
         this.hit.add(a.id);
-        world.strike(a, { amount: this.d.damage * D.chargeDamage, x: self.x, y: self.y, knock: 12, by: self });
+        world.strike(a, { amount: this.d.damage * D.chargeDamage, x: self.x, y: self.y, knock: 12, by: self, unblockable: D.unblockable });
       }
     });
     self.ghost = false;

@@ -38,6 +38,8 @@ export interface Key {
   aim: V3;
   fov?: number;
   roll?: number;
+  /** The second of the shot at which the camera is here. Either every key of a shot has one, or none. */
+  at?: number;
 }
 export interface Shot {
   /** How many seconds it lasts. */
@@ -109,7 +111,7 @@ export abstract class Film {
   }
 
   protected shake(power: number, buzz = power > 5): void {
-    if (settings.shake) this.quake = Math.max(this.quake, power);
+    this.quake = Math.max(this.quake, power * settings.shake);
     if (buzz) this.booth.buzz(clamp(power / 12), 120 + power * 30);
   }
   protected flash(k: number, seconds: number, colour: V3 = [1, 0.94, 0.82]): void {
@@ -127,6 +129,7 @@ export abstract class Film {
     while (i < this.shots.length - 1 && this.time >= from + this.shots[i]!.long) from += this.shots[i++]!.long;
     const s = this.shots[i]!;
     const n = s.keys.length - 1;
+    if (s.keys[0]!.at !== undefined) return this.glide(s, this.time - from);
     const e = EASE[s.ease ?? 'soft'](clamp((this.time - from) / s.long)) * n;
     const j = Math.min(Math.max(0, n - 1), Math.floor(e));
     const k = n ? e - j : 0;
@@ -149,6 +152,38 @@ export abstract class Film {
     this.lens.lean = s.lean ?? 0.3;
     this.lens.near = s.near ?? 0;
     return { eye, aim, fov: lerp(b.fov ?? 40, c.fov ?? b.fov ?? 40, k), roll: lerp(b.roll ?? 0, c.roll ?? 0, k) };
+  }
+  /** One long move without a stop: through every key at its moment, never changing speed or direction at once. */
+  private glide(s: Shot, time: number): Eye {
+    const K = s.keys;
+    let j = 0;
+    while (j < K.length - 2 && time >= K[j + 1]!.at!) j++;
+    const [b, c] = [K[j]!, K[j + 1]!];
+    const long = c.at! - b.at!;
+    const k = clamp((time - b.at!) / long);
+    const [k2, k3] = [k * k, k * k * k];
+    // How fast a number changes at a key: from the one before to the one after
+    const speed = (q: number, of: (x: Key) => number): number => {
+      const [x, y] = [K[Math.max(0, q - 1)]!, K[Math.min(K.length - 1, q + 1)]!];
+      // It starts from rest
+      return q === 0 ? 0 : ((of(y) - of(x)) / (y.at! - x.at!)) * long;
+    };
+    const go = (of: (x: Key) => number): number => (2 * k3 - 3 * k2 + 1) * of(b) + (k3 - 2 * k2 + k) * speed(j, of) + (3 * k2 - 2 * k3) * of(c) + (k3 - k2) * speed(j + 1, of);
+    const point = (of: (x: Key) => V3): V3 => [0, 1, 2].map((q) => go((x) => of(x)[q]!)) as unknown as V3;
+    let eye = point((x) => x.eye);
+    let aim = point((x) => x.aim);
+    const far = Math.hypot(...sub3(aim, eye));
+    const right = unit3(cross(sub3(aim, eye), [0, 1, 0]));
+    const w = (s.sway ?? 1) * Math.min(far, 60) * 0.0032;
+    const u = this.time;
+    eye = add3(eye, add3(mul3(right, (Math.sin(u * 0.43) + Math.sin(u * 0.71 + 1) * 0.6) * w), [0, (Math.sin(u * 0.37 + 2) + Math.sin(u * 0.83) * 0.5) * w * 0.7, 0]));
+    if (this.quake > 0.02) {
+      const q = this.quake * far * 0.0011;
+      aim = add3(aim, add3(mul3(right, (Math.sin(u * 61) + Math.sin(u * 37 + 1)) * q), [0, (Math.cos(u * 53) + Math.sin(u * 71)) * q, 0]));
+    }
+    this.lens.lean = s.lean ?? 0.3;
+    this.lens.near = s.near ?? 0;
+    return { eye, aim, fov: go((x) => x.fov ?? 40), roll: go((x) => x.roll ?? 0) };
   }
   private mood(): Mood {
     let last = this.moods[0]!;

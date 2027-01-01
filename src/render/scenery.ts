@@ -21,7 +21,9 @@ import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
 import type { Picture } from '../art/bake';
 import { toPicture } from '../core/space';
+import { enterable, type Door } from '../world/home';
 import type { GameMap, MapObject } from '../world/map';
+import { casement, rug } from '../art/home';
 import { bush, mushroom, paintMist, rock, tree, tuft, type Plant } from '../art/wilds';
 import { GLOWS } from '../art/rural';
 import type { Batch } from './batch';
@@ -764,8 +766,17 @@ export class Scenery {
     for (const s of n.parts) s.anchor.set(p.ox / p.w, p.oy / p.h);
     for (const f of p.fires) this.burn(n.o.x + f.x / TW, n.o.y + 0.02, f.y / TW, f.size);
   }
+  /** Every door of a house one can go into, in metres. */
+  readonly entries: Door[] = [];
   private house(o: MapObject): void {
     const { p, body, hot: fire } = this.picture(planOf(o));
+    const kind = enterable(o);
+    if (kind) for (const [i, d] of p.doors.entries()) {
+      const dx = (Math.round(o.x * TW) + d) / TW;
+      const dy = [0.55, 0.85, 1.15].map((q) => o.y + q).find((y) => !this.map.blocks(dx, y));
+      // Something may stand in front of it
+      if (dy) this.entries.push({ name: o.id ? String(o.id) : '', id: `${this.map.data.id}/${Math.round(o.x * 2)}.${Math.round(o.y * 2)}${i ? `.${i}` : ''}`, x: dx, y: dy, land: kind.land, size: kind.size, burning: Number(o.burn ?? 0) === 1 });
+    }
     // On the darkest nights nothing burns any more: whatever could burn has burnt
     const flames = this.map.data.city?.hurt.pitch && Number(o.burn ?? 0) > 1 ? [] : p.fires;
     const [x, y] = [Math.round(o.x * TW), Math.round(o.y * TH)];
@@ -881,6 +892,38 @@ export class Scenery {
         this.burn(o.x, o.y, Number(o.z ?? 0), String(o.size ?? 'medium') as 'medium');
         continue;
       }
+      if (o.type === 'rug') {
+        const s = new Sprite(single(rug(Number(o.w), Number(o.h), o.colours as number[], Number(o.look ?? 1))));
+        s.anchor.set(0.5);
+        s.position.set(Math.round(p.x), Math.round(p.y));
+        this.stage.ground.addChild(s);
+        continue;
+      }
+      if (o.type === 'casement') {
+        // A window in the back wall, and its light on the floor
+        const kind = String(o.light) as 'day' | 'night' | 'fire';
+        const pic = casement(Number(o.curtain), kind);
+        for (const [layer, px] of [[this.stage.sorted, pic.px], [this.stage.glow, pic.glow!]] as const) {
+          const s = new Sprite(single({ w: pic.w, h: pic.h, px }));
+          s.anchor.set(0.5, 1);
+          s.position.set(Math.round(p.x), Math.round(p.y) - 20);
+          s.zIndex = p.y + 0.4;
+          if (layer === this.stage.glow) s.blendMode = 'add';
+          layer.addChild(s);
+        }
+        this.lights.push({ x: o.x, y: o.y + 1.1, z: 0.3, r: 2.8, colour: { day: 0xc8d4d4, night: 0x5a7cae, fire: 0xff7a34 }[kind], power: kind === 'night' ? 0.5 : 0.7, flicker: kind === 'fire' ? 0.9 : 0 });
+        continue;
+      }
+      if (o.type === 'glimmer') {
+        this.lights.push({ x: o.x, y: o.y, z: Number(o.z ?? 0.5), r: Number(o.r ?? 3), colour: Number(o.colour), power: Number(o.power ?? 0.6), flicker: 0.05 });
+        continue;
+      }
+      if (o.type === 'embers') {
+        // The fire in a hearth: small flames, and light as far as the table
+        this.fires.push({ x: o.x - 0.16, y: o.y, z: Number(o.z ?? 0), size: 'small', seed: 3 }, { x: o.x + 0.2, y: o.y, z: Number(o.z ?? 0), size: 'small', seed: 8 });
+        this.lights.push({ x: o.x, y: o.y + 0.7, z: 0.5, r: 6.6, colour: 0xff9a4c, power: 1, flicker: 0.9 });
+        continue;
+      }
       if (o.type === 'smoke') {
         // A thin trail from something that has nearly stopped burning
         this.trails.push({ x: o.x, y: o.y, z: Number(o.z ?? 0) });
@@ -979,6 +1022,12 @@ export class Scenery {
       } else if (o.type === 'shrine') {
         put('shrine');
         this.lights.push({ x: o.x + 0.2, y: o.y + 0.5, z: 0.4, r: 3, colour: 0xffb060, power: 0.7, flicker: 0.6 });
+      } else if (o.type === 'home_candle') {
+        put('home_candle');
+        this.lights.push({ x: o.x, y: o.y + 0.3, z: 1.2, r: 3.6, colour: 0xffbe70, power: 0.85, flicker: 0.5 });
+      } else if (o.type === 'home_oven') {
+        put('home_oven');
+        this.lights.push({ x: o.x, y: o.y + 0.9, z: 0.5, r: 3, colour: 0xff8a40, power: 0.8, flicker: 0.6 });
       } else if (o.type === 'cards' || o.type === 'desk') {
         put(o.type);
         this.lights.push({ x: o.x + (o.type === 'desk' ? 0.7 : -1.1), y: o.y, z: 0.9, r: 3.4, colour: 0xffb868, power: 0.85, flicker: 0.5 });

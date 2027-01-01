@@ -5,6 +5,7 @@ import type { FilmId } from '../film/projector';
 import { t } from '../core/strings';
 import type { World } from '../combat/world';
 import type { Actor } from '../entities/actor';
+import type { Inmate } from './indoors';
 import type { Flags, Line } from './talk';
 
 export type Script = Generator<void, void, void>;
@@ -27,7 +28,8 @@ export interface Screen {
   /** How far the sky has torn open, for windows and light. */
   torn(k: number): void;
   music(id: string): void;
-  news(title: string, line: string, loud?: boolean): void;
+  /** `done`: something that was asked for is finished. */
+  news(title: string, line: string, loud?: boolean, done?: boolean): void;
   /** A small card for something that was found. The words are keys in data/strings.json. */
   card(icon: string, title: string, line: string): void;
   /** Moves a large thing of the scenery, such as the ship. */
@@ -95,6 +97,8 @@ export class Story {
   private talking = false;
   /** The player does not want to watch: a film hurries to its end. */
   skipped = false;
+  /** What happens to people who were found in a house and brought out of it. Without this they run off by themselves. */
+  freed: ((people: readonly Inmate[], at: Point) => void) | null = null;
   /** Everybody the chapter has called in, by a name of its own. */
   readonly who = new Map<string, Actor>();
 
@@ -109,6 +113,8 @@ export class Story {
   ) {}
 
   tick(): void {
+    // When a hard blow holds everything still for a moment, the clocks of the story stand as well
+    if (this.world.frozen) return;
     if (this.finished || this.talking) return;
     this.script ??= this.chapter(this);
     if (this.script.next().done) this.finished = true;

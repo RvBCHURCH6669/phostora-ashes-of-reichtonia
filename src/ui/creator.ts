@@ -173,6 +173,13 @@ export class Creator {
     this.draw();
   }
 
+  /** Start on a controller: on with it, from wherever one is. */
+  confirm(): void {
+    const begin = this.el.querySelector<HTMLButtonElement>('.cover .cbegin');
+    if (begin) return begin.click();
+    if (this.el.querySelector('.cover')) return;
+    this.done();
+  }
   private done(): void {
     if (needsPath(this.c)) {
       this.open('class');
@@ -208,6 +215,8 @@ export class Creator {
       close();
       this.finish();
     };
+    // A good name is there already. Nobody needs a keyboard to begin
+    field.value = randomName(this.c, random);
     field.onkeydown = (e) => {
       e.stopPropagation();
       if (e.key === 'Enter') go();
@@ -218,7 +227,11 @@ export class Creator {
       h('div', { class: 'cnamebox' }, field, button(t('creator.random'), () => (field.value = randomName(this.c, random)), 'purple')),
       h('div', { class: 'row' }, button(t('back'), () => close()), button(t('creator.begin'), go, 'crimson cbegin')),
     );
-    field.focus();
+    if (document.body.classList.contains('usingpad')) this.el.querySelector<HTMLElement>('.cover .cbegin')?.focus();
+    else {
+      field.focus();
+      field.select();
+    }
   }
 
   private presets(): void {

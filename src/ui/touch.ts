@@ -3,6 +3,7 @@ import { changeSettings, onSettings, settings, type Point } from '../core/settin
 import { t } from '../core/strings';
 import { button, h } from './dom';
 import { icon } from './icons';
+import { pageSize, size } from './size';
 
 interface ButtonSpec {
   id: string;
@@ -93,8 +94,7 @@ export class TouchControls {
   }
 
   private put(el: HTMLElement, p: Point): void {
-    const w = innerWidth;
-    const hh = innerHeight;
+    const { w, h: hh } = pageSize();
     const x = Math.min(Math.max(p.x, 30), w - 30);
     const y = Math.min(Math.max(p.y, 30), hh - 30);
     el.style.left = `calc(${w - x}px - var(--safe-r))`;
@@ -135,13 +135,14 @@ export class TouchControls {
     let cy = 0;
     const move = (e: PointerEvent): void => {
       const reach = 50 * settings.buttonSize;
-      let x = (e.clientX - cx) / reach;
-      let y = (e.clientY - cy) / reach;
+      const [px, py] = [e.clientX / size.zoom, e.clientY / size.zoom];
+      let x = (px - cx) / reach;
+      let y = (py - cy) / reach;
       const len = Math.hypot(x, y);
       if (len > 1) {
         // The stick follows a thumb that slides too far, so it never gets lost.
-        cx = e.clientX - (x / len) * reach;
-        cy = e.clientY - (y / len) * reach;
+        cx = px - (x / len) * reach;
+        cy = py - (y / len) * reach;
         base!.style.left = `${cx}px`;
         base!.style.top = `${cy}px`;
         x /= len;
@@ -167,8 +168,8 @@ export class TouchControls {
       this.input.use('touch');
       id = e.pointerId;
       zone.setPointerCapture(id);
-      cx = e.clientX;
-      cy = e.clientY;
+      cx = e.clientX / size.zoom;
+      cy = e.clientY / size.zoom;
       base = h('div', { class: cls });
       base.style.left = `${cx}px`;
       base.style.top = `${cy}px`;
@@ -196,7 +197,7 @@ export class TouchControls {
           e.preventDefault();
           el.setPointerCapture(e.pointerId);
           const drag = (m: PointerEvent): void => {
-            const p = { x: Math.round(innerWidth - m.clientX), y: Math.round(innerHeight - m.clientY) };
+            const p = { x: Math.round((innerWidth - m.clientX) / size.zoom), y: Math.round((innerHeight - m.clientY) / size.zoom) };
             settings.touchLayout = { ...settings.touchLayout, [id]: p };
             this.put(el, p);
           };

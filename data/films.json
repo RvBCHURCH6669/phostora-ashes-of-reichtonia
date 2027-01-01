@@ -1,5 +1,6 @@
 {
-  "note": "The great films. 'hold' is how many seconds Skip has to be held. 'units' says how many are on screen, by what draws them: 'low' for low graphics, 'phone' for phones and tablets, then medium and high on a PC. 'far' are those who are only seen from a distance; they cost nearly nothing. Every name under 'units' belongs to one film.",
+  "note": "The great films. No film can be skipped. 'hold' is how many seconds the hidden fast-forward has to be held, which only exists with ?debug in the address. 'scene' is how long a scene on the map may go on without a word, in seconds; after three times that it is ended. 'units' says how many are on screen, by what draws them: 'low' for low graphics, 'phone' for phones and tablets, then medium and high on a PC. 'far' are those who are only seen from a distance; they cost nearly nothing. Every name under 'units' belongs to one film.",
+  "scene": 40,
   "hold": 0.8,
   "units": {
     "dawn": {
@@ -99,6 +100,12 @@
       }
     },
     "tripolis": {
+      "refugees": {
+        "low": 320,
+        "phone": 620,
+        "medium": 900,
+        "high": 1500
+      },
       "houses": {
         "low": 420,
         "phone": 760,

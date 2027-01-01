@@ -2,6 +2,7 @@ import { hash2, Rng } from '../core/rng';
 import type { GameMap } from '../world/map';
 import type { Picture } from './bake';
 import { dim, mix } from './colour';
+import { homeWall } from './home';
 import { clouds } from './noise';
 
 /** One square metre on the picture: 16 wide and 12 tall. */
@@ -55,10 +56,25 @@ export interface Theme {
   cliff?: boolean;
   /** It snows. */
   snow?: boolean;
+  /** The rooms of ordinary people: what their walls are made of. */
+  face?: 'timber' | 'stone' | 'lime';
   /** Carpets of another colour than red. */
   runner?: readonly [number, number, number];
 }
 export const THEMES: Record<string, Theme> = {
+  /** Inside the houses of Reichtonia, of Brandaria, and of Aeriador. */
+  home_reichtonia: {
+    slabs: [0x6a6468, 0x746c6c, 0x605a5e], joint: 0x2c2628, brick: 0x6a5a50, wall: 0xc8b48c, ledge: 0x6a4a34, top: 0x120e0d,
+    ambient: [0.34, 0.33, 0.36], wallHeight: 52, face: 'timber',
+  },
+  home_brandaria: {
+    slabs: [0x6c6e68, 0x787a72, 0x60625e], joint: 0x282a28, brick: 0x6a6a64, wall: 0x8c8a82, ledge: 0x5a4636, top: 0x0f1110,
+    ambient: [0.32, 0.35, 0.35], wallHeight: 50, face: 'stone',
+  },
+  home_aeriador: {
+    slabs: [0xb0a8a4, 0xbcb4ae, 0xa49c9a], joint: 0x6a6468, brick: 0xa8a4b0, wall: 0xdcd6cc, ledge: 0x9a8a70, top: 0x16161c,
+    ambient: [0.46, 0.46, 0.5], wallHeight: 52, face: 'lime',
+  },
   dungeon: {
     slabs: [0x7c6fa8, 0x8d7aa2, 0x71659a],
     joint: 0x2a2140,
@@ -592,6 +608,10 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
               // A lip of snow that hangs over, then rock
               const lip = theme.snow ? 3 + clouds((gx + x) * 0.12, 5, seed, 2) * 9 : 0;
               dot(p, X + x, TH + y, y < lip ? mix(0xdfe6f2, 0xaab6d0, y / 12) : cliffColour(gx + x, y + cy * 40, theme.wall, seed, y / H));
+              continue;
+            }
+            if (theme.face && H > 20) {
+              dot(p, X + x, TH + y, y < 3 ? dim(theme.ledge, y ? 0.7 : 1.15) : homeWall(theme.face, gx + x, y, H, theme.wall, seed));
               continue;
             }
             let c = brickColour(gx + x, y, theme.wall, seed, theme.block, !!theme.rim);

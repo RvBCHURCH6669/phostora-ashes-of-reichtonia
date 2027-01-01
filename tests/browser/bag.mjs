@@ -4,7 +4,7 @@ import { check, finish, open } from './driver.mjs';
 const size = process.argv[2] ?? 'desktop';
 const g = await open(size);
 const { page } = g;
-await g.click('The Proving Ground');
+await g.place('The Proving Ground');
 await g.press(page.locator('.card').first());
 await page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 90000 });
 await page.evaluate(() => {

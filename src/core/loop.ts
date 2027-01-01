@@ -35,6 +35,10 @@ export class Loop {
     requestAnimationFrame(this.frame);
   }
   private was = 0;
+  /** Something broke. Once it has been dealt with, `start` goes on. */
+  get stopped(): boolean {
+    return !this.running;
+  }
 
   private readonly frame = (now: number): void => {
     if (!this.running) return;

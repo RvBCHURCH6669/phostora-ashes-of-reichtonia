@@ -479,12 +479,13 @@ class BossBrain implements Brain {
   private *attack(name: string, a: BossAttack, self: Actor, world: World, t: Actor, haste: number): Script {
     const n = (key: string): number => Number(a[key]);
     const windup = a.warning / haste;
+    const unblockable = a.unblockable === true;
     const flush = (left: number): void => void (self.flush = 1 - left / windup);
     switch (name) {
       case 'bite': {
         self.angle = toward(self, t);
         self.play('windup');
-        world.warn({ shape: 'cone', x: self.x, y: self.y, angle: self.angle, length: n('reach'), spread: n('spreadDegrees') * RAD, windup, damage: n('damage'), knock: n('knock'), owner: self, linger: 0.12 });
+        world.warn({ shape: 'cone', x: self.x, y: self.y, angle: self.angle, length: n('reach'), spread: n('spreadDegrees') * RAD, windup, damage: n('damage'), knock: n('knock'), owner: self, unblockable, linger: 0.12 });
         yield* this.wait(windup, flush);
         self.play('attack', 1, true);
         self.clipT = 0.1;
@@ -498,7 +499,7 @@ class BossBrain implements Brain {
         // One blow with something as long as a cart, straight ahead
         self.angle = toward(self, t);
         self.play('windup');
-        world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: n('length'), width: n('width'), windup, damage: n('damage'), knock: n('knock'), owner: self, linger: 0.15 });
+        world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: n('length'), width: n('width'), windup, damage: n('damage'), knock: n('knock'), owner: self, unblockable, linger: 0.15 });
         yield* this.wait(windup, flush);
         self.flush = 0;
         self.play('attack', 1, true);
@@ -529,7 +530,7 @@ class BossBrain implements Brain {
         if (world.rng.chance(0.5)) self.say(this.line('charge', world), 1.4);
         const speed = n('speed') * haste;
         const run = n('length') / speed;
-        world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: n('length'), width: n('width'), windup, damage: 0, owner: self, linger: run * 0.8 });
+        world.warn({ shape: 'lane', x: self.x, y: self.y, angle: self.angle, length: n('length'), width: n('width'), windup, damage: 0, owner: self, unblockable, linger: run * 0.8 });
         yield* this.wait(windup, flush);
         self.flush = 1;
         self.ghost = true;
@@ -545,7 +546,7 @@ class BossBrain implements Brain {
             // Thrown aside, not along, so one mistake does not turn into two.
             const off = Math.sign(turnTo(self.angle, toward(self, b))) || 1;
             const out = self.angle + (off * Math.PI) / 2.4;
-            world.strike(b, { amount: n('damage'), x: b.x - Math.cos(out), y: b.y - Math.sin(out), knock: n('knock'), by: self });
+            world.strike(b, { amount: n('damage'), x: b.x - Math.cos(out), y: b.y - Math.sin(out), knock: n('knock'), by: self, unblockable });
           }
           if (world.rng.chance(0.3)) world.emit({ type: 'stomp', x: self.x, y: self.y, r: 1 });
           const [x, y] = [self.x, self.y];
@@ -576,7 +577,7 @@ class BossBrain implements Brain {
           if (world.map.blocks(x, y)) continue;
           const seed = world.rng.int(0, 9999);
           world.warn({
-            shape: 'circle', x, y, r: n('radius'), windup, damage: n('damage'), knock: 3, owner: self, element: 'fire',
+            shape: 'circle', x, y, r: n('radius'), windup, damage: n('damage'), knock: 3, owner: self, unblockable, element: 'fire',
             land: (w) => {
               w.emit({ type: 'burst', x, y, r: n('radius') });
               w.hazards.push({ kind: 'patch', x, y, r: n('radius') * 0.8, left: n('burnFor'), damage: n('burnDamage'), next: 0.4, seed });
@@ -590,7 +591,7 @@ class BossBrain implements Brain {
       case 'breath': {
         self.angle = toward(self, t);
         self.play('cast');
-        world.warn({ shape: 'cone', x: self.x + Math.cos(self.angle) * 1.6, y: self.y + Math.sin(self.angle) * 1.6, angle: self.angle, length: n('length'), spread: n('spreadDegrees') * RAD, windup, damage: 0, owner: self, linger: n('lasts') });
+        world.warn({ shape: 'cone', x: self.x + Math.cos(self.angle) * 1.6, y: self.y + Math.sin(self.angle) * 1.6, angle: self.angle, length: n('length'), spread: n('spreadDegrees') * RAD, windup, damage: 0, owner: self, unblockable, linger: n('lasts') });
         yield* this.wait(windup, flush);
         self.flush = 0;
         let next = 0;
@@ -614,7 +615,7 @@ class BossBrain implements Brain {
       case 'ring':
       case 'doubleRing': {
         self.play('windup');
-        world.warn({ shape: 'circle', x: self.x, y: self.y, r: n('stomp'), windup, damage: n('damage'), knock: 9, owner: self });
+        world.warn({ shape: 'circle', x: self.x, y: self.y, r: n('stomp'), windup, damage: n('damage'), knock: 9, owner: self, unblockable });
         yield* this.wait(windup, flush);
         self.play('attack', 1, true);
         for (let i = 0; i < n('count'); i++) {
@@ -631,7 +632,7 @@ class BossBrain implements Brain {
         self.play('windup');
         const x = self.x + Math.cos(self.angle) * 2.4;
         const y = self.y + Math.sin(self.angle) * 2.4;
-        world.warn({ shape: 'lane', x, y, angle: self.angle, length: 5, width: n('length'), windup, damage: 0, owner: self });
+        world.warn({ shape: 'lane', x, y, angle: self.angle, length: 5, width: n('length'), windup, damage: 0, owner: self, unblockable });
         yield* this.wait(windup, flush);
         self.play('attack', 1, true);
         world.emit({ type: 'shake', power: 3 });
@@ -649,7 +650,7 @@ class BossBrain implements Brain {
         // It burns as far as the first wall
         let length = 1;
         while (length < n('length') && !world.map.stopsShots(x + c * length, y + k * length)) length += 0.5;
-        world.warn({ shape: 'lane', x, y, angle: self.angle, length, width: n('width'), windup, damage: 0, owner: self, linger: n('lasts') });
+        world.warn({ shape: 'lane', x, y, angle: self.angle, length, width: n('width'), windup, damage: 0, owner: self, unblockable, linger: n('lasts') });
         yield* this.wait(windup, flush);
         self.flush = 0;
         world.emit({ type: 'shake', power: 4 });

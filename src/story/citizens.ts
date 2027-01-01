@@ -152,7 +152,7 @@ export class Work {
     } else if (kind === 'forge') {
       const p = this.people[0];
       if (p && beat % 0.8 < TICK) p.play('attack', 1.1, true);
-      if (p && beat % 0.8 > 0.2 && beat % 0.8 < 0.2 + TICK) w.emit({ type: 'block', actor: p });
+      if (p && beat % 0.8 > 0.2 && beat % 0.8 < 0.2 + TICK) w.emit({ type: 'block', actor: p, angle: p.angle, parry: false });
     } else if (kind === 'play') {
       this.people.forEach((p, i) => {
         const q = this.clock * 1.5 + i * 0.55;

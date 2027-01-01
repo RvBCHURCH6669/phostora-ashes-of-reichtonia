@@ -53,6 +53,7 @@ function lancet(s: Site, x: number, y: number, w: number, h: number): void {
   }
 }
 function door(s: Site, x: number, w: number, h: number): void {
+  s.entry(x + w / 2, 0);
   for (let j = 0; j < h; j++) for (let i = -2; i < w + 2; i++) {
     const top = h - (w / 2 - Math.sqrt(Math.max(0, (w / 2 + 0.6) ** 2 - (i + 0.5 - w / 2) ** 2)));
     if (j > top + 2) continue;

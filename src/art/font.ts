@@ -80,6 +80,35 @@ export function words(text: string, tone: Tone): Texture {
   return finish(canvas, key);
 }
 
+/** One word in the letters of the titles, `px` screen pixels high: for what has to look like an event, not like a number. */
+export function engraved(text: string, tone: Tone, px: number): Texture {
+  const key = `cut|${tone}|${px}|${text}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  const font = `700 ${px}px Cinzel, serif`;
+  const edge = Math.max(2, Math.round(px / 7));
+  let g = canvas.getContext('2d')!;
+  g.font = font;
+  canvas.width = Math.ceil(g.measureText(text).width) + edge * 2 + 2;
+  canvas.height = Math.ceil(px * 1.15) + edge * 2;
+  g = canvas.getContext('2d')!;
+  g.font = font;
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = edge * 2;
+  g.strokeStyle = '#0b0a10';
+  const [x, y] = [edge + 1, canvas.height / 2 + px * 0.06];
+  g.strokeText(text, x, y);
+  const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
+  const light = g.createLinearGradient(0, y - px / 2, 0, y + px / 2);
+  light.addColorStop(0.25, css(TONES[tone][0]));
+  light.addColorStop(0.8, css(TONES[tone][1]));
+  g.fillStyle = light;
+  g.fillText(text, x, y);
+  return finish(canvas, key);
+}
+
 /** A pale speech box with a little tail. */
 export function speech(text: string): Texture {
   const key = `say|${text}`;
@@ -97,17 +126,17 @@ export function speech(text: string): Texture {
   canvas.width = w;
   canvas.height = h + 3;
   const g = canvas.getContext('2d')!;
-  g.fillStyle = '#2a1636';
+  g.fillStyle = '#14110e';
   g.fillRect(1, 0, w - 2, h);
   g.fillRect(0, 1, w, h - 2);
   g.fillRect((w >> 1) - 3, h, 6, 1);
   g.fillRect((w >> 1) - 2, h + 1, 4, 1);
-  g.fillStyle = '#f6e4ef';
+  g.fillStyle = '#e8e0cc';
   g.fillRect(1, 1, w - 2, h - 2);
   g.fillRect((w >> 1) - 2, h - 1, 4, 1);
   g.fillRect((w >> 1) - 1, h, 2, 1);
-  g.fillStyle = '#d9bfd6';
+  g.fillStyle = '#bfb49a';
   g.fillRect(1, h - 2, w - 2, 1);
-  lines.forEach((line, i) => stamp(g, line, 4, 3 + i * 9, 0x4a2440));
+  lines.forEach((line, i) => stamp(g, line, 4, 3 + i * 9, 0x2e2419));
   return finish(canvas, key);
 }

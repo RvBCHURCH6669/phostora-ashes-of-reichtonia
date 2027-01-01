@@ -1,3 +1,4 @@
+import type { Inmate } from './indoors';
 import { SHIP, BOAT } from '../art/ship';
 import { TICK } from '../core/loop';
 import { settings, type Point } from '../core/settings';
@@ -162,17 +163,17 @@ export function* docks(s: Story): Script {
   const seats: [number, number][] = [[7, 2.7], [14.2, 3.2], [15, 2.9], [14, 1.4], [19.4, 2.2], [5.6, 1.3], [7.5, 1.3], [17.6, 3.1]];
   const passengers: Actor[] = [];
   const folk = new Set<Actor>();
-  const flee = (y: number): void => {
-    const hurt = w.rng.chance(D.wounded);
-    const who = hurt ? 'wounded' : w.rng.pick(CITIZENS);
+  const flee = (y: number, known?: Inmate, from?: Point): void => {
+    const hurt = known ? known.hurt : w.rng.chance(D.wounded);
+    const who = known?.who ?? (hurt ? 'wounded' : w.rng.pick(CITIZENS));
     const speed = w.rng.range(...pair(D.civilianSpeed)) * (hurt ? 0.62 : 1);
-    const x = w.rng.range(30, 34);
+    const x = from?.x ?? w.rng.range(30, 34);
     const open = boats.filter((b) => b.state === 'here' && b.coming < D.boatSeats);
     const boat = w.rng.chance(0.25) || !open.length ? null : w.rng.pick(open);
     if (boat) boat.coming++;
     const seat = boat ? boat.coming - 1 : 0;
     const edge = boat ? { x: boat.home.x + 0.8 + seat * 0.68, y: 39.6 } : { x: PLANK.x + w.rng.range(-0.3, 0.3), y: 39.4 };
-    const way = [{ x: w.rng.range(30.6, 33.4), y: 24.6 }, { x: (x + 32) / 2 + (edge.x < 32 ? -0.8 : 0.8), y: 29.5 }, { x: edge.x + (32 - edge.x) * 0.3, y: 35.4 }, { x: edge.x, y: 37.8 }, edge];
+    const way = [...(from ? [] : [{ x: w.rng.range(30.6, 33.4), y: 24.6 }]), { x: (x + 32) / 2 + (edge.x < 32 ? -0.8 : 0.8), y: 29.5 }, { x: edge.x + (32 - edge.x) * 0.3, y: 35.4 }, { x: edge.x, y: 37.8 }, edge];
     const a = w.join(who, '', 'folk', x, y, D.civilianHealth, null);
     folk.add(a);
     a.brain = new Runner(way, speed, ['Danke! Danke!', 'Gott schütze euch!', 'Don\'t look back!', 'Hilfe!'], () => {
@@ -190,6 +191,8 @@ export function* docks(s: Story): Script {
       }
     }, null, hurt ? 'limp' : 'walk');
   };
+  // Whoever is brought out of a house runs for the ship like everybody else
+  s.freed = (people, at) => people.forEach((m, i) => flee(at.y + 0.5 + (i % 2) * 0.5, m, { x: at.x + (i - people.length / 2) * 0.7, y: at.y }));
   for (let i = 0; i < D.civilians[q] * 0.6; i++) flee(w.rng.range(14, 23));
   s.meanwhile((function* (): Script {
     let next = 0.4;

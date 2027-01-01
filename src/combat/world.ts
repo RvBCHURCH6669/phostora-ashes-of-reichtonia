@@ -15,7 +15,7 @@ import { makePet, rise } from '../entities/pets';
 import type { GameMap } from '../world/map';
 import { Flow } from '../world/flow';
 import { afterArmour } from './stats';
-import { afflict, paceOf, tickStatus } from './status';
+import { afflict, paceOf, stun, tickStatus } from './status';
 import { spill, tickDrops, type Drop } from './loot';
 import { tickHazards, warning, type Hazard, type NewWarning, type Warning } from './hazards';
 
@@ -32,6 +32,8 @@ export interface Hit {
   kind?: Element;
   /** Goes straight through armour. */
   pierce?: boolean;
+  /** Too big for any shield. Fire and magic never stop at one anyway. */
+  unblockable?: boolean;
 }
 
 export interface Shot {
@@ -115,7 +117,10 @@ export type WorldEvent =
   | { type: 'shotEnd'; x: number; y: number; angle: number; kind: Shot['kind']; element: Element }
   | { type: 'death'; actor: Actor }
   | { type: 'roll'; actor: Actor }
-  | { type: 'block'; actor: Actor }
+  /** A shield was in the way: where the blow came from, and whether it was turned back on whoever struck it. */
+  | { type: 'block'; actor: Actor; angle: number; parry: boolean }
+  /** Something no shield can stop is about to come from this one. */
+  | { type: 'danger'; actor: Actor }
   | { type: 'heal'; actor: Actor; amount: number }
   | { type: 'shake'; power: number }
   | { type: 'stomp'; x: number; y: number; r: number }
@@ -234,6 +239,18 @@ export class World {
   calm = 99;
   /** A very short freeze that makes heavy hits feel heavy. */
   private stop = 0;
+  private held0 = -9;
+  /** Everything holds its breath for so many updates. Not again at once, or a crowd would turn into glue. */
+  /** What was pressed while everything stood still. */
+  private readonly kept = new Set<Intent['pressed'] extends ReadonlySet<infer A> ? A : never>();
+  get frozen(): boolean {
+    return this.stop > 0;
+  }
+  pause(updates: number): void {
+    if (updates <= this.stop || this.time - this.held0 < tuning.feel.gap) return;
+    this.stop = updates;
+    this.held0 = this.time;
+  }
   private nextId = 1;
   god = false;
   /** The ranger's animal. */
@@ -242,6 +259,8 @@ export class World {
   readonly fires: Point[];
   /** Things and people the hero can use when close: talk, open, pick up. */
   uses: Use[] = [];
+  /** Doors of houses one can go into. Anything else close by comes first. */
+  doors: Use[] = [];
   /** What the camera looks at instead of the hero. */
   lookAt: Point | null = null;
   /** A wall of hellfire across the whole place that creeps south. Everybody north of it burns. */
@@ -401,6 +420,12 @@ export class World {
       near = d;
       best = u;
     }
+    if (!best) for (const u of this.doors) {
+      const d = Math.hypot(u.x - this.hero.x, u.y - this.hero.y);
+      if (d > u.r || d > near) continue;
+      near = d;
+      best = u;
+    }
     return best ?? (this.canRest ? { x: 0, y: 0, r: 0, label: 'rest.prompt', act: () => this.hero.rest(this) } : null);
   }
   /** Lets a body that was made elsewhere into the world. */
@@ -507,6 +532,7 @@ export class World {
   warn(w: NewWarning): Warning {
     const made = warning(w);
     this.warnings.push(made);
+    if (made.unblockable && made.owner && made.owner.team === 'demon') this.emit({ type: 'danger', actor: made.owner });
     return made;
   }
 
@@ -544,10 +570,29 @@ export class World {
     if (!hit.quiet && !hit.pierce && target.brain?.guard) amount *= target.brain.guard(target, angle + Math.PI);
     if (target.stunned > 0) amount *= 1 + (bosses[target.kind]?.stunBonus ?? 0.5);
     let knock = hit.knock;
-    if (isHero && !hit.quiet && this.hero.tryBlock(this, angle + Math.PI)) {
-      amount *= 1 - tuning.block.reduction;
-      knock *= 0.35;
-      this.emit({ type: 'block', actor: target });
+    if (isHero && !hit.quiet && !hit.pierce && !hit.unblockable && kind === 'blow') {
+      const B = tuning.block;
+      const how = this.hero.tryBlock(this, angle + Math.PI);
+      if (how === 'block' || how === 'parry') {
+        // Nothing gets through. Both of them feel it in their arms
+        const parry = how === 'parry';
+        target.kx += Math.cos(angle) * knock * 0.3;
+        target.ky += Math.sin(angle) * knock * 0.3;
+        const a = hit.by;
+        if (a?.alive && !a.boss && !a.riding && a.gap(target.x, target.y) < B.reach) {
+          const push = (parry ? B.parryPush : B.push) / a.weight;
+          a.kx -= Math.cos(angle) * push;
+          a.ky -= Math.sin(angle) * push;
+          if (parry) stun(this, a, B.parryStagger);
+        }
+        this.emit({ type: 'block', actor: target, angle: angle + Math.PI, parry });
+        target.alert = true;
+        return 0;
+      }
+      if (how === 'dull') {
+        amount *= 1 - B.reduction;
+        knock *= 0.35;
+      }
     }
     amount = Math.max(1, Math.round(hit.pierce ? amount : afterArmour(amount, target.armour * (1 - (hit.by?.data?.pierce ?? 0)))));
     if (isHero && this.god) amount = 0;
@@ -566,7 +611,8 @@ export class World {
     this.emit({ type: 'hit', target, amount, crit: hit.crit ?? false, quiet: hit.quiet ?? false, x: target.x, y: target.y, angle, mine: isHero || (!!hit.by && (hit.by === this.hero || hit.by === this.pet)) });
     if (!hit.quiet) {
       if (isHero) this.emit({ type: 'shake', power: clamp(amount / 9, 1.2, 5) });
-      if (hit.crit || (isHero && amount > 15)) this.stop = 3;
+      if (hit.crit && hit.by === this.hero) this.pause(tuning.feel.crit);
+      else if (isHero && amount > this.hero.maxHp * tuning.feel.hard) this.pause(tuning.feel.hurt);
     }
     target.alert = true;
     if (amount > 0) target.brain?.hurt?.(target, this, amount);
@@ -615,8 +661,12 @@ export class World {
     if (this.stop > 0) {
       this.stop--;
       // Button presses during the freeze are kept, not lost.
-      if (intent.pressed.has('dodge')) this.hero.wantDodge = 0.15;
+      for (const a of intent.pressed) this.kept.add(a);
       return;
+    }
+    if (this.kept.size) {
+      intent = { ...intent, pressed: new Set([...this.kept, ...intent.pressed]) };
+      this.kept.clear();
     }
     this.time += TICK;
     this.lanternLeft = Math.max(0, this.lanternLeft - TICK);
@@ -827,7 +877,7 @@ export class World {
         for (const a of this.actors) {
           if (gone || !a.alive || a.team === s.team || a.team === 'folk' || (a.team === 'wild' && s.by !== this.hero) || a.gap(s.x, s.y) > 0.16) continue;
           if (s.by === this.hero) this.hero.land(this, a, s.damage, s.knock, s.x - s.vx, s.y - s.vy, { element: s.element, spell: s.spell, ranged: true });
-          else this.strike(a, { amount: s.damage, x: s.x - s.vx, y: s.y - s.vy, knock: s.knock, by: s.by });
+          else if (!this.strike(a, { amount: s.damage, x: s.x - s.vx, y: s.y - s.vy, knock: s.knock, by: s.by, kind: s.element })) s.cut = undefined;
           if (s.cut && a.alive) afflict(this, a, 'bleeding', s.cut.time, s.cut.power, s.by);
           struck = a;
           if (s.through) {

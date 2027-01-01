@@ -28,10 +28,19 @@ describe('the hero', () => {
   it('blocks from the front but not from behind', () => {
     const { world: w } = arena('fighter');
     const h = w.hero;
-    w.tick(still({ aim: { x: 1, y: 0 }, block: true }), false);
-    const front = w.strike(h, { amount: 40, x: h.x + 2, y: h.y, knock: 0, by: null });
-    const back = w.strike(h, { amount: 40, x: h.x - 2, y: h.y, knock: 0, by: null });
-    expect(front).toBeLessThan(back * 0.5);
+    for (let i = 0; i < 20; i++) w.tick(still({ aim: { x: 1, y: 0 }, block: true }), false);
+    const from = (x: number): number => {
+      let sum = 0;
+      for (let i = 0; i < 40; i++) {
+        h.hp = h.maxHp = 9000;
+        h.stamina = h.maxStamina;
+        sum += w.strike(h, { amount: 40, x: h.x + x, y: h.y, knock: 0, by: null });
+      }
+      return sum / 40;
+    };
+    const front = from(2);
+    // The button held: three of four are stopped, and the rest loses half its force
+    expect(front).toBeLessThan(from(-2) * 0.3);
   });
   it('heals over time from a potion', () => {
     const { world: w } = arena('fighter');

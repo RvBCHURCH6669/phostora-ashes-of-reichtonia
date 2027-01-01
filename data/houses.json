@@ -1,0 +1,48 @@
+{
+  "note": "Houses one can go into. `styles`: which kinds of building, whose they are, and how large they count (1 small, 2 middle, 3 large). Gates, towers, barns, temples and everything with a scene of its own are not in this list, so they stay shut. `weights`: how likely each plan is for a house of that size. A house looks the same every time, because everything in it is drawn from its place on the map.",
+  "styles": {
+    "timber": ["reichtonia", 2], "row": ["reichtonia", 2], "insula": ["reichtonia", 3], "farmhouse": ["reichtonia", 2], "cottage": ["reichtonia", 1], "homestead": ["reichtonia", 3], "bakehouse": ["reichtonia", 2],
+    "blackhouse": ["brandaria", 2], "croft": ["brandaria", 1], "tenement": ["brandaria", 3], "land": ["brandaria", 3], "forestair": ["brandaria", 2], "closehouse": ["brandaria", 2], "cagework": ["brandaria", 2],
+    "townhouse": ["aeriador", 2], "villa": ["aeriador", 3]
+  },
+  "weights": { "1": { "cottage": 0.8, "two": 0.2, "large": 0 }, "2": { "cottage": 0.3, "two": 0.55, "large": 0.15 }, "3": { "cottage": 0, "two": 0.3, "large": 0.7 } },
+  "reach": 1.25,
+  "fade": 0.3,
+  "rescue": { "share": 0.34, "foes": 0.16, "kinds": ["imp", "imp", "hell_thrall"], "most": 2, "hear": 9, "cryEvery": [3.4, 6], "trust": 1.1, "fire": { "damage": 2, "spots": [4, 7] } },
+  "parties": [
+    { "who": ["citizen_b", "city_boy"], "hides": false },
+    { "who": ["citizen_a", "citizen_d"], "hides": true },
+    { "who": ["citizen_c"], "hurt": true },
+    { "who": ["farm_woman", "city_boy", "farm_elder"], "hides": true },
+    { "who": ["citizen_e"], "hides": true },
+    { "who": ["citizen_d", "citizen_c"], "hurt": true },
+    { "who": ["farm_elder"], "hurt": true },
+    { "who": ["citizen_b", "citizen_a", "city_boy"], "hides": false }
+  ],
+  "fallback": ["citizen_a", "citizen_b", "citizen_c"],
+  "home": { "share": 0.5, "most": 2, "refill": 1.2 },
+  "loot": { "note": "What a cupboard or a chest may hold. `coins` from and to, and the chance for each other thing.", "stores": [1, 3], "empty": 0.3, "coins": [3, 14], "potion": 0.14, "goods": { "bread": 0.2, "cheese": 0.14, "apple": 0.18, "smoked_fish": 0.08, "linen_cloth": 0.1 } },
+  "layouts": {
+    "cottage": {
+      "rows": ["#############", "#qqqqqqqqqqq#", "#qqqqqqqqqqq#", "#qqqqqqqqqqq#", "#qqqqqqqqqqq#", "#qqqqqqqqqqq#", "#qqqqqqqqqqq#", "#####qqq#####", "     qqq     "],
+      "door": [6.5, 7.5], "hearth": [[8.6, 1.42]], "bed": [[2.0, 2.4]], "wall": [[4.3, 1.36], [11.3, 1.36]], "window": [6.2, 10.35], "table": [[7.6, 4.5]], "rug": [[7.6, 4.7, 3.8, 2.6]],
+      "side": [[1.5, 4.9], [1.5, 6.3], [11.4, 3.4], [11.4, 5.0], [11.4, 6.3]], "people": [[4.2, 3.6], [10.1, 6.1], [3.5, 6.0], [10, 3.0]]
+    },
+    "two": {
+      "rows": ["##################", "#qqqqqqqqqq#qqqqq#", "#qqqqqqqqqq#qqqqq#", "#qqqqqqqqqqqqqqqq#", "#qqqqqqqqqqqqqqqq#", "#qqqqqqqqqq#qqqqq#", "#qqqqqqqqqq#qqqqq#", "#####qqq##########", "     qqq          "],
+      "door": [6.5, 7.5], "hearth": [[5.6, 1.42]], "bed": [[13.1, 2.4], [16.3, 2.4]], "wall": [[2.0, 1.36], [9.0, 1.36]], "window": [3.6, 7.4, 14.7], "table": [[5.2, 4.4]], "rug": [[5.2, 4.6, 3.8, 2.6], [14.7, 4.5, 2.4, 1.8]],
+      "side": [[1.5, 3.6], [1.5, 5.2], [1.5, 6.3], [10.4, 5.5], [10.4, 6.5], [16.5, 5.3], [16.5, 6.4], [12.6, 6.4]], "people": [[8.7, 3.6], [14.8, 5.4], [3.2, 6.1], [14.7, 3.4]]
+    },
+    "large": {
+      "rows": ["######################", "#qqqqqqqqqqqq#qqqqqqq#", "#qqqqqqqqqqqq#qqqqqqq#", "#qqqqqqqqqqqq#qqqqqqq#", "#qqqqqqqqqqqq#qqqqqqq#", "#qqqqqqqqqqqq###qqq###", "#qqqqqqqqqqqqqqqqqqqq#", "#qqqqqqqqqqqqqqqqqqqq#", "#qqqqqqqqqqqqqqqqqqqq#", "#qqqqqqqqqqqqqqqqqqqq#", "########qqq###########", "        qqq           "],
+      "door": [9.5, 10.5], "hearth": [[6.2, 1.42]], "bed": [[15.1, 2.4], [20.3, 2.4]], "wall": [[2.2, 1.36], [9.4, 1.36], [11.7, 1.36]], "window": [4.2, 8.0, 17.6], "table": [[5.4, 5.4]], "rug": [[5.4, 5.6, 4.6, 3.2], [17.6, 3.3, 2.6, 1.9]],
+      "kitchen": [[20.0, 6.45]], "oven": [[14.0, 6.75]],
+      "side": [[1.5, 3.4], [1.5, 5.2], [1.5, 7.4], [1.5, 9.3], [20.5, 8.2], [20.5, 9.3], [13.6, 9.3], [12.3, 3.4], [20.4, 4.4]], "people": [[9.8, 6.4], [17.6, 3.9], [3.5, 8.7], [17.8, 8.3], [11.2, 3.6]]
+    }
+  },
+  "lands": {
+    "reichtonia": { "floor": "q", "wall": ["home_dresser", "home_cupboard", "home_loom", "shelf", "home_dresser"], "side": ["barrel", "sacks", "pots", "chest", "home_wheel", "home_tub", "crate", "bucket", "home_cradle", "woodpile", "home_game_1", "chest"], "rugs": [["#6e2a2a", "#a8905a", "#4a5a50"], ["#3a4a5a", "#9a8a68", "#7a3430"], ["#5a4a2c", "#8a7a58", "#3a4438"]], "curtains": ["#7a2e2e", "#3c5464", "#7a6a3a", "#4c5a3c"] },
+    "brandaria": { "floor": ".", "wall": ["home_cupboard", "home_loom", "home_dresser", "home_loom", "shelf"], "side": ["peat", "barrel", "sacks", "home_wheel", "chest", "pots", "home_game_0", "home_tub", "bucket", "home_cradle", "crate", "chest"], "rugs": [["#1e4a34", "#8a8468", "#a8842c"], ["#3a3a44", "#7c7a6c", "#1e4a34"], ["#5a3a24", "#948662", "#2c4a3a"]], "curtains": ["#1e5038", "#5a4a30", "#4a3a44", "#6a6a50"] },
+    "aeriador": { "floor": ".", "wall": ["home_dresser", "shelf", "shelf", "home_cupboard", "home_loom"], "side": ["pots", "flowers_0", "flowers_1", "chest", "barrel", "home_game_0", "home_wheel", "home_cradle", "sacks", "home_tub", "chest"], "rugs": [["#2a4a8a", "#c0b494", "#c8a04a"], ["#4a6a8a", "#b8ac90", "#7a3a3a"], ["#2a5a6a", "#b4a888", "#d0b060"]], "curtains": ["#2c52a0", "#a84a3a", "#c8a050", "#4a8a9a"] }
+  }
+}

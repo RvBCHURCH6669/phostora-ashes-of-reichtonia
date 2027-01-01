@@ -8,10 +8,13 @@ export interface Around {
   night: number;
   /** Is anything alive here besides demons? Crickets, birds and owls stay away from a war. */
   peace: boolean;
+  /** People who talk, far and near. */
+  people?: number;
+  rain?: number;
   /** Under the open sky. */
   outside: boolean;
 }
-type Bed = 'water' | 'wind' | 'fire' | 'crickets';
+type Bed = 'water' | 'wind' | 'fire' | 'crickets' | 'murmur' | 'rain';
 
 /** Running water, wind, a fire that eats a roof, crickets, birds, and an owl. All of it is made here, from noise and a few tones. */
 export class Nature {
@@ -22,7 +25,7 @@ export class Nature {
   private owl = 9;
   private frog = 6;
   /** What can be heard now, for the tests. */
-  readonly level: Record<Bed, number> = { water: 0, wind: 0, fire: 0, crickets: 0 };
+  readonly level: Record<Bed, number> = { water: 0, wind: 0, fire: 0, crickets: 0, murmur: 0, rain: 0 };
 
   constructor(private readonly context: () => AudioContext | null) {}
 
@@ -39,6 +42,8 @@ export class Nature {
     L.water = a ? a.water ** 1.6 * 0.5 : 0;
     L.wind = a?.outside ? 0.02 + a.wind * 0.12 : 0;
     L.fire = a ? a.fire * 0.3 : 0;
+    L.murmur = a ? (a.people ?? 0) * 0.16 : 0;
+    L.rain = a ? (a.rain ?? 0) * 0.16 : 0;
     L.crickets = a?.peace && a.outside ? Math.max(0, a.night - 0.35) * 0.09 : 0;
     const c = this.context();
     if (!c || c.state !== 'running') return;
@@ -129,6 +134,31 @@ export class Nature {
         for (let i = 0; i < 700; i++) d[at + i]! += (Math.random() * 2 - 1) * k * Math.exp(-i / 90);
       }
     }), filter('highpass', 90));
+    // A market, two streets away: many voices, and none of them can be understood
+    bed('murmur', loop(8, (d, rate) => {
+      for (let k = 0; k < 9; k++) {
+        const pitch = 92 + k * 17 + Math.random() * 20;
+        const pace = 2.3 + Math.random() * 2.2;
+        const off = Math.random() * 9;
+        let phase = 0;
+        for (let i = 0; i < d.length; i++) {
+          const t = i / rate;
+          const speaks = Math.sin(t * 0.7 + off) > -0.2 ? 1 : 0.1;
+          const beat = Math.max(0, Math.sin((t * pace + off) * 6.283)) ** 0.6;
+          phase += (pitch * (1 + 0.09 * Math.sin(t * 1.9 + off) + 0.05 * Math.sin(t * 5.3 + off))) / rate;
+          const saw = (phase % 1) * 2 - 1;
+          d[i]! += saw * beat * speaks * 0.085;
+        }
+      }
+    }), filter('bandpass', 430, 0.6), filter('lowpass', 1150));
+    bed('rain', loop(6, (d) => {
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.3;
+      for (let n = 0; n < 420; n++) {
+        const at = Math.floor(Math.random() * (d.length - 500));
+        const k = 0.2 + Math.random() * 0.5;
+        for (let i = 0; i < 260; i++) d[at + i]! += (Math.random() * 2 - 1) * k * Math.exp(-i / 40);
+      }
+    }), filter('highpass', 900), filter('lowpass', 7200));
     bed('crickets', loop(5.4, (d, rate) => {
       for (const [f, beat, off, k] of [[4300, 2.1, 0, 1], [4720, 1.7, 0.4, 0.7], [3900, 2.6, 0.9, 0.5]] as const) for (let i = 0; i < d.length; i++) {
         const t = i / rate + off;

@@ -40,9 +40,9 @@ await page.evaluate(() => {
   Worker.prototype.postMessage = function () {};
   window.game.director.screen.go('the_crossing', 'start');
 });
-await g.wait(5500);
+await g.wait(9000);
 check('no message while it is only slow', (await page.locator('.slow').count()) === 0);
-await page.waitForSelector('.slow', { timeout: 9000 });
+await page.waitForSelector('.slow', { timeout: 16000 });
 await g.wait(300);
 await shot('slow');
 check('the message fits the screen', await page.evaluate(() => { const r = document.querySelector('.slow .panel').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }));
@@ -55,7 +55,8 @@ check('Retry goes on from the autosave', (await page.locator('.slow, .loading').
 await page.evaluate(() => { window.game.director.tick = () => { throw new Error('a test'); }; });
 await page.waitForSelector('.error-screen', { timeout: 5000 });
 await shot('error');
-await Promise.all([page.waitForNavigation({ timeout: 20000 }), page.getByRole('button', { name: 'Go on from the last save' }).click()]);
+check('the card is friendly and says what happens next', /Something went wrong/.test(await page.locator('.error-screen').innerText()) && /Returning to your last checkpoint/.test(await page.locator('.error-screen').innerText()));
+await page.waitForSelector('.error-screen', { state: 'detached', timeout: 8000 });
 await page.waitForFunction(() => window.game?.world?.map.data.id === 'the_crossing' && window.game.mode === 'playing', null, { timeout: 40000 });
 check('after an error it goes on from the last save', true);
 check('no errors besides the one made here', g.errors.length - errors <= 1, g.errors.join(' | ').slice(0, 300));

@@ -87,6 +87,11 @@ export class Sky {
     }
   }
 
+  /** The hour of the sun, or null where there is none. */
+  get hour(): number | null {
+    const { data: land } = this.scenery.map;
+    return land.grow || this.fixed !== null || (land.open && land.outdoors) ? this.day : null;
+  }
   /** Sets the hour and the darkness at once, without a slow change. */
   set(day: number | null, dim = 1): void {
     this.fixed = day;

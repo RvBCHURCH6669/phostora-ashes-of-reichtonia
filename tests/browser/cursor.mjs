@@ -27,7 +27,7 @@ await page.evaluate(() => { window.game.director.finished = true; const h = wind
 for (let i = 0; i < 4 && !(await page.evaluate(() => window.game.mode === 'paused')); i++) { await tap('start'); await g.wait(200); }
 await page.evaluate(() => [...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Settings').click());
 await g.wait(200);
-for (const [label, pick] of [['Difficulty', 'Grim'], ['Graphics quality', 'High'], ['Graphics quality', 'Low'], ['Screen shake', 'Off'], ['Difficulty', 'Normal']]) {
+for (const [label, pick] of [['Difficulty', 'Grim'], ['Graphics quality', 'High'], ['Graphics quality', 'Low'], ['Small map', 'Off'], ['Difficulty', 'Normal']]) {
   await page.evaluate(([label, pick]) => { const row = [...document.querySelectorAll('.setting')].find((r) => r.firstChild.textContent === label); [...row.querySelectorAll('button')].find((b) => b.textContent === pick).focus(); }, [label, pick]);
   await tap('a'); await g.wait(90);
   const h = await here();

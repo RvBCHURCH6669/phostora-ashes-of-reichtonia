@@ -24,6 +24,20 @@ export function* street(s: Story): Script {
   arm(d, h.level);
   if (!s.flags.stirred) d.hp = d.maxHp;
 
+  // ---- Whoever is brought out of a house runs with the others
+  let saved = Number(s.flags.rescued ?? 0);
+  const tell = (): void => void (s.tally = saved ? [{ label: t('tally.saved'), n: saved, tone: 'good' }] : []);
+  tell();
+  s.freed = (people, at) => {
+    saved += people.length;
+    s.flags.rescued = saved;
+    tell();
+    people.forEach((m, i) => {
+      const a = w.join(m.who, '', 'folk', at.x + i * 0.6 - 0.5, at.y + 0.5, 30, new Runner([{ x: at.x + 1, y: Math.min(25, Math.max(20, at.y + 3)) }, ...[62.5, 80, 98, 103.4].filter((x) => x > at.x + 2).map((x) => ({ x, y: 22.6 }))], m.hurt ? 2.2 : 4.2, [], undefined, null, m.hurt ? 'limp' : 'walk'));
+      w.map.collide(a, a.r);
+    });
+  };
+
   // ---- Everybody who is here
   const road = (y: number): { x: number; y: number }[] => {
     const past = y < 22.4 ? 20.1 : 25.5;
@@ -93,6 +107,11 @@ export function* street(s: Story): Script {
     screen.news(t('area.tripolis_street'), t('area.tripolis_street.line'));
     yield* s.talk('street');
     s.aim('goal.docks');
+    screen.hint('house');
+    s.meanwhile((function* (): Script {
+      yield* s.wait(9);
+      screen.hint(null);
+    })());
 
     // ---- A roof comes down on the road
     yield* s.until(() => h.x > 32 && h.y > 14);

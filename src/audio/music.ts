@@ -6,6 +6,8 @@ interface Track {
   volume: number;
   /** Seconds to fade in and out, if not the usual. */
   fade?: number;
+  /** Seconds to make room for the next track, if that should be different. */
+  out?: number;
   /** Where in each file the last great swell is, in seconds. */
   peak?: Record<string, number>;
   /** What follows when it is over. Without this it starts again. */
@@ -19,7 +21,7 @@ interface Scene {
 const TRACKS = audio.tracks as Record<string, Track>;
 const SCENES = audio.scenes as Record<string, Scene>;
 /** The music files that are really there. Whatever is not on GitHub is simply missing from this list. */
-const FILES = import.meta.glob<string>('../../music/**/*.m4a', { query: '?url', import: 'default', eager: true });
+const FILES = import.meta.glob<string>('../../music/**/*.{m4a,mp3,ogg}', { query: '?url', import: 'default', eager: true });
 
 /** The addresses of a track, best one first. */
 export const filesOf = (track: string): string[] => (TRACKS[track]?.files ?? []).map((f) => FILES[`../../music/${f}`]).filter((f): f is string => !!f);
@@ -103,7 +105,7 @@ export class Music {
     const same = track === this.track || (this.track !== null && track !== null && TRACKS[track]?.then === this.track);
     if (same) return;
     this.track = track;
-    for (const d of this.decks) this.leave(d, track ? TRACKS[track]!.fade : undefined);
+    for (const d of this.decks) this.leave(d, TRACKS[d.track]?.out ?? (track ? TRACKS[track]!.fade : undefined));
     if (track) this.play(track);
   }
 
@@ -518,6 +520,10 @@ export class Music {
     return this.ctx ? this.volume : null;
   }
 
+  /** A press that the page itself hears nothing of: a button of a controller. */
+  wake(): void {
+    if (this.ctx?.state !== 'running') this.begin();
+  }
   private begin(): void {
     if (typeof AudioContext === 'undefined') return;
     if (!this.ctx) {

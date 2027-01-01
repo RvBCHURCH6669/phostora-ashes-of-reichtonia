@@ -115,7 +115,7 @@ const before = await S('(G, w, h) => ({ area: w.map.data.id, level: h.level, coi
 const saved = await page.evaluate(() => window.game.save('1'));
 check('it saves', saved === null, String(saved));
 await page.reload();
-await page.waitForSelector('.title .logo canvas', { timeout: 30000 });
+await g.again();
 await g.wait(600);
 await page.evaluate(() => window.game.go(window.game.saves.read('1')));
 await at('pass');

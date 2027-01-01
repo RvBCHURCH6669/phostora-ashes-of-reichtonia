@@ -5,8 +5,8 @@ const [size = 'phone', quality = 'medium', slow = '4', place = 'The Proving Grou
 const g = await open(size);
 await g.page.evaluate((q) => localStorage.setItem('phostora-ashes.settings', JSON.stringify({ ...JSON.parse(localStorage.getItem('phostora-ashes.settings') ?? '{}'), quality: q })), quality);
 await g.page.reload();
-await g.page.waitForSelector('.title .logo canvas');
-await g.press(g.page.getByRole('button', { name: place }));
+await g.again();
+await g.place(place);
 await g.press(g.page.locator('.card').first());
 await g.page.waitForFunction(() => window.game.mode === 'playing', null, { timeout: 60000 });
 await g.page.evaluate(() => {

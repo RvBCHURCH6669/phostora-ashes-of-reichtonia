@@ -1,11 +1,22 @@
 import { flameColour } from '../art/fire';
+import { blue, green, mix, red, rgb } from '../art/colour';
+import { cracks, clouds } from '../art/noise';
 import { h } from './dom';
 import { t } from '../core/strings';
+import { size as page } from './size';
 
-const FACE = [0x4e1028, 0x7d2424, 0xa94a24, 0xd07c34, 0xeeae5a, 0xffd994, 0xfff6dc];
-const W = 420;
-const H = 122;
+/** Ash: from the shadow in a cut to the edge that catches the light. */
+const FACE = [0x2b2a27, 0x4a4842, 0x6f6b61, 0x989285, 0xbdb6a6, 0xd9d2c1, 0xf1ebdc];
+/** What still glows under the ash. */
+const EMBER = [0x7a2408, 0xc44a12, 0xff8a2c, 0xffc870];
+const W = 430;
+const H = 134;
 const css = (c: number): string => `#${(c & 0xffffff).toString(16).padStart(6, '0')}`;
+const grey = (c: number): number => {
+  const v = red(c) * 0.34 + green(c) * 0.5 + blue(c) * 0.16;
+  return rgb(v * 1.02, v, v * 0.94);
+};
+type Dot = (x: number, y: number, c: number) => void;
 
 /** Letters as a yes-or-no grid, taken from the lettering font. */
 function letters(text: string, size: number, spacing: number, base: number): { on: Uint8Array; at: number[] } {
@@ -43,53 +54,90 @@ function depth(on: Uint8Array): Float32Array {
   return d;
 }
 
-/** The title, carved in gold: bevelled letters, a lantern in the first O and Joseph's burning sword below. */
-function paint(): HTMLCanvasElement {
-  const canvas = h('canvas', { 'aria-hidden': 'true' });
-  canvas.width = W;
-  canvas.height = H;
-  const g = canvas.getContext('2d')!;
-  const dot = (x: number, y: number, c: number): void => {
-    g.fillStyle = css(c);
-    g.fillRect(Math.round(x), Math.round(y), 1, 1);
+/** A crown with a crack down the middle and one point broken off. */
+const CROWN = [
+  '.................w...............',
+  '................www..............',
+  '......w.........wgw..............',
+  '.....www.......wwgww.............',
+  '......w........wg.gw......r......',
+  '......ww......wwg.gww....rrg.....',
+  'w.....wgw.....wgg.ggw....g.......',
+  'ww....wggw...wwgg..ggw..wg......w',
+  'wgw..wwggw..wwggg..gggwwgg.....wg',
+  'wggwwwgggwwwwgggg..gggggggg..wwgg',
+  '.wgggggggggggggg..gggggggggggggd.',
+  '.wggggdgggggdggg..ggdgggggdggggd.',
+  '.wwwwwwwwwwwwwww...wwwwwwwwwwwgd.',
+  '..dgrgdgggrggdgg..gggrggdggrgdd..',
+  '..ddddddddddddd...dddddddddddd...',
+];
+function crown(dot: Dot, X: number, Y: number): void {
+  const ink: Record<string, number> = { w: 0xe6dfce, g: 0xa79f8e, d: 0x5b564c, r: 0xa8301c };
+  const has = (x: number, y: number): boolean => (CROWN[y]?.[x] ?? '.') !== '.';
+  CROWN.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') return dot(X - 16 + x, Y + y, ink[c]!);
+    if (has(x - 1, y) || has(x + 1, y) || has(x, y - 1) || has(x, y + 1)) dot(X - 16 + x, Y + y, 0x080a09);
+  }));
+}
+
+/** The name of the game, cut into ash-grey stone that has seen fire: a cracked crown above, Joseph's sword below. The second sheet is only the ember in the edges. */
+function paint(): [HTMLCanvasElement, HTMLCanvasElement] {
+  const sheet = (cls: string): HTMLCanvasElement => {
+    const c = h('canvas', { 'aria-hidden': 'true', class: cls });
+    c.width = W;
+    c.height = H;
+    return c;
   };
-  const base = 51;
-  const { on, at } = letters(t('title.top'), 60, 2, base);
-  const has = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && on[y * W + x] === 1;
-  // Black outline, then a thick crimson side below each letter
-  g.fillStyle = '#0a0410';
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (has(x, y)) g.fillRect(x - 2, y - 2, 5, 11);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (has(x, y)) for (let k = 1; k <= 5; k++) if (!has(x, y + k)) dot(x, y + k, k < 3 ? 0x9a1238 : 0x5c0a26);
-  const d = depth(on);
-  const edge = 4.2;
-  const up = (x: number, y: number): number => Math.min(edge, d[y * W + x] ?? 0);
-  for (let y = 1; y < H - 1; y++) {
-    for (let x = 1; x < W - 1; x++) {
+  const [canvas, glow] = [sheet('ash'), sheet('embers')];
+  const pen = (c: HTMLCanvasElement): Dot => {
+    const g = c.getContext('2d')!;
+    return (x, y, colour) => {
+      g.fillStyle = css(colour);
+      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    };
+  };
+  const dot = pen(canvas);
+  const fire = pen(glow);
+  /** Carves one line of letters. `edge` is how deep the slant of the cut goes. */
+  const carve = (text: string, size: number, spacing: number, base: number, edge: number, worn: number): number[] => {
+    const { on, at } = letters(text, size, spacing, base);
+    // Time and fire have eaten at the edges, and there are cracks right through
+    const d0 = depth(on);
+    for (let i = 0; i < on.length; i++) {
+      if (!on[i]) continue;
+      const [x, y] = [i % W, (i / W) | 0];
+      if (d0[i]! < 1.6 && clouds(x * 0.34, y * 0.34, 9, 2) > (worn > 1 ? 0.63 : 0.8)) on[i] = 0;
+      if (worn > 1 && cracks(x * 0.032, y * 0.05, 5) < 0.018 && clouds(x * 0.05, y * 0.05, 2, 2) > 0.5) on[i] = 0;
+    }
+    const d = depth(on);
+    const has = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && on[y * W + x] === 1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (has(x, y)) for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [0, 2], [1, 2]] as const) if (!has(x + i, y + j)) dot(x + i, y + j, 0x060807);
+    const up = (x: number, y: number): number => Math.min(edge, d[y * W + x] ?? 0);
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       if (!has(x, y)) continue;
       const nx = up(x - 1, y) - up(x + 1, y);
       const ny = up(x, y - 1) - up(x, y + 1);
       const flat = d[y * W + x]! >= edge;
-      // Lit from the upper left. The flat middle fades from bright at the top to deep gold below.
-      let v = flat ? 0.68 - ((y - 12) / 42) * 0.26 : 0.5 + (-nx * 0.5 - ny * 0.62) * -0.36;
-      v += (((x * 7 + y * 13) % 5) - 2) * 0.012;
-      if (d[y * W + x]! < 1.2) v += -nx - ny < 0 ? 0.12 : -0.12;
+      const rough = clouds(x * 0.16, y * 0.2, 31, 3) - 0.5;
+      // Light from above. The flat face is scratched and stained
+      let v = flat ? 0.69 - ((y - base + size * 0.7) / size) * 0.24 + rough * 0.42 : 0.52 + (nx * 0.5 + ny * 0.62) * 0.34 * -1 + rough * 0.2;
+      if (cracks(x * 0.07, y * 0.09, 17) < 0.05 && worn > 1) v -= 0.24;
       dot(x, y, FACE[Math.max(0, Math.min(6, Math.round(v * 6)))]!);
+      // The ember sits in the lower edges and in the deepest cuts
+      const low = !has(x, y + 1) || !has(x + 1, y);
+      if (low && clouds(x * 0.045, y * 0.06, 77, 2) > 0.42) fire(x, y, EMBER[clouds(x * 0.09, y * 0.1, 13, 2) > 0.6 ? 3 : 2]!);
+      else if (d[y * W + x]! < 2.1 && ny < 0 && clouds(x * 0.045, y * 0.06, 77, 2) > 0.47) fire(x, y, EMBER[1]!);
     }
-  }
-  lantern(dot, Math.round(at[2]!), base - 21);
-  sword(dot, W / 2, 77);
-  // The second line, small and pale
-  const sub = letters(t('title.sub').toUpperCase(), 19, 3, 113).on;
-  g.fillStyle = '#0a0410';
-  sub.forEach((v, i) => v && g.fillRect((i % W) - 1, ((i / W) | 0) - 1, 3, 4));
-  sub.forEach((v, i) => v && dot(i % W, (i / W) | 0, ((i / W) | 0) < 106 ? 0xf6ecff : 0xc3a6f2));
-  return canvas;
-}
-
-function lantern(dot: (x: number, y: number, c: number) => void, X: number, Y: number): void {
-  const rows = ['...ggg...', '..g...g..', '..g...g..', '.kkkkkkk.', '.kGGGGGk.', '.kkkkkkk.', '.k.o.o.k.', '.kooyook.', '.koyyyok.', '.koywyok.', '.koywyok.', '.kkkkkkk.', 'kGGGGGGGk', '.kkkkkkk.'];
-  const ink: Record<string, number> = { g: 0xb88a48, G: 0xf0bd5e, k: 0x1c0c1c, o: 0xe0501e, y: 0xffb03a, w: 0xfff6c8 };
-  rows.forEach((row, y) => [...row].forEach((c, x) => ink[c] !== undefined && dot(X - 4 + x, Y - 7 + y, ink[c]!)));
+    return at;
+  };
+  crown(dot, W / 2, 1);
+  carve(t('title.sub').toUpperCase(), 19, 8, 33, 2.2, 1);
+  carve(t('title.top'), 53, 2, 82, 4.2, 2);
+  // The gold has gone dull and the steel has no light left in it
+  const old = (c: number): number => mix(mix(c, grey(c), 0.62), 0x1a1c1a, 0.34);
+  sword((x, y, c) => dot(x, y, c === INK ? 0x060807 : old(c)), W / 2, 107);
+  return [canvas, glow];
 }
 
 const INK = 0x0a0410;
@@ -160,11 +208,11 @@ export function sword(dot: (x: number, y: number, c: number) => void, cx: number
     if (h2 - a < 1.1) return STEEL[y < 0 ? 4 : 3]!;
     return STEEL[y < 0 ? 3 : 1]!;
   };
-  // Fire along the blade
+  // What is left of the fire along the blade
   for (let x = from + 100; x < from + long - 8; x++) {
     for (let y = -19; y < 0; y++) {
       const cell = Math.floor((x - from) / 13);
-      const c = flameColour((((x - from) % 13) - 6) / 5.4, -y / (13 + ((cell * 7) % 6)), cell * 3 + 2);
+      const c = flameColour((((x - from) % 13) - 6) / 5.4, -y / (9 + ((cell * 7) % 5)), cell * 3 + 2);
       if (c >= 0) dot(x, Y + y, c);
     }
   }
@@ -179,17 +227,18 @@ export function sword(dot: (x: number, y: number, c: number) => void, cx: number
 
 /** Builds the title picture at a whole number of screen pixels, so it stays crisp. */
 export function logo(): HTMLElement {
-  const el = h('h1', { class: 'logo', 'aria-label': `${t('title.top')}: ${t('title.sub')}` });
-  void document.fonts.load('900 60px Cinzel', 'PHOSTORA').then(() => {
-    const picture = paint();
+  const el = h('h1', { class: 'logo', 'aria-label': t('title.name') });
+  void document.fonts.load('900 60px Cinzel', 'REICHTONIA').then(() => {
+    const [picture, glow] = paint();
     const fit = (): void => {
+      if (!el.isConnected && picture.isConnected) return removeEventListener('resize', fit);
       const dpr = window.devicePixelRatio || 1;
-      const k = Math.max(1, Math.floor(Math.min((innerHeight * dpr * 0.38) / H, (innerWidth * dpr * 0.86) / W)));
-      picture.style.width = `${(W * k) / dpr}px`;
+      const k = Math.max(1, Math.floor(Math.min((innerHeight * dpr * 0.44) / H, (innerWidth * dpr * 0.86) / W)));
+      for (const c of [picture, glow]) c.style.width = `${(W * k) / dpr / page.zoom}px`;
     };
     fit();
     addEventListener('resize', fit);
-    el.append(picture);
+    el.append(picture, glow);
   });
   return el;
 }

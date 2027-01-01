@@ -43,11 +43,16 @@
   "map": { "cell": 2, "reveal": 11, "city": 14, "tower": 46, "pinsPerArea": 12 },
   "points": { "start": 8, "max": 15, "pool": 27, "cap": 20 },
   "dodge": { "time": 0.4, "cooldown": 0.9, "stamina": 20, "distance": 3.5, "perDexterity": 0.03, "safeFrom": 0.03, "safeTo": 0.33 },
-  "block": { "reduction": 0.75, "staminaPerHit": 14, "arcDegrees": 150, "moveSpeed": 0.5 },
+  "block": {
+    "note": "Whoever has a shield on the arm turns blows away by themselves, as long as they face them. `blockChance` of all blows from the front, plus what a better shield adds (`tiers`). `arcDegrees` is the whole width of the front. It costs `staminaPerHit`, less `perStrength` for every point of strength above average; without the stamina nothing is blocked. A blow that lands within `parryTime` seconds after the hero has turned to it is parried: whoever struck it staggers for `parryStagger` seconds. Holding the block button still helps when the shield was too slow: that blow loses `reduction`, for `heldCost` stamina.",
+    "blockChance": 0.75, "tiers": { "common": 0, "fine": 0.015, "masterwork": 0.03, "legendary": 0.05 }, "arcDegrees": 120, "staminaPerHit": 5, "perStrength": 0.06, "parryTime": 0.25, "parryStagger": 0.6, "push": 2.2, "parryPush": 4.5, "reach": 3.6,
+    "reduction": 0.5, "heldCost": 9, "moveSpeed": 0.5
+  },
   "potion": { "heal": 0.4, "time": 2, "cooldown": 8, "start": 3 },
   "revive": { "seconds": 2, "health": 0.5 },
   "sameLand": { "less": 0.15, "radius": 4 },
   "sheathe": { "away": 0.6, "draw": 0.3 },
+  "feel": { "note": "How many updates (60 a second) everything stands still when a blow lands, by its weight. `hard` is the share of the health that counts as a hard blow against the hero, `gap` the shortest time between two such moments.", "light": 2, "heavy": 4, "crit": 4, "hurt": 3, "hard": 0.07, "gap": 0.13 },
   "combat": { "calmAfter": 5, "noticeRange": 13, "aimAssistDegrees": 14 },
   "pursuit": { "start": 0.42, "always": 0.0085, "standing": 0.0125, "perMetre": 0.0034, "afterChase": 0.3, "perRescue": 0.05, "difficulty": { "story": 0.65, "normal": 1, "grim": 1.3 } },
   "march": { "stops": ["erlen", "brunnen", "lindhof", "karren", "auhof", "kornau", "muehle", "konrad", "stein", "weiher", "zwei", "hoch"], "foes": 1 },

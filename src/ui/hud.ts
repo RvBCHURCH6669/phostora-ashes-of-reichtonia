@@ -1,7 +1,7 @@
 import type { Picture } from '../art/bake';
 import { portrait } from '../art/hero';
 import type { Character } from '../core/character';
-import { bosses, levels, type GearData } from '../core/data';
+import { bosses, levels, tuning, type GearData } from '../core/data';
 import { gearPicture } from '../art/loot';
 import { t } from '../core/strings';
 import type { Action, Input } from '../core/input';
@@ -62,6 +62,8 @@ export class Hud {
   private readonly shown = new Map<string, string>();
   private denied: [number, number, number, number] = [0, 0, 0, 0];
   private readonly bars: Record<'health' | 'stamina' | 'mana', Bar>;
+  /** Beside the stamina: there is a shield on the arm, and it is paid for from this bar. */
+  private readonly shield = h('div', { class: 'guard off' }, icon('block'));
   private readonly boss: Bar;
   private readonly bossName = h('div', { class: 'boss-name' });
   private readonly level = h('div', { class: 'level' });
@@ -78,6 +80,9 @@ export class Hud {
   private readonly levelEl = h('div', { class: 'levelup', role: 'status' });
   private readonly cards = h('div', { class: 'cardstack' });
   private readonly lag = h('u', {});
+  /** Health that has just been lost. */
+  private readonly wound = h('u', {});
+  private health = -1;
   private readonly waiting: { kind: string; title: string; line: string }[] = [];
   private momentLeft = 0;
   private xpText = '';
@@ -115,6 +120,8 @@ export class Hud {
       return { el: h('div', { class: `bar ${cls}` }, fill, text), fill, text, last: '' };
     };
     this.bars = { health: bar('health'), stamina: bar('stamina'), mana: bar('mana') };
+    this.bars.stamina.el.append(this.shield);
+    this.bars.health.el.prepend(this.wound);
     this.boss = bar('boss');
     this.boss.el.prepend(this.bossName, this.lag);
     for (const [id, action] of [['attack1', 'attack1'], ['attack2', 'attack2'], ['attack3', 'attack3'], ['attack4', 'attack4'], ['attack5', 'attack5'], ['dodge', 'dodge'], ['potion', 'potion'], ['command', 'commandUse']] as const) {
@@ -140,6 +147,7 @@ export class Hud {
       this.gauges,
       h('div', { class: 'side' }, this.mapWrap, this.goal, this.cards),
       this.bannerEl,
+      this.areaEl,
       this.levelEl,
       this.note,
       this.prompt,
@@ -198,7 +206,7 @@ export class Hud {
   }
 
   /** Big messages wait their turn, so two never cover each other. */
-  moment(kind: 'level' | 'news' | 'news loud', title: string, line = ''): void {
+  moment(kind: 'level' | 'news' | 'news loud' | 'news done', title: string, line = ''): void {
     this.waiting.push({ kind, title, line });
   }
 
@@ -237,8 +245,22 @@ export class Hud {
     this.alarmEl.classList.add('on');
   }
 
-  /** The part of the city the hero is in. It stands over the goal. */
+  /** A few rays of gold behind the words: somebody has grown. */
+  flourish(): void {
+    const el = h('div', { class: 'flourish', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {}));
+    this.el.append(el);
+    setTimeout(() => el.remove(), 2200);
+  }
+  private readonly areaEl = h('div', { class: 'areaname', role: 'status' });
+  /** The part of the city the hero is in. It stands over the goal, and for two seconds in large letters. */
   where(name: string): void {
+    // Never over the great words of a chapter: then it only stands over the goal
+    if (name && name !== this.place && this.momentLeft <= 0 && !this.waiting.length) {
+      this.areaEl.textContent = name;
+      this.areaEl.classList.remove('show');
+      void this.areaEl.offsetWidth;
+      this.areaEl.classList.add('show');
+    }
     this.place = name;
     this.goalText = '';
   }
@@ -281,7 +303,19 @@ export class Hud {
     this.measure(gauges);
     const hero = world.hero;
     this.set(this.bars.health, hero.hp, hero.maxHp, `${Math.ceil(hero.hp)} / ${hero.maxHp}`);
+    const gone = this.bars.health.fill.style.transform;
+    if (this.wound.style.transform !== gone) this.wound.style.transform = gone;
+    if (hero.hp < this.health - hero.maxHp * 0.01) {
+      const { el } = this.bars.health;
+      el.classList.remove('struck');
+      void el.offsetWidth;
+      el.classList.add('struck');
+    }
+    this.health = hero.hp;
     this.set(this.bars.stamina, hero.stamina, hero.maxStamina, '');
+    this.shield.classList.toggle('off', !hero.blockChance);
+    this.shield.classList.toggle('spent', hero.stamina < tuning.block.staminaPerHit);
+    this.shield.classList.toggle('up', hero.guardUp > 0);
     this.bars.mana.el.style.display = hero.maxMana ? '' : 'none';
     if (hero.maxMana) this.set(this.bars.mana, hero.mana, hero.maxMana, '');
     const lv = String(hero.level);
@@ -345,7 +379,8 @@ export class Hud {
     this.nextMoment(dt);
     this.noteLeft -= dt;
     this.note.style.opacity = this.noteLeft > 0 ? String(Math.min(1, this.noteLeft * 3)) : '0';
-    this.map.update(world, dt);
+    // A house is not on any map
+    if (!world.map.data.home) this.map.update(world, dt);
   }
 
   /** Where the little menu of an ability should point. */

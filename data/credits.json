@@ -1,0 +1,14 @@
+{
+  "note": "The credits of the title screen, from top to bottom. A line that begins with \"* \" is set smaller. `speed` is how many points it moves in a second.",
+  "speed": 34,
+  "parts": [
+    { "title": "", "lines": ["Set in the world of Phostora."] },
+    { "title": "The world and its people", "lines": ["Game design and story by Nick."] },
+    { "title": "The making", "lines": ["Built with AI: written and coded with Claude by Anthropic."] },
+    { "title": "Music", "lines": ["Music made with Suno.", "* “An Ode to the Moon” by Strings of Eternity", "* “Grove of Slumbering Gods”, and a chant chosen by Nick", "* All other themes were calculated by the game's own tools."] },
+    { "title": "Pictures and sounds", "lines": ["Every figure, house, wall and flame is drawn by the game itself, point by point.", "Every sound of steel, wind and water is made by it as well."] },
+    { "title": "Lettering", "lines": ["Cinzel, by Natanael Gama", "* SIL Open Font License 1.1", "Alegreya Sans, by Juan Pablo del Peral for Huerta Tipográfica", "* SIL Open Font License 1.1"] },
+    { "title": "Tools", "lines": ["PixiJS", "* MIT License", "TypeScript, Vite, Vitest and Playwright", "* Apache License 2.0 and MIT License"] },
+    { "title": "", "lines": ["Hope when hope is dying.", "", "Thank you for playing."] }
+  ]
+}

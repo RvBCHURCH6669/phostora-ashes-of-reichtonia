@@ -344,9 +344,13 @@ describe('peoples', () => {
     const spent = (people: string): number => {
       const s = stage('fighter', people);
       s.run(0.1, { ...still, block: true });
-      const before = s.h.stamina;
-      s.w.strike(s.h, { amount: 5, x: 25, y: 17, knock: 0, by: null });
-      return before - s.h.stamina;
+      let spentNow = 0;
+      for (let i = 0; i < 60; i++) {
+        s.h.stamina = s.h.maxStamina;
+        s.h.hp = s.h.maxHp;
+        if (!s.w.strike(s.h, { amount: 5, x: 25, y: 17, knock: 0, by: null })) spentNow = s.h.maxStamina - s.h.stamina;
+      }
+      return spentNow;
     };
     expect(spent('reichtonian')).toBeLessThan(spent('brandari') * 0.5);
     const s = stage('ranger', 'reichtonian', 'wolf');
