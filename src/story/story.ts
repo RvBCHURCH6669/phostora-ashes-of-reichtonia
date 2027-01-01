@@ -71,8 +71,6 @@ export interface Screen {
   roar(): void;
   /** Opens or shuts the gate of a great wall. */
   doors(id: string, shut: boolean, how?: 'oak' | 'taken'): void;
-  /** A great wall comes down, from its gate outward, within so many seconds. */
-  crumble(id: string, seconds: number): void;
   /** Hooves and wheels in a hurry: 0 is silence, 1 runs for its life. */
   wheels(k: number): void;
   /** Shows one of the great films, from black to black. Calls back when it is over, or when somebody has skipped it. */

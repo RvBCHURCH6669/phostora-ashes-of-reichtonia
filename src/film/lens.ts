@@ -622,7 +622,7 @@ export class Lens {
       this.f('uLong', m.long);
       this.f('uDark', m.shadow);
       for (const c of this.crowds) if (c.visible && c.count && !c.flat) {
-        this.f('uEdge', c.edges?.[0] ?? 0, c.edges?.[1] ?? 0, c.edges ? 1 : 0, 0);
+        this.f('uEdge', c.edges?.[0] ?? -1e6, c.edges?.[1] ?? 1e6, c.edges || c.flood !== null ? 1 : 0, c.flood ?? 1e6);
         this.f('uShift', c.shift[0], c.shift[1]);
         gl.bindVertexArray(c.vao);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c.count);
@@ -640,7 +640,7 @@ export class Lens {
       this.f('uNear', this.near);
       this.tex('uShine', 1, this.shine);
       for (const c of this.crowds) if (c.visible && c.count) {
-        this.f('uEdge', c.edges?.[0] ?? 0, c.edges?.[1] ?? 0, c.edges ? 1 : 0, 0);
+        this.f('uEdge', c.edges?.[0] ?? -1e6, c.edges?.[1] ?? 1e6, c.edges || c.flood !== null ? 1 : 0, c.flood ?? 1e6);
         this.f('uShift', c.shift[0], c.shift[1]);
         gl.bindVertexArray(c.vao);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c.count);

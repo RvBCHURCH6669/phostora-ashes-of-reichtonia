@@ -132,6 +132,7 @@ export class Game {
   /** The great films: a stage of their own, with a horizon. */
   private readonly projector = new Projector(this.root, this.music, {
     music: (id) => this.music.scene(id),
+    wheels: (k) => this.music.wheels(k),
     caption: (words) => this.curtain.caption(words),
     news: (title, line) => this.hud.moment('news', title, line),
     buzz: (power, ms) => this.input.rumble?.(power, ms),
@@ -602,6 +603,7 @@ export class Game {
       // A great film that belongs to this part is built now, while nobody waits for it
       const reel = !d.flags.open && chapter?.films?.[d.checkpoint];
       if (reel) {
+        this.projector.hero = dressed(who, worn);
         await this.projector.prepare(reel, () => this.passage.moved());
         if (turn !== this.turn) return;
         this.passage.step(`the film "${reel}"`);
@@ -763,7 +765,6 @@ export class Game {
       sails: (id, set) => this.view?.scenery.sails(id, set),
       caption: (key) => this.curtain.caption(key ? t(key) : null),
       outro: (over) => this.pullBack(over),
-      crumble: (id, seconds) => this.view?.scenery.crumble(id, seconds),
       wheels: (k) => this.music.wheels(k),
       show: (film, over) => this.showFilm(film, over),
       heaven: (seconds) => this.view?.heaven(seconds),

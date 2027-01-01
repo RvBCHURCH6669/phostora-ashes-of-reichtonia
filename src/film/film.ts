@@ -1,5 +1,6 @@
 import data from '../../data/films.json';
 import type { Score } from '../audio/score';
+import type { Character } from '../core/character';
 import { handheld, settings } from '../core/settings';
 import { t } from '../core/strings';
 import type { Eye, Lens, Mood } from './lens';
@@ -9,10 +10,14 @@ import { add3, clamp, cross, lerp, mix3, mul3, smooth, sub3, unit3, type V3 } fr
 /** What a film can ask of the game around it. */
 export interface Booth {
   music(id: string): void;
+  /** Hooves and wheels in a hurry: 0 is silence, 1 runs for its life. */
+  wheels(k: number): void;
   /** Words below the picture, or nothing. */
   caption(words: string | null): void;
   /** The name of a place, in large letters. */
   news(title: string, line: string): void;
+  /** The player's hero, as they are dressed now. */
+  readonly hero: Character | null;
   /** Shakes the controller or the phone. */
   buzz(power: number, ms: number): void;
   readonly sound: Score;

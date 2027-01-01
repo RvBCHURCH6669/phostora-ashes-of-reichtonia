@@ -39,6 +39,8 @@ export class Crowd {
   flat = false;
   /** Two front lines that close in, in metres from west to east: whoever stands beyond them has fallen. */
   edges: readonly [number, number] | null = null;
+  /** How far south a flood has come: nobody is there yet beyond it. */
+  flood: number | null = null;
   /** All of them together, moved to the east and to the south by so many metres. */
   shift: readonly [number, number] = [0, 0];
   visible = true;

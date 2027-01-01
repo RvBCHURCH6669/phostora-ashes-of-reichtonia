@@ -5,8 +5,6 @@ import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Soldier } from '../entities/allies';
 import { clansman, fighter, manyOf } from './clans';
-import { flight, type Pace } from './flight';
-import { lastStand } from './lastStand';
 import { party } from './party';
 import { Column, Road } from './road';
 import type { Script, Story } from './story';
@@ -14,6 +12,13 @@ import type { Script, Story } from './story';
 const NORTH = -Math.PI / 2;
 const SOUTH = Math.PI / 2;
 const W = story.wall;
+
+/** How fast the carts roll, how fast they should roll, and how quickly the horses get there. */
+interface Pace {
+  now: number;
+  want: number;
+  step: number;
+}
 
 /** The other side of the wall: Fergus, one swig, a throw, and a flask that has to be handed on. */
 export function* theWall(s: Story): Script {
@@ -217,42 +222,30 @@ export function* theWall(s: Story): Script {
     s.look({ x: (fergus.x + at.x) / 2, y: (W.top + at.y) / 2 + 1 });
     yield* s.wait(1.15);
     screen.card('flask', 'card.flask', 'card.flask.line');
-    // ---- What the carts leave behind
-    storm = 0;
     for (const a of waves) a.gone = true;
-    pace.want = W.pace;
-    yield* lastStand(s, line, fergus, () => ({ x: last.x, y: last.y - 1.5 }), () => {
-      // While the camera is up there the carts have not come far
-      column.jump(W.flee.from);
-      pace.want = W.pace * 0.6;
-    });
-    column.jump(W.flee.from);
+    storm = 0;
+    // Saved before the film, and the film comes again for whoever goes on from here
     s.mark('flask');
   } else {
     storm = 0;
-    fergus.gone = true;
-    for (const a of line) a.gone = true;
-    for (const a of [...line, fergus]) {
-      a.team = 'folk';
-      a.brain = null;
-    }
     crew = aboard();
-    column.jump(W.flee.from);
-    pace.want = pace.now = W.pace * 0.6;
     column.seat(h, last, -1.1, 0.02, 'idle');
-    screen.film(true);
-    w.scene = true;
-    screen.music('horde');
-    screen.zoom(W.flee.zoom, 0);
-    s.look({ x: W.gate, y: W.front + 1.5 });
-    yield* s.wait(0.6);
-    screen.black(null);
+  }
+  fergus.gone = true;
+  for (const a of line) a.gone = true;
+  for (const a of [...line, fergus]) {
+    a.team = 'folk';
+    a.brain = null;
   }
   h.team = 'folk';
+  screen.film(true);
+  w.scene = true;
   screen.ahead('midstad');
 
-  // ---- Behind them the wall comes down. From here on the film runs by itself, all the way to the walls of Midstad
-  yield* flight(s, column, last, pace, { ...crew, lucian });
+  // ---- What the carts leave behind: the village, the wall, and the man who commanded it. Then there is only dust
+  screen.black('');
+  yield* s.wait(0.9);
+  yield* s.film('wall');
   for (const a of w.actors) if (a.team === 'folk' && !a.riding && a.kind !== 'wagon' && a !== h) a.gone = true;
 
   // ---- Later. Nothing moves any more but the horses
@@ -263,7 +256,8 @@ export function* theWall(s: Story): Script {
   screen.zoom(1, 0);
   screen.music('flask');
   const eye = (): void => s.look({ x: last.x - 1, y: last.y + 1.2 });
-  yield* s.wait(1, eye);
+  // From all that noise into silence, without a breath between them
+  yield* s.wait(0.35, eye);
   screen.black(null);
   yield* s.wait(1.8, eye);
   flags.flask = true;

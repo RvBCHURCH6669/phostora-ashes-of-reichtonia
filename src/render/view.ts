@@ -152,12 +152,6 @@ export class View {
     private readonly loot: LootArt,
   ) {
     this.particles = new Particles(art.dot);
-    // A piece of a great wall hits the ground: dust in every direction, and stones that fly
-    scenery.onSlab = (x, y, far) => {
-      this.shake = Math.max(this.shake, far > 1 ? 7 : 4.5);
-      for (let i = 0; i < (far > 1 ? 3 : 1); i++) if (this.clouds.length < 90) this.clouds.push({ x: x + (Math.random() - 0.5) * 2, y: y + Math.random(), r: 2.2 + Math.random() * 2, vx: (Math.random() - 0.5) * 3, vy: 1.8 + Math.random() * 3, age: 0, life: 3 + Math.random() * 2, pic: Math.floor(Math.random() * 4), turn: Math.random() * 6 });
-      if (far > 1) this.particles.burst(16, x, y, 1.2, 5.5, { tint: 0x9a92a0, tint2: 0x4a4450, fall: 13, vz: 5, life: 1.2, size: 2.6, turn: 1 });
-    };
     this.sky = new Sky(stage, scenery);
     // Where there is no war, small things fly about
     this.flutter = (scenery.map.data.grow || scenery.map.data.open) && !scenery.theme.ash ? new Flutter(stage, scenery, scenery.map) : null;

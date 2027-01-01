@@ -8,7 +8,7 @@ export const SKIN = 64;
 export const HOLES = 8;
 const NAMES = [
   'columns', 'lattice', 'ragged', 'rigging', 'oars', 'arches', 'h6', 'h7',
-  'ashlar', 'rubble', 'marble', 'white', 'blueroof', 'clayroof', 'slate', 'thatch', 'timber', 'planks', 'cobble', 'rock', 'snow', 'gold', 'plain', 'insula', 'deck', 'hull', 'sail', 'paving', 'dark', 'peak', 'dome', 'gate', 'castle', 'pediment', 'sailstag', 'paper', 'carpet', 'cloth',
+  'ashlar', 'rubble', 'marble', 'white', 'blueroof', 'clayroof', 'slate', 'thatch', 'timber', 'planks', 'cobble', 'rock', 'snow', 'gold', 'plain', 'insula', 'deck', 'hull', 'sail', 'paving', 'dark', 'peak', 'dome', 'gate', 'castle', 'pediment', 'crescent', 'paper', 'carpet', 'cloth',
 ] as const;
 export type Skin = (typeof NAMES)[number];
 export const skin = Object.fromEntries(NAMES.map((n, i) => [n, i])) as Record<Skin, number>;
@@ -157,7 +157,12 @@ const PAINT: Record<Skin, Paint> = {
     return stones(0xc2bec2, 8, 16, 6, { warm: 0xc8b698, vary: 0.14, mortar: 0.74 })(x, y);
   },
   pediment: (x, y) => (y > 56 ? 0xd8ccb4 : dim(0xe8dec8, 0.92 + clouds(x * 0.2, y * 0.2, 81, 2) * 0.16 - (Math.hypot(x - 32, y - 40) < 9 ? 0.18 : 0))),
-  sailstag: (x) => dim(Math.floor(x / 11) % 2 ? 0x2c7a48 : 0xe8dec4, 0.92 + (x % 11) * 0.012),
+  // Deep blue, with the white moon of Aeriador
+  crescent: (x, y) => {
+    const [u, v] = [x - 31.5, y - 29];
+    const moon = Math.hypot(u, v) < 17 && Math.hypot(u - 7.5, v - 2.5) > 14;
+    return dim(moon ? 0xecf2ff : 0x2f5cba, (x % 11 === 0 ? 0.84 : 0.94 + hash2(x, y >> 2, 5) * 0.08) * (y % 32 === 31 ? 0.86 : 1));
+  },
   paper: (x, y) => dim(0xe2c892, 0.82 + clouds(x * 0.09, y * 0.09, 91, 3) * 0.3),
   carpet: (x, y) => (x < 5 || x > 58 ? 0xd8a848 : dim(0x6a2436, 0.86 + ((x + y) % 8 < 2 ? 0.16 : 0))),
   cloth: (x, y) => dim(0xffffff, 0.8 + 0.2 * Math.sin(x * 0.4) + hash2(x, y, 5) * 0.05),

@@ -4,6 +4,7 @@ import { check, finish, open } from './driver.mjs';
 /** Where the story shows it, what has to be there before it comes, and what is true after it. */
 const FILMS = {
   dawn: { go: 'midstad/60/night60', saved: 'night60', after: (G) => G.director.place === 'night60b' && !G.film, crowd: { demons: 5000, reichtonia: 600, allies: 500 } },
+  wall: { go: 'the_wall//flask', after: (G) => G.world?.map.data.id === 'the_wall' && !G.film && !G.curtain.isDark && G.world.actors.some((a) => a.kind === 'lucian_cart'), crowd: { demons: 5000, line: 14 } },
   reveal: { go: 'midstad/0/start', after: (G) => G.director.place === 'start' && !G.curtain.isDark && !G.film, crowd: { guards: 50, folk: 60 } },
 };
 const [size = 'phone', id = 'reveal', how = size === 'desktop' ? 'mouse' : 'finger', slow = '1'] = process.argv.slice(2);

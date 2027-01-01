@@ -1,11 +1,13 @@
 import type { Music } from '../audio/music';
 import { Score } from '../audio/score';
+import type { Character } from '../core/character';
 import { Dawn } from './dawn';
 import type { Booth, Film } from './film';
 import { Lens } from './lens';
 import { Reveal } from './reveal';
+import { Wall } from './wall';
 
-const FILMS = { dawn: Dawn, reveal: Reveal } as const;
+const FILMS = { dawn: Dawn, reveal: Reveal, wall: Wall } as const;
 export type FilmId = keyof typeof FILMS;
 
 /** Prepares the great films and shows them, one at a time, on a sheet that lies over the game and under all words. */
@@ -14,10 +16,12 @@ export class Projector {
   private ready: { id: FilmId; film: Promise<Film | null> } | null = null;
   /** Counts what was asked for. Whatever belongs to an older wish is thrown away. */
   private turn = 0;
+  /** Who plays: the hero is in some of the films. */
+  hero: Character | null = null;
   /** The film that runs now. */
   now: Film | null = null;
   readonly sound: Score;
-  constructor(private readonly root: HTMLElement, music: Music, private readonly booth: Omit<Booth, 'sound'>) {
+  constructor(private readonly root: HTMLElement, music: Music, private readonly booth: Omit<Booth, 'sound' | 'hero'>) {
     this.sound = new Score(music);
   }
 
@@ -30,7 +34,7 @@ export class Projector {
       try {
         if (!Lens.able()) throw new Error('No WebGL 2.');
         this.lens ??= new Lens();
-        const f = new FILMS[id](this.lens, { ...this.booth, sound: this.sound });
+        const f = new FILMS[id](this.lens, { ...this.booth, sound: this.sound, hero: this.hero });
         await f.build(moved);
         if (turn !== this.turn) return null;
         this.lens.warm();
@@ -62,6 +66,7 @@ export class Projector {
     this.ready = null;
     this.sound.close();
     this.booth.caption(null);
+    this.booth.wheels(0);
     if (!this.lens) return;
     this.lens.el.remove();
     this.lens.clear();

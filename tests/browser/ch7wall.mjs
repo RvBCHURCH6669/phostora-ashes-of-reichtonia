@@ -31,38 +31,20 @@ await shot('thrown');
 await page.waitForFunction(() => window.game.view.thrown.length > 0, null, { timeout: 9000 }).then(() => check('the flask flies after', true), () => check('the flask flies after', false));
 await g.wait(500);
 await shot('flask-flies');
-// ---- What the carts leave behind
+// ---- What the carts leave behind: the great film
 const seen = (f, ms = 30000) => page.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
-check('the camera rises over the burning village', await seen(() => window.game.stage.height > 1.3 && window.game.view.scenery.fires.length > 12));
-await g.wait(500);
-await shot('overrun');
-check('Fergus shouts from the wall', await seen(() => window.game.world.actors.some((a) => a.kind === 'fergus' && a.bark?.text === 'Highland or Lowland, we fight for the same land! For Brandaria!')));
-await g.wait(900);
-await shot('for-brandaria');
-check('something with black wings comes down', await seen(() => window.game.world.actors.some((a) => a.kind === 'fallen_angel')));
-await g.wait(600);
-await shot('angel');
-check('the blow is shown, without a cut to black', await seen(() => window.game.view.thrown.some((t) => t.what === 'fergus_head')) && !(await page.evaluate(() => window.game.curtain.isDark)));
-await g.wait(260);
-await shot('beheaded');
-check('the music stops with it', (await page.evaluate(() => window.game.music.track)) === null);
-await g.wait(1500);
-await shot('fallen');
-check('it picks up his head and raises the sword', await seen(() => window.game.world.actors.some((a) => a.kind === 'fallen_angel' && a.clip === 'raise')));
-await g.wait(700);
-await shot('raised');
-check('and the horde comes over the wall', await seen(() => window.game.world.actors.filter((a) => a.riding && /thrall|imp|legion/.test(a.kind)).length > 14));
-await g.wait(1700);
-await shot('horde');
-// ---- The wall comes down behind the carts, and from here on nobody has to do anything
-check('saved before the wall falls', await seen(() => window.game.director.place === 'flask'));
-check('the old wall falls', await seen(() => window.game.view.scenery.slabs.length > 20));
-await g.wait(700);
-await shot('wall-falls');
-check('everybody runs from it on a cart', await S('(G, w, h) => h.riding?.ship.kind === "wagon" && w.actors.filter((a) => a.team === "folk" && !a.gone && !a.riding && /citizen|highlander_calm|farm/.test(a.kind)).length === 0'));
-await g.wait(1300);
-await shot('flight');
-check('faster than ever, through the dust', await S('(G, w) => { const c = w.actors.filter((a) => a.kind === "wagon"); const x = c.map((a) => [a.x, a.y]); return new Promise((ok) => setTimeout(() => ok(c.every((a, i) => Math.hypot(a.x - x[i][0], a.y - x[i][1]) > 2) && G.view.clouds.length > 20), 500)); }'));
+check('saved before the film', await seen(() => window.game.director.place === 'flask'));
+check('the film of the wall comes', await seen(() => window.game.film, 60000));
+const count = await page.evaluate(() => ({ ...window.game.film.count }));
+check('a horde, and a line of Highlanders', count.demons >= 4000 && count.line >= 10, JSON.stringify(count));
+for (const [n, at] of [['carts', 4], ['overrun', 13], ['for-brandaria', 19], ['angel', 26], ['beheaded', 29.2], ['fallen', 32], ['raised', 36.5], ['horde', 41], ['wall-falls', 47], ['flight', 54]]) {
+  await seen(`window.game.film?.time > ${at}`, 40000);
+  if (n === 'for-brandaria') check('Fergus shouts from the wall', /Highland or Lowland, we fight for the same land! For Brandaria!/.test(await page.locator('.caption').innerText()));
+  if (n === 'beheaded') check('the blow is shown, without a cut to black, and the music stops with it', await page.evaluate(() => !window.game.curtain.isDark && window.game.music.track === null));
+  await shot(n);
+}
+check('the film ends by itself', await seen(() => !window.game.film, 20000));
+check('everybody is on a cart', await S('(G, w, h) => h.riding?.ship.kind === "wagon" && w.actors.filter((a) => a.team === "folk" && !a.gone && !a.riding && /citizen|highlander_calm|farm/.test(a.kind)).length === 0'));
 check('nothing to do, no prompt and no goal', await S('(G, w) => !w.uses.length && !G.director.goal && document.body.classList.contains("filming")'));
 check('Lucian drinks by himself', await seen(() => window.game.world.actors.some((a) => a.kind === 'lucian_cart' && a.clip === 'drink'), 40000));
 await shot('drinks');

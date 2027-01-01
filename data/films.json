@@ -65,6 +65,64 @@
         "medium": 34,
         "high": 48
       }
+    },
+    "wall": {
+      "flood": {
+        "low": 2600,
+        "phone": 6500,
+        "medium": 8500,
+        "high": 15000
+      },
+      "over": {
+        "low": 1100,
+        "phone": 3000,
+        "medium": 4000,
+        "high": 7000
+      },
+      "climbers": {
+        "low": 90,
+        "phone": 200,
+        "medium": 260,
+        "high": 420
+      },
+      "line": {
+        "low": 10,
+        "phone": 16,
+        "medium": 20,
+        "high": 26
+      },
+      "wings": {
+        "low": 14,
+        "phone": 30,
+        "medium": 40,
+        "high": 70
+      }
+    },
+    "tripolis": {
+      "houses": {
+        "low": 420,
+        "phone": 760,
+        "medium": 950,
+        "high": 1500
+      },
+      "demons": {
+        "low": 1800,
+        "phone": 5000,
+        "medium": 6500,
+        "high": 12000
+      },
+      "wings": {
+        "low": 60,
+        "phone": 150,
+        "medium": 200,
+        "high": 360
+      },
+      "fires": {
+        "low": 60,
+        "phone": 130,
+        "medium": 160,
+        "high": 260
+      }
     }
   }
 }

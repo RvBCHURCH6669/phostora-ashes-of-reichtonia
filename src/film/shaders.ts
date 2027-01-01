@@ -81,7 +81,7 @@ layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aPos; layout(loca
 uniform mat4 uVP; uniform vec3 uRight; uniform vec3 uUp; uniform float uLean; uniform float uOnLand; uniform float uTime2; uniform vec4 uEdge; uniform vec2 uShift;
 // Whoever stands beyond a front line that has gone over them is not there any more
 float ragged(float z,float s){ return (sin(z*.16+s)+sin(z*.41+s*3.)*.6+sin(z*.93+s)*.4)*2.6; }
-bool gone(vec3 p){ return uEdge.z>0.&&(p.x>uEdge.y+ragged(p.z,1.)||p.x<uEdge.x+ragged(p.z,4.)); }
+bool gone(vec3 p){ return uEdge.z>0.&&(p.x>uEdge.y+ragged(p.z,1.)||p.x<uEdge.x+ragged(p.z,4.)||p.z>uEdge.w+ragged(p.x,2.)*3.); }
 vec3 place(){ vec3 p=aPos.xyz; float v=length(aMove.xy); if(aMove.z>0.&&v>0.) p.xz+=aMove.xy/v*mod(uTime2*v+aAnim.z*37.,aMove.z); else p.xz+=aMove.xy*uTime2; p.xz+=uShift; if(uOnLand>0.) p.y+=high(p.xz); return p; }
 vec2 cell(vec2 c){ float n=floor(mod(uTime2*aAnim.y+aAnim.z,max(1.,aAnim.x))); float x=aAnim.w<0.?1.-c.x:c.x; return vec2(aUv.x+(n+x)*aUv.z,aUv.y+(1.-c.y)*aUv.w); }
 `;
