@@ -817,12 +817,16 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .landcards .cnote { grid-column: 1 / -1; color: #d8c09a; margin: 4px; }
 @media (max-height: 520px) { .maptools .btn, .maptools .icon-btn { min-height: 40px; height: 40px; } .landcards { padding-top: calc(58px + var(--safe-t)); grid-template-columns: 1fr 1fr; gap: 5px; } .landview { grid-template-columns: minmax(0, 1fr) 50%; } .landcard { min-height: 58px; } .maptabs { top: calc(60px + var(--safe-t)); } }
 /* The great map on the council's table */
-.atlas { animation: dive 1.15s cubic-bezier(0.2, 0.7, 0.2, 1) both; transform-origin: 50% 62%; }
-.atlas.rise { animation: rise 0.48s ease-in both; }
-@keyframes dive { 0% { opacity: 0; transform: perspective(1100px) rotateX(52deg) scale(0.26); filter: brightness(1.9) saturate(1.3); } 22% { opacity: 1; } 100% { opacity: 1; transform: none; filter: none; } }
-@keyframes rise { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: perspective(1100px) rotateX(48deg) scale(0.3); } }
-.atlas::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 50% 40%, rgb(255 226 150 / 20%), transparent 62%); animation: lamp 4s infinite alternate ease-in-out; }
-@keyframes lamp { from { opacity: 0.7; } to { opacity: 1; } }
+.screen.atlas { background: none; } .atlas::after { display: none; }
+.atlas > .sheet, .atlas > .dusk, .atlas > .gleam, .atlas > .motes { position: absolute; inset: 0; } .atlas > .motes { width: 100%; height: 100%; }
+.atlas > .dusk, .atlas > .gleam, .atlas > .motes { pointer-events: none; } .atlas > .dusk, .atlas > .gleam { opacity: 0; }
+.atlas > .sheet { transform-origin: 50% 50%; will-change: transform, opacity; background: #2a1c14; box-shadow: 0 6px 60px 10px rgb(10 4 2 / 75%); }
+.atlas > .sheet::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, rgb(255 226 150 / 16%), transparent 58%); box-shadow: inset 0 0 90px 24px rgb(40 20 10 / 72%); animation: lamp 4s infinite alternate ease-in-out; }
+.atlas:not(.there) > .sheet { --hole: radial-gradient(ellipse 50% 58% at 50% 50%, #000 82%, transparent 100%); -webkit-mask: var(--hole) center / 100% 100% no-repeat; mask: var(--hole) center / 100% 100% no-repeat; }
+.atlas > .dusk { background: radial-gradient(ellipse at 50% 50%, rgb(20 8 4 / 10%) 24%, rgb(14 6 4 / 88%) 86%); }
+.atlas > .gleam { background: radial-gradient(ellipse at 50% 46%, rgb(255 226 158 / 62%), rgb(255 190 96 / 22%) 42%, transparent 72%); }
+.atlas .mapbar { opacity: 0; transition: opacity 0.35s; } .atlas.there .mapbar { opacity: 1; } .atlas:not(.there), .atlas:not(.there) * { pointer-events: none; }
+@keyframes lamp { from { opacity: 0.8; } to { opacity: 1; } }
 .atlas .mapinfo { width: min(430px, 62vw); max-height: 62%; overflow-y: auto; } .atlas .mapinfo .crest { float: right; margin-left: 10px; image-rendering: pixelated; border: 2px solid #b98a4a; } .mapinfo .who { color: #cdb894; font-size: 0.93em; } .mapinfo .who i { color: #ffe2a0; font-style: normal; } .mapinfo .beat { border-left: 3px solid #c02a3a; padding-left: 9px; color: #ffe8c8; }
 
 /* ---- The menu: one frame, seven pages ---- */

@@ -37,6 +37,8 @@ export class Projector {
       try {
         if (!Lens.able()) throw new Error('No WebGL 2.');
         this.lens ??= new Lens();
+        Score.warm();
+        moved();
         const f = new FILMS[id](this.lens, { ...this.booth, sound: this.sound, hero: this.hero });
         await f.build(moved);
         if (turn !== this.turn) return null;

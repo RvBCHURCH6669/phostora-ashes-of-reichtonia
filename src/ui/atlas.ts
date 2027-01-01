@@ -4,6 +4,7 @@ import type { Journal } from '../core/journal';
 import type { Point } from '../core/settings';
 import { t } from '../core/strings';
 import { Chart } from './chart';
+import { Dive, Motes, type Eye } from './dive';
 import { h } from './dom';
 import { icon } from './icons';
 import { atlas, crest, mapWords as words, route, type AtlasPlace } from './mapscreen';
@@ -66,16 +67,72 @@ class WorldChart extends Chart {
   protected begin(): void {
     if (this.started) return this.keepIn();
     this.started = true;
-    this.zoom = 0;
-    this.x = this.wide / 2;
-    this.y = this.high * 0.55;
-    this.keepIn();
+    Object.assign(this, this.home);
   }
-  /** Where the names stand depends on how near one looks. */
-  protected paint(g: CanvasRenderingContext2D): void {
+  /** The whole world, as large as the screen. */
+  private get home(): { zoom: number; x: number; y: number } {
+    const zoom = this.limits[0];
+    const half = this.h / 2 / zoom;
+    return { zoom, x: this.wide / 2, y: Math.min(this.high - half, Math.max(half, this.high * 0.55)) };
+  }
+  /** Back to the whole world. It is painted once, and the browser moves it there from wherever one was. */
+  goHome(): void {
+    this.chosen = null;
+    const { x, y, zoom } = this.home;
+    const { style } = this.canvas;
+    const from = `translate(${((x - this.x) * this.zoom).toFixed(1)}px, ${((y - this.y) * this.zoom).toFixed(1)}px) scale(${(this.zoom / zoom).toFixed(4)})`;
+    this.jump(x, y, zoom);
+    style.transform = from;
+    void this.canvas.offsetWidth;
+    style.transition = 'transform 0.7s ease-in-out';
+    style.transform = 'none';
+  }
+  /** How large the world is on the page then, and where its middle is. Nothing before the first picture of it is painted. */
+  get span(): { w: number; h: number; x: number; y: number } | null {
+    if (!this.started) return null;
+    const { x, y, zoom } = this.home;
+    return { w: this.wide * zoom, h: this.high * zoom, x: (this.wide / 2 - x) * zoom, y: (this.high / 2 - y) * zoom };
+  }
+  /** What does not move: the land, the sea and their names. Kept as long as nobody moves the map, and for the next time. */
+  private static readonly still = h('canvas');
+  private static kept = '';
+  private soft: CanvasGradient | null = null;
+  private before = '';
+  private ground(g: CanvasRenderingContext2D): void {
     const sheet = worldSheet();
     this.under2(g, sheet.canvas, sheet.k);
     const k = this.zoom;
+    for (const l of atlas.lands) words(g, l.name, ...this.pair(l.x, l.y), k * 3.6 * l.size, l.turn, 'rgb(74 36 20 / 82%)', k * 0.7 * l.size);
+    for (const l of atlas.seas) words(g, l.name, ...this.pair(l.x, l.y), k * 3.1 * l.size, l.turn, '#1f4c5c', k * 0.25);
+  }
+  /** Fog is soft, so a quarter of the points is enough for it. */
+  private readonly fog = h('canvas');
+  private readonly puff = h('canvas', { width: 64, height: 64 });
+  /** Paints everything once before anybody wants to see it, so that the way to the table begins at once. */
+  warm(): void {
+    [this.w, this.h, this.dpr] = [innerWidth, innerHeight, Math.min(2, devicePixelRatio || 1)];
+    [this.canvas.width, this.canvas.height] = [Math.round(this.w * this.dpr), Math.round(this.h * this.dpr)];
+    this.begin();
+    for (let i = 0; i < 2; i++) this.paintNow();
+    this.dispose();
+  }
+  /** Where the names stand depends on how near one looks. */
+  protected paint(g: CanvasRenderingContext2D): void {
+    const k = this.zoom;
+    const now = [this.x, this.y, k, this.w, this.h, this.dpr].join(' ');
+    const own = WorldChart;
+    const { still } = own;
+    if (own.kept !== now && this.before === now) {
+      // Twice at the same place: from now on it is worth keeping
+      [still.width, still.height] = [this.canvas.width, this.canvas.height];
+      const s = still.getContext('2d')!;
+      s.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      this.ground(s);
+      own.kept = now;
+    }
+    this.before = now;
+    if (own.kept === now) g.drawImage(still, 0, 0, this.w, this.h);
+    else this.ground(g);
     for (const [x, y] of atlas.whirls) {
       const p = this.at(x, y);
       g.strokeStyle = 'rgb(30 70 86 / 75%)';
@@ -88,8 +145,6 @@ class WorldChart extends Chart {
       }
       g.stroke();
     }
-    for (const l of atlas.lands) words(g, l.name, ...this.pair(l.x, l.y), k * 3.6 * l.size, l.turn, 'rgb(74 36 20 / 82%)', k * 0.7 * l.size);
-    for (const l of atlas.seas) words(g, l.name, ...this.pair(l.x, l.y), k * 3.1 * l.size, l.turn, '#1f4c5c', k * 0.25);
     // The way that was travelled, dot by dot
     const way = route(this.host.journal);
     if (way.length > 1) {
@@ -109,32 +164,45 @@ class WorldChart extends Chart {
       g.setLineDash([]);
     }
     // Fog over what nobody may know. The coast shows through it, and no more
+    const { fog, puff } = this;
+    const [fw, fh] = [Math.ceil(this.w / 3), Math.ceil(this.h / 3)];
+    if (fog.width !== fw || fog.height !== fh) [fog.width, fog.height] = [fw, fh];
+    const f = fog.getContext('2d')!;
+    f.setTransform(1, 0, 0, 1, 0, 0);
+    f.clearRect(0, 0, fw, fh);
+    f.scale(fw / this.w, fh / this.h);
+    if (!this.soft) {
+      const p = puff.getContext('2d')!;
+      this.soft = p.createRadialGradient(32, 32, 0, 32, 32, 32);
+      this.soft.addColorStop(0, 'rgb(250 246 236 / 46%)');
+      this.soft.addColorStop(1, 'rgb(250 246 236 / 0%)');
+      p.fillStyle = this.soft;
+      p.fillRect(0, 0, 64, 64);
+    }
     for (const m of atlas.mist) {
       const [X, Y] = this.pair(m.x, m.y);
-      const veil = g.createRadialGradient(0, 0, 0.2, 0, 0, 1);
+      const veil = f.createRadialGradient(0, 0, 0.2, 0, 0, 1);
       veil.addColorStop(0, 'rgb(238 232 216 / 78%)');
       veil.addColorStop(0.72, 'rgb(232 226 210 / 74%)');
       veil.addColorStop(1, 'rgb(228 220 200 / 0%)');
-      g.save();
-      g.translate(X, Y);
-      g.scale(m.rx * k * 1.16, m.ry * k * 1.16);
-      g.fillStyle = veil;
-      g.fillRect(-1, -1, 2, 2);
-      g.restore();
+      f.save();
+      f.translate(X, Y);
+      f.scale(m.rx * k * 1.16, m.ry * k * 1.16);
+      f.fillStyle = veil;
+      f.fillRect(-1, -1, 2, 2);
+      f.restore();
       for (let i = 0; i < 26; i++) {
         // Banks that drift slowly round, each at its own pace
         const a = i * 2.4 + this.time * (0.018 + (i % 5) * 0.005);
         const r = Math.sqrt((i + 0.5) / 26) * 1.02;
         const [x, y] = [X + Math.cos(a) * r * m.rx * k, Y + Math.sin(a) * r * m.ry * k];
         const s = (9 + (i % 4) * 3.4) * k;
-        const puff = g.createRadialGradient(x, y, 0, x, y, s);
-        puff.addColorStop(0, 'rgb(250 246 236 / 46%)');
-        puff.addColorStop(1, 'rgb(250 246 236 / 0%)');
-        g.fillStyle = puff;
-        g.fillRect(x - s, y - s, s * 2, s * 2);
+        f.drawImage(puff, x - s, y - s, s * 2, s * 2);
       }
-      words(g, m.name, X, Y, k * 5 * m.size, m.turn, 'rgb(84 74 96 / 88%)', k * 0.8);
     }
+    g.imageSmoothingEnabled = true;
+    g.drawImage(fog, 0, 0, this.w, this.h);
+    for (const m of atlas.mist) words(g, m.name, ...this.pair(m.x, m.y), k * 5 * m.size, m.turn, 'rgb(84 74 96 / 88%)', k * 0.8);
     const near = k > 7.5;
     const s = Math.min(1.5, 0.55 + k * 0.05);
     for (const q of [...atlas.places].sort((a, b) => a.y - b.y)) {
@@ -224,15 +292,25 @@ class WorldChart extends Chart {
   }
 }
 
+/** Paints the map while the council chamber is being loaded. */
+export function warmAtlas(host: AtlasHost): void {
+  new WorldChart(h('div'), host, () => undefined).warm();
+}
+
 /** The map in the council chamber, filling the screen. */
 export class AtlasScreen {
   readonly el = h('div', { class: 'screen mapscreen atlas' });
   private readonly chart: WorldChart;
-  constructor(private readonly host: AtlasHost) {
-    const info = h('div', { class: 'mapinfo' });
+  readonly dive: Dive;
+  constructor(private readonly host: AtlasHost, eye: Eye, at: Point) {
+    const info = (this.words = h('div', { class: 'mapinfo' }));
     const chart = (this.chart = new WorldChart(this.el, host, (p) => this.info(info, p)));
     const tool = (name: string, sign: Node | string, act: () => void): HTMLElement => h('button', { class: 'btn icon-btn', type: 'button', 'aria-label': t(`map.${name}`), title: t(`map.${name}`), onclick: act }, sign);
-    this.el.append(chart.canvas, h('div', { class: 'mapbar' }, h('div', { class: 'mapname' }, h('b', {}, t('atlas.title')), h('small', {}, t('atlas.line'))), h('div', { class: 'maptools' }, tool('out', '−', () => chart.step(1 / 1.5)), tool('in', '+', () => chart.step(1.5)), tool('nextPlace', icon('command_next'), () => chart.next(1)), h('button', { class: 'btn', type: 'button', 'data-back': '1', onclick: () => host.back() }, t('close')))), info);
+    const [sheet, dusk, gleam, motes] = [h('div', { class: 'sheet' }, chart.canvas), h('div', { class: 'dusk' }), h('div', { class: 'gleam' }), new Motes()];
+    sheet.style.opacity = '0';
+    chart.calm = true;
+    this.dive = new Dive(eye, at, { el: sheet, size: () => chart.span }, { dusk, gleam }, motes);
+    this.el.append(dusk, sheet, gleam, motes.el, h('div', { class: 'mapbar' }, h('div', { class: 'mapname' }, h('b', {}, t('atlas.title')), h('small', {}, t('atlas.line'))), h('div', { class: 'maptools' }, tool('out', '−', () => chart.step(1 / 1.5)), tool('in', '+', () => chart.step(1.5)), tool('nextPlace', icon('command_next'), () => chart.next(1)), h('button', { class: 'btn', type: 'button', 'data-back': '1', onclick: () => host.back() }, t('close')))), info);
     const key = chart.key.bind(chart);
     chart.key = (code) => (code === 'KeyN' || code === 'Tab' ? (chart.next(1), true) : key(code));
     const press = chart.button.bind(chart);
@@ -246,12 +324,21 @@ export class AtlasScreen {
     const beats = p.beats.filter((b) => journal.has(b.if) || !!told[b.if]);
     box.replaceChildren(...[p.flag ? crest(p.flag as FlagKind, 38) : null, h('b', {}, p.name), h('p', {}, p.text), h('p', { class: 'who' }, h('i', {}, `${t('atlas.who')} `), p.who), ...beats.map((b) => h('p', { class: 'beat' }, b.text))].filter((e) => e !== null));
   }
-  /** Out of the picture, back down to the table. */
-  leave(done: () => void): void {
-    this.el.classList.add('rise');
-    setTimeout(() => {
-      this.chart.dispose();
-      done();
-    }, 480);
+  private readonly words: HTMLElement;
+  /** The camera has arrived: now it can be used. */
+  arrive(): void {
+    this.el.classList.add('there');
+    this.chart.calm = false;
+  }
+  /** Out of the picture, back up from the table. */
+  leave(): void {
+    this.el.classList.remove('there');
+    this.words.classList.remove('open');
+    this.chart.goHome();
+    this.chart.calm = true;
+    this.dive.turn(-1);
+  }
+  dispose(): void {
+    this.chart.dispose();
   }
 }

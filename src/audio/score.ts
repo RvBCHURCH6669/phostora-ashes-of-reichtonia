@@ -13,6 +13,48 @@ const BEDS: Record<Bed, { kind: BiquadFilterType; hz: number; q: number; loud: n
   horde: { kind: 'bandpass', hz: 230, q: 0.8, loud: 1.1, swell: 0.5, every: 1.7, brown: 0.8 },
   crowd: { kind: 'bandpass', hz: 760, q: 0.7, loud: 0.3, swell: 0.4, every: 2.1, brown: 0.5 },
 };
+const LONG = 7;
+/** Points a second. Deep noise needs few of them; only rain is bright enough to need all. */
+const rate = (id: Bed): number => (id === 'rain' ? 48000 : 16000);
+const made = new Map<Bed, Float32Array<ArrayBuffer>>();
+/** The noise of a bed, seven seconds that go round. It needs no sound device, so it can be made while something is being loaded. */
+function noiseOf(id: Bed): Float32Array<ArrayBuffer> {
+  const old = made.get(id);
+  if (old) return old;
+  const B = BEDS[id];
+  const fs = rate(id);
+  const d = new Float32Array(fs * LONG);
+  // The same darkness and the same loudness, however many points there are
+  const few = fs / 48000;
+  const keep = B.brown ** (1 / few);
+  const loud = (1 / Math.max(0.12, 1 - B.brown) ** 0.55) * Math.sqrt(few);
+  const fade = 0.985 ** (1 / few);
+  const n = Math.round(LONG / B.every);
+  let low = 0;
+  let crack = 0;
+  let swell = 1;
+  for (let i = 0; i < d.length; i++) {
+    const w = Math.random() * 2 - 1;
+    low = low * keep + w * (1 - keep);
+    // It swells slowly, so now and then is often enough
+    if ((i & 127) === 0) swell = loud * (1 - B.swell * (0.5 + 0.5 * Math.cos((i / d.length) * Math.PI * 2 * n)));
+    let v = low * swell;
+    if (id === 'fire') {
+      if (Math.random() < 0.0007 / few) crack = 1;
+      crack *= fade;
+      v += w * crack * 1.6;
+    }
+    d[i] = v;
+  }
+  // Both ends are the same, so that nobody hears where it begins again
+  for (let i = 0; i < fs / 8; i++) {
+    d[i]! *= (i * 8) / fs;
+    d[d.length - 1 - i]! *= (i * 8) / fs;
+  }
+  made.set(id, d);
+  return d;
+}
+
 /** One bar of war drums: when, how high, and how hard. */
 const BAR: Record<'slow' | 'march' | 'charge', { long: number; hits: readonly (readonly [number, number, number])[] }> = {
   slow: { long: 2.4, hits: [[0, 44, 1], [0.34, 44, 0.5]] },
@@ -67,6 +109,10 @@ export class Score {
     return { c, out: this.out!, now: c.currentTime };
   }
 
+  /** Makes the noise of these beds before anybody has to hear it. Without a list it is all of them. */
+  static warm(ids: readonly Bed[] = Object.keys(BEDS) as Bed[]): void {
+    for (const id of ids) noiseOf(id);
+  }
   /** How loud a bed is from now on, from 0 to 1, and how long it takes to get there. */
   bed(id: Bed, k: number, seconds = 1.2): void {
     this.level[id] = k;
@@ -77,25 +123,9 @@ export class Score {
       if (k <= 0) return;
       const { c } = a;
       const B = BEDS[id];
-      const long = 7;
-      const b = c.createBuffer(1, c.sampleRate * long, c.sampleRate);
-      const d = b.getChannelData(0);
-      let low = 0;
-      let crack = 0;
-      for (let i = 0; i < d.length; i++) {
-        const s = i / c.sampleRate;
-        const w = Math.random() * 2 - 1;
-        low = low * B.brown + w * (1 - B.brown);
-        // Both ends are the same, so that nobody hears where it begins again
-        const n = Math.round(long / B.every);
-        let v = low * (1 / Math.max(0.12, 1 - B.brown) ** 0.55) * (1 - B.swell * (0.5 + 0.5 * Math.cos((s / long) * Math.PI * 2 * n)));
-        if (id === 'fire') {
-          if (Math.random() < 0.0007) crack = 1;
-          crack *= 0.985;
-          v += w * crack * 1.6;
-        }
-        d[i] = v * Math.min(1, s * 8, (long - s) * 8);
-      }
+      const d = noiseOf(id);
+      const b = c.createBuffer(1, d.length, rate(id));
+      b.copyToChannel(d, 0);
       const src = c.createBufferSource();
       src.buffer = b;
       src.loop = true;

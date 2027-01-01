@@ -15,6 +15,9 @@ const F = FILMS[id];
 const g = await open(size);
 const { page } = g;
 const until = (f, a, ms = 60000) => page.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+// Without a touch there is no sound, and sound costs something too
+await g.press(page.locator('.title .logo'));
+await g.wait(300);
 await page.evaluate((go) => window.game.debugMenu.host.goTo(go), F.go);
 await until(() => window.game.mode === 'playing');
 // Talks go by on their own
@@ -24,6 +27,7 @@ const push = F.before && setInterval(() => page.evaluate(`window.game.film || ($
 check(`"${id}" comes`, await until(() => window.game.film, null, 90000));
 if (push) clearInterval(push);
 const count = await page.evaluate(() => ({ ...window.game.film.count }));
+check('there is sound', await page.evaluate(() => window.game.music.context?.state) === 'running');
 check('the crowds are large', Object.entries(F.crowd).every(([k, n]) => count[k] >= n), JSON.stringify(count));
 check('it says what it saved before', !F.saved || (await page.evaluate(() => window.game.saves.read('auto').checkpoint)) === F.saved, F.saved ?? '-');
 if (Number(slow) > 1) await g.cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(slow) });

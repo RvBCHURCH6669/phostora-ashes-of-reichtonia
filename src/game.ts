@@ -6,6 +6,7 @@ import { FIGURES, makeFigure, type Figure } from './art/figures';
 import { measure, portrait } from './art/hero';
 import { bakeAhead, bakeMap } from './art/bakery';
 import { studio } from './art/studio';
+import { Score } from './audio/score';
 import { Music } from './audio/music';
 import { Clicks } from './audio/clicks';
 import { Nature } from './audio/nature';
@@ -56,7 +57,7 @@ import { button, h, toast } from './ui/dom';
 import { Hud, pictureCanvas } from './ui/hud';
 import { icon } from './ui/icons';
 import { keepPlace } from './ui/keepPlace';
-import { AtlasScreen } from './ui/atlas';
+import { AtlasScreen, warmAtlas } from './ui/atlas';
 import { MapScreen } from './ui/mapscreen';
 import { Menus } from './ui/menus';
 import type { Tab } from './ui/book';
@@ -296,7 +297,8 @@ export class Game {
   private toTitle(): void {
     this.show = false;
     this.turn++;
-    this.closing = null;
+    this.closing = this.dive = null;
+    this.hidden = false;
     this.music.heart(0);
     this.music.wheels(0);
     this.passage.stop();
@@ -428,40 +430,73 @@ export class Game {
 
   /** What has to happen before the game goes on: the camera comes back up from the table. */
   private closing: (() => void) | null = null;
-  /** The camera swoops down to the table, and into the map. Any button skips the way there. */
+  /** One move of the camera between a table and the map on it. Returns how long the room can wait for its next picture. */
+  private dive: ((dt: number) => number) | null = null;
+  /** The map lies over everything: what is under it does not have to be drawn. */
+  private hidden = false;
+  private owed = 0;
+  /** Down to the table and into the map, without a cut, and the same way back. Any button makes it short. */
   private openAtlas(at: { x: number; y: number }, over: () => void): void {
-    const w = this.world!;
+    const view = this.view!;
     const { turn } = this;
-    this.input.release();
-    this.touch.setActive(false);
-    w.lookAt = { x: at.x, y: at.y - 0.4 };
-    this.view?.zoom(0.36, 1.05);
-    this.music.unroll();
-    let shown = false;
-    const page = new AtlasScreen({ journal: this.journal, flags: this.flags, back: () => this.resume() });
-    const show = (): void => {
-      if (shown || turn !== this.turn) return;
-      shown = true;
-      for (const e of ['keydown', 'pointerdown'] as const) removeEventListener(e, show, true);
-      this.setMode('paused');
-      this.menus.closeAll();
-      this.menus.whole(page.el);
-      this.closing = () => {
-        this.music.unroll(0.5);
-        this.view?.zoom(1, 0.8);
-        w.lookAt = null;
-        page.leave(() => {
-          if (turn !== this.turn) return;
-          this.menus.closeAll();
-          this.setMode('playing');
-          over();
-        });
-      };
+    const { sound } = this.projector;
+    const page = new AtlasScreen({ journal: this.journal, flags: this.flags, back: () => this.resume() }, { el: this.stage.renderer.canvas, page: (x, y, z) => this.stage.toPage(x, y, z) }, at);
+    const hurry = (): void => page.dive.hurry();
+    const quick = (on: boolean): void => {
+      for (const e of ['keydown', 'pointerdown'] as const) (on ? addEventListener : removeEventListener)(e, hurry, true);
     };
-    setTimeout(show, 900);
-    setTimeout(() => {
-      if (!shown) for (const e of ['keydown', 'pointerdown'] as const) addEventListener(e, show, true);
-    }, 120);
+    const step = (done: () => void) => (dt: number): number => {
+      const gone = turn !== this.turn;
+      if (!gone && !page.dive.step(dt)) return page.dive.pace;
+      this.dive = null;
+      quick(false);
+      if (gone) page.dive.clear();
+      else done();
+      return 0;
+    };
+    this.setMode('paused');
+    this.hud.show(false);
+    this.menus.closeAll();
+    this.menus.whole(page.el);
+    // No arrows and no marks in the picture on the way
+    view.film = true;
+    this.music.unroll();
+    sound.mute(false);
+    sound.bed('wind', 0.5, 1.5);
+    sound.bed('fire', 0.3, 2.5);
+    sound.choir([0, 7, 12], 5, 0.4);
+    // The press that opened it is not yet somebody in a hurry
+    window.setTimeout(() => this.dive && quick(true), 250);
+    this.dive = step(() => {
+      page.arrive();
+      this.hidden = true;
+      sound.bed('wind', 0.1, 1.6);
+      sound.bell(0.16, 588);
+    });
+    const leave = (): void => {
+      // Whoever asks twice only wants it to be quicker
+      this.closing = hurry2;
+      this.hidden = false;
+      this.music.unroll(0.5);
+      sound.bed('wind', 0.4, 0.6);
+      sound.choir([7, 0], 2.6, 0.26);
+      page.leave();
+      this.dive = step(() => {
+        this.closing = null;
+        page.dive.clear();
+        view.film = false;
+        sound.close();
+        page.dispose();
+        this.menus.closeAll();
+        this.setMode('playing');
+        over();
+      });
+    };
+    const hurry2 = (): void => {
+      this.closing = hurry2;
+      hurry();
+    };
+    this.closing = leave;
   }
 
   private skipFilm(): void {
@@ -510,6 +545,7 @@ export class Game {
   /** `film`: a film goes on in the next place, so the way there stays black and quiet. */
   private go(d: SaveData, film = false): void {
     this.turn++;
+    this.hidden = false;
     this.music.heart(0);
     this.dropFilm();
     if (!film) this.music.wheels(0);
@@ -603,6 +639,9 @@ export class Game {
         this.passage.step(`the film "${reel}"`);
       }
 
+      // The map on the table is painted before anybody bends over it
+      if (d.area === 'athanor_hall') Score.warm(['wind', 'fire']);
+      if (d.area === 'athanor_hall') warmAtlas({ journal: this.journal, flags: this.flags, back: () => undefined });
       const large = !!land.city || !!land.decor || !!land.grow;
       const baked = large ? await bakeMap(land, (n, all) => {
         fill.style.transform = `scaleX(${n / all})`;
@@ -1188,14 +1227,23 @@ export class Game {
     }
     this.music.duck(this.talk.open);
     this.listen(dt);
+    if (this.hidden) return;
+    if (this.dive) {
+      // Only the finished picture of the room is moved. It lives on underneath, with fewer pictures of its own
+      const pace = this.dive(dt);
+      this.owed += dt;
+      if (this.hidden || this.owed < pace) return;
+      dt = this.owed;
+      this.owed = 0;
+    }
     if (this.world && this.view) {
-      const still = this.mode === 'paused';
+      const still = this.mode === 'paused' && !this.dive;
       const held = this.picker.open;
       const talk = (this.talk.open && !this.talk.auto) || this.covered;
-      this.view.draw(this.world, still || held || talk ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
+      this.view.draw(this.world, still || held || talk || this.dive ? 1 : alpha, still ? 0 : held ? dt * 0.15 : talk ? dt * 0.6 : dt);
       const hero = this.world.hero;
       this.input.aimOrigin = this.stage.toPage(hero.px + (hero.x - hero.px) * alpha, hero.py + (hero.y - hero.py) * alpha, 0.75);
-      this.hud.update(this.world, this.director?.goal ?? '', dt, this.director instanceof Story ? this.director.tally : [], this.director instanceof Story ? this.director.gauges : []);
+      if (!this.dive) this.hud.update(this.world, this.director?.goal ?? '', dt, this.director instanceof Story ? this.director.tally : [], this.director instanceof Story ? this.director.gauges : []);
     } else this.titleScene?.draw(dt);
     const plan = this.world?.map.data.city;
     if (debug.sections && plan && this.mode !== 'loading') (this.parts ??= new Sections(this.root, plan)).at(this.world!.hero.x, this.world!.hero.y);

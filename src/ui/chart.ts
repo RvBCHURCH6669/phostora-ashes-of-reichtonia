@@ -17,7 +17,7 @@ export abstract class Chart {
   private aim: { zoom: number; x: number; y: number } | null = null;
   protected w = 1;
   protected h = 1;
-  private dpr = 1;
+  protected dpr = 1;
   private stale = true;
   private last = 0;
   private gone = false;
@@ -130,14 +130,17 @@ export abstract class Chart {
     requestAnimationFrame((t) => this.frame(t));
     const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0.016;
     this.last = now;
+    // While it only flies, nothing is asked and nothing is painted
+    if (this.calm && this.there && !this.stale && !this.aim && this.w > 1) return;
     this.there ||= this.canvas.isConnected;
     if (!this.canvas.isConnected || !this.canvas.getClientRects().length) return;
-    const r = this.canvas.getBoundingClientRect();
+    // Its own size, whatever it looks like while it flies through the room
+    const [wide, tall] = [this.canvas.offsetWidth, this.canvas.offsetHeight];
     const dpr = Math.min(2, devicePixelRatio || 1);
-    if (Math.abs(r.width - this.w) > 0.5 || Math.abs(r.height - this.h) > 0.5 || dpr !== this.dpr) {
-      [this.w, this.h, this.dpr] = [r.width, r.height, dpr];
-      this.canvas.width = Math.round(r.width * dpr);
-      this.canvas.height = Math.round(r.height * dpr);
+    if (wide !== this.w || tall !== this.h || dpr !== this.dpr) {
+      [this.w, this.h, this.dpr] = [wide, tall, dpr];
+      this.canvas.width = Math.round(wide * dpr);
+      this.canvas.height = Math.round(tall * dpr);
       this.begin();
       this.stale = true;
     }
@@ -153,11 +156,20 @@ export abstract class Chart {
     // What moves by itself does so ten times a second. That is enough for a map
     const beat = Math.floor((this.time + dt) * 10) !== Math.floor(this.time * 10);
     this.time += dt;
-    if (!this.stale && !(beat && this.lively)) return;
+    if (!this.stale && !(beat && this.lively && !this.calm)) return;
+    this.paintNow();
+  }
+  protected paintNow(): void {
     this.stale = false;
     const g = this.canvas.getContext('2d')!;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.paint(g);
+  }
+  /** At another place at once, without a way there. */
+  protected jump(x: number, y: number, zoom: number): void {
+    this.aim = null;
+    Object.assign(this, { x, y, zoom });
+    this.paintNow();
   }
   /** Puts a picture of the map under everything. `k` is how many of its pixels one unit of the map has. */
   protected under2(g: CanvasRenderingContext2D, picture: CanvasImageSource, k: number, dx = 0, dy = 0): void {
@@ -171,6 +183,8 @@ export abstract class Chart {
     return { x: (x - this.x) * this.zoom + this.w / 2, y: (y - this.y) * this.zoom + this.h / 2 };
   }
   protected readonly lively: boolean = true;
+  /** Nothing on it moves by itself for a while. */
+  calm = false;
   dispose(): void {
     this.gone = true;
   }
