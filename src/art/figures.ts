@@ -20,6 +20,11 @@ export class Figure {
     private readonly frames: Map<string, Frame[]>,
   ) {}
 
+  /** Gives the memory of its pictures back. Should somebody ask for one again after all, it still works. */
+  release(): void {
+    const sources = new Set([...this.frames.values()].flatMap((l) => l.flatMap((f) => (f.glow ? [f.body.source, f.glow.source] : [f.body.source]))));
+    for (const s of sources) s.unload();
+  }
   has(clip: string): boolean {
     return clip in this.def.clips;
   }

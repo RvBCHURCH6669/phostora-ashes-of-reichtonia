@@ -12,7 +12,9 @@ What is not finished or not certain yet. Newest first.
 - **Round 7** was tested with a made-up controller. A real one, its rumble, and real ears for the new sounds are still missing.
 - **Meals** and the whetstone are not in the save file.
 - **The title song:** put `menu_title.mp3` into `music/`, and it plays on the title. Until then the old menu song plays.
-- **The first visit** takes longer than the next ones: the pictures are drawn once and then kept in the browser.
+- **The first visit** takes longer than the next ones: the pictures are drawn once and then kept in the browser. On the laptop this was built
+  on, which was held at 1.1 GHz, the first places took 10 to 17 seconds and the nights of Midstad up to a minute. The second time it was 3 to 5.
+- **Memory:** 20 minutes through every chapter needed up to 2.1 GB in the whole browser, and 1.7 GB when it began again from the front.
 - **Slow phones:** with a processor four times slower than this PC the model village, the open world and the siege hold about 30 pictures
   a second, Midstad in peace 29 and the last night 28. The great films hold 29 or more there, with sound. When this laptop runs on battery
   it is slower, and then the largest battle of the last morning drops to about 23 under the same test. The docks of Tripolis and the largest fights of the story can

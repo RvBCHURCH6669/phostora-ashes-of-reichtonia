@@ -409,3 +409,10 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 - **Warm meals** and a whetstone help for four to six minutes. They are not saved: after loading they are gone.
 - **One new kind of task:** "bring". Where the things come from does not matter.
 - **The names of the people** who give the eight new tasks, and what they say, are invented.
+
+### So that it does not crash
+- **Pictures of people and things that were only needed long ago** make room once there are more than 190 (110 on phones). They stay in the
+  browser's own store and are back in a moment.
+- **A missing picture** no longer stops the game. It is drawn on the spot, and only the console says so.
+- **The drawn map** of a large city is painted a few milliseconds at a time. Until it is ready the small map shows plain paper.
+

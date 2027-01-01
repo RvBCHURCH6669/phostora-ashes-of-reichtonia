@@ -118,7 +118,8 @@ if (part === 'nodes') {
   await go('march');
   await S('(G, w) => { w.god = true; }');
   const ground = [[143, 25], [150, 15], [139, 20], [158, 12], [131, 21], [146, 30]];
-  const heap = async () => { await g.cdp.send('HeapProfiler.collectGarbage'); return page.evaluate(() => performance.memory.usedJSHeapSize / 1e6); };
+  /** What is really in use after the rubbish was taken out. `performance.memory` is rounded and hours old, so it is no good for this. */
+const heap = async () => { await g.cdp.send('HeapProfiler.collectGarbage'); return Math.round((await g.cdp.send('Runtime.getHeapUsage')).usedSize / 1e6); };
   await S('(G, w, h) => { h.put(143, 25); w.map.collide(h, h.r); }');
   await g.wait(3000);
   const first = await heap();

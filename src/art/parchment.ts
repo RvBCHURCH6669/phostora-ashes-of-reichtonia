@@ -24,8 +24,16 @@ class Brush {
     if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
     const i = (y * this.w + x) * 4;
     const { data } = this.d;
-    if (a >= 1 || !data[i + 3]) [data[i], data[i + 1], data[i + 2], data[i + 3]] = [c >> 16, (c >> 8) & 255, c & 255, Math.round(255 * Math.min(1, a))];
-    else for (const [n, s] of [[0, 16], [1, 8], [2, 0]] as const) data[i + n] = data[i + n]! + (((c >> s) & 255) - data[i + n]!) * a;
+    if (a >= 1 || !data[i + 3]) {
+      data[i] = c >> 16;
+      data[i + 1] = (c >> 8) & 255;
+      data[i + 2] = c & 255;
+      data[i + 3] = a >= 1 ? 255 : Math.round(255 * a);
+      return;
+    }
+    data[i] = data[i]! + ((c >> 16) - data[i]!) * a;
+    data[i + 1] = data[i + 1]! + (((c >> 8) & 255) - data[i + 1]!) * a;
+    data[i + 2] = data[i + 2]! + ((c & 255) - data[i + 2]!) * a;
   }
   line(x0: number, y0: number, x1: number, y1: number, c: number, a = 1): void {
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
@@ -145,10 +153,45 @@ const BLUE: readonly Cell[] = ['water', 'sea', 'shallow'];
 const HARD: readonly Cell[] = ['wall', 'building', 'rampart', 'abyss'];
 
 const sheets = new WeakMap<GameMap, Sheet>();
-/** The map of one area: roads, houses, walls, rivers and trees, drawn in ink and washed with a little colour. */
+/** Sheets somebody is still painting. */
+const begun = new WeakMap<GameMap, Generator<void, Sheet>>();
+/** The map of one area, finished. If it is not, the rest is painted now, and that takes a moment. */
 export function areaSheet(map: GameMap): Sheet {
+  return areaSheetSoon(map, Infinity)!;
+}
+/** Paints on for so many milliseconds. Returns null as long as it is not finished: a large city has a million dots. */
+export function areaSheetSoon(map: GameMap, ms: number): Sheet | null {
   const known = sheets.get(map);
   if (known) return known;
+  let g = begun.get(map);
+  if (!g) begun.set(map, (g = paintSheet(map)));
+  const end = performance.now() + ms;
+  do {
+    const r = g.next();
+    if (!r.done) continue;
+    begun.delete(map);
+    sheets.set(map, r.value);
+    return r.value;
+  } while (performance.now() < end);
+  return null;
+}
+/** Noise that changes slowly is only asked for every fourth dot. */
+function* slowly(w: number, h: number, f: (x: number, y: number) => number): Generator<void, (x: number, y: number) => number> {
+  const gw = (w >> 2) + 2;
+  const gh = (h >> 2) + 2;
+  const g = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++) {
+    for (let i = 0; i < gw; i++) g[j * gw + i] = f(i * 4, j * 4);
+    if (j % 6 === 5) yield;
+  }
+  return (x, y) => {
+    const i = (y >> 2) * gw + (x >> 2);
+    const [u, v] = [(x & 3) / 4, (y & 3) / 4];
+    return (g[i]! * (1 - u) + g[i + 1]! * u) * (1 - v) + (g[i + gw]! * (1 - u) + g[i + gw + 1]! * u) * v;
+  };
+}
+/** Roads, houses, walls, rivers and trees, drawn in ink and washed with a little colour. It rests after every few lines. */
+function* paintSheet(map: GameMap): Generator<void, Sheet> {
   const k = map.w * map.h > 30000 ? 4 : map.w * map.h > 6000 ? 6 : 10;
   const [w, h] = [map.w * k, map.h * k];
   const b = new Brush(w, h);
@@ -156,16 +199,33 @@ export function areaSheet(map: GameMap): Sheet {
   // Outdoors every line is drawn by hand; walls and floors stay straight
   const sway = wild ? 0.7 : 0.18;
   const at: Cell[] = new Array<Cell>(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const [mx, my] = [x / k, y / k];
-    const own = map.cell(mx, my);
-    at[y * w + x] = HARD.includes(own) ? own : map.cell(mx + (clouds(mx * 0.9, my * 0.9, 3, 2) - 0.5) * 2 * sway, my + (clouds(mx * 0.9 + 30, my * 0.9, 4, 2) - 0.5) * 2 * sway);
+  // In the middle of a meadow there is nothing to sway: only squares beside another kind are looked at twice
+  const plain = (cx: number, cy: number, c: Cell): boolean => {
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && map.cell(cx + i + 0.5, cy + j + 0.5) !== c) return false;
+    return true;
+  };
+  for (let cy = 0; cy < map.h; cy++) {
+    for (let cx = 0; cx < map.w; cx++) {
+      const own = map.cell(cx + 0.5, cy + 0.5);
+      const same = HARD.includes(own) || plain(cx, cy, own);
+      for (let y = cy * k; y < (cy + 1) * k; y++) for (let x = cx * k; x < (cx + 1) * k; x++) {
+        const [mx, my] = [x / k, y / k];
+        at[y * w + x] = same ? own : map.cell(mx + (clouds(mx * 0.9, my * 0.9, 3, 2) - 0.5) * 2 * sway, my + (clouds(mx * 0.9 + 30, my * 0.9, 4, 2) - 0.5) * 2 * sway);
+      }
+    }
+    yield;
   }
+  const fibre = yield* slowly(w, h, (x, y) => clouds(x * 0.012, y * 0.014, 5, 3));
+  const stain = yield* slowly(w, h, (x, y) => clouds(x * 0.03 + 9, y * 0.03, 8, 2));
+  const wash = yield* slowly(w, h, (x, y) => clouds(x * 0.06, y * 0.06, 6, 2));
+  const wave = yield* slowly(w, h, (x, y) => clouds(x * 0.05, y * 0.05, 7, 2));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!x && y % 3 === 0) yield;
     const c = at[y * w + x]!;
     if (c === 'void') continue;
-    const p = paper(x, y);
-    let v = mix(p, GROUND[c] ?? 0xd8c096, 0.72 + (clouds(x * 0.06, y * 0.06, 6, 2) - 0.5) * 0.24);
+    const spot = stain(x, y);
+    const p = dim(mix(PAPER, spot > 0.66 ? 0xb88a50 : 0xf0dcae, spot > 0.66 ? (spot - 0.66) * 1.6 : fibre(x, y) * 0.5), 0.94 + hash2(x, y, 3) * 0.08);
+    let v = mix(p, GROUND[c] ?? 0xd8c096, 0.72 + (wash(x, y) - 0.5) * 0.24);
     const right = at[y * w + x + 1] ?? c;
     const below = at[(y + 1) * w + x] ?? c;
     const blue = BLUE.includes(c);
@@ -175,14 +235,15 @@ export function areaSheet(map: GameMap): Sheet {
     else if ((c === 'road') !== (right === 'road') || (c === 'road') !== (below === 'road')) v = mix(v, INK, wild ? 0.5 : 0.24);
     else if ((c === 'field') !== (right === 'field') || (c === 'field') !== (below === 'field')) v = mix(v, INK, 0.5);
     else if (c === 'field' && y % (k + 1) === 0) v = mix(v, 0x7a5030, 0.5);
-    else if (blue && Math.abs(Math.sin(y * 0.9 + clouds(x * 0.05, y * 0.05, 7, 2) * 9)) > 0.97 && hash2(x >> 3, y, 2) > 0.4) v = mix(v, 0x2c5058, 0.5);
+    else if (blue && Math.abs(Math.sin(y * 0.9 + wave(x, y) * 9)) > 0.97 && hash2(x >> 3, y, 2) > 0.4) v = mix(v, 0x2c5058, 0.5);
     else if (c === 'planks' && x % 3 === 0) v = mix(v, INK, 0.4);
     b.put(x, y, v);
   }
   // Trees and stones
   const trees = map.data.objects.filter((o) => o.type === 'tree' || o.type === 'rock' || o.type === 'bush').sort((p, q) => p.y - q.y);
   const s = k / 4;
-  for (const o of trees) {
+  for (const [i, o] of trees.entries()) {
+    if (i % 60 === 59) yield;
     const [X, Y] = [Math.round(o.x * k), Math.round(o.y * k)];
     if (o.type !== 'tree') {
       b.put(X, Y, INK, 0.5);
@@ -202,7 +263,8 @@ export function areaSheet(map: GameMap): Sheet {
     }
   }
   // Houses: a roof with a ridge, as somebody sees it from a hill
-  for (const o of [...map.data.objects].filter((q) => q.type === 'building' || q.type === 'tower').sort((p, q) => p.y - q.y)) {
+  for (const [i, o] of [...map.data.objects].filter((q) => q.type === 'building' || q.type === 'tower').sort((p, q) => p.y - q.y).entries()) {
+    if (i % 8 === 7) yield;
     const [ow, od] = [Number(o.w), o.type === 'tower' ? Number(o.w) : Number(o.d)];
     const [x0, y1] = [Math.round(o.x * k), Math.round(o.y * k)];
     const [bw, bd] = [Math.round(ow * k), Math.round(od * k)];
@@ -216,7 +278,5 @@ export function areaSheet(map: GameMap): Sheet {
     }
     if (great) b.line(x0 + 1, y1, x0 + bw, y1, INK, 0.5);
   }
-  const sheet = { canvas: b.done(), k };
-  sheets.set(map, sheet);
-  return sheet;
+  return { canvas: b.done(), k };
 }

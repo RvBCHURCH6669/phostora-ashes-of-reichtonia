@@ -1,5 +1,6 @@
 // A player that never gets tired: goes through every chapter and the open world for so many real minutes, and writes down memory, speed and
 // every error. node tests/browser/bot.mjs desktop [minutes] [low|medium|high]
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { check, finish, open } from './driver.mjs';
 const [size = 'desktop', minutes = '20', quality = ''] = process.argv.slice(2);
@@ -57,16 +58,33 @@ const hands = () => page.evaluate(() => {
   // How long each picture took
   window.slow = []; window.frames = 0;
   let last = performance.now();
-  const f = (t) => { const d = t - last; last = t; window.frames++; if (d > 50 && G.mode === 'playing' && !G.passage.running && !document.hidden) window.slow.push(Math.round(d)); requestAnimationFrame(f); };
+  const f = (t) => { const d = t - last; last = t; window.frames++; if (d > 50 && G.mode === 'playing' && !G.passage.running && !document.hidden) { window.slow.push(Math.round(d)); if (d > 400) (window.why ??= []).push(`${Math.round(d)} ms at ${Math.round((t - window.begun) / 100) / 10} s: ${window.act ?? 'playing'}${G.world?.scene ? ', scene' : ''}${G.projector.now ? ', film' : ''}${G.talk.open ? ', talk' : ''}${G.curtain.isDark ? ', dark' : ''}, goal ${String(G.director?.goal).slice(0, 30)}`); } requestAnimationFrame(f); };
   requestAnimationFrame(f);
 });
-const heap = async () => { await g.cdp.send('HeapProfiler.collectGarbage'); return page.evaluate(() => Math.round(performance.memory.usedJSHeapSize / 1e6)); };
-const PLACES = ['tripolis_jail', 'tripolis_street', 'tripolis_docks', 'the_ship', 'athanor', 'the_crossing', 'cove', 'march', 'pass', 'the_wall', 'midstad/0/day1', 'midstad/0/night1', 'midstad/1/night10', 'midstad/10/night20', 'midstad/50/night50', 'midstad/60/night60', 'open/march', 'open/cove', 'open/midstad', 'open/old_road', 'open/athanor', 'proving_ground', 'gravemaw'];
+/** What is really in use after the rubbish was taken out. `performance.memory` is rounded and hours old, so it is no good for this. */
+const heap = async () => { await g.cdp.send('HeapProfiler.collectGarbage'); return Math.round((await g.cdp.send('Runtime.getHeapUsage')).usedSize / 1e6); };
+/** Everything the test browser holds, graphics memory on the processor's side included, in MB. Only on Windows. */
+const whole = () => { try { return Number(execFileSync('powershell', ['-NoProfile', '-Command', "[int]((Get-Process chrome-headless-shell -ErrorAction SilentlyContinue | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)"]).toString().trim()); } catch { return 0; } };
+// PROF=1: what the processor did in the longest pause of each place
+let began = 0;
+const record = async () => { await page.evaluate(() => { window.tasks = []; window.watch ??= new PerformanceObserver((l) => l.getEntries().forEach((e) => window.tasks.push([e.startTime, e.duration]))); window.watch.observe({ entryTypes: ['longtask'] }); }); await g.cdp.send('Profiler.enable'); await g.cdp.send('Profiler.setSamplingInterval', { interval: 3000 }); began = await page.evaluate(() => performance.now()); await g.cdp.send('Profiler.start'); };
+const longest = async () => {
+  const { profile } = await g.cdp.send('Profiler.stop');
+  const [at, long] = await page.evaluate(() => window.tasks.sort((a, b) => b[1] - a[1])[0] ?? [0, 0]);
+  if (long < 400) return;
+  const byId = new Map(profile.nodes.map((n) => [n.id, n])), up = new Map();
+  for (const n of profile.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+  const sum = new Map();
+  let t = began;
+  profile.samples.forEach((id, i) => { const dt = (profile.timeDeltas[i] ?? 0) / 1000; t += dt; if (t < at - 20 || t > at + long + 20) return; const seen = new Set(); for (let k = id; k; k = up.get(k)) { const f = byId.get(k).callFrame; const n = `${f.functionName || '()'} ${f.url.split('/').pop().split('?')[0]}:${f.lineNumber + 1}`; if (!seen.has(n)) { seen.add(n); sum.set(n, (sum.get(n) ?? 0) + dt); } } });
+  say(`  longest pause ${Math.round(long)} ms: ${[...sum].filter(([k]) => !/^\((root|idle)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => `${Math.round(v)} ${k}`).join(' | ')}`);
+};
+const PLACES = process.env.ONLY?.split(',') ?? ['tripolis_jail', 'tripolis_street', 'tripolis_docks', 'the_ship', 'athanor', 'the_crossing', 'cove', 'march', 'pass', 'the_wall', 'midstad/0/day1', 'midstad/0/night1', 'midstad/1/night10', 'midstad/10/night20', 'midstad/50/night50', 'midstad/60/night60', 'open/march', 'open/cove', 'open/midstad', 'open/old_road', 'open/athanor', 'proving_ground', 'gravemaw'];
 await hands();
 const t0 = Date.now();
 const over = () => Date.now() - t0 > Number(minutes) * 60000;
 const first = await heap();
-say(`title: ${first} MB`);
+say(`title: ${first} MB in the page, ${whole()} MB in the whole browser`);
 let round = 0, lost = 0;
 const marks = [];
 while (!over()) {
@@ -79,6 +97,7 @@ while (!over()) {
     if (!there) { lost++; say(`  ${name}: did not come in time (${await page.evaluate(() => `${window.game.mode}, dark ${window.game.curtain.isDark}`)})`); }
     const load = ((Date.now() - t) / 1000).toFixed(1);
     await page.evaluate(() => { window.slow = []; window.frames = 0; window.begun = performance.now(); });
+    if (process.env.PROF) await record();
     // Plays for a while, looks into every menu, and goes into a house if there is one
     for (let i = 0; i < 4 && !over(); i++) {
       await g.wait(5200);
@@ -86,7 +105,8 @@ while (!over()) {
         const G = window.game;
         const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         if (G.mode !== 'playing' || !G.world || G.talk.open || G.world.scene || G.projector.now) return '';
-        if (i === 0) for (const t of ['bag', 'sheet', 'talents', 'quests', 'map', 'options']) { G.openMenu(t); await wait(180); G.resume(); await wait(60); }
+        if (i === 0) for (const t of ['bag', 'sheet', 'talents', 'quests', 'map', 'options']) { window.act = `menu ${t}`; G.openMenu(t); await wait(180); G.resume(); window.act = `after menu ${t}`; await wait(60); }
+        window.act = 'playing';
         if (i === 1 && G.households?.doors.length && !G.outside) { const d = G.households.doors[Math.floor(Math.random() * G.households.doors.length)]; G.world.hero.put(d.x, d.y + 0.5); await G.goIn(d); await wait(1500); if (G.outside) G.goOut(); await wait(800); return 'house'; }
         if (i === 2 && G.world.map.data.nodes) { const n = G.world.map.data.nodes[Math.floor(Math.random() * G.world.map.data.nodes.length)]; G.world.hero.put(n.at.x, n.at.y); return 'gather'; }
         return '';
@@ -94,9 +114,11 @@ while (!over()) {
       void was;
     }
     const m = await page.evaluate(() => { const s = performance.now() - window.begun; const w = window.game.world; return { fps: Math.round((window.frames * 1000) / s), slow: window.slow.length, worst: Math.max(0, ...window.slow), actors: w?.actors.length ?? 0, area: w?.map.data.id, mode: window.game.mode }; });
+    if (process.env.PROF) await longest();
+    for (const w of await page.evaluate(() => window.why?.splice(0) ?? [])) say(`  pause of ${w}`);
     const mb = await heap();
     marks.push(mb);
-    say(`${((Date.now() - t0) / 60000).toFixed(1)} min  ${name.padEnd(20)} here in ${load.padStart(4)} s  ${String(m.fps).padStart(3)} fps  ${String(m.slow).padStart(3)} slow (worst ${m.worst} ms)  ${String(mb).padStart(4)} MB  ${m.actors} on stage${g.errors.length ? `  ERRORS ${g.errors.length}: ${g.errors.at(-1).slice(0, 160)}` : ''}`);
+    say(`${((Date.now() - t0) / 60000).toFixed(1)} min  ${name.padEnd(20)} here in ${load.padStart(4)} s  ${String(m.fps).padStart(3)} fps  ${String(m.slow).padStart(3)} slow (worst ${m.worst} ms)  ${String(mb).padStart(4)} MB of ${String(whole()).padStart(4)}  ${m.actors} on stage${g.errors.length ? `  ERRORS ${g.errors.length}: ${g.errors.at(-1).slice(0, 160)}` : ''}`);
     if (await page.evaluate(() => !!document.querySelector('.slow, .broken'))) say(`  a card lies over the game: ${(await page.evaluate(() => document.querySelector('.slow, .broken').innerText)).replace(/\s+/g, ' ')}`);
   }
   round++;

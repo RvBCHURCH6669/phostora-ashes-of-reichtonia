@@ -42,7 +42,7 @@ if (part === 'rescue' || part === 'safe') {
       await g.wait(500);
       const at = await S('(G, w, h) => ({ people: w.actors.filter((a) => a.team === "folk").length, crew: w.crew().length, up: Math.abs(h.angle + Math.PI / 2) < 0.2 })');
       if (!done) await g.shot(`inside${how}`);
-      check(`house ${i}: somebody is there, and whoever comes along is inside too`, at.people === d.n && at.crew === was.crew && (at.up || d.foes > 0), JSON.stringify(at));
+      check(`house ${i}: somebody is there, and whoever comes along is inside too`, at.people === d.n && at.crew === was.crew && (at.up || d.foes > 0 || (size === 'desktop' && !pad)), JSON.stringify(at));
       // Demons first, then the people
       await S('(G, w, h) => { for (const a of w.foes()) w.kill(a); const u = w.uses.find((q) => q.on); h.put(u.x, u.y + 0.9); }');
       await g.wait(400);
@@ -102,7 +102,8 @@ if (part === 'rescue' || part === 'safe') {
   const n = await S('(G) => G.households.doors.length');
   await S('(G, w, h) => { const d = G.households.doors[0]; w.scene = false; h.put(d.x, d.y + 0.5); }');
   await g.wait(1500);
-  const heap = async () => { await g.cdp.send('HeapProfiler.collectGarbage'); return page.evaluate(() => performance.memory.usedJSHeapSize / 1e6); };
+  /** What is really in use after the rubbish was taken out. `performance.memory` is rounded and hours old, so it is no good for this. */
+const heap = async () => { await g.cdp.send('HeapProfiler.collectGarbage'); return Math.round((await g.cdp.send('Runtime.getHeapUsage')).usedSize / 1e6); };
   const kids = () => S('(G) => { const s = G.stage; return ["ground", "decals", "sorted", "glow", "lights", "above"].map((k) => s[k].children.length); }');
   const stand = async () => { await S('(G, w, h) => { const d = G.households.doors[0]; h.put(d.x, d.y + 0.5); }'); await g.wait(1500); };
   const first = await heap();

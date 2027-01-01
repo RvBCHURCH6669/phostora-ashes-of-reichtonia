@@ -1,6 +1,6 @@
 import atlasJson from '../../data/atlas.json';
 import { flagSign, type FlagKind } from '../art/flags';
-import { areaSheet, paperTile, worldSheet, WORLD_H, WORLD_W } from '../art/parchment';
+import { areaSheetSoon, paperTile, worldSheet, WORLD_H, WORLD_W } from '../art/parchment';
 import type { World } from '../combat/world';
 import { tuning } from '../core/data';
 import { Explored, type Journal, type Note } from '../core/journal';
@@ -237,8 +237,13 @@ class AreaChart extends Chart {
     this.keepIn();
   }
   /** Map and veil in one picture. Only made again when something new was seen. */
-  private picture(): { canvas: HTMLCanvasElement; k: number } {
-    const sheet = areaSheet(this.map);
+  private picture(): { canvas: HTMLCanvasElement; k: number } | null {
+    // A large city is painted bit by bit. Until it is there one sees paper, and the signs on it
+    const sheet = areaSheetSoon(this.map, 14);
+    if (!sheet) {
+      this.wake();
+      return null;
+    }
     if (this.veil.update() || !this.shown) {
       const c = (this.shown ??= document.createElement('canvas'));
       c.width = sheet.canvas.width;
@@ -266,8 +271,8 @@ class AreaChart extends Chart {
     paper.setTransform(new DOMMatrix().translate(-this.x * this.zoom, -this.y * this.zoom));
     g.fillStyle = paper;
     g.fillRect(0, 0, this.w, this.h);
-    const { canvas, k } = this.picture();
-    this.under2(g, canvas, k);
+    const picture = this.picture();
+    if (picture) this.under2(g, picture.canvas, picture.k);
     if (this.here) redden(g, this.host.world.taken, (x, y) => this.at(x, y), this.zoom);
     // A thin frame: this is where the map ends
     const [a, b] = [this.at(0, 0), this.at(this.wide, this.high)];

@@ -27,7 +27,7 @@ import { Later } from './core/later';
 import { Loop } from './core/loop';
 import { Passage } from './core/passage';
 import { SAVE_VERSION, Saves, type SaveData, type Slot } from './core/save';
-import { changeSettings, frameCap, onSettings, settings } from './core/settings';
+import { handheld, changeSettings, frameCap, onSettings, settings } from './core/settings';
 import { SIDES } from './core/sides';
 import { midstad } from './core/midstadData';
 import { story } from './core/storyData';
@@ -412,6 +412,7 @@ export class Game {
     const inner = new World(map, Math.round(door.x * 100 + door.y), h);
     const view = new View(this.stage, new Scenery(this.stage, map, this.effects, this.figures, 3, null), this.effects, this.figures, this.weaponArt, this.lootArt!);
     view.gripUp = v.gripUp;
+    view.missing = this.fetchFigure;
     view.onStep = (x, y, power) => this.hear('step', x, y, power);
     h.lock = null;
     h.put(home.sill.x, home.sill.y - 0.75);
@@ -881,6 +882,30 @@ export class Game {
     return (this.flags.open && OPEN[area]?.name) || t(`area.${area}`);
   }
   /** What runs in an area: a chapter of the story, or the open world. */
+  /** In which entry each figure was needed last. */
+  private readonly seenIn = new Map<string, number>();
+  private entries = 0;
+  /** Pictures of people and things that were only needed long ago make room. They are kept in the browser, so they are back in a moment. */
+  private tidy(needed: ReadonlySet<string>): void {
+    this.entries++;
+    for (const id of Object.keys(this.figures)) if (needed.has(id) || !this.seenIn.has(id)) this.seenIn.set(id, this.entries);
+    const most = handheld() ? 110 : 190;
+    const spare = Object.keys(this.figures).filter((id) => id !== 'hero' && !needed.has(id) && (LATE.includes(id) || !(id in FIGURES))).sort((a, b) => this.seenIn.get(a)! - this.seenIn.get(b)!);
+    for (let left = Object.keys(this.figures).length - most; left > 0 && spare.length; left--) {
+      const id = spare.shift()!;
+      this.figures[id]!.release();
+      delete this.figures[id];
+      this.seenIn.delete(id);
+    }
+  }
+  private readonly fetching = new Set<string>();
+  /** Somebody stands there without a picture. That should not happen, but it is no reason to stop the game. */
+  private readonly fetchFigure = (id: string): void => {
+    if (this.fetching.has(id)) return;
+    this.fetching.add(id);
+    console.error(`[picture] There is no picture for "${id}" in ${this.world?.map.data.id}. It is drawn now.`);
+    void makeFigure(id).then((f) => (this.figures[id] ??= f), () => undefined);
+  };
   private plan(area: string, open: boolean): ChapterPlan | undefined {
     return this.show ? PARADE : open ? openPlan(area) : CHAPTERS[area];
   }
@@ -998,6 +1023,9 @@ export class Game {
           this.bossDied = '';
         };
       }
+      this.view.missing = this.fetchFigure;
+      this.fetching.clear();
+      this.tidy(new Set([...things, ...(chapter?.cast ?? []), ...Object.values(chapter?.more ?? {}).flatMap((m) => m?.cast ?? []), ...(chapter?.crowd?.() ?? []), ...(chapter?.late?.() ?? []), ...map.data.objects.map((o) => o.type)]));
       this.openDoors(this.world, this.view);
       this.checkpoint = d;
       // The start of a chapter and of every new area is a checkpoint as well

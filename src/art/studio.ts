@@ -13,6 +13,9 @@ interface Hand {
   busy: Wait | null;
 }
 
+/** How long workers wait for the next order, in milliseconds. On the local server it takes them very long to come back. */
+const IDLE = import.meta.env.DEV ? 120000 : 15000;
+
 /**
  * Draws figures in the background, on a few processor cores at once, so the game never stands still for it.
  * Where workers are not allowed the same work happens on the page itself, in small bites.
@@ -117,10 +120,19 @@ class Studio {
     for (const hand of this.hands) {
       if (hand.busy) continue;
       const w = this.take();
-      if (!w) return;
+      if (!w) break;
       hand.busy = w;
       hand.worker.postMessage(w.job);
     }
+    this.closing();
+  }
+
+  private clock = 0;
+  /** Every worker keeps whole cities in its head, and together that is more than the game itself needs. When nothing has been asked for a while they go home. */
+  private closing(): void {
+    clearTimeout(this.clock);
+    const quiet = (): boolean => !this.urgent.length && !this.later.length && !this.hands?.some((h) => h.busy);
+    if (quiet()) this.clock = self.setTimeout(() => void (quiet() && this.restart()), IDLE);
   }
 
   private async byHand(): Promise<void> {

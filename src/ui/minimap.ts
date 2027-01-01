@@ -1,5 +1,5 @@
 import { size } from './size';
-import { areaSheet } from '../art/parchment';
+import { areaSheetSoon } from '../art/parchment';
 import type { World } from '../combat/world';
 import { tuning } from '../core/data';
 import type { Explored } from '../core/journal';
@@ -72,7 +72,9 @@ export class MiniMap {
     if (c.width !== n) c.width = c.height = this.part.width = this.part.height = n;
     const { hero } = world;
     const k = n / this.span;
-    const sheet = areaSheet(map);
+    // A few milliseconds in every picture until it is there. Until then only the signs are shown
+    const sheet = areaSheetSoon(map, 4);
+    if (!sheet) this.next = 0;
     const [x0, y0] = [hero.x - this.span / 2, hero.y - this.span / 2];
     veil.update();
     // The piece of the map around the hero, cut out by what was seen
@@ -82,7 +84,11 @@ export class MiniMap {
     const cell = tuning.map.cell;
     p.drawImage(veil.canvas, (0 - x0) * k, (0 - y0) * k, veil.of.w * cell * k, veil.of.h * cell * k);
     p.globalCompositeOperation = 'source-in';
-    p.drawImage(sheet.canvas, x0 * sheet.k, y0 * sheet.k, this.span * sheet.k, this.span * sheet.k, 0, 0, n, n);
+    if (sheet) p.drawImage(sheet.canvas, x0 * sheet.k, y0 * sheet.k, this.span * sheet.k, this.span * sheet.k, 0, 0, n, n);
+    else {
+      p.fillStyle = '#c9b27f';
+      p.fillRect(0, 0, n, n);
+    }
     const g = c.getContext('2d')!;
     g.fillStyle = '#33241c';
     g.fillRect(0, 0, n, n);

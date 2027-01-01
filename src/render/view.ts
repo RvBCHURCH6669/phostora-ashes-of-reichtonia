@@ -1076,7 +1076,11 @@ export class View {
 
   private drawFolk(world: World): void {
     for (const f of world.folk) {
-      const figure = this.figures[f.kind]!;
+      const figure = this.figures[f.kind];
+      if (!figure) {
+        this.missing(f.kind);
+        continue;
+      }
       const p = toFloor(f.x, f.y);
       if (!this.stage.sees(p.x, p.y, 60)) continue;
       const c = Math.cos(f.angle);
@@ -1208,7 +1212,8 @@ export class View {
     for (const c of this.crowd) {
       const p = toPicture(c.x, c.y);
       if (!this.stage.sees(p.x, p.y, 40)) continue;
-      const f = this.figures[c.kind]!;
+      const f = this.figures[c.kind];
+      if (!f) continue;
       const wide = Math.abs(c.x - q.x) > Math.abs(c.y - q.y) * 1.1;
       // Every now and then one of them shakes its weapon
       const rage = Math.sin(this.time * 0.8 + c.seed * 7) > 0.93;
@@ -1219,12 +1224,14 @@ export class View {
       if (frame.glow && settings.quality !== 'low') this.glow.draw(frame.glow, Math.round(p.x), Math.round(y), { ...o, alpha: 0.7, z: p.y + 0.1 });
     }
   }
+  /** Somebody has no picture yet. They are seen as soon as it is there; nobody has to stop for that. */
+  missing: (id: string) => void = () => undefined;
   /** How much the hero is lost behind a wall, from 0 to 1. */
   private lost = 0;
   private drawActor(world: World, a: Actor, hero: Hero | null, alpha: number): void {
     // Companions put their weapons away as well
     const f = (world.peace && this.figures[`${a.figure}_calm`]) || this.figures[a.figure];
-    if (!f) throw new Error(`There is no picture for "${a.figure}".`);
+    if (!f) return this.missing(a.figure);
     const x = a.px + (a.x - a.px) * alpha;
     const y = a.py + (a.y - a.py) * alpha;
     const p = toPicture(x, y, a.z);

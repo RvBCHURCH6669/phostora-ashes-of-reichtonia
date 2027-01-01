@@ -49,6 +49,8 @@ check('the message fits the screen', await page.evaluate(() => { const r = docum
 await page.evaluate(() => { Worker.prototype.postMessage = window.realPost; });
 await g.press(page.getByRole('button', { name: 'Retry' }));
 await page.waitForFunction(() => window.game.world.map.data.id === 'the_crossing' && window.game.mode === 'playing' && !window.game.curtain.isDark, null, { timeout: 30000 });
+// The lantern takes a moment to go out
+await page.waitForFunction(() => !document.querySelector('.slow, .loading'), null, { timeout: 8000 }).catch(() => undefined);
 check('Retry goes on from the autosave', (await page.locator('.slow, .loading').count()) === 0 && (await S('(G, w, h, d) => d.place === "start"')));
 
 // ---- Something breaks for real
