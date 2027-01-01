@@ -416,3 +416,23 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 - **A missing picture** no longer stops the game. It is drawn on the spot, and only the console says so.
 - **The drawn map** of a large city is painted a few milliseconds at a time. Until it is ready the small map shows plain paper.
 
+## Round 8
+
+### The lantern in the corner (admin menu)
+- **The password** stands in one line: `src/admin/password.ts`. Letters and digits only, because the keyboard on the screen has nothing else, and
+  capital and small letters count as the same. It is a simple lock for a browser game and **no real security**: the whole game runs in the
+  player's browser, so whoever reads the code can find the word. It keeps curious players from skipping the story by accident.
+- **Asked for every time.** The menu exists only while it is open. Nothing anywhere remembers that somebody knew the word. Only wrong tries are
+  counted, and loading the page again does not clear them: after five of them the box stays shut for 30 seconds.
+- **The real save is safe twice.** From the jump until the title comes back all slots lie in a scratch store in memory (`Saves.beginAdmin`), and
+  every save made there is marked, so that the real store would refuse it even if it came too late. Loading the page again ends the session.
+- **Who plays:** the hero of the newest real save, if there is one, otherwise a plain fighter. The save is only read for that.
+- **The state at each point** stands in `data/admin.json` as one line through the story: every point says only what is new there. It was compared
+  with what the automatic players had at the same checkpoints. Checkpoints that somebody adds later show up by themselves.
+- **Level and gear** for each point are what a normal player has there: level 1 to 7 in the campaign, 8 and masterwork in the open world. Talent
+  points are spent, one branch after the other.
+- **Cutscenes:** the six great films run by themselves and lead back to the title. Scenes on the map begin at their checkpoint, and the story goes
+  on after them. Escape, Start or B ends a film from this menu.
+- **Nights of the siege** also have the switch: "Open World" is Midstad with all its rings whole.
+- **The old list of test tools** (F1, or holding the title) is only there with `?debug` in the address or inside an admin session. Before, any
+  player could have found it.

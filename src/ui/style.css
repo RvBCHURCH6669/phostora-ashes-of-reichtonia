@@ -279,7 +279,7 @@ textarea {
 .bar.mana i { background: linear-gradient(#9cc4de 0 30%, #4c80b4 30% 75%, #284a74 75%); }
 .bar span { position: absolute; inset: 0; text-align: center; font-size: 16px; line-height: 16px; z-index: 1; text-shadow: 0 1px 0 #08040e, 0 0 3px #08040e; }
 .bar.boss {
-  position: absolute; left: 50%; top: calc(26px + var(--safe-t)); translate: -50% 0; width: min(calc(46 * var(--vw)), 620px); height: 20px; overflow: visible;
+  position: absolute; left: 50%; top: calc(31px + var(--safe-t)); translate: -50% 0; width: min(calc(46 * var(--vw)), 620px); height: 20px; overflow: visible;
   box-shadow: 0 0 0 2px #bcab7d, 0 0 0 4px #08040e, 0 0 22px rgb(255 40 70 / 30%); zoom: var(--hud);
 }
 .bar.boss i { transition: transform 0.12s; }
@@ -1024,3 +1024,30 @@ canvas.long { rotate: -45deg; scale: 1.45; } canvas.tall { scale: 1.1; }
 .craft .needs .good i { color: #9fe08a; } .craft .needs .bad i { color: #ff8a8a; }
 .craft .count { display: flex; align-items: center; gap: 4px; } .craft .count b { min-width: 24px; text-align: center; font-size: 1.1em; } .craft .count .step { min-width: 42px; padding-inline: 0; }
 .craft .make { min-width: 118px; } .craft .purse { color: #b6b09c; }
+
+/* ---- The small lantern in the corner, and what it opens ---- */
+.adminlamp { --k: 1; display: grid; place-items: center; width: 44px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0.5; transition: opacity 0.2s; }
+.adminlamp .lsign { --k: 1; filter: none; }
+.adminlamp:hover, .adminlamp:focus-visible, .usingpad .adminlamp:focus { opacity: 1; outline: none; } .adminlamp:hover .lsign, .adminlamp:focus-visible .lsign { filter: drop-shadow(0 0 7px rgb(90 160 255 / 75%)); }
+.title .adminlamp { position: absolute; left: calc(6px + var(--safe-l)); bottom: calc(5px + var(--safe-b)); }
+.railfoot { display: flex; align-items: center; gap: 8px; margin-top: auto; flex: none; } .railfoot small { color: var(--dim); font-size: 0.8em; line-height: 1.15; }
+.adminbox .panel { width: min(600px, 100%); gap: 6px; } .adminbox .dimmed { min-height: 1.3em; color: #ff9a8a; }
+.dots { display: flex; gap: 12px; justify-content: center; min-height: 20px; padding-top: 4px; } .dots i { width: 14px; height: 14px; rotate: 45deg; border: 2px solid #67695c; background: #0d110f; } .dots i.on { background: #8fc4ff; border-color: #dcecff; box-shadow: 0 0 9px rgb(90 160 255 / 80%); }
+.dots.no { animation: shakeno 0.32s; } @keyframes shakeno { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+.keyboard { display: grid; gap: 4px; } .krow { display: flex; gap: 4px; justify-content: center; }
+.kkey { flex: 0 1 52px; min-width: 0; min-height: 46px; padding: 0 0 3px; font-size: 1.08em; } .kkey.wide { flex: 0 1 164px; } .kkey:disabled { opacity: 0.35; }
+.typed { min-height: 1.7em; padding: 2px 12px 4px; background: rgb(11 15 13 / 70%); border: 1px solid #46473e; font-size: 1.1em; text-align: center; white-space: pre; }
+.adminbar { display: flex; gap: 8px 16px; align-items: center; flex-wrap: wrap; padding: 2px 4px 0; }
+.adminsearch { flex: 1 1 180px; min-width: 0; min-height: 44px; padding: 4px 12px; color: #ece5d1; background: rgb(11 15 13 / 72%); border: 2px solid #585b48; font-size: 1.02em; outline: none; user-select: text; -webkit-user-select: text; } .adminsearch:focus-visible { border-color: #e7ddc3; } .adminsearch::placeholder { color: #8b8878; }
+.wishes { display: flex; gap: 6px 16px; flex-wrap: wrap; } .wish { display: flex; align-items: center; gap: 5px; } .wish span { color: var(--dim); } .wish b { min-width: 5.6em; text-align: center; font-weight: 500; color: var(--gold); } .wish[data-wish='level'] b { min-width: 2.8em; } .wish .btn { min-width: 44px; min-height: 44px; padding-inline: 0; } .wish .btn:disabled { opacity: 0.35; }
+.adminlist { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 10px; align-content: start; padding-block: 3px; } .adminlist h3 { grid-column: 1 / -1; margin: 8px 0 0; font-family: var(--title); font-weight: 500; font-size: 1em; letter-spacing: 0.08em; color: var(--gold); border-bottom: 1px solid #3a403c; }
+.adminentry { display: flex; min-width: 0; } .adminentry.both { grid-column: 1 / -1; gap: 8px; }
+.adminrow { flex: 1; min-width: 0; min-height: 54px; text-align: left; line-height: 1.1; padding-inline: 8px; } .adminrow b, .adminrow small { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .adminrow b { font-size: 1.06em; } .adminrow small { color: var(--dim); font-size: 0.84em; }
+.adminswitch { display: flex; gap: 2px; flex: none; } .adminswitch .btn { min-width: 112px; padding-inline: 4px; color: var(--dim); } .adminswitch .btn.on { color: #fff3dc; } .adminswitch .btn:disabled { opacity: 0.3; }
+.admin .booktab span { display: inline; } .admin .booktab { padding-inline: 12px; }
+.adminnote { margin: 0; text-align: center; color: var(--dim); font-size: 0.86em; }
+@media (max-height: 520px) {
+  .title .adminlamp { left: calc(0px + var(--safe-l)); bottom: calc(2px + var(--safe-b)); } .title .tmenu { left: calc(44px + var(--safe-l)); }
+  .kkey { min-height: 42px; } .adminbox .panel { gap: 3px; padding-block: 2px; } .adminbox .btn.plain { min-height: 38px; } .keyboard, .krow { gap: 3px; }
+  .adminbar { gap: 4px 12px; } .adminsearch { min-height: 40px; } .wish .btn { min-height: 40px; } .adminrow { min-height: 50px; } .adminnote { display: none; } .admin .booktab { padding-inline: 6px; font-size: 0.86em; letter-spacing: 0; } .admin .bookpanel { padding-bottom: 5px; }
+}

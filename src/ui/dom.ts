@@ -71,7 +71,8 @@ export function moveFocus(root: HTMLElement, dx: number, dy: number): void {
       any = el;
     }
   }
-  const best = same && sameFar <= anyFar * 1.6 ? same : (any ?? same);
+  // Sideways the same row always wins, however close a button in the next row may be
+  const best = same && (!down || sameFar <= anyFar * 1.6) ? same : (any ?? same);
   best?.focus();
   best?.scrollIntoView({ block: 'nearest' });
 }

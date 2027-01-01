@@ -16,6 +16,8 @@ export interface SaveData {
   flags: Record<string, number | string | boolean>;
   /** What the hero has seen of the world, and what they wrote on their map. */
   journal?: unknown;
+  /** Made in an admin session. The real store never takes such a save (see `Saves.write`). */
+  admin?: true;
 }
 
 export interface Store {
@@ -38,8 +40,46 @@ function check(value: unknown): SaveData {
   return v;
 }
 
+/** Forgets everything as soon as nobody holds it any more. */
+class Scratch implements Store {
+  private readonly all = new Map<string, string>();
+  getItem(key: string): string | null {
+    return this.all.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.all.set(key, value);
+  }
+  removeItem(key: string): void {
+    this.all.delete(key);
+  }
+}
+
+/**
+ * The save slots.
+ *
+ * ADMIN SESSIONS MUST NEVER TOUCH THE PLAYER'S REAL SAVES. Two locks see to that, and each of them is enough by itself:
+ *  1. Between `beginAdmin` and `endAdmin` every slot, the autosave included, lies in a scratch store in memory. Reading,
+ *     writing, removing and importing all go there. The real store is not even looked at, and the scratch store is gone
+ *     when the session ends or the page is loaded again.
+ *  2. Every save made in such a session is marked `admin`. Should one of them ever come here outside of a session, for
+ *     example from a timer that was still running, it is thrown away instead of being written.
+ */
 export class Saves {
-  constructor(private readonly store: Store) {}
+  private scratch: Store | null = null;
+  constructor(private readonly real: Store) {}
+  private get store(): Store {
+    return this.scratch ?? this.real;
+  }
+  /** True while somebody jumps around with the admin lantern. */
+  get admin(): boolean {
+    return this.scratch !== null;
+  }
+  beginAdmin(): void {
+    this.scratch = new Scratch();
+  }
+  endAdmin(): void {
+    this.scratch = null;
+  }
 
   read(slot: Slot): SaveData | null {
     const text = this.store.getItem(PREFIX + slot);
@@ -52,6 +92,11 @@ export class Saves {
   }
 
   write(slot: Slot, data: SaveData): void {
+    if (data.admin && !this.scratch) {
+      console.warn('[save] A save of an admin session came too late and was thrown away. The real save is untouched.');
+      return;
+    }
+    if (this.scratch) data = { ...data, admin: true };
     this.store.setItem(PREFIX + slot, JSON.stringify(data));
   }
 

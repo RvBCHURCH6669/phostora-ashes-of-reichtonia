@@ -1,6 +1,6 @@
 // Shared helpers for the browser tests. Start the game first (npm run dev), then run a test with node.
 import { chromium } from 'playwright';
-import { mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync } from 'node:fs';
 
 // ?debug brings back the fast way through films. Players never see it
 export const URL_ = `${process.env.GAME_URL ?? 'http://localhost:5183/'}?debug`;
@@ -34,6 +34,17 @@ export async function open(size, { channel, gate = false, taught = true, url = U
     const s = JSON.parse(localStorage.getItem(key) ?? '{}');
     if (s.taught === undefined) localStorage.setItem(key, JSON.stringify({ controls: 2, ...s, taught: known }));
   }, taught);
+  // RECORD=file writes down what is known at every checkpoint. data/admin.json was made from that
+  if (process.env.RECORD) {
+    await page.exposeFunction('__record', (line) => appendFileSync(process.env.RECORD, `${line}\n`));
+    await page.addInitScript(() => {
+      const own = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (/save\.auto$/.test(k)) { const d = JSON.parse(v); window.__record(JSON.stringify({ area: d.area, place: d.checkpoint, level: d.title.level, coins: d.player.coins, xp: d.player.xp, potions: d.player.potions, learned: d.player.powers?.learned, flags: d.flags })); }
+        return own.call(this, k, v);
+      };
+    });
+  }
   await page.goto(url);
   await page.waitForSelector('.gate', { timeout: 30000 });
   // The first press, which also lets the browser make sounds

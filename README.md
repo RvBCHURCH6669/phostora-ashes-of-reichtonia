@@ -25,7 +25,8 @@ Every attack is one press. Nothing attacks by itself.
 | Companions: next command, give it | two small buttons | Z, X | D-pad left, right |
 | Zoom the minimap | + and - | mouse wheel over it | left stick click |
 | Menu | menu button | Esc | Start |
-| Debug menu | hold the title for a second | ` or F1 | |
+| Admin menu (jump anywhere) | small lantern in the corner of the title or the pause menu, then the password from `src/admin/password.ts` | the same | the same |
+| Debug menu (only with `?debug` or in an admin session) | hold the title for a second | ` or F1 | |
 
 Every key and controller button can be changed under Options, Controls.
 

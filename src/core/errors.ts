@@ -6,10 +6,12 @@ const COUNT = 'phostora.falls';
 /** Seconds the card stays before the game goes on by itself. */
 const WAIT = 2.6;
 
+/** An admin session is lost with the page. What comes back then is the title, and not the player's real game. */
+export const restart = { toTitle: false };
 /** Loads the page afresh and goes straight on from the newest save. */
 export function startAgain(): void {
   try {
-    sessionStorage.setItem(AGAIN, '1');
+    if (!restart.toTitle) sessionStorage.setItem(AGAIN, '1');
   } catch {
     // Then the title screen comes first, with its Continue button
   }

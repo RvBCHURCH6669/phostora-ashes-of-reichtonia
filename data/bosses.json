@@ -1,6 +1,7 @@
 {
   "gravemaw": {
     "title": "Gravemaw, Mother of the Pack",
+    "at": { "area": "proving_ground", "place": "3", "level": 4, "tier": 2 },
     "roar": 1.6,
     "phases": [
       {
@@ -151,6 +152,7 @@
     }
   },
   "demon_lord": {
+    "at": { "area": "midstad", "place": "night50b" },
     "title": "The Demon Lord",
     "loud": true,
     "note": "His health, his phases and how much his blows are multiplied stand in tuning.json under demonLord.",

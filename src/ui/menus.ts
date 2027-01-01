@@ -36,6 +36,10 @@ export interface MenuHost {
   /** Every key and button, to see and to change. */
   controls(bind: (a: Action, code: string) => void): HTMLElement;
   quit(): void;
+  /** The small lantern in the corner that leads to the admin menu. */
+  lantern(): HTMLElement;
+  /** What the pause menu says while somebody jumps around with it, or nothing. */
+  session(): string;
   toggleDebug(): void;
   editTouch(done: () => void): void;
 }
@@ -196,7 +200,7 @@ export class Menus {
       item(t('title.credits'), () => this.credits()),
       h('div', { class: 'tless' }, item(t('title.places'), () => this.places(), 'less'), full),
     );
-    this.push(h('div', { class: `screen title${first ? ' first' : ''}` }, heading, menu, touchDevice() ? null : h('p', { class: 'best' }, t('title.best'))));
+    this.push(h('div', { class: `screen title${first ? ' first' : ''}` }, heading, menu, this.host.lantern(), touchDevice() ? null : h('p', { class: 'best' }, t('title.best'))));
     if (!touchDevice()) menu.querySelector<HTMLElement>('.crimson')?.focus({ preventScroll: true });
   }
   /** A few places to try the game out without a story. */
@@ -225,7 +229,7 @@ export class Menus {
       const act = (key: string, text: string, sign: string, cls: string, go: () => void): HTMLElement => h('button', { class: `btn orow ${cls}`, type: 'button', 'data-key': key, onclick: go }, icon(sign), h('span', {}, text));
       const body = { settings: () => this.settingsBody(), save: () => this.slotsBody('save'), load: () => this.slotsBody('load'), controls: () => this.host.controls((a, code) => this.bind(a, code)) }[this.part]();
       page.replaceChildren(
-        h('nav', { class: 'orail scroll' }, act('options-resume', t('pause.resume'), 'interact', 'crimson', () => this.host.resume()), act('options-last', t('pause.last'), 'fire', '', () => this.ask(t('pause.last.note'), t('pause.last.yes'), () => this.host.last())), part('save', t('pause.save'), 'save'), part('load', t('pause.load'), 'journal'), part('settings', t('pause.settings'), 'options'), part('controls', t('settings.controls'), 'keys'), act('options-quit', t('pause.quit'), 'exit', 'blood', () => this.host.quit())),
+        h('nav', { class: 'orail scroll' }, act('options-resume', t('pause.resume'), 'interact', 'crimson', () => this.host.resume()), act('options-last', t('pause.last'), 'fire', '', () => this.ask(t('pause.last.note'), t('pause.last.yes'), () => this.host.last())), part('save', t('pause.save'), 'save'), part('load', t('pause.load'), 'journal'), part('settings', t('pause.settings'), 'options'), part('controls', t('settings.controls'), 'keys'), act('options-quit', t('pause.quit'), 'exit', 'blood', () => this.host.quit()), h('div', { class: 'railfoot' }, this.host.lantern(), this.host.session() ? h('small', {}, this.host.session()) : null)),
         h('section', { class: `opage ${this.part}` }, body),
       );
     };

@@ -241,6 +241,8 @@ export interface BossPhase {
 }
 export interface BossData {
   title: string;
+  /** Where the fight is, for the admin lantern: an area and a checkpoint of it. Without a level and gear, those of that point of the story. */
+  at?: { area: string; place: string; open?: boolean; level?: number; tier?: number };
   /** Its warnings on the floor get a broad rim that nobody can overlook. */
   loud?: boolean;
   roar: number;

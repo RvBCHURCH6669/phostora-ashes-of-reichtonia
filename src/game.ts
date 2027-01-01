@@ -19,7 +19,7 @@ import { copyCharacter, dressed, plainCharacter, readCharacter, weaponOf, type C
 import { barks, bosses, enemies, gear, spells, tuning, type GearSlot } from './core/data';
 import { coin, gearPicture, goodPicture, scrollPicture, vial } from './art/loot';
 import { bagRules, goods } from './core/items';
-import { recoverWith, showError, startAgain, wantsAgain } from './core/errors';
+import { recoverWith, restart, showError, startAgain, wantsAgain } from './core/errors';
 import { Pad } from './core/gamepad';
 import { Input, type Action } from './core/input';
 import { Journal, type Explored } from './core/journal';
@@ -41,10 +41,14 @@ import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
 import { wind } from './render/wind';
 import { View, type LootArt, type WeaponArt } from './render/view';
+import { PRACTICE, type Entry, type Version } from './admin/entries';
+import { stateAt, type Jump, type Wishes } from './admin/state';
+import { AdminLantern } from './ui/admin';
 import { CHAPTERS, LINES, type ChapterPlan } from './story/chapters';
 import { PARADE } from './story/parade';
 import { openPlan } from './open/roam';
 import { journalOf } from './open/errands';
+import { freed } from './open/free';
 import { OpenState } from './open/state';
 import { OPEN } from './world/open';
 import { Director } from './story/director';
@@ -92,12 +96,7 @@ type Mode = 'title' | 'loading' | 'playing' | 'paused' | 'fallen';
 const READY: [string, string, 'm' | 'f'][] = [['fighter', 'reichtonian', 'm'], ['ranger', 'brandari', 'f'], ['wizard', 'lowell', 'm']];
 
 /** Places that can be visited from the title screen and the debug menu. */
-const PLACES = [
-  { id: 'proving_ground', area: 'proving_ground', wave: 0 },
-  { id: 'gravemaw', area: 'proving_ground', wave: 3 },
-  { id: 'old_road', area: 'old_road', wave: 0 },
-
-];
+const PLACES = PRACTICE;
 
 /** The nights of the siege after which Midstad looks different. */
 const NIGHTS = Object.keys(midstad.nights).map(Number).filter((n) => n > 0);
@@ -253,7 +252,9 @@ export class Game {
       opened: () => this.input.device === 'gamepad' && requestAnimationFrame(() => this.padMenu.settle()),
       controls: (bind) => controlsPage(this.input, this.pad, bind),
       quit: () => this.toTitle(),
-      toggleDebug: () => this.debugMenu.toggle(),
+      lantern: () => this.lantern.button(),
+      session: () => (this.saves.admin ? t('admin.session') : ''),
+      toggleDebug: () => this.toggleDebug(),
       editTouch: (done) => this.touch.edit(done),
     });
     this.debugMenu = new DebugMenu(this.root, {
@@ -560,6 +561,8 @@ export class Game {
 
   private toTitle(): void {
     this.show = false;
+    this.alone = false;
+    this.arriving = null;
     this.later.clear();
     this.cover?.drop();
     this.notice?.close();
@@ -580,6 +583,10 @@ export class Game {
     this.shop.close();
     this.craft.close();
     this.curtain.clear();
+    // The world is gone, so nothing can save any more: now the real slots may come back
+    if (this.saves.admin) this.checkpoint = null;
+    this.saves.endAdmin();
+    restart.toTitle = false;
     this.stage.zoom(1);
     this.stage.clear();
     this.titleScene = new TitleScene(this.stage, this.effects);
@@ -806,6 +813,97 @@ export class Game {
     if (this.talk.open) this.talk.hurry();
   }
 
+  /** The list of test tools. Without `?debug` in the address only an admin session has it, so that no player finds it by accident. */
+  private toggleDebug(): void {
+    if (DEV || this.saves.admin) this.debugMenu.toggle();
+  }
+
+  // ---- The admin lantern ----
+
+  private readonly lantern = new AdminLantern({
+    push: (el) => this.menus.whole(el),
+    back: () => void this.menus.back(),
+    pad: () => this.input.device === 'gamepad',
+    bumpers: () => [this.pad.label('lb'), this.pad.label('rb')],
+    go: (entry, version, wish) => this.jump(entry, version, wish),
+    note: () => {
+      const real = this.saves.admin ? null : this.saves.read('auto');
+      return t('admin.note', { save: real ? t('admin.note.save', { place: real.title.place, n: real.title.level }) : '' });
+    },
+  });
+  /** A great film that was chosen in the admin menu. There is no world behind it. */
+  private alone = false;
+  /** What is still to do when a jump has arrived: to walk to a village, or through a door. Returns true when it is done. */
+  private arriving: ((w: World) => boolean) | null = null;
+
+  /**
+   * Jumps to any part of the game. FROM HERE UNTIL THE TITLE COMES BACK NOTHING IS WRITTEN INTO THE PLAYER'S REAL SAVES:
+   * `beginAdmin` puts a scratch store in the place of all slots before anything else happens, and `toTitle` ends it.
+   */
+  private jump(entry: Entry, version: Version, wish: Wishes): void {
+    // The player's own hero, if there is one. Their save is only read for it
+    const own = this.world?.hero.who ?? (() => {
+      const slot = this.saves.latest();
+      const p = slot && this.saves.read(slot)?.player;
+      return p ? readCharacter(p.character, String(p.job ?? 'fighter')) : null;
+    })();
+    const who = own ? copyCharacter(own) : plainCharacter();
+    who.name ||= t('trial.name');
+    this.saves.beginAdmin();
+    restart.toTitle = true;
+    if (entry.film) return this.playAlone(entry.film, who);
+    const to = entry.to[version];
+    if (!to) return;
+    this.show = false;
+    this.go(stateAt(to, who, wish));
+    this.arriving = this.arrival(to);
+  }
+  private arrival(to: Jump): ((w: World) => boolean) | null {
+    const { at, house } = to;
+    if (at) return (w) => {
+      if (w.scene || this.curtain.isDark) return false;
+      const p = w.spotNear({ x: at[0], y: at[1] }, 0.5, 7, 0.6);
+      for (const a of [w.hero, ...w.crew()]) {
+        a.put(p.x + (a === w.hero ? 0 : w.rng.range(-1, 1)), p.y + (a === w.hero ? 0 : w.rng.range(0.4, 1.2)));
+        a.z = w.map.rise(a.x, a.y);
+        w.map.collide(a, a.r);
+      }
+      return true;
+    };
+    if (house) return (w) => {
+      if (w.scene || this.curtain.isDark || !this.households) return false;
+      // The nearest house with this plan, or the nearest of all
+      const near = [...this.households.doors].sort((a, b) => Math.hypot(a.x - w.hero.x, a.y - w.hero.y) - Math.hypot(b.x - w.hero.x, b.y - w.hero.y));
+      const door = near.find((d) => furnish(d, 'day').plan === house) ?? near[0];
+      if (!door) return true;
+      w.hero.put(door.x, door.y + 0.35);
+      for (const a of w.crew()) a.put(door.x, door.y + 0.9);
+      void this.goIn(door);
+      return true;
+    };
+    return null;
+  }
+  /** One of the great films, with nothing around it. Then the title comes back, and with it the lock on the lantern. */
+  private playAlone(film: FilmId, who: Character): void {
+    this.toTitle();
+    this.saves.beginAdmin();
+    restart.toTitle = true;
+    this.menus.closeAll();
+    this.setMode('loading');
+    this.music.scene('silence');
+    this.alone = true;
+    this.cover?.drop();
+    const cover = (this.cover = new LanternScreen(false, () => this.chime.out()));
+    this.root.append(cover.el);
+    const { turn } = this;
+    this.projector.hero = who;
+    void this.projector.prepare(film).then(() => {
+      if (turn !== this.turn) return;
+      cover.finish();
+      this.showFilm(film, () => this.toTitle());
+    });
+  }
+
   /** Opens the character creator. Going back to the title and returning keeps the hero as it was. */
   private create(): void {
     this.creator ??= new Creator({
@@ -846,6 +944,7 @@ export class Game {
   /** `film`: a film goes on in the next place, so the way there stays black and quiet. */
   private go(d: SaveData, film = false): void {
     this.turn++;
+    this.arriving = null;
     this.later.clear();
     this.forgetHouse();
     this.hidden = false;
@@ -1238,15 +1337,7 @@ export class Game {
 
   /** The war is over. Everything the hero has goes with them into the world as it is a year later. */
   private setFree(from: SaveData = this.snapshot('stone:midstad')): SaveData {
-    const { siege: _s, pursuit: _p, supplies: _f, oil: _o, day: _d, ...kept } = from.flags;
-    const save: SaveData = { ...from, area: 'midstad', checkpoint: 'stone:midstad', flags: { ...kept, open: true, day: 0.32 }, title: { ...from.title, place: OPEN.midstad!.name } };
-    save.player = { ...save.player, unarmed: false };
-    delete save.player.x;
-    delete save.player.y;
-    // Wherever the story has been, the stones remember the hero
-    const journal = Journal.load(save.journal);
-    for (const [area, o] of Object.entries(OPEN)) if (journal.has(area) || area === 'midstad') for (const q of o.stones ?? []) journal.stones.add(`${area}/${q.id}`);
-    save.journal = journal.save();
+    const save = freed(from);
     this.checkpoint = save;
     try {
       this.saves.write('auto', save);
@@ -1354,6 +1445,7 @@ export class Game {
     return {
       version: SAVE_VERSION,
       savedAt: Date.now(),
+      ...(this.saves.admin ? { admin: true as const } : {}),
       title: { name: hero.name, place: this.nameOf(map.data.id), level: hero.level },
       area: map.data.id,
       checkpoint: place,
@@ -1430,7 +1522,9 @@ export class Game {
       if (a === 'pause') (this.rewards.open ? this.rewards : this.craft.open ? this.craft : this.shop).back();
       return;
     }
-    if (a === 'debug') this.debugMenu.toggle();
+    if (a === 'debug') this.toggleDebug();
+    // A film from the admin menu is the only thing on the screen. This is the way out of it
+    if (this.alone && a === 'pause') return this.toTitle();
     const tab = ({ map: 'map', inventory: 'bag', sheet: 'sheet', talents: 'talents', journal: 'quests' } as Partial<Record<Action, Tab>>)[a];
     if (tab) return this.openMenu(tab);
     if (this.mode === 'playing' && this.world && !this.talk.open) {
@@ -1504,6 +1598,7 @@ export class Game {
     w.tick(this.input.sample(), this.input.device !== 'keyboard');
     if (this.mode === 'playing') {
       this.director?.tick(w);
+      if (this.arriving?.(w)) this.arriving = null;
       if (!this.outside && !w.inCombat) this.households?.tick();
     }
     this.look(w);

@@ -12,6 +12,8 @@ import { Wall } from './wall';
 
 const FILMS = { athanor: Athanor, dawn: Dawn, flask: Flask, reveal: Reveal, tripolis: Tripolis, wall: Wall } as const;
 export type FilmId = keyof typeof FILMS;
+/** Every great film there is. */
+export const FILM_IDS = Object.keys(FILMS) as FilmId[];
 
 /** Prepares the great films and shows them, one at a time, on a sheet that lies over the game and under all words. */
 export class Projector {
