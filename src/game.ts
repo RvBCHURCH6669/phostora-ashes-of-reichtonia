@@ -32,7 +32,6 @@ import { Hero } from './entities/hero';
 import { momentsOf } from './entities/talents';
 import type { Film } from './film/film';
 import { Projector, type FilmId } from './film/projector';
-import { Outro, prepareOutro } from './render/outro';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
@@ -126,9 +125,6 @@ export class Game {
   private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
-  /** The camera over Tripolis. While it runs, nothing else is drawn. */
-  private outro: Outro | null = null;
-  private stopOutro: (() => void) | null = null;
   /** The great films: a stage of their own, with a horizon. */
   private readonly projector = new Projector(this.root, this.music, {
     music: (id) => this.music.scene(id),
@@ -137,19 +133,18 @@ export class Game {
     news: (title, line) => this.hud.moment('news', title, line),
     buzz: (power, ms) => this.input.rumble?.(power, ms),
   });
-  /** Ends the film that runs, or that is about to. */
-  private endFilm: (() => void) | null = null;
+  /** Ends the film that runs, or that is about to. Somebody did not want to see it, or it has come to its end. */
+  private endFilm: ((skipped: boolean) => void) | null = null;
   /** The great film that is on the screen now. */
   get film(): Film | null {
     return this.projector.now;
   }
   /** Clocks that still run for such a film. */
-  private outroClocks: number[] = [];
+  private filmClocks: number[] = [];
   /** Somebody leaves in the middle of a film: nothing of it may turn up later, in another place. */
-  private dropOutro(): void {
-    for (const c of this.outroClocks) clearTimeout(c);
-    this.outroClocks = [];
-    this.outro = this.stopOutro = null;
+  private dropFilm(): void {
+    for (const c of this.filmClocks) clearTimeout(c);
+    this.filmClocks = [];
     this.endFilm = null;
     this.projector.drop();
   }
@@ -305,7 +300,7 @@ export class Game {
     this.music.wheels(0);
     this.passage.stop();
     this.curtain.late(null);
-    this.dropOutro();
+    this.dropFilm();
     this.world = this.view = null;
     this.director = null;
     this.talk.close();
@@ -470,8 +465,7 @@ export class Game {
 
   private skipFilm(): void {
     if (this.director instanceof Story) this.director.skipped = true;
-    this.stopOutro?.();
-    this.endFilm?.();
+    this.endFilm?.(true);
     if (this.talk.open) this.talk.hurry();
   }
 
@@ -516,7 +510,7 @@ export class Game {
   private go(d: SaveData, film = false): void {
     this.turn++;
     this.music.heart(0);
-    this.dropOutro();
+    this.dropFilm();
     if (!film) this.music.wheels(0);
     if (!this.passage.running) this.passage.begin(`to ${d.area}/${d.checkpoint}`);
     const turn = this.turn;
@@ -532,7 +526,7 @@ export class Game {
     this.curtain.late(null);
     if (this.retried++ > 0) return startAgain();
     studio.restart();
-    this.dropOutro();
+    this.dropFilm();
     this.passage.stop();
     const save = this.saves.read('auto') ?? this.checkpoint;
     if (save) this.go(save);
@@ -599,7 +593,6 @@ export class Game {
       this.passage.step(`${jobs.length} figures`);
       if (!Object.keys(this.weaponArt).length) this.weaponArt = makeWeapons();
       this.lootArt ??= makeLoot();
-      if (d.area === 'the_ship') prepareOutro();
       // A great film that belongs to this part is built now, while nobody waits for it
       const reel = !d.flags.open && chapter?.films?.[d.checkpoint];
       if (reel) {
@@ -915,42 +908,43 @@ export class Game {
     });
   }
 
-  /** Tripolis from above, then black, then the title with the last swell of the menu music. */
+  /** Tripolis for the last time, then black, then the title with the last swell of the menu music. */
   private pullBack(over: () => void): void {
-    const O = story.outro;
     const S = story.slam;
-    let left = false;
+    const { turn } = this;
+    let slam: (() => void) | null = null;
     const end = (): void => {
-      if (left) return;
-      left = true;
-      this.stopOutro = null;
-      this.outro = null;
+      if (this.endFilm !== step || turn !== this.turn) return;
+      this.endFilm = null;
       over();
     };
-    this.stage.clear();
-    this.view = null;
-    this.outro = new Outro(this.stage, this.effects, this.figures);
-    // Only now, with everything painted: the last swell has to meet the title
-    this.music.ending('menu', O.seconds + S.black + S.rush);
-    this.curtain.black(null);
-    const waits = (this.outroClocks = [] as number[]);
-    let slam: (() => void) | null = null;
-    waits.push(window.setTimeout(() => this.curtain.shut(), O.seconds * 1000));
-    waits.push(window.setTimeout(() => {
-      this.outro = null;
-      this.stage.clear();
-      slam = this.curtain.slam(() => {
-        this.music.boom();
-        this.input.rumble?.(1, 600);
-      }, end);
-    }, (O.seconds + S.black) * 1000));
-    this.stopOutro = () => {
-      for (const w of waits) clearTimeout(w);
+    const title = (): void => {
+      this.curtain.shut();
+      this.projector.drop();
+      this.filmClocks.push(window.setTimeout(() => {
+        slam = this.curtain.slam(() => {
+          this.music.boom();
+          this.input.rumble?.(1, 600);
+        }, end);
+      }, S.black * 1000));
+    };
+    const step = (skipped: boolean): void => {
+      if (!skipped) return title();
+      for (const c of this.filmClocks) clearTimeout(c);
       this.curtain.shut();
       this.music.scene('silence');
+      this.projector.drop();
       if (slam) slam();
       else end();
     };
+    this.endFilm = step;
+    void this.projector.show('tripolis', () => this.passage.moved()).then((shown) => {
+      if (this.endFilm !== step) return;
+      // The last swell of the music has to meet the title
+      this.music.ending('menu', (shown ? this.projector.now!.seconds : 0) + S.black + S.rush);
+      if (!shown) return title();
+      this.curtain.black(null);
+    });
   }
 
   private snapshot(place: string): SaveData {
@@ -1178,7 +1172,7 @@ export class Game {
     const pad = this.input.device === 'gamepad';
     this.curtain.holding(dt, pad ? this.pad.down('b') || this.pad.down('a') : this.mode === 'playing' && this.input.holds('Space', 'Enter'), pad ? t('story.hold.pad', { b: this.pad.label('b') }) : t(this.input.device === 'touch' ? 'story.hold.touch' : 'story.hold.pc'));
     if (this.passage.running) {
-      if (this.outro || this.projector.now || (this.mode === 'playing' && !this.curtain.isDark)) {
+      if (this.projector.now || (this.mode === 'playing' && !this.curtain.isDark)) {
         this.passage.step('black');
         this.passage.done();
         this.curtain.late(null);
@@ -1189,12 +1183,7 @@ export class Game {
       const still = this.mode === 'paused';
       this.projector.sound.mute(still);
       this.projector.draw(still ? 0 : dt);
-      if (this.projector.now.done) this.endFilm?.();
-      return;
-    }
-    if (this.outro) {
-      this.outro.draw(this.mode === 'paused' ? 0 : dt);
-      this.stage.render();
+      if (this.projector.now?.done) this.endFilm?.(false);
       return;
     }
     this.music.duck(this.talk.open);

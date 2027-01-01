@@ -30,16 +30,16 @@ await page.evaluate(() => {
 });
 // Up the deck to Nolan, who stands at the front
 await page.evaluate(() => { const { input } = window.game; const old = input.sample.bind(input); input.sample = () => { const i = old(); const w = window.game.world; const h = w?.hero; if (!h?.riding?.walk || w.scene) return i; const [x, y] = [h.riding.ship.x + 18.6 - h.x, h.riding.ship.y - 1.9 - h.y]; const d = Math.hypot(x, y) || 1; return { ...i, move: { x: x / d, y: (y / d) * 0.75 } }; }; });
-for (let i = 0; i < 4 && !(await page.evaluate(() => !!window.game.outro)); i++) {
-  await page.waitForFunction(() => window.game.outro || document.querySelector('.tbox'), null, { timeout: 30000 });
+for (let i = 0; i < 4 && !(await page.evaluate(() => !!window.game.film)); i++) {
+  await page.waitForFunction(() => window.game.film || document.querySelector('.tbox'), null, { timeout: 30000 });
   if (await page.locator('.tbox').count()) { await g.press(page.locator('.tbox .ttext')); await g.wait(500); }
 }
-await page.waitForFunction(() => window.game.outro, null, { timeout: 15000 });
+await page.waitForFunction(() => window.game.film, null, { timeout: 15000 });
 const began = await page.evaluate(() => performance.now());
 await g.wait(1500);
 const music = await page.evaluate(() => window.game.music.decks.filter((d) => !d.leaving).map((d) => ({ file: d.file, at: d.el.currentTime, playing: !d.el.paused })));
 check('the menu music plays over the pull-back', music.length === 1 && /menu|chant/.test(music[0].file) && music[0].playing, JSON.stringify(music));
-await page.waitForFunction(() => window.hitAt, null, { timeout: 25000 });
+await page.waitForFunction(() => window.hitAt, null, { timeout: 50000 });
 const end = await page.evaluate(() => window.game.music.decks.map((d) => ({ file: d.file, at: d.el.currentTime })));
 await g.wait(400);
 const jolt = await page.evaluate(() => { const s = document.querySelector('.slam'); const a = getComputedStyle(s).animationName, k = [...s.children].map((c) => getComputedStyle(c).animationName).join(' '); return `${s.className} / ${a} ${k}`; });

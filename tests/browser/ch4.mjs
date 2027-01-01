@@ -21,15 +21,15 @@ const wet = await page.evaluate(async () => { const seen = new Set(); for (let i
 check('and the tear runs', wet > 3, `${wet} pictures`);
 check('Joseph sits on the deck with a bandage', await S('(G, w) => w.actors.some((a) => a.figure === "joseph_hurt" && a.clip === "sit")'));
 await g.press(page.locator('.tbox .ttext'));
-await page.waitForFunction(() => window.game.outro, null, { timeout: 12000 });
+await page.waitForFunction(() => window.game.film, null, { timeout: 30000 });
 const music = await page.evaluate(() => window.game.music.decks.map((d) => d.file.split('/').pop()));
-await g.wait(900);
-await shot('close');
-await g.wait(7600);
-const seen = await page.evaluate(() => { const o = window.game.outro; return { crawl: o.crawlers.length, land: o.fires.length, smoke: o.smokes.length, up: o.fliers.filter((f) => f.wait <= 0).length, zoom: o.zoom() }; });
-await shot('far');
-check('the camera has pulled back over the whole city', seen.zoom < 0.4 && seen.crawl > 200 && seen.up > 8 && seen.land > 100 && seen.smoke > 20, JSON.stringify(seen));
-await page.waitForSelector('.slam.hit', { timeout: 8000 });
+const seen = await page.evaluate(() => ({ ...window.game.film.count, seconds: window.game.film.seconds }));
+check('a whole city, and thousands in its streets and over its roofs', seen.demons >= 1500 && seen.wings >= 60 && seen.houses >= 350, JSON.stringify(seen));
+for (const [n, at] of [['close', 2.5], ['rises', 12], ['far', 22]]) {
+  await page.waitForFunction((at) => !window.game.film || window.game.film.time > at, at, { timeout: 30000 });
+  await shot(n);
+}
+await page.waitForSelector('.slam.hit', { timeout: 20000 });
 await g.wait(700);
 await shot('title');
 const logo = await page.evaluate(() => { const r = document.querySelector('.slam .logo canvas').getBoundingClientRect(); return { x: (r.left + r.right) / 2 / innerWidth, y: (r.top + r.bottom) / 2 / innerHeight, w: r.width / innerWidth }; });

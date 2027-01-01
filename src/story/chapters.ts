@@ -97,8 +97,9 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
   },
   the_ship: {
     area: 'the_ship', run: voyage,
-    cast: ['decimus_armed', 'decimus_armed_calm', 'azure_woman', 'bearer_legion', 'nolan', 'joseph_hurt', 'lucian', 'sailor', 'burning_legion', 'winged_fiend', 'pit_brute', ...CROWD],
+    cast: ['decimus_armed', 'decimus_armed_calm', 'azure_woman', 'bearer_legion', 'nolan', 'joseph_hurt', 'lucian', 'sailor', ...CROWD],
     speakers: ['nolan', 'decimus', 'joseph_hurt', 'lucian', 'azure_woman', 'citizen_b', 'citizen_c', 'citizen_d'],
+    films: { start: 'tripolis' },
   },
   athanor: {
     area: 'athanor', run: arrival,

@@ -3,6 +3,7 @@
 import { check, finish, open } from './driver.mjs';
 /** Where the story shows it, what has to be there before it comes, and what is true after it. */
 const FILMS = {
+  tripolis: { go: 'the_ship', before: () => { const h = window.game.world.hero; if (h.riding) h.riding.u = 17; }, after: (G) => G.world?.map.data.id === 'athanor', crowd: { demons: 1500, wings: 60, houses: 350 } },
   dawn: { go: 'midstad/60/night60', saved: 'night60', after: (G) => G.director.place === 'night60b' && !G.film, crowd: { demons: 5000, reichtonia: 600, allies: 500 } },
   wall: { go: 'the_wall//flask', after: (G) => G.world?.map.data.id === 'the_wall' && !G.film && !G.curtain.isDark && G.world.actors.some((a) => a.kind === 'lucian_cart'), crowd: { demons: 5000, line: 14 } },
   reveal: { go: 'midstad/0/start', after: (G) => G.director.place === 'start' && !G.curtain.isDark && !G.film, crowd: { guards: 50, folk: 60 } },
@@ -16,8 +17,10 @@ await page.evaluate((go) => window.game.debugMenu.host.goTo(go), F.go);
 await until(() => window.game.mode === 'playing');
 // Talks go by on their own
 const tap = setInterval(() => page.evaluate(() => { const T = window.game.talk; if (T.open) T.advance(); }).catch(() => {}), 500);
-if (F.before) await page.evaluate(F.before);
+// What a player would have to do to get there, as often as it takes
+const push = F.before && setInterval(() => page.evaluate(`window.game.film || (${F.before})()`).catch(() => {}), 400);
 check(`"${id}" comes`, await until(() => window.game.film, null, 90000));
+if (push) clearInterval(push);
 const count = await page.evaluate(() => ({ ...window.game.film.count }));
 check('the crowds are large', Object.entries(F.crowd).every(([k, n]) => count[k] >= n), JSON.stringify(count));
 check('it says what it saved before', !F.saved || (await page.evaluate(() => window.game.saves.read('auto').checkpoint)) === F.saved, F.saved ?? '-');

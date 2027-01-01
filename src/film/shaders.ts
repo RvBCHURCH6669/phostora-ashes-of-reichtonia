@@ -64,13 +64,15 @@ in vec3 vPos; out vec4 o; uniform sampler2D uNoise; uniform sampler2D uMirror; u
 void main(){
  vec2 p=floor(vPos.xz*5.)/5.; float d=length(vPos-uEye); float near=exp(-d*.006);
  float a=texture(uNoise,p*.031+vec2(uTime*.012,uTime*.02)).r; float b=texture(uNoise,p*.083-vec2(uTime*.021,uTime*.008)).r; float c=texture(uNoise,p*.21+vec2(-uTime*.03,uTime*.035)).r;
- vec2 w=vec2(a-b,b-c); vec3 v=normalize(vPos-uEye);
+ // Far out one sees only the long waves
+ float fa=smoothstep(90.,460.,d); float e1=texture(uNoise,p*.0047+vec2(uTime*.003,uTime*.006)).r; float e2=texture(uNoise,p*.0113-vec2(uTime*.005,0.)).r;
+ vec2 w=mix(vec2(a-b,b-c),vec2(e1-e2,e2-a)*.8,fa); vec3 v=normalize(vPos-uEye);
  float fres=pow(1.-max(-v.y,0.),3.); vec2 uv=gl_FragCoord.xy/uSize; vec3 mir=texture(uMirror,clamp(vec2(uv.x+w.x*.05*(.3+near),uv.y+w.y*.07),.002,.998)).rgb;
  float bed=uHighN<1.?-9.:high(vPos.xz); float shore=smoothstep(-2.6,-.1,bed);
  vec3 col=mix(uDeep,uShallow,clamp(shore+(a-.5)*.4,0.,1.))*(uSky+uSunC*.4);
  col=mix(col,mir,clamp(uGlass*(.25+.75*fres),0.,1.));
  float crest=smoothstep(.60,.66,a*.5+c*.5)*(.25+near*.75); col+=(uSky*.35+uSunC*.12)*crest;
- vec3 h=normalize(uSun-v); float sp=pow(max(dot(normalize(vec3(w.x*1.4,1.,w.y*1.4)),h),0.),90.); col+=uGlint*sp;
+ vec3 h=normalize(uSun-v); float sp=pow(max(dot(normalize(vec3(w.x*1.4,1.,w.y*1.4)),h),0.),90.); col+=uGlint*sp*(1.-.55*fa);
  float foam=smoothstep(-.75,-.05,bed+(b-.5)*.7)*step(.42,c+shore*.12)*(1.-smoothstep(.0,.1,bed)); col=mix(col,(uSky+uSunC*.7),foam*.75);
  col+=lamps(vPos)*(.2+crest);
  o=vec4(air(col,vPos),1.); }`,
@@ -97,7 +99,7 @@ uniform sampler2D uSheet; uniform sampler2D uShine; uniform vec2 uTexel; uniform
 void main(){ if(uClip>0.&&vPos.y<-.05) discard;
  vec4 t=texture(uSheet,vUv); if(t.a<.42) discard; if(vTint.a<.99&&hash(gl_FragCoord.xy)>vTint.a) discard;
  vec3 toEye=normalize(vec3(uEye.x-vPos.x,0.,uEye.z-vPos.z)); vec3 s=normalize(vec3(uSun.x,0.0001,uSun.z)); float face=.42+.58*max(0.,dot(toEye,s));
- vec2 e=clamp(vUv+vRim*uTexel*1.6,vCell.xy,vCell.zw); float edge=1.-step(.42,texture(uSheet,e).a);
+ vec2 e=clamp(vUv+vRim*uTexel*1.6,vCell.xy,vCell.zw); float edge=(1.-step(.42,texture(uSheet,e).a))*exp(-length(vPos-uEye)*.0045);
  vec3 light=mix(uEarth,uSky,.45+.4*vUpward)+uSunC*face*.8+lamps(vPos);
  vec3 c=t.rgb/max(t.a,.01)*vTint.rgb*light+uSunC*edge*uRimK*(1.35-face);
  float g=texture(uShine,vUv).r; c=mix(c,t.rgb*1.7,g)+t.rgb*vGlow;

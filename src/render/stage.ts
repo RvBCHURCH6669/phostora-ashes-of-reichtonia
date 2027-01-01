@@ -194,23 +194,8 @@ export class Stage {
       } else this.world.addChildAt(c, 1 + i);
     });
   }
-  /** What lies on every layer is put aside, so that a film can use them. `bring` puts it all back. */
-  private aside: { layer: Container; list: Container[] }[] | null = null;
-  stash(): void {
-    if (this.aside) return;
-    this.aside = [this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above, this.lights, this.glow, this.labels].map((layer) => ({ layer, list: layer.removeChildren() as Container[] }));
-  }
-  bring(): void {
-    for (const { layer, list } of this.aside ?? []) {
-      for (const child of layer.removeChildren()) child.destroy({ children: true });
-      if (list.length) layer.addChild(...list);
-    }
-    this.aside = null;
-  }
   /** Empties every layer when the player goes somewhere new. */
   clear(): void {
-    for (const { list } of this.aside ?? []) for (const child of list) child.destroy({ children: true });
-    this.aside = null;
     if (this.decals.parent !== this.world) this.raise(false);
     for (const c of [this.ground, this.decals, this.warnings, this.shadows, this.sorted, this.above, this.lights, this.glow, this.labels]) {
       for (const child of c.removeChildren()) child.destroy({ children: true });
