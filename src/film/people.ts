@@ -27,13 +27,13 @@ export class Troupe {
   constructor(private readonly sheet: Sheet, private readonly moved: () => void = () => undefined) {}
 
   /** `clips`: which moves, and from which sides, such as { walk: 'dsu', attack: 's' }. `ppm` is how fine they are drawn. */
-  add(name: string, who: string | Character, clips: Record<string, string>, o: { ppm?: number; camera?: number; step?: number; turn?: number; outline?: boolean } = {}): this {
+  add(name: string, who: string | Character, clips: Record<string, string>, o: { ppm?: number; camera?: number; step?: number; turn?: number; outline?: boolean; fine?: boolean } = {}): this {
     const weak = settings.quality === 'low';
     const ppm = (o.ppm ?? 17) * (weak ? 0.7 : 1);
     for (const [clip, ways] of Object.entries(clips)) {
       const entry = { name, clip, ways: [...ways] as Way[], fps: 0, n: 1, loop: true };
       this.list.push(entry);
-      for (const way of entry.ways) this.jobs.push(studio.reel({ who, clip, facing: FACING[way] + (o.turn ?? 0), camera: o.camera ?? 0.24, ppm, step: o.step ?? (weak ? 2 : 1), outline: o.outline }).then((r) => {
+      for (const way of entry.ways) this.jobs.push(studio.reel({ who, clip, facing: FACING[way] + (o.turn ?? 0), camera: o.camera ?? 0.24, ppm, step: o.step ?? (weak ? 2 : 1), outline: o.outline, fine: o.fine }).then((r) => {
         if (!r) return;
         this.sheet.add(`${name}/${clip}/${way}`, r);
         Object.assign(entry, { fps: r.fps, n: r.n, loop: r.loop });

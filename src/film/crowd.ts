@@ -37,6 +37,10 @@ export class Crowd {
   fresh = true;
   /** Draws no shadows. */
   flat = false;
+  /** Two front lines that close in, in metres from west to east: whoever stands beyond them has fallen. */
+  edges: readonly [number, number] | null = null;
+  /** All of them together, moved to the east and to the south by so many metres. */
+  shift: readonly [number, number] = [0, 0];
   visible = true;
   vao: WebGLVertexArrayObject | null = null;
   vbo: WebGLBuffer | null = null;

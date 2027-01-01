@@ -107,7 +107,7 @@ describe('the siege of Midstad', () => {
   it('ends with the flask, and then with the title', { timeout: 120000 }, () => {
     const morning = part('midstad', 'night60', 60, 420, { level: 6 });
     expect(morning.fell).toBe(false);
-    expect(morning.flown.filter((x) => x === 'armies').length).toBe(1);
+    expect(morning.flown.filter((x) => x === 'film dawn').length).toBe(1);
     expect(morning.saves).toEqual(['night60', 'night60b']);
     expect(morning.to).toBe('midstad');
     expect(morning.flags.siege).toBe(61);

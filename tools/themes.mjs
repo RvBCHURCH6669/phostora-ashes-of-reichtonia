@@ -211,6 +211,132 @@ const THEMES = {
     }
     b.finish('dawn', { room: 0.55, fadeIn: 0.05, loud: -17 });
   },
+  /**
+   * The film of the last morning, cut to its pictures: every section begins with a shot. The film starts it when the banners
+   * grow out of the hill, so nothing in here may become longer or shorter without a look at src/film/dawn.ts.
+   */
+  pincer() {
+    // Seconds from the first banner: valley, horns, charge, the clash, after it, one man on a rock, powder, the mountain, the second clash, the gate, and the sun
+    const AT = { valley: 7.6, sound: 10.6, charge: 11.6, hit: 21.15, after: 26.96, nolan: 29.96, pour: 35.56, hit2: 41.76, gate: 51.96, open: 52.76, last: 59.2, end: 67.2 };
+    const b = new Band(AT.end + 5, 161);
+    const drive = (from, to, pattern, loud, rise = 0) => {
+      const n = Math.max(1, Math.round((to - from) / 1.36));
+      const E = (to - from) / n / 8;
+      for (let i = 0; i < n; i++) b.beat(pattern, from + i * E * 8, E, loud + (rise * i) / n, (x, l, k) => b.war(x, l * (k === 'D' ? 0.95 : 0.4), k === 'D' ? 1 : 1.5));
+      return { E, n, BAR: E * 8 };
+    };
+    // ---- Something grows behind the hill: one long low note, voices without words, a side drum far away
+    b.strings([0, 7], 0, AT.valley + 0.4, 1.1, 0.05, -24, 3);
+    b.strings([0, 4, 7], 2.2, AT.valley - 2.2, 0.9, 0.09, -12, 3.4);
+    b.choir([0, 7], 1.4, AT.valley - 1.2, 0.7, 'o', -12, 2, 2.6);
+    b.horns(tune('a2 a1 a1 e4'), 2.4, 0.3, 0.7, -12, 2, 0.8);
+    b.horns(tune('e2 e1 e1 A4 A2'), 4.9, 0.3, 1, -12, 4, 1.1);
+    b.roll(0.6, AT.valley - 0.8, 0.02, 0.62, undefined, 0.075);
+    for (const [t, l] of [[0, 0.5], [1.9, 0.55], [3.8, 0.7], [5.7, 0.85]]) b.war(t, l, 0.9);
+    // ---- The whole army, and the valley under it
+    b.ting(AT.valley, 2, 1900);
+    const march = (AT.sound - AT.valley) / 8;
+    for (const [n, k] of [[0, 1], [2, 0.6], [3, 0.5], [4, 1], [6, 0.7], [7, 0.8]]) b.war(AT.valley + n * march, k);
+    b.strings(CHORDS.A, AT.valley, AT.sound - AT.valley, 1.4, 0.13, -12, 0.2);
+    b.choir(CHORDS.A, AT.valley, AT.sound - AT.valley, 0.9, 'a', -12, 2, 0.3);
+    b.horns(tune('e2 A1 A1 B2 e2'), AT.valley, march, 1.3, -12, 5, 1.3);
+    b.horns([[7, 1], [12, 3]], AT.sound, 0.25, 1.5, -12, 6, 1.6);
+    b.roll(AT.sound, AT.charge - AT.sound, 0.3, 1);
+    // ---- The charge
+    {
+      const end = AT.hit - 0.3;
+      const { E, n, BAR } = drive(AT.charge, end, 'DttDtDtt', 1, 0.35);
+      const under = ['Am', 'C', 'G', 'D', 'Am', 'F', 'G'];
+      for (let i = 0; i < n; i++) {
+        const c = CHORDS[under[i % 7]];
+        const at = AT.charge + i * BAR;
+        for (let q = 0; q < 16; q++) b.strings([c[q % 4 === 3 ? 2 : q % 4 === 2 ? 1 : 0]], at + (q * E) / 2, E * 0.34, q % 4 ? 2.2 : 3.4, 0.17, -12, 0.02);
+        b.strings(c, at, BAR, 0.9, 0.09, -24, 0.1);
+        if (i > 1) b.choir(c, at, BAR, 0.5 + i * 0.08, 'a', -12, 2, 0.12);
+        for (const k of [2, 6]) b.snare(at + k * E, 0.9);
+      }
+      b.horns(tune('a3 c1 e4 | G3 e1 d4 | A6 z2'), AT.charge, E, 1.4, -12, 5, 1.5);
+      b.horns(tune('e2 G2 A2 B2 | C4 D4 | E6'), AT.charge + BAR * 4, E, 1.5, -12, 5, 1.6);
+      b.roll(end - 1.6, 1.5, 0.3, 1.3);
+    }
+    // ---- For one breath everything stands still. Then the blow, and only voices
+    b.war(AT.hit, 1.5, 0.72);
+    b.war(AT.hit + 0.04, 1.3, 1);
+    b.ting(AT.hit, 2.6, 1500);
+    b.choir([0, 4, 7, 12], AT.hit + 0.1, AT.after - AT.hit - 0.1, 1.25, 'a', 0, 3, 0.35);
+    b.strings([0, 7, 12], AT.hit + 0.1, AT.after - AT.hit, 1, 0.12, -12, 0.6);
+    for (const t of [1.5, 2.9, 4.1, 5]) b.war(AT.hit + t, 0.95, 0.85);
+    b.horns(tune('E4 D2 B2 A6'), AT.hit + 1.5, 0.3, 1, -12, 4, 1);
+    {
+      const { BAR, E } = drive(AT.after, AT.nolan - 0.1, 'D.tDD.tD', 1.15);
+      b.strings(CHORDS.D, AT.after, BAR, 1.3, 0.14, -12, 0.1);
+      b.strings(CHORDS.A, AT.after + BAR, BAR, 1.3, 0.14, -12, 0.1);
+      b.choir(CHORDS.D, AT.after, BAR, 0.8, 'a', -12, 2, 0.1);
+      b.choir(CHORDS.A, AT.after + BAR, BAR, 0.8, 'a', -12, 2, 0.1);
+      b.horns(tune('F4 E2 D2 | C2 D2 E4'), AT.after, E, 1.4, -12, 5, 1.4);
+    }
+    // ---- One man on a rock. The wind, and something old that wakes up
+    b.choir([-5, 2, 7], AT.nolan, AT.pour - AT.nolan + 0.3, 0.75, 'u', 0, 2, 1.4);
+    b.strings([-5, 2], AT.nolan, AT.pour - AT.nolan, 0.9, 0.05, -12, 1.5);
+    b.blow('ocarina', tune('b3 d1 e4 G2 f2 e4'), AT.nolan + 0.5, 0.3, 0.9, 0.2);
+    for (const [i, t] of [1.2, 2.3, 3.2, 3.9, 4.4, 4.8, 5.1, 5.35].entries()) b.war(AT.nolan + t, 0.35 + i * 0.11, 0.8);
+    // ---- And the mountain comes down
+    {
+      const { E, n, BAR } = drive(AT.pour, AT.hit2 - 0.12, 'DtDtDttD', 1.15, 0.2);
+      const under = ['Em', 'G', 'D', 'Am', 'Bm'];
+      for (let i = 0; i < n; i++) {
+        const c = CHORDS[under[i % 5]];
+        const at = AT.pour + i * BAR;
+        b.strings(c, at, BAR, 1.3, 0.13, -12, 0.1);
+        b.strings([c[0]], at, BAR, 1.3, 0.1, -36, 0.05);
+        b.choir(c, at, BAR, 0.75, 'o', -24, 3, 0.1);
+        for (let q = 0; q < 8; q++) b.strings([c[q % 3]], at + q * E, E * 0.4, 2.6, 0.18, 0, 0.02);
+      }
+      b.horns(tune('e4 b2 e2 | G4 f2 d2 | A4 G2 f2 | e6'), AT.pour, E, 1.5, -24, 6, 1.5);
+      b.roll(AT.hit2 - 1.1, 1, 0.3, 1.2);
+    }
+    // ---- Nowhere left to go: both tunes at once
+    b.war(AT.hit2, 1.5, 0.74);
+    b.ting(AT.hit2, 2.4, 1500);
+    {
+      const { E, n, BAR } = drive(AT.hit2, AT.gate - 0.05, 'D.tDD.tD', 1.2);
+      const under = ['A', 'D', 'G', 'A', 'D', 'G', 'E', 'A'];
+      for (let i = 0; i < n; i++) {
+        const c = CHORDS[under[i % 8]];
+        const at = AT.hit2 + i * BAR;
+        b.strings(c, at, BAR, 1.5, 0.15, -12, 0.1);
+        b.strings(c, at, BAR, 0.9, 0.14, 0, 0.1);
+        b.choir(c, at, BAR, 1, 'a', 0, 2, 0.1);
+        b.choir([c[0]], at, BAR, 0.8, 'a', -24, 3, 0.1);
+        for (const k of [2, 3, 6, 7]) b.snare(at + k * E, 0.75);
+      }
+      b.horns(BRIGHT(TUNE_B), AT.hit2, E, 1.5, -12, 6, 1.4);
+    }
+    // ---- A gate. A breath. And then the pipes, for the first time since the siege began
+    b.strings([-5, 2], AT.gate, AT.open - AT.gate, 1, 0.08, -12, 0.1);
+    b.war(AT.open, 1.5, 0.8);
+    {
+      const { E, n, BAR } = drive(AT.open + 0.35, AT.last, 'DttDttDt', 1.1);
+      b.drones(AT.open - 0.1, AT.end - AT.open + 1, 1, 0.5);
+      for (const p of [0.05, -0.45, 0.5]) b.pipe(BRIGHT(TUNE_A), AT.open + 0.35 + b.rnd() * 0.01, E, 0.9, p);
+      for (let i = 0; i < n; i++) b.strings(CHORDS[['A', 'G', 'A', 'E', 'A'][i % 5]], AT.open + 0.35 + i * BAR, BAR, 1.2, 0.13, -12, 0.1);
+      // ---- The sun, and everybody
+      b.ting(AT.last, 2.4, 1700);
+      const L = (AT.end - AT.last) / 5;
+      for (const [i, c] of ['D', 'A', 'G', 'E', 'A'].entries()) {
+        const at = AT.last + i * L;
+        b.strings(CHORDS[c], at, L + (i > 3 ? 3 : 0), 1.7, 0.16, -12, 0.1);
+        b.strings(CHORDS[c], at, L + (i > 3 ? 3 : 0), 1, 0.15, 0, 0.1);
+        b.choir(CHORDS[c], at, L + (i > 3 ? 2.6 : 0), 1.2, 'a', 0, 3, 0.1);
+        b.choir([CHORDS[c][0]], at, L + (i > 3 ? 2.6 : 0), 0.9, 'a', -24, 3, 0.1);
+        b.horns([[CHORDS[c][0], 1], [CHORDS[c][2], 1]], at, L / 2, 1.5, -12, 6, 1.3);
+        for (const k of [0, 3, 4, 6]) b.war(at + (k * L) / 8, k ? 0.6 : 1.1);
+        for (let k = 0; k < 8; k++) if (i < 4) b.snare(at + (k * L) / 8, k % 2 ? 0.4 : 0.7);
+      }
+      b.war(AT.end - 0.3, 1.4, 0.8);
+    }
+    b.finish('pincer', { room: 0.6, fadeIn: 0.05, fadeOut: 2.4, loud: -16 });
+  },
   /** The end: everybody who played in this story, one after the other. */
   credits() {
     const E = 0.42;

@@ -94,6 +94,8 @@ export class MidstadSet {
         if (this.o.burning && plan.burn === 1) fire(puffs, bits, q.x, hill(at.r) + 3.5, q.z + 0.4, 1.7, { smoke: 1.4, high: 11 });
       } else if (o.type === 'tree') {
         const q = put(o.x, o.y);
+        // Outside the walls they have burnt every one of them
+        if (this.o.burning && q.r > 100) continue;
         const kind = String(o.kind ?? 'green');
         stand.put(sheet.get(`tree/${['green', 'autumn', 'pine'].includes(kind) ? kind : 'green'}/${Number(o.look ?? 0) % 2}`), q.x, 0, q.z, { size: 1.2 });
       }

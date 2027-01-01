@@ -150,7 +150,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
     cast: ['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'lucian', 'lucian_cart', 'piper', ...VILLAGERS, ...CROWD, ...WATCH, ...MIDFOLK, 'highlander_calm', 'highlander_calm_f', 'wagon'],
     speakers: ['decimus', 'ewan', 'lucian', ...story.midstad.talkers.map((x) => String(x[1]))],
     more: SIEGE,
-    films: { start: 'reveal' },
+    films: { start: 'reveal', night60: 'dawn' },
     day: 0.7,
     ready: { level: 5, side: 'brandaria', flags: { ...SAVED_ALL, flask: true } },
   },

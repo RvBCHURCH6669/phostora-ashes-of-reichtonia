@@ -9,11 +9,23 @@
         "medium": 1200,
         "high": 2000
       },
+      "field": {
+        "low": 1400,
+        "phone": 3600,
+        "medium": 4600,
+        "high": 8000
+      },
       "far": {
         "low": 3500,
         "phone": 9000,
         "medium": 12000,
         "high": 22000
+      },
+      "masses": {
+        "low": 500,
+        "phone": 1300,
+        "medium": 1800,
+        "high": 3000
       },
       "reichtonia": {
         "low": 260,

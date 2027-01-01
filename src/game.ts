@@ -33,7 +33,6 @@ import { momentsOf } from './entities/talents';
 import type { Film } from './film/film';
 import { Projector, type FilmId } from './film/projector';
 import { Outro, prepareOutro } from './render/outro';
-import { Pincer, preparePincer } from './render/pincer';
 import { Scenery } from './render/scenery';
 import { Stage } from './render/stage';
 import { TitleScene } from './render/title';
@@ -127,8 +126,8 @@ export class Game {
   private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
   private view: View | null = null;
-  /** The camera over Tripolis, or over the last field of the war. While it runs, nothing else is drawn. */
-  private outro: Outro | Pincer | null = null;
+  /** The camera over Tripolis. While it runs, nothing else is drawn. */
+  private outro: Outro | null = null;
   private stopOutro: (() => void) | null = null;
   /** The great films: a stage of their own, with a horizon. */
   private readonly projector = new Projector(this.root, this.music, {
@@ -600,7 +599,6 @@ export class Game {
       if (!Object.keys(this.weaponArt).length) this.weaponArt = makeWeapons();
       this.lootArt ??= makeLoot();
       if (d.area === 'the_ship') prepareOutro();
-      if (d.checkpoint === 'night60') preparePincer();
       // A great film that belongs to this part is built now, while nobody waits for it
       const reel = !d.flags.open && chapter?.films?.[d.checkpoint];
       if (reel) {
@@ -767,7 +765,6 @@ export class Game {
       outro: (over) => this.pullBack(over),
       crumble: (id, seconds) => this.view?.scenery.crumble(id, seconds),
       wheels: (k) => this.music.wheels(k),
-      armies: (over) => this.watchArmies(over),
       show: (film, over) => this.showFilm(film, over),
       heaven: (seconds) => this.view?.heaven(seconds),
       pipes: () => this.music.pipes(),
@@ -915,40 +912,6 @@ export class Game {
       if (!shown) return end();
       this.curtain.black(null);
     });
-  }
-
-  /** The last morning, seen from far away. The city is put aside for it, and comes back when it is over. */
-  private watchArmies(over: () => void): void {
-    const { view, turn } = this;
-    const light = this.stage.ambient;
-    const end = (): void => {
-      if (!this.outro || turn !== this.turn) return;
-      this.outro = this.stopOutro = null;
-      this.music.wheels(0);
-      this.curtain.caption(null);
-      this.curtain.shut();
-      this.stage.zoom(1);
-      this.stage.bring();
-      this.stage.ambient = light;
-      this.view = view;
-      over();
-    };
-    this.stage.zoom(1);
-    this.stage.stash();
-    this.view = null;
-    this.outro = new Pincer(this.stage, this.effects, {
-      horn: () => this.music.farHorn(),
-      music: () => this.music.scene('dawn'),
-      roar: () => this.music.roar(),
-      boom: () => {
-        this.music.boom(0.6);
-        this.input.rumble?.(0.8, 400);
-      },
-      hooves: (k) => this.music.wheels(k),
-      caption: (key) => this.curtain.caption(key ? t(key) : null),
-    });
-    this.stopOutro = end;
-    this.curtain.black(null);
   }
 
   /** Tripolis from above, then black, then the title with the last swell of the menu music. */
@@ -1230,7 +1193,6 @@ export class Game {
     }
     if (this.outro) {
       this.outro.draw(this.mode === 'paused' ? 0 : dt);
-      if (this.outro instanceof Pincer && this.outro.done) this.stopOutro?.();
       this.stage.render();
       return;
     }

@@ -1,10 +1,11 @@
 import type { Music } from '../audio/music';
 import { Score } from '../audio/score';
+import { Dawn } from './dawn';
 import type { Booth, Film } from './film';
 import { Lens } from './lens';
 import { Reveal } from './reveal';
 
-const FILMS = { reveal: Reveal } as const;
+const FILMS = { dawn: Dawn, reveal: Reveal } as const;
 export type FilmId = keyof typeof FILMS;
 
 /** Prepares the great films and shows them, one at a time, on a sheet that lies over the game and under all words. */

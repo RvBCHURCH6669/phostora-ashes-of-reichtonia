@@ -29,22 +29,22 @@ if (way === 'dead') {
   await g.shot('lastnight-horn-b');
 }
 check('no clock runs any more', await page.evaluate(() => !window.game.director.gauges.length && !window.game.director.goal));
-check('the armies come', await until(() => window.game.outro?.count, null, 60000));
+check('the armies come', await until(() => window.game.film?.count, null, 90000));
 const save = await page.evaluate(() => { const d = window.game.saves.read('auto'); return { area: d.area, at: d.checkpoint, siege: d.flags.siege, level: d.title.level }; });
 check('saved before the film, the same both ways', JSON.stringify(save) === JSON.stringify({ area: 'midstad', at: 'night60', siege: 60, level: 6 }), JSON.stringify(save));
-const n = await page.evaluate(() => ({ ...window.game.outro.count }));
-check('thousands of them, and two great armies', n.demons >= 1000 && n.reichtonia >= 350 && n.allies >= 200, JSON.stringify(n));
+const n = await page.evaluate(() => ({ ...window.game.film.count }));
+check('many thousands of them, and two great armies', n.demons >= 5000 && n.reichtonia >= 600 && n.allies >= 500, JSON.stringify(n));
 await g.wait(12500);
 await g.shot(`lastnight-${way}-c`);
 const fps = await page.evaluate(() => Math.round(window.game.loop.fps));
 check('and it runs smoothly', fps >= (size === 'desktop' ? 45 : 28), `${fps} fps`);
 if (way === 'dead') {
   // Somebody loads the save in the middle of the film: it begins again, and nothing of the old one is left
-  await page.evaluate(() => { window.game.pause(); window.old = window.game.outro; window.game.go(window.game.saves.read('auto')); });
-  check('a save can be loaded in the middle of it', await until(() => window.game.outro && window.game.outro !== window.old && window.game.outro.seconds < 6, null, 40000));
+  await page.evaluate(() => { window.game.pause(); window.old = window.game.film; window.game.go(window.game.saves.read('auto')); });
+  check('a save can be loaded in the middle of it', await until(() => window.game.film && window.game.film !== window.old && window.game.film.time < 6, null, 60000));
   await g.wait(1500);
 }
-await g.press(page.locator('.filmskip.on'));
+await g.skip();
 check('it can be skipped, and the charge begins', await until(() => window.game.director.place === 'night60b' && window.game.director.goal && !window.game.world.scene, null, 40000));
 await g.wait(900);
 await g.shot(`lastnight-${way}-d`);

@@ -27,9 +27,7 @@ export function* dawn(s: Story, city: City): Script {
     w.scene = true;
     screen.music('silence');
     yield* s.wait(0.3);
-    let seen = false;
-    screen.armies(() => (seen = true));
-    yield* s.until(() => seen);
+    yield* s.film('dawn');
     screen.black('');
     yield* s.wait(1);
   }
@@ -145,15 +143,15 @@ function* ending(s: Story, city: City): Script {
     if (Math.abs(a.x - 120) < 4.5) a.x += Math.sign(a.x - 120 || 1) * 4.5;
     a.play('death', 1, true);
   }
-  // Reichtonia on the left, and on the right the mountain, with everybody who came down from it
+  // Reichtonia on the right, where the sun comes up, and on the left the mountain, with everybody who came down from it
   const files = Math.max(4, Math.round(8 * w.load));
   for (let i = 0; i < files * 6; i++) {
     const [r2, c] = [i % 6, Math.floor(i / 6)];
-    extra(r2 === 0 ? (c % 2 ? 'rider_b' : 'rider_a') : 'legionary_cheers', 108 - c * 1.5 - (r2 === 0 ? c * 0.7 : 0), 231.6 + r2 * 1.7, -0.25);
-    extra(['dwarf_guard', 'azure', 'dwarf_guard_f', 'azure_woman', 'reich_smith'][(i + c) % 5]!, 132.6 + c * 1.6, 233 + r2 * 1.7, Math.PI + 0.25);
+    extra(r2 === 0 ? (c % 2 ? 'rider_b' : 'rider_a') : 'legionary_cheers', 132.6 + c * 1.5 + (r2 === 0 ? c * 0.7 : 0), 231.6 + r2 * 1.7, Math.PI + 0.25);
+    extra(['dwarf_guard', 'azure', 'dwarf_guard_f', 'azure_woman', 'reich_smith'][(i + c) % 5]!, 108 - c * 1.6, 233 + r2 * 1.7, -0.25);
   }
-  const nolan = extra('nolan', 129.4, 239, Math.PI);
-  const brunna = extra('brunna', 130.6, 240.6, Math.PI);
+  const nolan = extra('nolan', 110.6, 239, 0);
+  const brunna = extra('brunna', 109.4, 240.6, 0);
   screen.sky(0.38, 1.6, true);
   s.look({ x: 120, y: 235 });
   screen.zoom(1.45, 0);
@@ -162,10 +160,10 @@ function* ending(s: Story, city: City): Script {
   s.look({ x: 120, y: 235 });
   yield* s.wait(1.4);
   screen.horn(false);
-  s.meanwhile(s.lead(brunna, [{ x: 124.8, y: 235.4 }], 2.4));
+  s.meanwhile(s.lead(brunna, [{ x: 115.2, y: 235.4 }], 2.4));
   screen.zoom(1.05, 4.5);
-  yield* s.lead(nolan, [{ x: 121.4, y: 233.6 }], 2.8);
-  nolan.angle = -2.2;
+  yield* s.lead(nolan, [{ x: 118.6, y: 233.6 }], 2.8);
+  nolan.angle = -0.95;
   for (const a of [d, ewan, h]) a.angle = Math.atan2(nolan.y - a.y, nolan.x - a.x);
   yield* s.wait(0.5);
   yield* s.talk('ending_field');

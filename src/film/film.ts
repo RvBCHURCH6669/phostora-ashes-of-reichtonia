@@ -42,6 +42,8 @@ export interface Shot {
   sway?: number;
   /** How far pictures lean back in this shot. */
   lean?: number;
+  /** Nobody is drawn nearer to the camera than this. */
+  near?: number;
 }
 /** Something that happens at a moment. */
 export type Cue = readonly [number, () => void];
@@ -138,6 +140,7 @@ export abstract class Film {
       aim = add3(aim, add3(mul3(right, (Math.sin(u * 61) + Math.sin(u * 37 + 1)) * q), [0, (Math.cos(u * 53) + Math.sin(u * 71)) * q, 0]));
     }
     this.lens.lean = s.lean ?? 0.3;
+    this.lens.near = s.near ?? 0;
     return { eye, aim, fov: lerp(b.fov ?? 40, c.fov ?? b.fov ?? 40, k), roll: lerp(b.roll ?? 0, c.roll ?? 0, k) };
   }
   private mood(): Mood {

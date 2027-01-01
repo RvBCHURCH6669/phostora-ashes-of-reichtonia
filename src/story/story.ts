@@ -77,8 +77,6 @@ export interface Screen {
   wheels(k: number): void;
   /** Shows one of the great films, from black to black. Calls back when it is over, or when somebody has skipped it. */
   show(film: FilmId, over: () => void): void;
-  /** The end of the war, seen from far away: the horde, the hill and the mountain. */
-  armies(over: () => void): void;
   /** The camera leaves the ground and goes up into the sky within so many seconds. With 0 the sky is only painted. */
   heaven(seconds: number): void;
   /** Somebody plays the pipes for one who is not there any more. */

@@ -101,6 +101,9 @@ export interface Field {
   /** How finely it is cut, and how rough it looks from close by. */
   cells?: number;
   grain?: number;
+  /** How far the edges of the painting are torn, in metres, and how much rock shows on steep ground. */
+  tear?: number;
+  rock?: number;
 }
 interface Target {
   frame: WebGLFramebuffer;
@@ -145,6 +148,8 @@ export class Lens {
   readonly lamps: { at: V3; r: number; c: V3 }[] = [];
   /** How far pictures lean back, so that people do not vanish when one looks down on them. */
   lean = 0.3;
+  /** Whoever comes nearer to the camera than this is not drawn, so that nobody fills the picture. */
+  near = 0;
   wind: V3 = [1, 0, 0.2];
   water = { deep: rgb3(0x12304a), shallow: rgb3(0x2f7a8a), glass: 0.6, glint: [0.6, 0.5, 0.35] as V3 };
   /** Can this device show such a film at all? */
@@ -563,6 +568,8 @@ export class Lens {
       this.m('uVP', vp);
       this.f('uClip', clip);
       this.f('uGrain', this.land.at.grain ?? 1);
+      this.f('uTear', this.land.at.tear ?? 7);
+      this.f('uRock', this.land.at.rock ?? 0.8);
       this.tex('uPaint', 0, this.land.paint);
       this.tex('uNoise', 1, this.noise);
       gl.bindVertexArray(this.land.vao);
@@ -615,6 +622,8 @@ export class Lens {
       this.f('uLong', m.long);
       this.f('uDark', m.shadow);
       for (const c of this.crowds) if (c.visible && c.count && !c.flat) {
+        this.f('uEdge', c.edges?.[0] ?? 0, c.edges?.[1] ?? 0, c.edges ? 1 : 0, 0);
+        this.f('uShift', c.shift[0], c.shift[1]);
         gl.bindVertexArray(c.vao);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c.count);
       }
@@ -628,8 +637,11 @@ export class Lens {
       this.f('uClip', clip);
       this.f('uRimK', m.rim2);
       this.f('uTexel', ...this.texel);
+      this.f('uNear', this.near);
       this.tex('uShine', 1, this.shine);
       for (const c of this.crowds) if (c.visible && c.count) {
+        this.f('uEdge', c.edges?.[0] ?? 0, c.edges?.[1] ?? 0, c.edges ? 1 : 0, 0);
+        this.f('uShift', c.shift[0], c.shift[1]);
         gl.bindVertexArray(c.vao);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c.count);
         this.drawn += c.count;
@@ -690,6 +702,7 @@ export class Lens {
     Object.assign(this.veil, { fade: 1, flash: 0 });
     this.mood = PLAIN_MOOD;
     this.lean = 0.3;
+    this.near = 0;
     this.el.width = this.el.height = 4;
   }
 }

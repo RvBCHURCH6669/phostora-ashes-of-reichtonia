@@ -25,12 +25,8 @@
     ]
   },
   "armies": {
-    "note": "How many are to be seen, by graphics quality. 'siege' is the horde around the palace in night 50, the others are for the film of the last morning, which lasts 'seconds'.",
-    "seconds": 34,
-    "siege": { "low": 110, "medium": 220, "high": 360 },
-    "demons": { "low": 1100, "medium": 2200, "high": 3800 },
-    "reichtonia": { "low": 380, "medium": 800, "high": 1400 },
-    "aeriador": { "low": 240, "medium": 480, "high": 820 }
+    "note": "How many demons are to be seen around the palace in night 50, by graphics quality. The great films have their own numbers, in films.json.",
+    "siege": { "low": 110, "medium": 220, "high": 360 }
   },
   "fallen": {
     "note": "Rings of Midstad that the demons have taken. 'after': which rings are lost once so many nights are over. 'locked': false opens every gate again. 'kinds', 'health', 'damage' and 'speed': who walks there, and how many times stronger than elsewhere. 'seen': how many are to be seen behind a gate, 'each': how big their packs are on a mission, both by graphics quality. 'grace': seconds until somebody without a mission is pulled back. 'barley': the mission on day 20. Packs are x, y and how many.",

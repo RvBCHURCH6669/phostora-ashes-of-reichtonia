@@ -147,6 +147,14 @@
       "volume": 0.78,
       "fade": 0.8
     },
+    "pincer": {
+      "files": [
+        "private/pincer.m4a",
+        "pincer.m4a"
+      ],
+      "volume": 0.95,
+      "fade": 0.05
+    },
     "credits": {
       "files": [
         "private/credits.m4a",
@@ -240,6 +248,9 @@
     },
     "dawn": {
       "calm": "dawn"
+    },
+    "pincer": {
+      "calm": "pincer"
     },
     "credits": {
       "calm": "credits"

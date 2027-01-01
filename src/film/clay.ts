@@ -136,6 +136,22 @@ export class Clay {
       this.box(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, wide, o.high ?? 0.8, o.deep ?? 0.5, skin, { turn, tint: o.tint });
     }
   }
+  /** A piece of bare rock with edges: wide at its foot, broken on top. */
+  crag(x: number, y: number, z: number, r: number, h: number, side: number, seed: number, o: { tint?: number; low?: number; m?: number; top?: number } = {}): void {
+    const n = 6;
+    const at = (i: number, k: number, yy: number, q: number): V3 => {
+      const a = ((i % n) / n + hash2(i % n, seed, q) * 0.09) * Math.PI * 2 + seed;
+      const w = r * k * (0.74 + hash2(i % n, seed, q + 3) * 0.52);
+      return [x + Math.cos(a) * w, y + yy * (0.84 + hash2(i % n, seed, q + 7) * 0.32), z - Math.sin(a) * w];
+    };
+    const peak: V3 = [x + (hash2(seed, 1, 2) - 0.5) * r * 0.9, y + h, z + (hash2(seed, 2, 2) - 0.5) * r * 0.9];
+    const m = o.m ?? 5;
+    for (let i = 0; i < n; i++) {
+      const t = { tint: o.tint, u: (r * 1.05) / m };
+      this.quad(at(i, 1, 0, 1), at(i + 1, 1, 0, 1), at(i + 1, 0.72, h * 0.52, 2), at(i, 0.72, h * 0.52, 2), side, { ...t, v: (h * 0.52) / m, low: o.low });
+      this.tri(at(i, 0.72, h * 0.52, 2), at(i + 1, 0.72, h * 0.52, 2), peak, o.top ?? side, { ...t, v: (h * 0.5) / m });
+    }
+  }
   /** A mountain chain far away: one jagged strip. */
   ridge(from: V3, to: V3, high: number, seed: number, skin: number, o: { n?: number; tint?: number; low?: number; rough?: number } = {}): void {
     const n = o.n ?? 40;

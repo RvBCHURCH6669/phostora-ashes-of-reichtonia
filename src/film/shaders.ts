@@ -40,13 +40,18 @@ export const LAND = {
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; uniform mat4 uVP; uniform vec4 uField; out vec3 vPos; out vec3 vNor; out vec2 vUv;
 void main(){ vPos=aPos; vNor=aNor; vUv=(aPos.xz-uField.xy)/uField.zw; gl_Position=uVP*vec4(aPos,1.); }`,
   f: `${HEAD}${AIR}
-in vec3 vPos; in vec3 vNor; in vec2 vUv; out vec4 o; uniform sampler2D uPaint; uniform sampler2D uNoise; uniform float uClip; uniform float uShade; uniform float uGrain;
+in vec3 vPos; in vec3 vNor; in vec2 vUv; out vec4 o; uniform sampler2D uPaint; uniform sampler2D uNoise; uniform float uClip; uniform float uShade; uniform float uGrain; uniform float uTear; uniform float uRock; uniform vec4 uField;
 void main(){ if(uClip>0.&&vPos.y<-.05) discard;
- vec3 c=texture(uPaint,vUv).rgb; float d=length(vPos-uEye);
+ // The edges of everything that was painted are torn, so that no brush can be seen
+ vec2 warp=vec2(texture(uNoise,vPos.xz*.017).r+texture(uNoise,vPos.xz*.061).r*.5,texture(uNoise,vPos.zx*.019+.4).r+texture(uNoise,vPos.zx*.067).r*.5)-.75;
+ vec3 c=texture(uPaint,vUv+warp*uTear/uField.zw).rgb; float d=length(vPos-uEye);
  float near=exp(-d*.012); float g=hash(floor(vPos.xz*4.)+floor(vPos.y*3.)); float g2=hash(floor(vPos.xz*1.3)); float n=texture(uNoise,vPos.xz*.011).r; float m=texture(uNoise,vPos.xz*.07).r;
  c*=.72+(.34*g*near+.2*g2*exp(-d*.004))*uGrain+.34*n+.16*m;
+ vec3 nn=normalize(vNor); float steep=smoothstep(.16,.5,1.-nn.y);
+ // Where it is steep the rock shows its layers and its cracks
+ if(steep>0.){ float along=vPos.x*.7+vPos.z; float s=texture(uNoise,vec2(along*.006,vPos.y*.034)).r; float q=texture(uNoise,vec2(along*.045,vPos.y*.011+.3)).r; float l=floor((s*.55+q*.45)*7.)/7.; float crack=smoothstep(.06,.0,abs(q-.5)); c*=mix(1.,(.42+l*1.25)*(1.-crack*.5),steep*uRock); }
  float cloud=mix(1.,smoothstep(.38,.62,texture(uNoise,vPos.xz*.0016+uTime*.004).r),uShade);
- vec3 nn=normalize(vNor); vec3 light=mix(uEarth,uSky,nn.y*.5+.5)+uSunC*max(dot(nn,uSun),0.)*cloud+lamps(vPos);
+ vec3 light=mix(uEarth,uSky,nn.y*.5+.5)+uSunC*max(dot(nn,uSun),0.)*cloud+lamps(vPos);
  o=vec4(air(c*light,vPos),1.); }`,
 };
 
@@ -73,14 +78,17 @@ void main(){
 
 const CROWD_IN = `
 layout(location=0) in vec2 aCorner; layout(location=1) in vec4 aPos; layout(location=2) in vec4 aUv; layout(location=3) in vec4 aAnim; layout(location=4) in vec4 aMove; layout(location=5) in vec4 aTint; layout(location=6) in vec4 aMore;
-uniform mat4 uVP; uniform vec3 uRight; uniform vec3 uUp; uniform float uLean; uniform float uOnLand; uniform float uTime2;
-vec3 place(){ vec3 p=aPos.xyz; float v=length(aMove.xy); if(aMove.z>0.&&v>0.) p.xz+=aMove.xy/v*mod(uTime2*v+aAnim.z*37.,aMove.z); else p.xz+=aMove.xy*uTime2; if(uOnLand>0.) p.y+=high(p.xz); return p; }
+uniform mat4 uVP; uniform vec3 uRight; uniform vec3 uUp; uniform float uLean; uniform float uOnLand; uniform float uTime2; uniform vec4 uEdge; uniform vec2 uShift;
+// Whoever stands beyond a front line that has gone over them is not there any more
+float ragged(float z,float s){ return (sin(z*.16+s)+sin(z*.41+s*3.)*.6+sin(z*.93+s)*.4)*2.6; }
+bool gone(vec3 p){ return uEdge.z>0.&&(p.x>uEdge.y+ragged(p.z,1.)||p.x<uEdge.x+ragged(p.z,4.)); }
+vec3 place(){ vec3 p=aPos.xyz; float v=length(aMove.xy); if(aMove.z>0.&&v>0.) p.xz+=aMove.xy/v*mod(uTime2*v+aAnim.z*37.,aMove.z); else p.xz+=aMove.xy*uTime2; p.xz+=uShift; if(uOnLand>0.) p.y+=high(p.xz); return p; }
 vec2 cell(vec2 c){ float n=floor(mod(uTime2*aAnim.y+aAnim.z,max(1.,aAnim.x))); float x=aAnim.w<0.?1.-c.x:c.x; return vec2(aUv.x+(n+x)*aUv.z,aUv.y+(1.-c.y)*aUv.w); }
 `;
 export const CROWD = {
   v: `${HEAD}${GROUND}${CROWD_IN}
-uniform vec3 uSun; uniform vec3 uEye; out vec2 vUv; out vec3 vPos; out vec4 vTint; flat out vec4 vCell; flat out vec2 vRim; flat out float vGlow; out float vUpward;
-void main(){ vec3 p=place(); vec3 up=normalize(mix(vec3(0.,1.,0.),uUp,clamp(uLean+aMore.y,0.,1.))); vec3 q=p+uRight*(aCorner.x-.5)*abs(aAnim.w)+up*(aCorner.y*aPos.w-aMove.w);
+uniform vec3 uSun; uniform vec3 uEye; uniform float uNear; out vec2 vUv; out vec3 vPos; out vec4 vTint; flat out vec4 vCell; flat out vec2 vRim; flat out float vGlow; out float vUpward;
+void main(){ vec3 p=place(); if(gone(p)||(uNear>0.&&length(p.xz-uEye.xz)<uNear)){ gl_Position=vec4(2.,2.,2.,1.); return; } vec3 up=normalize(mix(vec3(0.,1.,0.),uUp,clamp(uLean+aMore.y,0.,1.))); vec3 q=p+uRight*(aCorner.x-.5)*abs(aAnim.w)+up*(aCorner.y*aPos.w-aMove.w);
  vUv=cell(aCorner); float n=floor(mod(uTime2*aAnim.y+aAnim.z,max(1.,aAnim.x))); vCell=vec4(aUv.x+n*aUv.z,aUv.y,aUv.x+(n+1.)*aUv.z,aUv.y+aUv.w);
  float sx=dot(uSun,uRight)*(aAnim.w<0.?-1.:1.); vec2 toSun=normalize(vec2(sx,-max(.35,dot(uSun,uUp))+1e-4)); vRim=toSun; vGlow=aMore.x; vPos=q; vTint=aTint; vUpward=aCorner.y; gl_Position=uVP*vec4(q,1.); }`,
   f: `${HEAD}${AIR}
@@ -98,7 +106,7 @@ void main(){ if(uClip>0.&&vPos.y<-.05) discard;
 export const SHADOW = {
   v: `${HEAD}${GROUND}${CROWD_IN}
 uniform vec3 uSun; uniform float uLong; out vec2 vUv; out float vK;
-void main(){ vec3 p=place(); vec2 away=-uSun.xz/max(.18,uSun.y)*uLong; float l=length(away); if(l>5.) away*=5./l; vec3 q=p+uRight*(aCorner.x-.5)*abs(aAnim.w); float h=max(0.,aCorner.y*aPos.w-aMove.w); q.xz+=away*h; if(uOnLand>0.) q.y=high(q.xz); else q.y=p.y; q.y+=.06; vUv=cell(aCorner); vK=aTint.a*aMore.z; gl_Position=uVP*vec4(q,1.); }`,
+void main(){ vec3 p=place(); if(gone(p)){ gl_Position=vec4(2.,2.,2.,1.); return; } vec2 away=-uSun.xz/max(.18,uSun.y)*uLong; float l=length(away); if(l>5.) away*=5./l; vec3 q=p+uRight*(aCorner.x-.5)*abs(aAnim.w); float h=max(0.,aCorner.y*aPos.w-aMove.w); q.xz+=away*h; if(uOnLand>0.) q.y=high(q.xz); else q.y=p.y; q.y+=.06; vUv=cell(aCorner); vK=aTint.a*aMore.z; gl_Position=uVP*vec4(q,1.); }`,
   f: `${HEAD}in vec2 vUv; in float vK; out vec4 o; uniform sampler2D uSheet; uniform float uDark; void main(){ float a=texture(uSheet,vUv).a; if(a<.42) discard; o=vec4(0.,0.,0.,uDark*vK); }`,
 };
 
