@@ -542,6 +542,16 @@ export class Dawn extends Film {
     return (Math.sin(z * 0.16 + seed) + Math.sin(z * 0.41 + seed * 3) * 0.6 + Math.sin(z * 0.93 + seed) * 0.4) * 2.6;
   }
 
+  private beat = 0;
+  /** How far to both sides the camera sees at a distance of one. */
+  private wide = 1;
+  /** Is somebody anywhere near the picture? Generous, because of long shadows and because a mountain is high. */
+  private near(u: Unit): boolean {
+    const { eye, ahead, right } = this.now;
+    const [x, z] = [u.x - eye[0], u.z - eye[2]];
+    const front = x * ahead[0] - eye[1] * ahead[1] + z * ahead[2];
+    return front > -26 && Math.abs(x * right[0] + z * right[2]) < Math.max(0, front) * this.wide + 44;
+  }
   protected override step(dt: number): void {
     const { time: t, live, people, now, lens } = this;
     // A light that is nearly out, and later the blue of a blade
@@ -559,6 +569,7 @@ export class Dawn extends Film {
       const k = smooth((t - T.open) / 0.8);
       lens.lamps.push({ at: [0, hill(22) + 4, 24], r: 26, c: [1.7 * k, 1.2 * k, 0.6 * k] });
     }
+    this.wide = Math.tan((now.fov * Math.PI) / 360) * (lens.el.width / lens.el.height) * 1.2;
     people.clear();
     for (const d of this.deck) {
       if (t < d.from || t >= d.to) continue;
@@ -568,15 +579,17 @@ export class Dawn extends Film {
     this.gate(t);
     live.clear();
     // Close to the last wall nobody sees the field, and in the mountain nobody sees the hill
-    const field = t > T.sea && !(t > T.faces && t < T.crest);
+    const inside = t > T.gate && t < T.last;
+    const field = t > T.sea && !(t > T.faces && t < T.crest) && !inside;
     live.visible = field;
     this.ring.visible = t < T.gate;
     const edges = [t > T.hit2 ? along(this.westFront, t) : -999, t > T.hit ? along(this.eastFront, t) : 999] as const;
     this.south.edges = t > T.hit ? edges : null;
+    this.south.visible = !inside;
     this.flood.visible = t > T.pour && t < T.above;
     this.flood.edges = [-999, PEAK.crest - 4 + (t - T.pour) * 21];
     for (const l of this.lines) {
-      l.c.visible = t >= l.from && t < l.to;
+      l.c.visible = t >= l.from && t < l.to && !inside;
       l.c.shift = [along(l.east ? this.eastFront : this.westFront, t), 0];
     }
     for (const m of this.mass) {
@@ -586,6 +599,10 @@ export class Dawn extends Film {
     if (field) {
       this.demons(t, dt);
       this.soldiers(t, dt);
+    } else if (inside && ++this.beat % 6 === 0) {
+      // At the gate the battle is behind the camera. It goes on, and nobody has to draw it
+      this.demons(t, dt * 6);
+      live.clear();
     }
     if (t < T.faces || (t > T.valley && t < T.gate)) for (const w of this.wings) {
       const a = w.seed + t * w.v;
@@ -615,7 +632,7 @@ export class Dawn extends Film {
           if (d.y <= 0) d.vy = d.vx = d.vz = 0;
         }
         d.alpha = 1 - smooth((age - 4) / 2.4);
-        show(live, d, t, now.right, now.ahead);
+        if (this.near(d)) show(live, d, t, now.right, now.ahead);
         continue;
       }
       const e = E + d.east;
@@ -655,7 +672,7 @@ export class Dawn extends Film {
       }
       if (near < 4.5 && !d.brute) play(d, 'attack', t, 0.8, (t - d.since) * d.m.fps * d.rate > d.m.n + d.seed * 0.6);
       else play(d, 'walk', t, near < 18 ? 1.1 : 0.35);
-      show(live, d, t, now.right, now.ahead);
+      if (this.near(d)) show(live, d, t, now.right, now.ahead);
     }
   }
   /** One of them goes down, or up into the air. */
@@ -718,6 +735,8 @@ export class Dawn extends Film {
       if (t > T.last + 0.3 + s.seed * 0.2 && !s.horse) play(s, 'cheer', t, 0.7 + (s.seed % 1) * 0.5);
       else if (fights && !s.horse) play(s, 'attack', t, 0.85, (t - s.since) * s.m.fps * s.rate > s.m.n + s.seed * 0.3);
       else play(s, run > 0 && !there ? 'walk' : there && s.horse ? 'walk' : 'idle', t, run > 0 && !there ? (s.horse ? 1.15 : 1.25) : 0.6);
+      // Nobody is drawn who is behind the camera
+      if (!this.near(s)) continue;
       show(live, s, t, now.right, now.ahead);
       if (s.flag) live.put(s.flag, s.x - d * 0.4, s.y + 0.8 * BIG, s.z - 0.05, { fps: 8, phase: s.seed * 3 + s.hz, size: 1.35, flip: s.east !== now.right[0] > 0, shadow: 0.6 });
       // Dust under hooves and boots

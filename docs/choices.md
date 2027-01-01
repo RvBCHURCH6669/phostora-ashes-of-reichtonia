@@ -130,7 +130,7 @@ Small things I invented or decided so the game could move forward. Tell me if an
   The Pit Brute shows each blow on the ground first.
 - **Friends step aside** for you, so you cannot be walled in behind a line of soldiers.
 - **A phone that cannot keep up** gets a smaller battle instead of a slower one. The game notices by itself.
-- **The pull-back** lasts 10.5 seconds, and the title lands on the last great swell of your menu music. The boom is made by the
+- **The pull-back** is one of the great films now (see the last section). The title lands on the last great swell of your menu music. The boom is made by the
   game itself. Switching off screen shake stops the shaking, not the boom.
 - **Athanor** was attacked three nights before you arrive. One tower is scorched, some roofs and walls are cracked. The
   captain, the mason and the gardener are mine.
@@ -301,10 +301,8 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 
 ## The falling wall, the last night and the ending (Round 6)
 
-- **The old wall.** After Fergus falls the film does not stop any more. The game saves, the wall comes down from its gate outward,
-  everybody sits on a cart and the carts run. The dust swallows the picture. Later, on the quiet road, the flask goes to Lucian by
-  itself: the button "Give the flask to Lucian" is gone. The film goes on to the walls of Midstad. Skip ends all of it at once.
-  How long and how fast: `story.json`, `wall.flee` and `wall.rest`.
+- **The old wall.** After Fergus falls the story does not stop any more. It is one of the great films now (see the last section). Later,
+  on the quiet road, the flask goes to Lucian by itself: the button "Give the flask to Lucian" is gone.
 - **Everybody arrives on a cart.** The people who walked beside the carts at Midstad's gate sit on carts now. The more you saved,
   the more carts.
 - **The Demon Lord can be killed.** 18000 health, 25 % more damage, shorter pauses, and bold rims around his red zones. The fight
@@ -316,11 +314,10 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
   The debug menu has "Boss nearly dead".
 - **Nobody knows that help is coming.** The counter says "Day 50" and not "Day 50 of 60". The clock in the last night says "Until
   dawn". The armies come on the morning after night 50. Nolan says they came to bury everybody, and that they brought shovels.
-- **The two armies.** A film of 34 seconds with its own small figures: up to 3800 demons, 1400 from Reichtonia and 820 from Aeriador
-  and the dwarves. On Low it is 1100, 380 and 240. Numbers: `tuning.json`, `armies`. The game saves before it.
+- **The two armies** are one of the great films now (see the last section). The game saves before it.
 - **After the charge** the city is loaded once more, with its own banners on the gates again and without the dead.
-- **Lucian and the flask.** He has five movements of his own for it. The sky at the end is painted, because the game looks down and
-  has none. The pipes are calculated, like the horns.
+- **Lucian and the flask.** He has five movements of his own for it. The pipes are calculated, like the horns. The scene itself is one of
+  the great films (see the last section).
 
 ## The balance of the open world, and the names of the delegates (Round 6)
 
@@ -336,3 +333,29 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
   better than usual. The world remembers it at once.
 - **Shops of the open world** have names of their own.
 
+## The great films (the Cutscenes prompt)
+
+- **A stage of their own.** The game looks down from above and has no sky, so it can never look far. The films have their own stage
+  with a real horizon, sun, fog, shadows, water that mirrors, and one camera that can fly anywhere (`src/film/`). The people, flags and
+  trees on it are the game's own pixel figures. A device without WebGL 2 leaves the films out and goes on with the story.
+- **How many there are** is written in `data/films.json`, for Low, phones, Medium and High. The largest: the last morning with about
+  35000 demons on a strong PC, almost 15000 on a phone and 5800 on Low.
+- **Skip** must be held for 0.8 seconds: the button with a finger or the mouse, Space or Enter, A or B. A short press does nothing.
+- **How long they are:** Tripolis falls 30 seconds, Athanor 31, the Highlanders' wall 60, the sweep over Midstad 28, the last morning 88,
+  the flask 53. The way into the council's map takes 3 seconds and the way out 2. Any button makes both short.
+- **Where the armies come from.** Reichtonia comes from the east with the sunrise behind it, as on the world map. Nolan and the dwarves
+  come from the mountain in the west. In the scene after it, in the field, everybody stands on the matching side.
+- **People are one and a half times as large as life** in the battles, and Midstad's walls are higher and its hill is steeper than on the
+  map, so that both can be read on a phone.
+- **The last gate** that opens for the charge is the gate of the palace.
+- **The hero is in the films** with their own face and clothes: on the king's cart and on the decks of both ships.
+- **New words:** "Nobody had sent for help. There was nobody left to send." in the last morning. Everything else was there before.
+- **New clothes:** soldiers of Aeriador in dark iron, and legionaries in purple, both only for the films.
+- **The wall:** the quiet scene on the road with the flask stays between the falling wall and the sweep over Midstad. The cut from the
+  falling wall to it is hard, into silence. Whoever loads the save after the wall sees the film of the wall again.
+- **The flask:** Lucian is alone on an eastern corner of the outer wall. The hero does not stand beside him any more. He lifts it against
+  the first sun, holds it there, pours, and lays his fist on his heart. There are scaffolds on the walls and young grass where the war was.
+  The pipes play, then the ocarina goes on alone, then there are five seconds with only the wind, and then the credits.
+- **Athanor:** the gardens and houses are on terraces up to the temple of the council, and a few roofs are black from the war.
+- **The council's map:** the painted map on the round table grows into the parchment without a cut. On phones the hall holds still for
+  that moment, so that the move itself is smooth.
