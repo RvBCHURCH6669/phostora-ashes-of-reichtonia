@@ -76,6 +76,7 @@ import { primer } from './ui/primer';
 import { toggleFull } from './ui/fullscreen';
 import { fitPage } from './ui/size';
 import { Rewards } from './ui/rewards';
+import { Craft } from './ui/craft';
 import { Shop } from './ui/shop';
 import { Picker } from './ui/picker';
 import { Sheet } from './ui/sheet';
@@ -133,9 +134,10 @@ export class Game {
   readonly talk = new TalkBox(document.getElementById('ui')!);
   readonly rewards = new Rewards(document.getElementById('ui')!);
   readonly shop = new Shop(document.getElementById('ui')!);
+  readonly craft = new Craft(document.getElementById('ui')!, () => this.foley.play('craft'));
   /** A page of the story lies over the game: an offer, or a trader's table. */
   private get covered(): boolean {
-    return this.rewards.open || this.shop.open;
+    return this.rewards.open || this.shop.open || this.craft.open;
   }
   private flags: Flags = {};
   private readonly fps = h('div', { class: 'fps' });
@@ -193,6 +195,7 @@ export class Game {
         if (this.notice) return this.notice.close();
         if (this.rewards.open) return this.rewards.back();
         if (this.shop.open) return this.shop.back();
+        if (this.craft.open) return this.craft.back();
         if (this.mode === 'title' || this.mode === 'paused') this.menus.back() || (this.mode === 'paused' && this.resume());
       },
       start: () => {
@@ -574,6 +577,7 @@ export class Game {
     document.body.classList.remove('talking');
     this.rewards.close();
     this.shop.close();
+    this.craft.close();
     this.curtain.clear();
     this.stage.zoom(1);
     this.stage.clear();
@@ -982,6 +986,7 @@ export class Game {
       document.body.classList.remove('talking');
       this.rewards.close();
       this.shop.close();
+      this.craft.close();
       this.curtain.clear();
       if (chapter) this.director = new Story(this.world, this.screen(), this.flags, d.checkpoint, chapter.run, LINES);
       else {
@@ -1128,6 +1133,18 @@ export class Game {
         }, { area: this.world!.map.data.id, day: this.view?.sky.day ?? 0 });
         this.padMenu.settle();
       },
+      craft: (at, over) => {
+        this.input.release();
+        this.touch.setActive(false);
+        this.craft.show(at, this.world!.hero, () => {
+          this.touch.setActive(this.mode === 'playing');
+          this.redress();
+          this.reach(this.place());
+          over();
+        });
+        this.padMenu.settle();
+      },
+      node: (id, full) => this.view?.scenery.node(id, full),
       atlas: (at, over) => this.openAtlas(at, over),
       redress: () => this.redress(),
       banners: (state, kind) => this.view?.scenery.banners(state, kind),
@@ -1382,7 +1399,7 @@ export class Game {
     }
     if (this.gate) return;
     if (this.covered && this.mode === 'playing') {
-      if (a === 'pause') (this.rewards.open ? this.rewards : this.shop).back();
+      if (a === 'pause') (this.rewards.open ? this.rewards : this.craft.open ? this.craft : this.shop).back();
       return;
     }
     if (a === 'debug') this.debugMenu.toggle();
@@ -1581,6 +1598,8 @@ export class Game {
       case 'swing': return this.hear(e.heavy ? 'heavy' : 'swing', e.actor.x, e.actor.y, e.actor === h ? 1 : 0.4);
       case 'hit': return e.quiet || e.amount <= 0 ? undefined : this.hear(e.target === h ? 'hurt' : e.crit ? 'crit' : 'hit', e.x, e.y, e.mine ? 1 : 0.35);
       case 'block': return this.hear(e.parry ? 'parry' : 'block', e.actor.x, e.actor.y);
+      case 'work': return this.hear(e.sound as 'chop', e.x, e.y);
+      case 'shake': return void (e.boom && this.foley.play('stomp', 0, 0, Math.min(1.6, 0.5 + e.power / 5)));
       case 'danger': return this.hear('danger', e.actor.x, e.actor.y, e.actor.boss ? 1 : 0.6);
       case 'ward': return this.hear('block', e.actor.x, e.actor.y, 0.5);
       case 'roll': return this.hear('roll', e.actor.x, e.actor.y);

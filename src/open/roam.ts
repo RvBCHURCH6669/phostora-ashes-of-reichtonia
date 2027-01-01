@@ -15,11 +15,13 @@ import type { Line } from '../story/talk';
 import { populate as fillTown, townsfolk } from '../story/townsfolk';
 import { mapData } from '../world/maps';
 import { arriveAt, OPEN } from '../world/open';
+import { nodesOf } from '../world/sow';
 import { VILLAGES } from '../world/village';
 import { enemies } from '../core/data';
 import { Errands, taskFigures, TASKS } from './errands';
 import { pensOf, residents, Townsfolk, type Resident } from './folk';
 import { Incursion, Threats, type Dangers } from './foes';
+import { Gather, stations } from './gather';
 import { openRules, OpenState } from './state';
 import { WILD, Wildlife } from './wildlife';
 import wildlifeJson from '../../data/wildlife.json';
@@ -61,7 +63,7 @@ export function openPlan(area: string): ChapterPlan | undefined {
   const list = residents(map, o.mix).map((r) => r.figure);
   const plan: ChapterPlan = {
     area, run: roam,
-    cast: [...new Set(['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'chest', 'chest_open', ...list, ...figures(foes), ...taskFigures(area), ...wildHere(area), ...pensOf(map).flatMap((p) => p.kinds), ...(map.grow ? ['owl'] : []), ...(area === 'march' ? ['wagon'] : []), ...(o.harbour ? ['sailor'] : []), ...(o.traders ?? []).map(([kind, , who]) => traderFace(o, kind, who)), ...(o.people ?? []).map((p) => p.who), ...(area === 'midstad' ? [...MIDFOLK, ...WATCH, 'highlander_calm', 'highlander_calm_f'] : [])])],
+    cast: [...new Set(['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'chest', 'chest_open', ...list, ...new Set(nodesOf(map).filter((n) => n.kind !== 'fish').flatMap((n) => [`gn_${n.kind}`, `gn_${n.kind}_0`])), ...figures(foes), ...taskFigures(area), ...wildHere(area), ...pensOf(map).flatMap((p) => p.kinds), ...(map.grow ? ['owl'] : []), ...(area === 'march' ? ['wagon'] : []), ...(o.harbour ? ['sailor'] : []), ...(o.traders ?? []).map(([kind, , who]) => traderFace(o, kind, who)), ...(o.people ?? []).map((p) => p.who), ...(area === 'midstad' ? [...MIDFOLK, ...WATCH, 'highlander_calm', 'highlander_calm_f'] : [])])],
     speakers: ['decimus', 'ewan', ...(o.people ?? []).map((p) => p.who)],
     crowd: () => (o.crowd && area !== 'midstad' ? townsfolk(o.crowd) : []),
     /** Demons only come when a rift opens: their pictures are drawn when that is so. */
@@ -140,6 +142,7 @@ export function* roam(s: Story): Script {
     s.trade(a, kind);
     w.marks.push({ x: q.x, y: q.y, kind: 'shop', name: t(`shop.open.${kind}`) });
   }
+  const gather = new Gather(s, state, now);
   const threats = new Threats(s, land, state, now);
   const errands = new Errands(s, state, folk, threats, now);
   const rift = new Incursion(s, threats, state);
@@ -169,6 +172,7 @@ export function* roam(s: Story): Script {
     })()) });
   }
   things(s, state, now);
+  stations(s);
   if (id === 'march') s.meanwhile(carter(s));
 
   yield* s.wait(0.2);
@@ -200,6 +204,7 @@ export function* roam(s: Story): Script {
     errands.tick();
     rift.tick();
     wild.tick();
+    gather.tick();
     // Weapons stay sheathed where people live
     const home = villages.find((v) => Math.hypot(v.x - h.x, v.y - h.y) < v.r + 4);
     w.quietPlace = land.kind === 'city' || land.kind === 'hall' || !!home;

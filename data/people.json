@@ -23,6 +23,10 @@
     }
   },
   "roles": {
+    "woodcutter": { "body": "m", "names": { "reichtonian": "Woodcutter", "brandari": "Woodcutter", "wood_elf": "Forester" }, "weight": "light", "size": 1.04, "weapon": "hammer", "clips": ["idle", "walk", "talk", "hammer", "sit"], "beard": 0.9, "wear": ["4a5a3a", "3a2c26", "8a5a34"] },
+    "miner": { "body": "m", "names": { "reichtonian": "Miner", "brandari": "Miner", "wood_elf": "Miner" }, "weight": "light", "helm": "hood", "weapon": "hammer", "clips": ["idle", "walk", "talk", "hammer", "sit"], "beard": 0.7, "wear": ["4a4a50", "2c2a2c", "7a6a50"] },
+    "fisher": { "body": "m", "names": { "reichtonian": "Fisherman", "brandari": "Fisherman", "wood_elf": "Fisherman" }, "weight": "light", "helm": "hood", "clips": ["idle", "walk", "talk", "pick", "sit"], "beard": 0.8, "wear": ["3c5464", "2c3438", "a8946a"] },
+    "hunter": { "body": "m", "names": { "reichtonian": "Forest ranger", "brandari": "Gamekeeper", "wood_elf": "Hunter" }, "weight": "light", "helm": "hood", "cloak": true, "clips": ["idle", "walk", "talk", "pick", "sit"], "beard": 0.5, "wear": ["3c5a3c", "3a3226", "6a5a3a"] },
     "farmer": { "body": "m", "names": { "reichtonian": "Farmer", "brandari": "Crofter", "wood_elf": "Forager" }, "weight": "light", "weapon": "hoe", "clips": ["idle", "walk", "talk", "dig", "sit"], "beard": 0.6 },
     "wife": { "body": "f", "names": { "reichtonian": "Farmer's wife", "brandari": "Crofter's wife", "wood_elf": "Herb gatherer" }, "weight": "robe", "helm": "scarf", "clips": ["idle", "walk", "talk", "pick", "sit"] },
     "shepherd": { "body": "m", "names": { "reichtonian": "Shepherd", "brandari": "Drover", "wood_elf": "Hunter" }, "weight": "light", "helm": "hood", "weapon": "crook", "clips": ["idle", "walk", "talk", "sit"], "beard": 0.7 },

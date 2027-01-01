@@ -5,6 +5,11 @@ const { check, finish, g, page, S, safe, shot, fast } = await import('./story.mj
 await safe();
 await page.waitForFunction(() => window.game.director.goal, null, { timeout: 15000 });
 await page.evaluate(() => {
+  // Counts every red lane when it is made: at five times the speed it is gone before anybody can look
+  const first = window.game.world;
+  const warn = first.warn.bind(first);
+  window.lanes = 0;
+  first.warn = (q) => { if (q.shape === 'lane') window.lanes++; return warn(q); };
   // Stays with the last wagon, as the goal asks
   window.guide = setInterval(() => {
     const G = window.game;
@@ -36,7 +41,7 @@ for (let i = 0; i < 400; i++) {
   await g.wait(250);
 }
 if (from === 'start') {
-  check('hounds come down red lanes', lane);
+  check('hounds come down red lanes', lane || (await page.evaluate(() => window.lanes)) > 1);
   check('a brute breaks the barricade', brute);
   check('a checkpoint halfway', seen.has('middle'), [...seen].join(' '));
 } else await page.waitForFunction(() => window.game.world?.map.data.id === 'the_wall', null, { timeout: 40000 }).then(() => check('through the gate', true), () => check('through the gate', false));

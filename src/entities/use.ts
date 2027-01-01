@@ -1,5 +1,10 @@
+import json from '../../data/recipes.json';
+import type { Bonus } from '../core/data';
 import { goods } from '../core/items';
 import type { World } from '../combat/world';
+
+/** What helps for some minutes, and how much. */
+export const MEALS = json.meals as unknown as Record<string, { minutes: number; bonus: Partial<Record<Bonus, number>> }>;
 
 /** Uses something out of the bag. Returns the key of a note that says what happened, or why not. */
 export function useGood(world: World, id: string, read: (id: string) => boolean): string {
@@ -23,6 +28,15 @@ export function useGood(world: World, id: string, read: (id: string) => boolean)
       if (world.inCombat) return 'use.fighting';
       h.mend(world, h.maxHp * g.amount, 6, true);
       break;
+    case 'meal': {
+      const m = MEALS[id];
+      if (!m) return 'use.nothing';
+      if (world.inCombat && g.sub === 'food') return 'use.fighting';
+      h.fed.set(id, { left: m.minutes * 60, bonus: m.bonus });
+      h.refresh();
+      h.pack.spend(id);
+      return 'use.fed';
+    }
     case 'cure':
       if (!h.on.has('poisoned') && !h.on.has('bleeding')) return 'use.healthy';
       h.on.delete('poisoned');

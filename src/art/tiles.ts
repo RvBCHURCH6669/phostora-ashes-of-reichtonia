@@ -370,15 +370,20 @@ function paintWild(p: Picture, map: GameMap, seed: number): Picture {
   const fall = new Float32Array(p.w).fill(0);
   for (let y = 0; y < p.h; y++) {
     for (let x = 0; x < p.w; x++) {
-      const own = map.cell(x / TW, y / TH);
-      if (own === 'wall') {
-        // The cliff itself stands on top of this
-        dot(p, x, y, 0x4a4860);
-        fall[x] = 0;
-        continue;
+      let own = map.cell(x / TW, y / TH);
+      const under = own === 'wall';
+      if (under) {
+        // The cliff itself stands on top of this. Where its edge is broken one sees the ground beside it
+        const beside = [[0, TH], [-TW, 0], [TW, 0], [0, -TH]].map(([i, j]) => at(x + i!, y + j!)).find((q) => q !== 'wall' && q !== 'void' && q !== 'abyss');
+        if (!beside) {
+          dot(p, x, y, 0x4a4860);
+          fall[x] = 0;
+          continue;
+        }
+        own = beside as typeof own;
       }
-      const [dx, dy] = off(x, y);
-      let c = own === 'planks' || own === 'paving' || own === 'building' || own === 'cobble' ? own : at(x + dx, y + dy);
+      const [dx, dy] = under ? [0, 0] : off(x, y);
+      let c = under ? own : own === 'planks' || own === 'paving' || own === 'building' || own === 'cobble' ? own : at(x + dx, y + dy);
       if (c === 'paving' && own !== 'paving') c = own;
       // Under a great wall lies the same snow as beside it
       if (snowy && c === 'building') c = 'snow';
@@ -449,7 +454,14 @@ function paintWild(p: Picture, map: GameMap, seed: number): Picture {
   // Shade at the foot of the cliffs
   for (let cy = 0; cy < map.h; cy++) for (let cx = 0; cx < map.w; cx++) {
     if (map.cell(cx, cy) === 'wall' || map.cell(cx, cy - 1) !== 'wall') continue;
-    for (let y = 0; y < 14; y++) for (let x = 0; x < TW; x++) shade(p, cx * TW + x, cy * TH + y, 0.56 + y * 0.03);
+    // It gets weaker toward the end of a cliff, and its lower edge is not a ruler
+    const ends = [cx > 0 && map.cell(cx - 1, cy - 1) !== 'wall', map.cell(cx + 1, cy - 1) !== 'wall'];
+    for (let x = 0; x < TW; x++) {
+      const far = Math.min(ends[0] ? x + 1 : 99, ends[1] ? TW - x : 99);
+      const deep = 11 + Math.round(clouds((cx * TW + x) * 0.11, cy, seed + 31, 2) * 9);
+      const k = far > TW ? 1 : far / TW;
+      for (let y = -9; y < deep; y++) shade(p, cx * TW + x, cy * TH + y, 1 - (0.44 - Math.max(0, y) * (0.42 / deep)) * (y < 0 ? 1 : k));
+    }
   }
   return p;
 }
@@ -585,7 +597,9 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
             if (theme.cliff) {
               const v = clouds((gx * TW + x) * 0.04, (cy * TH + y) * 0.07, seed + 4, 3);
               if (v > (theme.snow ? 0.62 : 0.3)) c = cliffColour(gx * TW + x, cy * TH + y, theme.wall, seed, 0.5);
-              dot(p, X + x, y, y === TH - 1 && front[i] ? mix(c, 0xffffff, theme.snow ? 0.5 : 0.14) : c);
+              // Toward the edge the snow lies thicker, and bare rock shows less and less
+              const edge = front[i] && theme.snow ? Math.max(0, (y - TH + 7 + clouds((gx * TW + x) * 0.09, 2, seed + 8, 2) * 5) / 9) : 0;
+              dot(p, X + x, y, front[i] && !theme.snow && y === TH - 1 ? mix(c, 0xffffff, 0.14) : edge > 0 ? mix(c, 0xdfe6f2, Math.min(0.85, edge)) : c);
               continue;
             }
             // Pale dressed stones along the edge of every room
@@ -623,6 +637,36 @@ export function paintWalls(map: GameMap, theme: Theme, seed: number): WallPiece[
             if (y >= H - 3 && H > 20) c = y === H - 3 ? dim(theme.ledge, 0.72) : dim(theme.ledge, 0.42);
             dot(p, X + x, TH + y, c);
           }
+        }
+      }
+      if (theme.cliff) {
+        // Rock does not end like cut paper: its ends are broken, with a dark side, and its foot is uneven
+        const open = [!isWall(start - 1, cy) && start > 0, !isWall(cx, cy) && cx < map.w];
+        // Beside it may stand more rock, a step higher or lower. There the two only touch
+        const covered = (nx: number, Y: number): boolean => {
+          for (let r = Math.floor(Y / TH); r <= Math.floor(Y / TH) + Math.ceil(theme.wallHeight / TH) + 1; r++) if (isWall(nx, r) && r * TH - tall(nx, r) <= Y) return true;
+          return false;
+        };
+        const clear = (x: number, y: number): void => void (p.px[(y * p.w + x) * 4 + 3] = 0);
+        for (let y = 0; y < p.h; y++) for (const [e, on] of open.entries()) {
+          if (!on) continue;
+          const Y = cy * TH - H + y;
+          if (covered(e ? cx : start - 1, Y)) {
+            for (let k = 0; k < 3; k++) shade(p, e ? p.w - 1 - k : k, y, 0.55 + k * 0.15);
+            continue;
+          }
+          const bite = Math.round(clouds(e * 9 + start, Y * 0.13, seed + 51, 2) * 8 + hash2(e, Y >> 1, seed) * 1.6);
+          for (let k = 0; k < bite + 7 && k < p.w; k++) {
+            const x = e ? p.w - 1 - k : k;
+            if (k < bite) clear(x, y);
+            else shade(p, x, y, k < bite + 2 ? 0.36 : 0.62 + (k - bite) * 0.055);
+          }
+        }
+        for (let i = 0; i < front.length; i++) if (front[i]) for (let x = 0; x < TW; x++) {
+          const gx = (start + i) * TW + x;
+          const foot = Math.round(clouds(gx * 0.14, cy * 3, seed + 41, 2) * 7);
+          for (let k = 0; k < foot; k++) clear(i * TW + x, p.h - 1 - k);
+          if (foot < p.h) shade(p, i * TW + x, p.h - 1 - foot, 0.45);
         }
       }
       out.push({ ...p, x: start * TW, y: cy * TH - H, base: (cy + 1) * TH });

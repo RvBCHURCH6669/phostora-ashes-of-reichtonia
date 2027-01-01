@@ -97,3 +97,44 @@ A whole outfit (eleven pieces) at the smith's price, and what one camp or one pa
 
 Animals carry no coins, but their hides, teeth and meat can be sold. So a fine outfit is worth about six to eight camps, and a legendary
 one about thirty. Most players will find some of the pieces on the way.
+
+# Shields (Round 7)
+
+1000 blows from each side, for every shield and quality (`TABLE=1 npx vitest run tests/shield.test.ts`):
+
+| Shield | Front | Side | Back |
+| --- | --- | --- | --- |
+| The one a fighter starts with | 76.7 % | 0 | 0 |
+| Any shield, common | 76.7 % | 0 | 0 |
+| Any shield, fine | 79.1 % | 0 | 0 |
+| Any shield, masterwork | 79.9 % | 0 | 0 |
+| Any shield, legendary | 82.2 % | 0 | 0 |
+
+What it is worth in the chapters, played five times each by the computer player ("taken" is damage taken, "low" the lowest health):
+
+| Chapter | Class | Without a shield | With a shield |
+| --- | --- | --- | --- |
+| Street of Tripolis | Fighter | taken 125, low 52 % | taken 43, low 77 % |
+| | Paladin | taken 114, low 49 % | taken 47, low 76 % |
+| | Cleric | taken 89, low 62 % | taken 40, low 79 % |
+| Docks | Fighter | taken 233, low 42 % | taken 233, low 44 % |
+| | Paladin | taken 262, low 39 % | taken 238, low 41 % |
+| | Cleric | taken 263, low 28 % | taken 190, low 41 % |
+| March | Fighter | taken 149, low 48 % | taken 79, low 71 % |
+| The Pass | Paladin | taken 205, low 64 % | taken 74, low 87 % |
+
+At the docks most of the damage is fire and slams, and no shield stops those. Nobody gets unkillable, so the offence of these classes stays.
+
+# Making things (Round 7)
+
+The sum of all bonuses of a piece, made by hand and found (average of forty):
+
+| Piece | Level | Made | Common | Fine | Masterwork | Legendary |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sword | 6 | 16 | 11 | 19 | 30 | 43 |
+| Sword | 10 | 36 | 16 | 28 | 42 | 62 |
+| Scutum | 10 | 26 | 12 | 22 | 35 | 52 |
+| Ring | 16 | 50 | 25 | 41 | 62 | 90 |
+
+What goes into a piece is worth about two thirds of what a smith asks for it. Selling what was gathered brings one to eleven coins for each place.
+

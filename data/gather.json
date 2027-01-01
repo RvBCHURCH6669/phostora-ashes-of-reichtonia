@@ -1,0 +1,24 @@
+{
+  "note": "What can be gathered in the open world. `gives`: what and how many (from, to). `extra`: a chance for something else. `tool`: with this in the bag it gives one more, and is done faster. `strokes` and `seconds`: how long it takes. `days`: when it has grown again (a day lasts 15 minutes). `home`: where it grows, see src/world/sow.ts. `areas`: how many of each are in a region; `at` puts some of them into one circle. Dangerous regions have the rare things.",
+  "reach": 1.75, "glint": 13, "swift": 0.6,
+  "kinds": {
+    "wood": { "gives": { "wood": [2, 5] }, "tool": "hatchet", "strokes": 3, "seconds": 0.46, "clip": "attack", "sound": "chop", "days": 1, "home": "wood" },
+    "stone": { "gives": { "stone": [2, 4] }, "tool": "pickaxe", "strokes": 3, "seconds": 0.5, "clip": "attack", "sound": "mine", "days": 1.2, "home": "rock" },
+    "iron": { "gives": { "iron_ore": [2, 4], "stone": [0, 1] }, "tool": "pickaxe", "strokes": 4, "seconds": 0.5, "clip": "attack", "sound": "mine", "days": 1.6, "home": "rock" },
+    "silver": { "gives": { "silver_ore": [1, 3], "stone": [0, 1] }, "tool": "pickaxe", "strokes": 5, "seconds": 0.5, "clip": "attack", "sound": "mine", "days": 2.4, "home": "rock" },
+    "yarrow": { "gives": { "yarrow": [1, 3] }, "tool": "sickle", "strokes": 1, "seconds": 0.6, "clip": "cast", "sound": "pluck", "days": 0.8, "home": "meadow" },
+    "heartleaf": { "gives": { "heartleaf": [1, 3] }, "tool": "sickle", "strokes": 1, "seconds": 0.6, "clip": "cast", "sound": "pluck", "days": 0.8, "home": "wet" },
+    "moonwort": { "gives": { "moonwort": [1, 2] }, "tool": "sickle", "strokes": 1, "seconds": 0.8, "clip": "cast", "sound": "pluck", "days": 2, "home": "shade" },
+    "flax": { "gives": { "flax": [2, 4] }, "tool": "sickle", "strokes": 2, "seconds": 0.5, "clip": "cast", "sound": "pluck", "days": 0.8, "home": "wet" },
+    "berry": { "gives": { "berries": [2, 4] }, "strokes": 2, "seconds": 0.45, "clip": "cast", "sound": "pluck", "days": 0.7, "home": "meadow" },
+    "mushroom": { "gives": { "mushrooms": [1, 3] }, "strokes": 1, "seconds": 0.55, "clip": "cast", "sound": "pluck", "days": 0.7, "home": "shade" },
+    "fish": { "gives": { "raw_fish": [1, 2] }, "tool": "fishing_rod", "strokes": 2, "seconds": 0.9, "clip": "cast", "sound": "reel", "days": 0.5, "home": "bank" }
+  },
+  "areas": {
+    "march": [["fish", 8], ["wood", 20], ["wood", 9, [158, 30, 15]], ["stone", 12], ["iron", 5], ["iron", 6, [22, 136, 15]], ["stone", 4, [22, 136, 15]], ["yarrow", 12], ["heartleaf", 10], ["heartleaf", 5, [143, 20, 22]], ["flax", 13], ["berry", 12], ["mushroom", 6], ["mushroom", 9, [143, 20, 22]], ["moonwort", 3, [143, 20, 22]], ["silver", 1, [22, 136, 15]]],
+    "cove": [["fish", 7], ["wood", 4], ["stone", 5], ["heartleaf", 3], ["flax", 4], ["berry", 4], ["yarrow", 3]],
+    "pass": [["iron", 7], ["silver", 5], ["stone", 7], ["moonwort", 2]],
+    "the_wall": [["stone", 5], ["wood", 4], ["yarrow", 4], ["silver", 2], ["moonwort", 2]],
+    "old_road": [["fish", 3], ["wood", 7], ["iron", 4], ["silver", 5], ["moonwort", 6], ["mushroom", 6], ["berry", 4], ["heartleaf", 4]]
+  }
+}

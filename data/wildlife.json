@@ -1,5 +1,5 @@
 {
-  "note": "The harmless animals of the open world. They give nothing when they are killed. 'most' is how many there are around the hero at once. 'where' says what kind of place each likes: meadow, wood, water, village. 'flee' is how close somebody may come, in metres. 'farm' animals stay in their yard.",
+  "note": "The harmless animals of the open world. They give nothing when they are killed. 'most' is how many there are around the hero at once. 'where' says what kind of place each likes: meadow, wood, water, village, shore. 'flee' is how close somebody may come, in metres. 'farm' animals stay in their yard.",
   "most": { "low": 5, "medium": 10, "high": 16 },
   "lowShare": 0.45,
   "ring": [17, 27],
@@ -13,6 +13,7 @@
     "frog": { "health": 4, "speed": 3.6, "walk": 0.9, "flee": 2.4, "group": [1, 3], "where": ["water"], "weight": 4, "radius": 0.12 },
     "duck": { "health": 8, "speed": 3.4, "walk": 0.7, "flee": 3.4, "group": [2, 5], "where": ["water"], "weight": 5, "radius": 0.2, "flies": true, "swims": true },
     "goose": { "health": 12, "speed": 3.2, "walk": 0.8, "flee": 2, "group": [2, 4], "where": ["water", "village"], "weight": 2, "radius": 0.24, "flies": true, "swims": true },
+    "gull": { "health": 8, "speed": 4, "walk": 0.8, "flee": 3.2, "group": [2, 5], "where": ["shore"], "weight": 9, "radius": 0.18, "flies": true },
     "bird": { "health": 4, "speed": 6, "walk": 0.9, "flee": 3.8, "group": [2, 6], "where": ["meadow", "wood", "village"], "weight": 6, "radius": 0.12, "flies": true },
     "bluebird": { "health": 4, "speed": 6, "walk": 0.9, "flee": 3.8, "group": [1, 3], "where": ["meadow", "wood", "village"], "weight": 3, "radius": 0.12, "flies": true },
     "cow": { "health": 60, "speed": 3, "walk": 0.6, "flee": 0, "group": [2, 3], "where": [], "weight": 0, "radius": 0.55 },

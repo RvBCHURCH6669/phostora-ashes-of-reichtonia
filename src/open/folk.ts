@@ -189,6 +189,13 @@ export function settle(v: VillagePlan & { id: string }, mix: string, most: numbe
     jobs.push({ job: 'guard', work: { ...at(q[1] - 0.9, q[2] + 1.2), roam: 2.4 } });
   }
   for (const y of yards('fold')) jobs.push({ job: 'shepherd', work: { x: y.x, y: y.y + y.h / 2 + 0.9, face: -SOUTH, roam: 1.4 } });
+  for (const p of props(/^saw_horse$/)) jobs.push({ job: 'woodcutter', work: { x: p.x - 0.3, y: p.y + 0.75, face: -SOUTH, clip: 'hammer' } });
+  for (const p of props(/^mine_mouth$/)) jobs.push({ job: 'miner', work: { x: p.x + 2.9, y: p.y + 0.7, face: -SOUTH, clip: 'hammer' } }, { job: 'miner', work: { x: p.x - 0.2, y: p.y + 1.5, roam: 1.1 } });
+  for (const p of props(/^craft_forge$/)) if (!forge) jobs.push({ job: 'smith', work: { x: p.x + 0.5, y: p.y + 1.3, face: -SOUTH, clip: 'hammer' } });
+  for (const p of props(/^fish_rack$/)) jobs.push({ job: 'fisher', work: { x: p.x, y: p.y + 0.6, face: -SOUTH, clip: 'pick' } });
+  for (const p of props(/^crab_pot$/).slice(0, 1)) jobs.push({ job: 'fisher', work: { x: p.x - 0.8, y: p.y + 0.5, face: 0, clip: 'sit' } });
+  for (const p of props(/^craft_alchemy$/)) jobs.push({ job: 'hunter', work: { x: p.x, y: p.y + 0.8, face: -SOUTH, clip: 'pick' } });
+  for (const p of props(/^craft_bench$/)) if (!forge && jobs.length) jobs.push({ job: 'farmer', work: { x: p.x, y: p.y + 0.8, face: -SOUTH, clip: 'talk' } });
   // ---- And all the others
   const rows: Spot[] = [...yards('garden').map((y, i) => ({ x: y.x, y: y.y + y.h / 2 + 0.7, face: -SOUTH, clip: i % 2 ? 'dig' : 'pick' })), ...yards('vines').flatMap((y) => [{ x: y.x - y.w / 4, y: y.y + y.h / 2 + 0.4, face: -SOUTH, clip: 'pick' }, { x: y.x + y.w / 4, y: y.y + y.h / 2 + 0.6, face: -SOUTH, clip: 'pick' }]), ...yards('hay').map((y) => ({ x: y.x, y: y.y + y.h / 2 + 0.9, face: -SOUTH, clip: 'dig' })), ...yards('orchard').map((y) => ({ x: y.x, y: y.y + 0.2, face: -SOUTH, clip: 'pick' }))];
   const washing = props(/^washing$/);

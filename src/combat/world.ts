@@ -122,7 +122,12 @@ export type WorldEvent =
   /** Something no shield can stop is about to come from this one. */
   | { type: 'danger'; actor: Actor }
   | { type: 'heal'; actor: Actor; amount: number }
-  | { type: 'shake'; power: number }
+  /** `boom`: it is heard as well, from somewhere far above. */
+  | { type: 'shake'; power: number; boom?: boolean }
+  /** Something grows here that can be taken. */
+  | { type: 'glint'; x: number; y: number; kind: string }
+  /** One stroke of work: what it sounds like, and what flies. */
+  | { type: 'work'; sound: string; kind: string; x: number; y: number }
   | { type: 'stomp'; x: number; y: number; r: number }
   | { type: 'burst'; x: number; y: number; r: number }
   | { type: 'flames'; x: number; y: number; angle: number }
@@ -798,7 +803,7 @@ export class World {
     let widest = 0;
     for (const a of live) widest = Math.max(widest, a.r + a.length / 2);
     for (const a of this.actors) {
-      const wades = !a.riding && !a.aloft && a.z <= 0.1 && this.map.cell(a.x, a.y) === 'shallow';
+      const wades = !a.riding && !a.aloft && a.z <= 0.1 && this.map.wades(a.x, a.y);
       const pace = paceOf(a) * (wades ? 0.62 : 1);
       if (wades && Math.hypot(a.wx, a.wy) > 0.5 && (this.ticks + a.id * 7) % 17 === 0 && Math.hypot(a.x - this.hero.x, a.y - this.hero.y) < 16) this.emit({ type: 'splash', x: a.x, y: a.y, power: a.r > 0.6 ? 1.4 : 0.6 });
       const [x, y] = [a.x, a.y];

@@ -10,6 +10,7 @@ Public since 31 December 2026, on Nick's word that all of them are for public us
 
 | File | Where it plays |
 | --- | --- |
+| `menu_title.mp3` | The title, as soon as the file is there. Until then `menu.m4a` plays |
 | `menu.m4a` | Main menu, and the cheer in Latin in the council |
 | `places.m4a` | Every ordinary fight: prison, streets, cove, march, the old wall |
 | `calm-1.m4a`, `calm-2.m4a` | Prison while it is quiet, the old road, the Proving Ground, the council hall |

@@ -36,6 +36,14 @@ export interface OpenArea {
   chests?: [number, number, number][];
   /** Places without trees, for whatever happens there. */
   clear?: [number, number, number][];
+  /** Old, deep forest: how large, and how little light comes down. */
+  deep?: { x: number; y: number; rx: number; ry: number; dark: number }[];
+  /** Small things that stand there although nobody lives near them. */
+  shade?: Thing[];
+  brooks?: Way[];
+  /** By the sea: how far one can walk into the water, and where piers go out (left, top, width, length). */
+  wade?: number;
+  piers?: [number, number, number, number][];
 }
 export const OPEN = openJson.areas as unknown as Record<string, OpenArea>;
 
@@ -47,7 +55,7 @@ export function heal(map: MapData): MapData {
   const o = OPEN[map.id];
   if (!o) return map;
   const objects: MapObject[] = map.objects.filter((q) => !WAR.has(q.type)).map((q) => (q.type === 'fountain' ? { ...q, type: 'spring' } : q.burn ? { ...q, burn: 0 } : q.type === 'rampart' ? { ...q, shut: 0 } : q));
-  for (const [type, x, y, more] of o.add ?? []) objects.push({ type, x, y, ...more });
+  for (const [type, x, y, more] of [...(o.add ?? []), ...(o.shade ?? [])]) objects.push({ type, x, y, ...more });
   // A camp looks like one, also when nobody is at home
   for (const c of o.camps ?? []) {
     const [x, y] = c.at;
@@ -63,7 +71,9 @@ export function heal(map: MapData): MapData {
     peaceful: o.kind === 'city' || o.kind === 'hall',
     dayMinutes: 15,
     villages: [...(map.villages ?? []), ...(o.villages ?? [])],
-    ...(map.grow ? { grow: { ...map.grow, burnt: false, clearings: [...map.grow.clearings, ...free], roads: [...map.grow.roads, ...(o.roads ?? [])] } } : {}),
+    ...(map.grow ? { grow: { ...map.grow, burnt: false, clearings: [...map.grow.clearings, ...free], roads: [...map.grow.roads, ...(o.roads ?? [])], ...(o.deep ? { deep: o.deep } : {}), ...(o.brooks ? { rivers: [...(map.grow.rivers ?? []), ...o.brooks.map((b) => ({ ...b, shoal: true }))] } : {}) } } : {}),
+    ...(o.wade ? { wade: o.wade } : {}),
+    ...(o.piers ? { rows: map.rows.map((r, y) => [...r].map((c, x) => (o.piers!.some(([px, py, w, h]) => x >= px && x < px + w && y >= py && y < py + h) ? 'q' : c)).join('')) } : {}),
   };
 }
 export const exitTo = (area: string, to: string): Exit | undefined => OPEN[area]?.exits.find((e) => e.to === to);

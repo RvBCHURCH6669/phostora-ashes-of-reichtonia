@@ -12,6 +12,7 @@ import * as F from './furniture';
 import { BRUTE_CLIPS, burningLegion, FLY_CLIPS, infernalHexer, pitBrute, wingedFiend } from './legion';
 import * as H from './highland';
 import * as I from './home';
+import * as N from './nature';
 import { hero, measure } from './hero';
 import { centaur, halved, horseman, pinned, stretcher } from './riders';
 import { demonLord, LORD_CLIPS } from './demonLord';
@@ -122,6 +123,17 @@ const HOME: FigureDef[] = [
   thing('home_loom', 32, 42, 7, I.loom), thing('home_wheel', 24, 34, 6, I.wheel), thing('home_counter', 42, 34, 9, I.counter), thing('home_oven', 28, 50, 12, I.oven), thing('home_candle', 12, 32, 5, I.candle), thing('home_tub', 22, 22, 9, I.tub), thing('home_game_0', 16, 20, 6, () => I.pastime(0)), thing('home_game_1', 16, 20, 6, () => I.pastime(1)),
 ];
 export const HOME_THINGS = HOME.map((t) => t.id);
+/** Everything for the open world: what can be gathered (and what is left of it), the deep forest, the beach, and the settlements. */
+const OPEN_AIR: FigureDef[] = [
+  thing('gn_wood', 34, 56, 7, () => N.timber(true)), thing('gn_wood_0', 26, 20, 8, () => N.timber(false)), thing('gn_stone', 34, 28, 9, () => N.ore(null, true)), thing('gn_stone_0', 30, 18, 8, () => N.ore(null, false)), thing('gn_iron', 34, 28, 9, () => N.ore(0xd0703a, true)), thing('gn_iron_0', 30, 18, 8, () => N.ore(null, false)), thing('gn_silver', 34, 28, 9, () => N.ore(0xe8f0ff, true)), thing('gn_silver_0', 30, 18, 8, () => N.ore(null, false)),
+  ...(['yarrow', 'heartleaf', 'moonwort', 'flax'] as const).flatMap((k) => [thing(`gn_${k}`, 24, 30, 8, () => N.herb(k)), thing(`gn_${k}_0`, 16, 12, 6, () => N.herb('cut'))]),
+  thing('gn_berry', 32, 28, 8, () => N.berries(true)), thing('gn_berry_0', 32, 28, 8, () => N.berries(false)), thing('gn_mushroom', 24, 18, 8, () => N.caps(true)), thing('gn_mushroom_0', 24, 14, 8, () => N.caps(false)),
+  ...[0, 1].map((i) => thing(`fern_${i}`, 30, 24, 10, () => N.fern(i))), thing('moss_log', 48, 30, 9, N.fallenLog), ...[0, 1].map((i) => thing(`moss_rock_${i}`, 34, 26, 9, () => N.mossRock(i))), ...[0, 1].map((i) => thing(`old_wall_${i}`, 54, 50, 10, () => N.ruin(i))),
+  ...[0, 1].map((i) => thing(`driftwood_${i}`, 42, 24, 11, () => N.driftwood(i))), thing('ship_ribs', 98, 60, 16, N.wreckRibs), thing('crab_pot', 24, 22, 8, N.crabPot), thing('fish_rack', 44, 40, 8, N.fishRack), thing('pier_post', 12, 28, 8, N.pierPost),
+  thing('palisade', 42, 46, 7, () => N.palisade()), thing('palisade_v', 16, 64, 19, () => N.palisade(true)), thing('log_pile', 50, 36, 13, N.logPile), thing('saw_horse', 44, 34, 11, N.sawHorse), thing('mine_mouth', 96, 74, 16, N.mineMouth), thing('ore_cart', 28, 34, 11, N.oreCart),
+  thing('craft_bench', 44, 36, 11, N.workbench), thing('craft_forge', 50, 62, 16, N.smithFire), thing('craft_alchemy', 40, 40, 10, N.alchemyTable), thing('cook_pot', 30, 42, 12, N.cookPot),
+];
+export const OPEN_THINGS = OPEN_AIR.map((t) => t.id);
 /** The animals. Their pictures are as large as they are long. */
 const FAUNA: FigureDef[] = [
   ...Object.entries(BEASTS).map(([id, b]): FigureDef => {
@@ -137,7 +149,7 @@ const FAUNA: FigureDef[] = [
 ];
 
 /** Demons that only some places need. They are drawn when a chapter asks for them. */
-export const LATE: readonly string[] = ['lamp_out', 'siege_ladder', 'pinned_0', 'pinned_1', 'pinned_2', 'demon_lord', 'long_table', 'long_table_bare', 'high_seat', 'pallet', 'family_room', 'stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2', ...HOME.map((f) => f.id), ...FARM.map((f) => f.id), ...FAUNA.map((f) => f.id)];
+export const LATE: readonly string[] = ['lamp_out', 'siege_ladder', 'pinned_0', 'pinned_1', 'pinned_2', 'demon_lord', 'long_table', 'long_table_bare', 'high_seat', 'pallet', 'family_room', 'stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2', ...HOME.map((f) => f.id), ...OPEN_THINGS, ...FARM.map((f) => f.id), ...FAUNA.map((f) => f.id)];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
@@ -171,7 +183,7 @@ export const FIGURES: Record<string, FigureDef> = {
   trader: { id: 'trader', w: 58, h: 60, ox: 29, oy: 48, ppm: 17, clips: { idle: { frames: 4, fps: 4, loop: true } }, shapes: (_, t, f) => trader(t, f) },
   log: { id: 'log', w: 36, h: 18, ox: 18, oy: 12, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => log() },
   brazier: { id: 'brazier', w: 32, h: 32, ox: 16, oy: 26, ppm: 17, clips: STILL, sides: [DOWN], shapes: () => brazier() },
-  ...Object.fromEntries([...THINGS, ...HOME, ...FARM, ...FAUNA].map((t) => [t.id, t])),
+  ...Object.fromEntries([...THINGS, ...HOME, ...OPEN_AIR, ...FARM, ...FAUNA].map((t) => [t.id, t])),
 };
 
 /** Every picture of one move seen from one side, with its glow. */

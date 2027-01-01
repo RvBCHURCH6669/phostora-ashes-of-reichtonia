@@ -1,0 +1,49 @@
+{
+  "note": "Everything that can be made, and where. `bench` a workbench, `forge` a smith's fire, `alchemy` a table with glasses, `fire` a pot over a fire. `needs` what it takes. `makes` what comes out and how many: a good from goods.csv, or `gear` from armoury.csv in one of the four qualities. `lift` makes something that is worn better: `tier` raises its quality one step, `level` brings it up to the level of the hero. `from` is the level one needs. Making something costs a little less than buying it, and never beats the best that enemies drop: nothing here makes legendary pieces.",
+  "meals": {
+    "hunters_stew": { "minutes": 5, "bonus": { "health": 24 } },
+    "mushroom_pan": { "minutes": 5, "bonus": { "stamina": 16 } },
+    "berry_pie": { "minutes": 5, "bonus": { "speed": 4 } },
+    "fish_soup": { "minutes": 5, "bonus": { "mana": 20, "health": 8 } },
+    "whetstone": { "minutes": 6, "bonus": { "damage": 4 } },
+    "stamina_tonic": { "minutes": 4, "bonus": { "stamina": 30 } }
+  },
+  "list": [
+    { "id": "arrows", "at": "bench", "needs": { "wood": 1, "goose_feather": 2, "iron_scrap": 1 }, "makes": ["arrow_bundle", 6] },
+    { "id": "linen", "at": "bench", "needs": { "flax": 3 }, "makes": ["linen_cloth", 1] },
+    { "id": "bandage", "at": "bench", "needs": { "linen_cloth": 1, "yarrow": 1 }, "makes": ["bandage", 2] },
+    { "id": "hatchet", "at": "bench", "needs": { "wood": 2, "iron_scrap": 2 }, "makes": ["hatchet", 1] },
+    { "id": "pickaxe", "at": "bench", "needs": { "wood": 2, "iron_scrap": 3 }, "makes": ["pickaxe", 1] },
+    { "id": "sickle", "at": "bench", "needs": { "wood": 1, "iron_scrap": 2 }, "makes": ["sickle", 1] },
+    { "id": "rod", "at": "bench", "needs": { "wood": 2, "flax": 2 }, "makes": ["fishing_rod", 1] },
+    { "id": "cap", "at": "bench", "needs": { "wolf_pelt": 2, "flax": 2 }, "makes": ["leather_cap", 1], "gear": "fine" },
+    { "id": "boots", "at": "bench", "needs": { "wolf_pelt": 2, "linen_cloth": 1 }, "makes": ["road_boots", 1], "gear": "fine" },
+    { "id": "cloak", "at": "bench", "needs": { "bear_pelt": 1, "wolf_pelt": 2, "linen_cloth": 2 }, "makes": ["wayfarer_cloak", 1], "gear": "masterwork", "from": 7 },
+    { "id": "bow", "at": "bench", "needs": { "wood": 5, "flax": 4, "antler": 1 }, "makes": ["hunting_bow", 1], "gear": "fine" },
+    { "id": "targe", "at": "bench", "needs": { "wood": 4, "iron_scrap": 3, "wolf_pelt": 1 }, "makes": ["round_shield", 1], "gear": "fine" },
+
+    { "id": "iron", "at": "forge", "needs": { "iron_ore": 2, "wood": 1 }, "makes": ["iron_scrap", 3] },
+    { "id": "whetstone", "at": "forge", "needs": { "stone": 3, "iron_scrap": 1 }, "makes": ["whetstone", 1] },
+    { "id": "sword", "at": "forge", "needs": { "iron_scrap": 6, "wood": 2 }, "makes": ["broadsword", 1], "gear": "fine" },
+    { "id": "axe", "at": "forge", "needs": { "iron_scrap": 7, "wood": 3 }, "makes": ["great_axe", 1], "gear": "fine", "from": 5 },
+    { "id": "helm", "at": "forge", "needs": { "iron_scrap": 6, "linen_cloth": 1 }, "makes": ["kettle_helm", 1], "gear": "fine" },
+    { "id": "scutum", "at": "forge", "needs": { "wood": 5, "iron_scrap": 6, "silver_ore": 2 }, "makes": ["legion_scutum", 1], "gear": "masterwork", "from": 7 },
+    { "id": "ring", "at": "forge", "needs": { "silver_ore": 4, "stone": 1 }, "makes": ["moon_ring", 1], "gear": "masterwork", "from": 8 },
+    { "id": "mendweapon", "at": "forge", "needs": { "iron_scrap": 4, "stone": 2 }, "lift": ["weapon", "level"] },
+    { "id": "mendarmour", "at": "forge", "needs": { "iron_scrap": 4, "linen_cloth": 2 }, "lift": ["chest", "level"] },
+    { "id": "betterweapon", "at": "forge", "needs": { "iron_scrap": 8, "silver_ore": 3 }, "lift": ["weapon", "tier"], "from": 6 },
+    { "id": "betterarmour", "at": "forge", "needs": { "iron_scrap": 8, "silver_ore": 3 }, "lift": ["chest", "tier"], "from": 6 },
+
+    { "id": "potion", "at": "alchemy", "needs": { "heartleaf": 2, "yarrow": 1 }, "makes": ["potion", 1] },
+    { "id": "strong", "at": "alchemy", "needs": { "potion": 1, "heartleaf": 3, "moonwort": 1 }, "makes": ["strong_potion", 1] },
+    { "id": "antidote", "at": "alchemy", "needs": { "yarrow": 2, "mushrooms": 2 }, "makes": ["antidote", 1] },
+    { "id": "mana", "at": "alchemy", "needs": { "moonwort": 2, "heartleaf": 1 }, "makes": ["mana_draught", 1] },
+    { "id": "tonic", "at": "alchemy", "needs": { "berries": 3, "yarrow": 1 }, "makes": ["stamina_tonic", 1] },
+
+    { "id": "fish", "at": "fire", "needs": { "raw_fish": 2, "wood": 1 }, "makes": ["smoked_fish", 2] },
+    { "id": "stew", "at": "fire", "needs": { "venison": 1, "mushrooms": 2, "wood": 1 }, "makes": ["hunters_stew", 1] },
+    { "id": "pan", "at": "fire", "needs": { "mushrooms": 3, "cheese": 1 }, "makes": ["mushroom_pan", 1] },
+    { "id": "pie", "at": "fire", "needs": { "berries": 4, "bread": 1 }, "makes": ["berry_pie", 1] },
+    { "id": "soup", "at": "fire", "needs": { "raw_fish": 2, "heartleaf": 1 }, "makes": ["fish_soup", 1] }
+  ]
+}

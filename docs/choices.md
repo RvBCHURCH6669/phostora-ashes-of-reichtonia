@@ -233,10 +233,10 @@ Small things I invented or decided so the game could move forward. Tell me if an
   Fergus asked for. After three wrong answers he opens all the same.
 - **Night 50:** 170, 235 or 290 seconds until the horn, by difficulty. The Demon Lord's health stops at 7 percent. If Decimus or Ewan lies on
   the ground for 26 seconds, the line breaks and you try again. When you have no potions left, somebody throws you one, up to 4 times.
-- **Day 60:** nobody can lose the charge. The ending film takes about a minute and a half and can be skipped.
+- **Day 60:** nobody can lose the charge. The ending film takes about a minute and a half.
 - **Level 6** comes at the start of night 50 at the latest.
 - **Quest log:** in the pause menu, from your first prompt. Small errands during a fight are left out.
-- **Skip** also works while people talk. It stops at every question, because only you can answer it.
+- **Talks** go on line by line, each with one press.
 
 ## Athanor (Round 3)
 - The city is three times as large: temple, library, theatre, baths, aqueduct, market, park, ship sheds and a light on the mole.
@@ -340,9 +340,10 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
   trees on it are the game's own pixel figures. A device without WebGL 2 leaves the films out and goes on with the story.
 - **How many there are** is written in `data/films.json`, for Low, phones, Medium and High. The largest: the last morning with about
   35000 demons on a strong PC, almost 15000 on a phone and 5800 on Low.
-- **Skip** must be held for 0.8 seconds: the button with a finger or the mouse, Space or Enter, A or B. A short press does nothing.
-- **How long they are:** Tripolis falls 30 seconds, Athanor 31, the Highlanders' wall 60, the sweep over Midstad 28, the last morning 88,
-  the flask 53. The way into the council's map takes 3 seconds and the way out 2. Any button makes both short.
+- **No skipping.** Since Round 7 no film and no scene can be skipped, on any device. Only whoever opens the page with `?debug` at the end
+  of the address has the old hold-to-skip, for testing. A film or scene that runs three times as long as planned is ended by itself.
+- **How long they are:** the flight over Tripolis 29 seconds, Athanor 31, the Highlanders' wall 60, the sweep over Midstad 28, the last morning 88,
+  the flask 53. The way into the council's map takes 3 seconds and the way out 2.
 - **Where the armies come from.** Reichtonia comes from the east with the sunrise behind it, as on the world map. Nolan and the dwarves
   come from the mountain in the west. In the scene after it, in the field, everybody stands on the matching side.
 - **People are one and a half times as large as life** in the battles, and Midstad's walls are higher and its hill is steeper than on the
@@ -359,3 +360,52 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 - **Athanor:** the gardens and houses are on terraces up to the temple of the council, and a few roofs are black from the war.
 - **The council's map:** the painted map on the round table grows into the parchment without a cut. On phones the hall holds still for
   that moment, so that the move itself is smooth.
+
+## Round 7: a new name, polish, houses, shields, the open world
+
+- **The name.** "Ashes of Reichtonia" everywhere. "Phostora" is only the world's name and stands once in the credits. The address, the
+  repository and the saves keep their old names, so that nothing breaks.
+- **The lantern.** Five were drawn: a cage, an orb, a cathedral, a traveller's lamp, and one that hangs in a new moon with a dagger below
+  it. The last one won, because its outline can still be read when it is small, and because the moon is the sign of Aeriador. The other
+  four are in `src/art/lantern-alts`, and all five can be seen at `/lantern-preview`. The old display had no lantern, so the sign that the
+  game is saving became one. It is 45 pixels wide instead of 26.
+- **The title.** A quiet ruin at dusk instead of the burning city. Joseph's sword lies under the letters, now in dull steel.
+- **Small entries stay small.** Training Grounds, Load Game and Full screen stand below the four large words.
+- **Continue** loads the last autosave. A save by hand counts as well.
+- **Start in the creator** means "done", and a name is always there already, so nobody needs a keyboard.
+- **Names in the world's bubbles** keep the pixel letters. Everything else has two fonts: Cinzel and Alegreya Sans.
+- **Rain** falls in Midstad and on the crossing.
+
+### Houses
+- **Which ones open:** every ordinary house with a door that one can walk up to: streets and docks of Tripolis, the march, the cove,
+  Athanor, Midstad in peace, and the whole open world. Shut are castles, temples, barns, towers, burnt-out shells, houses on terraces nobody
+  can reach, and the doors that belong to a stop of the story. During the siege Midstad's doors stay shut.
+- **All doors are in front.** Every house in the game is seen from the front, so the camera and the doors look the same way inside.
+- **Somebody hides** in one house of three, always the same ones. A hand over the door and voices show which. Those who hide need a
+  held button of about one second, because they have to trust somebody first. They count when they are outside. In the march they join the
+  column and hold the hunt back a little.
+- **Time stands still outside** while the hero is in a house, so searching is never punished. That also makes the rescue parts longer:
+  ten houses in the street of Tripolis, fifteen along the march.
+- **Whoever falls inside** gets up in front of the door with three quarters of their health.
+- **Cupboards** hold a few coins, food, sometimes a potion. In peace they fill again after a good day.
+
+### Shields
+- **No new shields.** There were three kinds already (targe, scutum, kite shield) in four qualities. A quality adds 0, 1.5, 3 or 5 points to the
+  75 percent. Fighters with sword and shield, paladins and clerics can use them.
+- **The block button stays.** A shield that is held up on purpose halves the blows it does not stop.
+- **Too big for a shield:** everything that fills a piece of the ground, all fire and magic, charges of large beasts, and all great attacks of
+  Gravemaw (except her bite) and of the Demon Lord. A red star flashes over whoever is about to do it.
+- **A parry** also works when the enemy is the one who runs around: what counts is that the shield came to face the blow in the last quarter
+  of a second. Bosses do not stagger.
+
+### The open world
+- **Two old forests** in the valley (one holds the ranger's lodge) and two in the old glen. Crowns hang over the way and thin out where the
+  hero is. Sun falls through by day, fireflies come at night.
+- **Settlements:** Holzschlag (loggers), the ranger's lodge, Eisengrund (miners), Ährenhof (farm) and Strand, which has grown into a fishing village.
+- **Gathering:** eleven kinds of things. Common ones are everywhere, silver and moonwort mostly in the pass and the glen. It takes one to three
+  seconds, and walking away stops it. Tools are not needed, but they give one more and are faster.
+- **Crafting:** 33 recipes at four places. Campfires and anvils that were there before work as well. There was no wear on gear, so "repair" became
+  "rework to your level". Nothing legendary can be made.
+- **Warm meals** and a whetstone help for four to six minutes. They are not saved: after loading they are gone.
+- **One new kind of task:** "bring". Where the things come from does not matter.
+- **The names of the people** who give the eight new tasks, and what they say, are invented.

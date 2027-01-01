@@ -179,6 +179,7 @@ export const FOWLS: Record<string, Fowl> = {
   hen: { size: 0.96, body: 0xa8603a, wing: 0x8a4a2c, belly: 0xc07a4c, head: 0xb06a40, beak: 0xe0a040, neck: 0.13, comb: true, tail: 0.15 },
   goose: { size: 1.42, body: 0xf4f2ee, wing: 0xd8d4d0, belly: 0xffffff, head: 0xf8f6f2, beak: 0xf08a2c, neck: 0.36, tail: 0.1 },
   duck: { size: 1.02, body: 0x9a7a5c, wing: 0x7a6a60, belly: 0xd8ccb8, head: 0x1f6a48, beak: 0xe8b830, neck: 0.15, tail: 0.1 },
+  gull: { size: 0.72, body: 0xf0f2f4, wing: 0x9aa4ae, belly: 0xffffff, head: 0xffffff, beak: 0xf0b030, neck: 0.1, tail: 0.14 },
   bird: { size: 0.44, body: 0x6a5a54, wing: 0x4a3e3c, belly: 0xd8a070, head: 0x5a4a48, beak: 0x4a4038, neck: 0.06, tail: 0.2 },
   bluebird: { size: 0.44, body: 0x4a7ac0, wing: 0x34589a, belly: 0xf0d8a0, head: 0x4a84d0, beak: 0x3a3438, neck: 0.06, tail: 0.2 },
 };

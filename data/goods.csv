@@ -40,3 +40,21 @@ old_coin,Old Imperial Coin,misc,trinket,50,6,0.02,,0,coin,d8b060,common,The face
 glass_bead,Glass Beads,misc,trinket,50,3,0.02,,0,bead,7ac8d8,common,Blue. Always blue.
 broken_blade,Broken Blade,misc,trinket,20,5,0.8,,0,shard,a0a8b8,common,Half of something brave.
 carved_horse,Carved Horse,misc,trinket,20,9,0.2,,0,horse,a8744a,common,One leg is newer than the others.
+wood,Timber,material,wood,99,2,0.8,,0,logs,8a6444,common,Dry. It has stood there dead for years.
+stone,Field Stone,material,stone,99,1,1.2,,0,stone,8c8a84,common,Every field grows them.
+iron_ore,Iron Ore,material,metal,99,3,1,,0,stone,c0683a,common,Red as the ground it comes from.
+flax,Flax,material,fibre,99,1,0.05,,0,herb,7a9ae8,common,"Blue for one morning, a shirt for ten years."
+berries,Forest Berries,material,food,99,1,0.05,,0,berries,c22c48,common,Half of them never reach the basket.
+mushrooms,Brown Caps,material,food,99,2,0.05,,0,mushroom,a8683a,common,The red ones with the dots are somebody else's problem.
+raw_fish,River Trout,material,food,50,2,0.6,,0,fish,a8b4b0,common,It was quicker than you. Once.
+bandage,Linen Bandage,consumable,medicine,50,6,0.1,eat,0.3,bundle,f0e8d8,common,"Tight, but not too tight."
+hatchet,Hatchet,material,tool,5,14,1,,0,hatchet,a8b0c0,common,"For trees. One more log from each of them, and faster."
+pickaxe,Pickaxe,material,tool,5,18,2,,0,pickaxe,9aa0ac,common,"For stone and ore. One more piece, and faster."
+sickle,Sickle,material,tool,5,11,0.6,,0,sickle,b8bccc,common,"For herbs and flax. One more stalk, and faster."
+fishing_rod,Fishing Rod,material,tool,5,9,0.8,,0,rod,a07a4c,common,"Patience, with a string on it."
+whetstone,Whetstone,consumable,medicine,20,10,0.5,meal,0,stone,a8b0b8,fine,"Six minutes of an edge that one could shave with."
+stamina_tonic,Ember Tonic,consumable,potion,20,9,0.3,meal,0,potion,f0a040,common,It tastes of cherries and of running.
+hunters_stew,Hunter's Stew,consumable,food,20,17,0.8,meal,0,bowl,8a5a34,fine,The spoon stands in it.
+mushroom_pan,Pan of Brown Caps,consumable,food,20,14,0.5,meal,0,bowl,c89a5a,common,"Butter, salt, and nobody who asks for some."
+berry_pie,Berry Pie,consumable,food,20,11,0.5,meal,0,bowl,b03a4c,common,It is gone before it is cold.
+fish_soup,Fish Soup,consumable,food,20,15,0.8,meal,0,bowl,c8b070,common,"Every village has the only right way to make it. This is theirs."

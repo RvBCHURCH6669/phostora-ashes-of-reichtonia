@@ -9,6 +9,10 @@ What is not finished or not certain yet. Newest first.
   and how they look on the real Fold. A device without WebGL 2 skips them.
 - **The first touch:** the sounds of nature are made the first time there is sound. On a processor four times slower than this PC the
   picture stands still for about two seconds then, once.
+- **Round 7** was tested with a made-up controller. A real one, its rumble, and real ears for the new sounds are still missing.
+- **Meals** and the whetstone are not in the save file.
+- **The title song:** put `menu_title.mp3` into `music/`, and it plays on the title. Until then the old menu song plays.
+- **The first visit** takes longer than the next ones: the pictures are drawn once and then kept in the browser.
 - **Slow phones:** with a processor four times slower than this PC the model village, the open world and the siege hold about 30 pictures
   a second, Midstad in peace 29 and the last night 28. The great films hold 29 or more there, with sound. When this laptop runs on battery
   it is slower, and then the largest battle of the last morning drops to about 23 under the same test. The docks of Tripolis and the largest fights of the story can

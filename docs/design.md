@@ -1,4 +1,4 @@
-# Phostora: Ashes of Reichtonia, design notes
+# Ashes of Reichtonia, design notes
 
 A short version of Nick's build plan, kept here so nothing gets lost between work sessions.
 

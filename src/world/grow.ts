@@ -8,6 +8,8 @@ export interface Way {
   points: [number, number][];
   /** Laid with stones, as in a village street. */
   paved?: boolean;
+  /** A brook: one can wade through it anywhere. */
+  shoal?: boolean;
   /** The points are only corners: the way bends gently from one to the next. */
   bend?: boolean;
 }
@@ -38,6 +40,8 @@ export interface GrowPlan {
   burnt?: boolean;
   /** Whole woods of rose and crimson. 1 is the old forest, 0 has none. */
   rose?: number;
+  /** Old forest: tall trees close together, with room to walk under them. */
+  deep?: { x: number; y: number; rx: number; ry: number; dark: number }[];
   /** Places kept open, such as a camp or a fighting ground. */
   clearings: { x: number; y: number; r: number }[];
   /** Ground that many feet have walked bare: yards, market places. */
@@ -124,7 +128,13 @@ export const pondEdge = (plan: GrowPlan, x: number, y: number): number => {
 };
 /** How far into the water a place is that can still be waded: from the bank to here. */
 export const SHALLOW = 0.76;
-export const isFord = (plan: GrowPlan, x: number, y: number): boolean => (plan.fords ?? []).some((f) => Math.hypot(x - f.x, y - f.y) < f.r);
+const shoals = new WeakMap<GrowPlan, Way[]>();
+const isBrook = (plan: GrowPlan, x: number, y: number): boolean => {
+  let list = shoals.get(plan);
+  if (!list) shoals.set(plan, (list = (plan.rivers ?? []).filter((r) => r.shoal)));
+  return list.length > 0 && lineEdge(list, x, y) < 0.4;
+};
+export const isFord = (plan: GrowPlan, x: number, y: number): boolean => isBrook(plan, x, y) || (plan.fords ?? []).some((f) => Math.hypot(x - f.x, y - f.y) < f.r);
 /** Above 0 is inside a field. */
 export const fieldEdge = (plan: GrowPlan, x: number, y: number): number => (plan.fields ?? []).reduce((n, f) => Math.max(n, Math.min(x - f.x, y - f.y, f.x + f.w - x, f.y + f.h - y)), -9);
 export const fieldAt = (plan: GrowPlan, x: number, y: number): Field | null => (plan.fields ?? []).find((f) => x > f.x && y > f.y && x < f.x + f.w && y < f.y + f.h) ?? null;
@@ -134,6 +144,9 @@ export const hillAt = (plan: GrowPlan, x: number, y: number): number => (plan.hi
   const d = Math.hypot((x - q.x) / q.rx, (y - q.y) / q.ry);
   return d < 1 ? n + q.h * (Math.cos(d * Math.PI) * 0.5 + 0.5) : n;
 }, 0);
+
+/** How deep in the old forest a place is: 0 is outside, 1 in the middle of it. */
+export const deepAt = (plan: GrowPlan, x: number, y: number): number => (plan.deep ?? []).reduce((n, q) => Math.max(n, 1 - Math.hypot((x - q.x) / q.rx, (y - q.y) / q.ry)), 0);
 
 /** Which kind of wood grows here: 0 is green and gold, 1 is deep rose. */
 export const mood = (x: number, y: number, seed: number): number => Math.max(0, Math.min(1, (clouds(x * 0.045 + 7, y * 0.05, seed + 40, 2) - 0.4) * 4));
@@ -157,7 +170,7 @@ export function grow(given: MapData): MapData {
       const road = roadEdge(plan, p.x, p.y);
       const clear = openness(plan, p);
       const pond = pondEdge(plan, p.x, p.y);
-      const thick = road > 0.8 && fieldEdge(plan, p.x, p.y) < -0.6 && clear > 0.5 && pond > 1.3 && (rim < 2.2 + wild * 4 || wild > thickness);
+      const thick = road > 0.8 && fieldEdge(plan, p.x, p.y) < -0.6 && clear > 0.5 && pond > 1.3 && (rim < 2.2 + wild * 4 || wild > (deepAt(plan, p.x, p.y) > 0.04 ? 0.73 : thickness));
       open.push(!thick);
       const wet = pond < 0.94;
       // A bridge, water one can wade through, and water that is too deep
@@ -180,7 +193,7 @@ export function grow(given: MapData): MapData {
   for (const o of data.objects) if (o.type !== 'log') keep(o.x, o.y);
   const crowded = (x: number, y: number, gap: number): boolean => {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const t of near.get(key(x + i * 4, y + j * 4)) ?? []) if (Math.hypot(t.x - x, t.y - y) < gap) return true;
-    return houses.some((o) => x > o.x - 1 && x < o.x + Number(o.w) + 1 && y > o.y - Number(o.d ?? o.w) - 0.8 && y < o.y + 1);
+    return houses.some((o) => x > o.x - 1 && x < o.x + Number(o.w) + 1 && y > o.y - Number(o.d ?? o.w) - 0.8 && y < o.y + 2.3);
   };
   const put = (type: string, x: number, y: number, gap: number, extra: Record<string, unknown> = {}): void => {
     if (crowded(x, y, gap)) return;
@@ -199,6 +212,33 @@ export function grow(given: MapData): MapData {
     if (plan.land === 'south') return rng.chance(0.12) ? 'cypress' : rng.chance(0.1) ? 'olive' : place < 0.6 ? 'green' : 'amber';
     return place < 0.46 + (1 - rose) * 0.12 ? 'green' : place < 0.56 + (1 - rose) * 0.1 ? 'amber' : rose > 0.4 ? 'crimson' : 'green';
   };
+  // The old forest before everything else: tall trunks, as close as they can stand with somebody between them
+  if (plan.deep) {
+    const old = (x: number, y: number): string => {
+      const k = clouds(x * 0.06 + 4, y * 0.07, plan.seed + 33, 2) + rng.range(-0.1, 0.1);
+      return plan.land === 'north' || k > 0.52 ? 'pine' : k < 0.34 ? 'amber' : 'green';
+    };
+    for (const q of plan.deep) for (let y = q.y - q.ry; y < q.y + q.ry; y += 1.9) for (let x = q.x - q.rx; x < q.x + q.rx; x += 2) {
+      const [X, Y] = [x + rng.range(0, 1.6), y + rng.range(0, 1.5)];
+      const k = deepAt(plan, X, Y);
+      if (k < 0.03 || X < 2 || Y < 2 || X > plan.w - 2 || Y > plan.h - 1 || roadEdge(plan, X, Y) < 0.7 || openness(plan, { x: X, y: Y }) < 0.2 || pondEdge(plan, X, Y) < 1.25) continue;
+      put('tree', X, Y, 2.15, { kind: old(X, Y), look: rng.int(0, 2), old: 1 });
+      // Their crowns meet: whoever walks here walks under leaves
+      if (k > 0.1 && rng.chance(0.62)) objects.push({ type: 'canopy', x: X + rng.range(-1.4, 1.4), y: Y + rng.range(-0.4, 1.2), kind: old(X, Y), look: rng.int(0, 3) });
+    }
+    for (const q of plan.deep) for (let i = 0; i < q.rx * q.ry * 4; i++) {
+      const [x, y] = [q.x + rng.range(-1, 1) * q.rx, q.y + rng.range(-1, 1) * q.ry];
+      const k = deepAt(plan, x, y);
+      if (k < 0.05 || x < 2 || y < 2 || x > plan.w - 2 || y > plan.h - 2 || roadEdge(plan, x, y) < 0.35 || openness(plan, { x, y }) < -0.5 || pondEdge(plan, x, y) < 1.12 || wornEdge(plan, x, y) < 0.5) continue;
+      const roll = rng.next();
+      if (roll < 0.56) put(`fern_${rng.int(0, 1)}`, x, y, 0.9);
+      else if (roll < 0.66) put('mushroom', x, y, 0.8, { look: rng.int(0, 2) });
+      else if (roll < 0.76) put(`moss_rock_${rng.int(0, 1)}`, x, y, 1.7);
+      else if (roll < 0.82) put('moss_log', x, y, 2);
+      else if (roll < 0.93) put('bush', x, y, 1.5, { kind: 'green', look: rng.int(0, 2) });
+      else if (k > 0.2) objects.push({ type: 'shaft', x, y, look: rng.int(0, 2) });
+    }
+  }
   // Dense woods first, then single trees across the meadow
   for (let y = 0; y < plan.h; y += 1.35) {
     for (let x = 0; x < plan.w; x += 1.5) {

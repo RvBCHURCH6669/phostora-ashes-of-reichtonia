@@ -326,6 +326,21 @@ export class View {
         this.floating.push({ text: t(e.parry ? 'fight.parry' : 'fight.block'), tone: e.parry ? 'gold' : 'white', x: e.actor.x, y: e.actor.y, z: 2.2, vx: 0, size: 1, age: 0, life: e.parry ? 0.95 : 0.6, cut: e.parry ? 11 : 7.5 });
         return;
       }
+      case 'glint':
+        if (e.kind === 'fish') {
+          P.burst(3, e.x, e.y, 0.05, 0.9, { tint: 0xe8f4f8, tint2: 0x9ac0d0, fall: 7, vz: 1.8, life: 0.4, size: 0.9 });
+          this.rings.push({ x: e.x, y: e.y, r: 0.7, age: 0, life: 0.9, tint: 0xd8ecf4, broken: true });
+        } else this.glints.push({ x: e.x, y: e.y, z: e.kind === 'wood' ? 0.9 : 0.5, age: 0, life: 0.7, size: 7, tint: e.kind === 'moonwort' || e.kind === 'silver' ? 0xc8d4ff : 0xffeec0 });
+        return;
+      case 'work': {
+        // Chips, splinters, leaves or drops, from where the stroke fell
+        const [tint, tint2] = ({ wood: [0xd8b080, 0x8a5c38], stone: [0xc0bcb4, 0x7a7870], iron: [0xe0a070, 0x8a6a5a], silver: [0xf4f8ff, 0x9aa0b0], fish: [0xe8f4f8, 0x9ac0d0] } as Record<string, [number, number]>)[e.kind] ?? [0x8ac060, 0x4a7a3a];
+        const hard = e.sound === 'chop' || e.sound === 'mine';
+        P.burst(hard ? 10 : 6, e.x, e.y + 0.1, hard ? 0.5 : 0.3, hard ? 2.6 : 1.3, { tint, tint2, fall: 9, vz: hard ? 2.6 : 1.6, life: 0.5, size: 1.1, turn: 1 });
+        if (e.sound === 'mine') P.burst(4, e.x, e.y + 0.1, 0.5, 3, { tint: 0xfff0b0, tint2: 0xe08a2a, glow: true, fall: 8, vz: 2, life: 0.25 });
+        if (hard) this.shake = Math.max(this.shake, 0.6);
+        return;
+      }
       case 'danger':
         // The red star means: no shield stops this one
         if (this.film || this.glints.some((g) => g.on === e.actor)) return;
@@ -736,6 +751,7 @@ export class View {
     this.flutter?.draw(this.time, dt, this.above, this.glow);
     this.ambientEmbers();
     this.drawRain(world, dt);
+    this.drawWoods(world, dt);
     this.drawGlints(dt);
     this.drawWords(dt);
     this.drawBoxes(world);
@@ -1565,6 +1581,19 @@ export class View {
       const [x, y] = [Math.round(p.x), Math.round(p.y)];
       for (const [sx, sy, tint, alpha] of [[long, 1.2, g.tint, 0.9], [1.2, long * 0.8, g.tint, 0.9], [long * 0.5, 0.55, 0xffffff, 1], [0.55, long * 0.42, 0xffffff, 1], [long * 0.22, long * 0.22, g.tint, 0.55]] as const) this.glow.draw(this.art.dot, x, y, { sx: sx / 2, sy: sy / 2, tint, alpha, z: 9.2e4 });
     }
+  }
+  /** Under old trees something is always in the air: dust in the sun, and at night small lights that come and go. */
+  private drawWoods(world: World, dt: number): void {
+    const h = world.hero;
+    const k = this.scenery.wooded(h.x, h.y);
+    if (k <= 0 || this.film) return;
+    const night = this.scenery.dark > 0.5;
+    const many = (settings.quality === 'low' ? 1.5 : this.lean ? 3 : 7) * k * (night ? 0.8 : 1);
+    if (Math.random() > many * dt) return;
+    const { cam, viewW, viewH } = this.stage;
+    const [x, y] = [(cam.x + (Math.random() - 0.5) * viewW) / PPM, (cam.y + (Math.random() - 0.5) * viewH) / PPM / SQUASH];
+    if (night) this.particles.add({ x, y, z: 0.5 + Math.random() * 1.2, vx: (Math.random() - 0.5) * 0.7, vy: (Math.random() - 0.5) * 0.5, vz: 0.1, fall: 0, drag: 0.2, tint: 0xd8ff8a, tint2: 0x6ab83a, glow: true, life: 2.6 + Math.random() * 1.6, size: 1 });
+    else this.particles.add({ x, y, z: 1 + Math.random() * 2, vx: wind.way * 0.25, vy: 0.05, vz: -0.12, fall: 0, drag: 0.1, tint: 0xfff0b8, tint2: 0xe0d090, glow: true, life: 3.4, size: 0.6, alpha: 0.5 });
   }
   private drawWords(dt: number): void {
     for (let i = this.floating.length - 1; i >= 0; i--) {

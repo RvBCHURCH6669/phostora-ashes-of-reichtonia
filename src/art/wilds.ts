@@ -178,6 +178,26 @@ function pine(ramp: readonly number[], rng: Rng, look: number): Plant {
   return p;
 }
 
+/** The crown of a tree that stands behind the camera, or whose trunk one cannot see: leaves that hang over the way. */
+export function crown(kind: string, look: number): Plant {
+  const p = plant(104, 58);
+  const rng = new Rng(kind.length * 61 + kind.charCodeAt(0) * 7 + look * 733);
+  const puffs: Puff[] = [];
+  for (let i = 0; i < 17; i++) {
+    const a = rng.range(0, 6.283);
+    const r = Math.sqrt(rng.next());
+    puffs.push({ x: 52 + Math.cos(a) * r * 38, y: 28 + Math.sin(a) * r * 15, r: rng.range(7.5, 12.5) });
+  }
+  foliage(p, puffs, LEAVES[kind] ?? LEAVES.green!, 400 + look * 17);
+  // A few twigs that hang out of it
+  for (let i = 0; i < 9; i++) {
+    const x = Math.round(rng.range(16, 88));
+    const long = rng.int(3, 8);
+    for (let k = 0; k < long; k++) dot(p, x + Math.round(Math.sin(k * 0.7 + i) * 1), 44 + k, (LEAVES[kind] ?? LEAVES.green!)[k % 3 ? 2 : 3]!);
+  }
+  outline(p, 0x0c1412);
+  return p;
+}
 export function bush(kind: string, look: number): Plant {
   const rng = new Rng(look * 77 + kind.charCodeAt(0));
   const p = plant(44, 32);

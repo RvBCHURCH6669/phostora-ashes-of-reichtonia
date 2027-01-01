@@ -52,3 +52,10 @@ Roads: `milestone`, `waysign`, `waystone` (fast travel).
 - The water moves with the river and with the wind. It carries foam at the banks, sparks of the sun, stars at night, and the picture of the houses and trees beside it. In the war it carries the fire. With low graphics it lies still and only glitters.
 - One wind blows over the whole map (`src/render/wind.ts`). It turns slowly and comes in gusts. Trees, corn, grass, reeds, smoke, leaves and sparks all follow it. With low graphics only some of the plants move.
 - Lamps and windows light up by themselves when it gets dark. At night there are fireflies, bats, moths, crickets, frogs and an owl, by day butterflies and dragonflies. None of them can be hurt.
+
+## Settlements of the open world (Round 7)
+
+`palisade` is a fourth kind of fence. New things: `log_pile`, `saw_horse`, `mine_mouth`, `ore_cart`, `fish_rack`, `crab_pot`, `craft_bench`,
+`craft_forge`, `craft_alchemy` and `cook_pot`. Somebody works at each saw horse, mine, rack and table by themselves, and the last four are
+places where the player can make things. Nothing grows within two metres of a door.
+

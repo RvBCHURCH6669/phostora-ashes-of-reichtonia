@@ -1,3 +1,4 @@
+import type { GatherNode } from './sow';
 import type { Point } from '../core/settings';
 import { lay, outer, PIER, type Council } from './council';
 import type { City } from './city';
@@ -32,6 +33,10 @@ export interface MapData {
   rows: string[];
   start: Point;
   objects: MapObject[];
+  /** What can be gathered here, and where. */
+  nodes?: readonly GatherNode[];
+  /** By the sea: one can walk into the water as far south as this. */
+  wade?: number;
   /** The inside of a house: one or two small rooms, and the camera holds still. */
   home?: boolean;
   /** Under the open sky, even though it is not grown from a plan. */
@@ -70,6 +75,11 @@ const FENCES = new Set(['drywall', 'drywall_v', 'parapet', 'parapet_v', 'railing
 /** Objects nobody can walk through, and how wide they are (radius in metres). */
 const SOLID_OBJECTS: Record<string, number | readonly (readonly [number, number, number])[]> = {
   ...Object.fromEntries([0, 1, 2].map((i) => [`home_bed_${i}`, [[0, -0.7, 0.5], [0, 0, 0.5], [0, 0.7, 0.46]] as const])), ...Object.fromEntries([0, 1, 2, 3].map((i) => [`home_table_${i}`, [[-0.4, 0, 0.45], [0.4, 0, 0.45]] as const])),
+  gn_wood: 0.3, gn_wood_0: 0.3, gn_stone: 0.5, gn_iron: 0.5, gn_silver: 0.5, gn_berry: 0.34, moss_log: [[-0.9, 0, 0.24], [-0.3, 0, 0.26], [0.3, 0, 0.26], [0.85, 0, 0.22]], moss_rock_0: 0.5, moss_rock_1: 0.4, old_wall_0: [[-0.9, 0, 0.3], [-0.3, 0, 0.3], [0.3, 0, 0.3], [0.9, 0, 0.3]], old_wall_1: [[-0.9, 0, 0.3], [-0.3, 0, 0.3], [0.3, 0, 0.3], [0.9, 0, 0.3]],
+  driftwood_0: [[-0.5, 0, 0.16], [0.2, 0, 0.16]], driftwood_1: [[-0.5, 0, 0.16], [0.2, 0, 0.16]], ship_ribs: [[-1.8, 0, 0.3], [-1, -0.1, 0.4], [-0.2, -0.1, 0.4], [0.6, -0.1, 0.4], [1.4, 0, 0.3]], crab_pot: 0.28, fish_rack: [[-0.95, 0, 0.14], [-0.3, 0, 0.1], [0.3, 0, 0.1], [0.95, 0, 0.14]], pier_post: 0.12,
+  log_pile: [[-0.9, 0, 0.45], [-0.3, 0, 0.5], [0.3, 0, 0.5], [0.9, 0, 0.45]], saw_horse: [[-0.7, 0, 0.3], [0, 0, 0.26], [0.7, 0, 0.3]], mine_mouth: [[-2.1, 0, 0.6], [-1.3, -0.3, 0.5], [-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [1.3, -0.3, 0.5], [2.1, 0, 0.6]], ore_cart: 0.5,
+  craft_bench: [[-0.7, 0, 0.3], [0, 0, 0.32], [0.7, 0, 0.3]], craft_forge: [[-0.5, -0.2, 0.44], [0.2, -0.2, 0.46], [0.62, 0.5, 0.26]], craft_alchemy: [[-0.55, 0, 0.3], [0, 0, 0.3], [0.55, 0, 0.3]], cook_pot: 0.5,
+  palisade: ROW, palisade_v: COLUMN,
   home_cradle: 0.34, home_hearth: [[-0.7, -0.1, 0.42], [0, -0.1, 0.42], [0.7, -0.1, 0.42]], home_chair: 0.2, home_dresser: [[-0.36, 0, 0.32], [0.36, 0, 0.32]], home_cupboard: [[-0.24, 0, 0.32], [0.24, 0, 0.32]], home_loom: [[-0.4, 0, 0.26], [0.4, 0, 0.26]], home_wheel: 0.36, home_counter: [[-0.64, 0, 0.36], [0, 0, 0.36], [0.64, 0, 0.36]], home_oven: 0.6, home_candle: 0.14, home_tub: 0.42, home_game_0: 0.24, home_game_1: 0.24,
   menhir_0: 0.34, menhir_1: 0.34, menhir_2: 0.34, cairn: 0.55, high_cross: 0.45, mercat_cross: 1.45, dummy: 0.26, anvil: 0.3, peat: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], laundry_0: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], laundry_1: [[-1.5, 0, 0.1], [1.5, 0, 0.1]], woodpile: [[-0.45, 0, 0.32], [0.45, 0, 0.32]], sacks: 0.45, signpost: 0.12, basket: 0.3,
   bench: [[-0.45, 0, 0.24], [0.45, 0, 0.24]], trough: [[-0.5, 0, 0.32], [0, 0, 0.32], [0.5, 0, 0.32]], beehive: [[-0.4, 0, 0.3], [0.4, 0, 0.3]], handcart: [[-0.35, 0, 0.42], [0.35, 0, 0.42]], drywall: ROW, drywall_v: COLUMN, railing_v: COLUMN, railside: COLUMN, railside_broken: [[0, -0.6, 0.2], [0, 0, 0.2]], wattle: ROW, vines_0: ROW, vines_1: ROW, vines_2: ROW,
@@ -199,9 +209,15 @@ export class GameMap {
 
   /** Walls, lava and the outside stop anyone who walks. */
   blocks(x: number, y: number): boolean {
-    return NO_WALK.has(this.cell(x, y));
+    const c = this.cell(x, y);
+    return NO_WALK.has(c) && !(c === 'sea' && y < (this.data.wade ?? 0));
   }
 
+  /** Water that only slows down whoever walks in it. */
+  wades(x: number, y: number): boolean {
+    const c = this.cell(x, y);
+    return c === 'shallow' || (c === 'sea' && y < (this.data.wade ?? 0));
+  }
   /** Walls stop arrows and spells. Lava does not. */
   stopsShots(x: number, y: number): boolean {
     return NO_SHOTS.has(this.cell(x, y));

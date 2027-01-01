@@ -31,7 +31,7 @@ export interface Task {
   id: string;
   area: string;
   giver: Giver;
-  kind: 'animal' | 'child' | 'fetch' | 'herbs' | 'repair' | 'hunt' | 'camp' | 'letter' | 'escort' | 'chest';
+  kind: 'animal' | 'child' | 'fetch' | 'herbs' | 'repair' | 'hunt' | 'camp' | 'letter' | 'escort' | 'chest' | 'bring';
   title: string;
   goal: string;
   ask: string[];
@@ -50,6 +50,8 @@ export interface Task {
   target?: Giver & { area: string };
   foes?: Record<string, number>;
   level: number;
+  /** For `bring`: everything that is asked for. Where it comes from does not matter. */
+  needs?: Record<string, number>;
   reward: { coins: number; xp: number; goods?: Record<string, number>; gear?: Rarity };
 }
 export const TASKS = questsJson.list as unknown as Task[];
@@ -59,6 +61,7 @@ const byId = new Map(TASKS.map((q) => [q.id, q]));
 /** What a task still asks for, in words. */
 export function goalOf(q: Task, s: TaskState): string {
   if (s.s === 'found') return q.kind === 'letter' ? '' : t('task.back', { who: q.giver.name });
+  if (q.needs) return q.goal.replace('{k}', String(s.n)).replace('{n}', String(Object.values(q.needs).reduce((n, k) => n + k, 0)));
   return q.goal.replace('{n}', String(q.n ?? 1)).replace('{k}', String(s.n));
 }
 /** Everybody a task needs in this area: their pictures have to be ready. */
@@ -236,6 +239,8 @@ export class Errands {
     const who = this.face(key, q.giver);
     const a = this.who(key);
     const on = this.on(q);
+    // Somebody has used up what they had gathered
+    if (on?.s === 'found' && q.needs && Object.entries(q.needs).some(([id, n]) => s.world.hero.pack.count(id) < n)) on.s = 'on';
     if (on?.s === 'found') {
       s.meanwhile((function* (this: Errands): Script {
         yield* this.say(q.done.map((text): Line => ({ who, text, mood: 'warm' })), q.giver.name, a);
@@ -286,6 +291,7 @@ export class Errands {
     const h = w.hero;
     const R = q.reward;
     if ((q.kind === 'fetch' || q.kind === 'herbs') && q.what) h.pack.spend(q.what, q.n ?? 1);
+    for (const [id, n] of Object.entries(q.needs ?? {})) h.pack.spend(id, n);
     const a = this.helpers.get(q.id);
     if (a) {
       // Home again: whoever was lost stays where they belong
@@ -437,6 +443,11 @@ export class Errands {
       if (s.s === 'on' && (q.kind === 'fetch' || q.kind === 'herbs')) {
         s.n = h.pack.count(q.what!);
         if (s.n >= (q.n ?? 1)) this.found(q);
+      }
+      if (s.s === 'on' && q.needs) {
+        const have = Object.entries(q.needs).map(([id, n]) => [Math.min(n, h.pack.count(id)), n] as const);
+        s.n = have.reduce((n, [k]) => n + k, 0);
+        if (have.every(([k, n]) => k >= n)) this.found(q);
       }
       const a = this.helpers.get(q.id);
       if (a && s.s === 'on' && (q.kind === 'animal' || q.kind === 'child') && Math.hypot(h.x - a.x, h.y - a.y) < 2.6) {

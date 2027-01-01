@@ -233,6 +233,30 @@ function goodShapes(g: GoodData): Shape[] {
         const at = (q: number): V3 => [Math.cos(q) * 0.1, 0, 0.4 + Math.sin(q) * 0.1];
         return { k: 'tube', a: at((i / 10) * Math.PI * 2), b: at(((i + 1) / 10) * Math.PI * 2), ra: 0.032, rb: 0.032, m: hard, part: 1 };
       }), { k: 'tube', a: [0, 0, 0.3], b: [0, 0, -0.1], ra: 0.032, rb: 0.03, m: hard, part: 1 }, { k: 'box', c: [0.07, 0, -0.06], r: [0.06, 0.024, 0.022], m: hard, part: 1 }, { k: 'box', c: [0.06, 0, 0.03], r: [0.05, 0.024, 0.02], m: hard, part: 1 }];
+    case 'logs':
+      return [[-0.13, 0.08], [0.13, 0.08], [0, 0.28]].flatMap(([x, z], i): Shape[] => [{ k: 'tube', a: [x!, -0.2, z!], b: [x!, 0.2, z!], ra: 0.125, rb: 0.125, m, part: 1 + i }, { k: 'egg', c: [x!, 0.2, z!], r: [0.1, 0.03, 0.1], m: mat(0xe0bc88), part: 5 + i }, { k: 'dab', c: [x!, 0.235, z!], r: 0.035, m: mat(0xb08a58) }]);
+    case 'stone':
+      return [[-0.13, 0.0, 0.08, 0.17], [0.15, 0.04, 0.07, 0.14], [0.0, -0.02, 0.24, 0.15]].map(([x, y, z, r], i): Shape => ({ k: 'egg', c: [x!, y!, z!], r: [r!, r! * 0.8, r! * 0.8], m, part: 1 + i }));
+    case 'berries':
+      return [[-0.13, 0.06], [0.02, 0.02], [0.15, 0.08], [-0.05, 0.2], [0.1, 0.22]].map(([x, z], i): Shape => ({ k: 'egg', c: [x!, 0.02 * i, z!], r: [0.095, 0.09, 0.095], m: hard, part: 1 + i } as Shape)).concat([{ k: 'egg', c: [0, 0, 0.36], r: [0.16, 0.05, 0.05], m: mat(0x5aa84a), part: 9 }]);
+    case 'mushroom':
+      return [[-0.1, 1], [0.15, 0.72]].flatMap(([x, k], i): Shape[] => [{ k: 'tube', a: [x!, 0, -0.06], b: [x!, 0, 0.22 * k!], ra: 0.07 * k!, rb: 0.055 * k!, m: mat(0xf0e4cc), part: 1 + i }, { k: 'egg', c: [x!, 0.01, 0.26 * k!], r: [0.19 * k!, 0.15 * k!, 0.11 * k!], m, part: 5 + i }]);
+    case 'bowl':
+      return [{ k: 'egg', c: [0, 0, 0.1], r: [0.27, 0.2, 0.17], m: mat(0x8a5a38), part: 1 }, { k: 'drum', c: [0, 0.01, 0.2], r: 0.24, h: 0.03, m: mat(0x6a4028), part: 2 }, { k: 'drum', c: [0, 0.03, 0.225], r: 0.2, h: 0.03, m, part: 3 }, { k: 'egg', c: [-0.06, 0.08, 0.25], r: [0.06, 0.05, 0.035], m: mat(mixed(c)), part: 4 }, { k: 'egg', c: [0.08, 0.05, 0.25], r: [0.05, 0.05, 0.03], m: mat(0x6a9a4a), part: 5 }, { k: 'tube', a: [0.1, 0, 0.24], b: [0.3, 0, 0.48], ra: 0.025, rb: 0.022, m: CORK, part: 6 }];
+    case 'hatchet':
+    case 'pickaxe':
+    case 'sickle': {
+      const s: Shape[] = [{ k: 'tube', a: [-0.18, 0, -0.08], b: [0.12, 0, 0.44], ra: 0.035, rb: 0.03, m: CORK, part: 1 }];
+      if (g.picture === 'hatchet') s.push({ k: 'box', c: [0.17, 0, 0.36], r: [0.12, 0.03, 0.1], m: hard, part: 2 }, { k: 'box', c: [0.28, 0, 0.35], r: [0.03, 0.02, 0.13], m: mat(0xe8eef8, { shine: 1 }), part: 3 });
+      if (g.picture === 'pickaxe') s.push({ k: 'tube', a: [0.1, 0, 0.42], b: [0.36, 0, 0.26], ra: 0.045, rb: 0.01, m: hard, part: 2 }, { k: 'tube', a: [0.1, 0, 0.42], b: [-0.2, 0, 0.46], ra: 0.045, rb: 0.01, m: hard, part: 2 });
+      if (g.picture === 'sickle') for (let i = 0; i < 7; i++) {
+        const at = (q: number): V3 => [0.06 + Math.cos(q) * 0.2, 0, 0.38 + Math.sin(q) * 0.16];
+        s.push({ k: 'tube', a: at(3.6 - i * 0.55), b: at(3.05 - i * 0.55), ra: 0.035 * (1 - i * 0.11), rb: 0.035 * (0.89 - i * 0.11), m: hard, part: 2 });
+      }
+      return s;
+    }
+    case 'rod':
+      return [{ k: 'tube', a: [-0.26, 0, -0.08], b: [0.2, 0, 0.52], ra: 0.03, rb: 0.012, m, part: 1 }, { k: 'tube', a: [0.2, 0, 0.52], b: [0.26, 0, 0.1], ra: 0.01, rb: 0.01, m: mat(0xe8e4d8), part: 2 }, { k: 'egg', c: [0.26, 0, 0.1], r: [0.045, 0.04, 0.05], m: mat(0xd03a3a, { shine: 0.6 }), part: 3 }, { k: 'egg', c: [-0.14, 0.04, 0.06], r: [0.06, 0.05, 0.06], m: mat(0x5a5464, { shine: 0.6 }), part: 4 }];
     case 'bead':
       return [[-0.2, 0.1], [-0.1, 0.02], [0.02, -0.01], [0.14, 0.03], [0.22, 0.12], [-0.02, 0.2]].map(([x, z], i): Shape => ({ k: 'egg', c: [x!, 0, z! + 0.1], r: [0.075, 0.07, 0.075], m: i % 2 ? hard : mat(0x3a68c4, { shine: 0.8 }), part: 1 + i }));
     case 'shard':

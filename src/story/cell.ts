@@ -5,6 +5,8 @@ import type { Actor } from '../entities/actor';
 import type { Script, Story } from './story';
 
 const FEAR = ['No, no, no...', 'What is that?!', 'Get it away!', 'Mother of light!'];
+/** What people say who still think that it is the weather. */
+const OMENS = ['Did you feel that?', 'Only thunder. Only thunder.', 'There is no RAIN.', 'The rats are gone. All of them.'];
 const J = story.jail;
 
 /** Chapter 1: the jail of Tripolis, the night before it burned. */
@@ -35,6 +37,30 @@ export function* cell(s: Story): Script {
     h.play('death', 1);
     h.clipT = -0.001; // The last picture of the fall: flat on the back
     screen.torn(0);
+    // It has begun already. One hears it through the wall, before one has opened one's eyes
+    s.meanwhile((function* (): Script {
+      const blow = (power: number, red: number): Script => (function* (): Script {
+        w.emit({ type: 'shake', power, boom: true });
+        for (let i = 0; i < 3 + power; i++) w.emit({ type: 'dust', x: h.x + w.rng.range(-9, 9), y: h.y + w.rng.range(-2, 4) });
+        for (let k = 0; k < 1 && !s.flags.torn; k += 1 / 70) {
+          screen.torn(Math.sin(k * Math.PI) * red);
+          yield;
+        }
+        if (!s.flags.torn) screen.torn(0);
+      })();
+      yield* s.wait(1.5);
+      w.emit({ type: 'shake', power: 1.2, boom: true });
+      yield* s.wait(3.2);
+      yield* blow(2.4, 0.16);
+      yield* s.wait(1.7);
+      const talker = s.get('washerwoman');
+      talker.say(OMENS[0]!, 2);
+      yield* s.wait(2.3);
+      yield* blow(3.4, 0.26);
+      s.get('clerk').say(OMENS[1]!, 2);
+      yield* s.wait(1.6);
+      s.get('goblin').say(OMENS[w.rng.chance(0.5) ? 2 : 3]!, 2.2);
+    })());
     s.look({ x: h.x, y: h.y });
     yield* s.black('story.opening', 3.4);
     w.scene = true;
@@ -63,7 +89,7 @@ export function* cell(s: Story): Script {
     d.angle = Math.atan2(h.y - d.y, h.x - d.x);
     yield* s.talk('wake');
     s.aim('goal.wait');
-    yield* s.wait(7);
+    yield* s.wait(4);
 
     // ---- The sky tears open
     s.flags.torn = true;

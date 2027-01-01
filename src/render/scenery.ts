@@ -21,10 +21,11 @@ import { hash2 } from '../core/rng';
 import { settings } from '../core/settings';
 import type { Picture } from '../art/bake';
 import { toPicture } from '../core/space';
+import { deepAt } from '../world/grow';
 import { enterable, type Door } from '../world/home';
 import type { GameMap, MapObject } from '../world/map';
 import { casement, rug } from '../art/home';
-import { bush, mushroom, paintMist, rock, tree, tuft, type Plant } from '../art/wilds';
+import { bush, crown, mushroom, paintMist, rock, tree, tuft, type Plant } from '../art/wilds';
 import { GLOWS } from '../art/rural';
 import type { Batch } from './batch';
 import { flow, river } from './river';
@@ -436,6 +437,7 @@ export class Scenery {
     this.paving();
     this.rivers();
     this.plants();
+    this.gloom();
     if (settings.quality !== 'low') this.haze();
   }
   /** Every piece of water on this map runs by itself. On a weak phone it lies still, and only glitters. */
@@ -493,9 +495,47 @@ export class Scenery {
   }
   /** Whatever the wind can bend: how far, where, and when it answers. */
   private readonly bending: { s: Sprite; x: number; y: number; soft: number; seed: number }[] = [];
+  /** Leaves over the way. They thin out where the hero is. */
+  private readonly crowns: { s: Sprite; x: number; y: number }[] = [];
+  /** Sun that falls through them. */
+  private readonly shafts: { s: Sprite; seed: number }[] = [];
+  private shaftArt: Texture | null = null;
+  private shaft(x: number, y: number, look: number): void {
+    if (!this.shaftArt) {
+      const c = document.createElement('canvas');
+      [c.width, c.height] = [72, 110];
+      const g = c.getContext('2d')!;
+      for (let i = 0; i < 46; i++) {
+        // Slanted, soft at the sides, gone before it reaches the ground
+        const k = Math.sin(((i + 0.5) / 46) * Math.PI) ** 1.5;
+        for (let j = 0; j < 110; j++) {
+          g.fillStyle = `rgba(255,255,255,${(k * 0.5 * Math.min(1, j / 16) * (1 - (j / 110) ** 2.2)).toFixed(3)})`;
+          g.fillRect(Math.round(i + (110 - j) * 0.24), j, 1, 1);
+        }
+      }
+      this.shaftArt = Texture.from(c);
+    }
+    const s = new Sprite(this.shaftArt);
+    s.anchor.set(0.3, 1);
+    s.position.set(Math.round(x), Math.round(y + 8));
+    s.scale.set([0.7, 1, 0.5][look % 3]!, [0.9, 1.05, 0.8][look % 3]!);
+    s.blendMode = 'add';
+    s.tint = 0xffcc70;
+    s.alpha = 0;
+    this.stage.glow.addChild(s);
+    this.shafts.push({ s, seed: x * 0.7 + y });
+  }
+  /** What can be gathered: the picture of it, and the picture of what is left. */
+  private readonly nodes = new Map<number, { parts: Sprite[]; full: Texture; empty: Texture | null }>();
+  node(id: number, full: boolean): void {
+    const n = this.nodes.get(id);
+    if (!n) return;
+    for (const s of n.parts) s.texture = full ? n.full : (n.empty ?? n.full);
+    for (const s of n.parts) s.alpha = full || n.empty ? 1 : 0.3;
+  }
   /** Trees, bushes and flowers that the map file or the countryside put here. */
   private plants(): void {
-    const make: Record<string, (kind: string, look: number) => Plant> = { tree, bush, tuft, rock: (_, l) => rock(l), mushroom: (_, l) => mushroom(l) };
+    const make: Record<string, (kind: string, look: number) => Plant> = { canopy: crown, tree, bush, tuft, rock: (_, l) => rock(l), mushroom: (_, l) => mushroom(l) };
     const plants = this.map.data.objects.filter((o) => make[o.type]);
     const id = (o: MapObject): string => `${o.type}|${o.kind ?? ''}|${o.look}`;
     const pictures = new Map<string, Plant>();
@@ -505,6 +545,22 @@ export class Scenery {
     for (const o of plants) {
       const pic = pictures.get(id(o))!;
       const p = toPicture(o.x, o.y);
+      if (o.type === 'canopy') {
+        // Nobody misses every second one on a weak phone
+        if (settings.quality === 'low' && hash2(Math.floor(o.x * 7), Math.floor(o.y * 7), 6) > 0.45) continue;
+        const s = new Sprite(sheet.get(id(o))!);
+        const high = 46 + hash2(Math.floor(o.x * 5), Math.floor(o.y * 5), 3) * 14;
+        s.anchor.set(0.5, 0.5);
+        s.scale.x = hash2(Math.floor(o.x * 9), Math.floor(o.y * 9), 4) > 0.5 ? -1 : 1;
+        s.position.set(Math.round(p.x), Math.round(p.y - high));
+        // Over everybody who stands under it, and over the trunks as well
+        s.zIndex = p.y + 26;
+        s.tint = 0xb4c4b0;
+        this.stage.sorted.addChild(s);
+        this.crowns.push({ s, x: p.x, y: p.y - high });
+        this.bending.push({ s, x: o.x, y: o.y, soft: 0.03, seed: hash2(Math.floor(o.x * 5), Math.floor(o.y * 5), 8) * 7 });
+        continue;
+      }
       const s = new Sprite(sheet.get(id(o))!);
       // Every second one is mirrored, so the woods do not repeat
       const flip = hash2(Math.floor(o.x * 9), Math.floor(o.y * 9), 4) > 0.5 && o.type !== 'rock' ? -1 : 1;
@@ -520,6 +576,36 @@ export class Scenery {
       if (this.net && o.type !== 'tree') continue;
       this.standing.push({ s, x: p.x, y: p.y, w: pic.w / 2, h: pic.h, tall: o.type === 'tree', netted: !!this.net });
     }
+  }
+  /** Little light comes down to the floor of an old forest. */
+  private gloom(): void {
+    const plan = this.map.data.grow;
+    if (!plan?.deep) return;
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const g = c.getContext('2d')!;
+    const r = g.createRadialGradient(48, 48, 8, 48, 48, 48);
+    r.addColorStop(0, 'rgba(255,255,255,1)');
+    r.addColorStop(0.72, 'rgba(255,255,255,.8)');
+    r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r;
+    g.fillRect(0, 0, 96, 96);
+    const t = Texture.from(c);
+    for (const q of plan.deep) {
+      const s = new Sprite(t);
+      s.anchor.set(0.5);
+      s.position.set(q.x * TW, q.y * TH);
+      s.width = q.rx * TW * 2.1;
+      s.height = q.ry * TH * 2.1;
+      s.tint = 0x0a1c14;
+      s.alpha = q.dark;
+      this.stage.shadows.addChild(s);
+    }
+  }
+  /** How deep in the old forest the hero is, from 0 to 1. */
+  wooded(x: number, y: number): number {
+    const plan = this.map.data.grow;
+    return plan?.deep ? Math.min(1, deepAt(plan, x, y) * 3) : 0;
   }
   private haze(): void {
     {
@@ -541,6 +627,7 @@ export class Scenery {
   private pools(): void {
     this.pool('lava');
     this.pool('sea');
+    if (this.map.data.wade) this.beach();
   }
   private pool(kind: 'lava' | 'sea'): void {
     const { map } = this;
@@ -574,7 +661,7 @@ export class Scenery {
           b.alpha = this.theme.pale ? 0.3 : 0.5;
           if (this.theme.wild) {
             // A beach: wet sand and foam over the first metres of water
-            if (map.cell(x, y - 1) !== 'sea') {
+            if (map.cell(x, y - 1) !== 'sea' && !this.foam.some((f) => this.foamAt(f) === y * TH - 8) && map.cell(x, y - 1) !== 'planks') {
               const foam = new Sprite(this.shoreArt());
               foam.position.set(0, y * TH - 8);
               this.foam.push(foam);
@@ -604,6 +691,26 @@ export class Scenery {
     }
   }
 
+  /** The sea gets darker the farther out it is, and piers lie over it. */
+  private beach(): void {
+    const { map } = this;
+    const top = map.data.rows.findIndex((r) => r.startsWith('S'));
+    const deep = new Graphics();
+    for (let i = 0; i < 12; i++) deep.rect(0, (top + 2 + i) * TH, map.w * TW, map.h * TH).fill({ color: 0x041c30, alpha: 0.075 });
+    // Over sand the water is green and clear
+    for (let i = 0; i < 4; i++) deep.rect(0, top * TH, map.w * TW, (3.4 - i * 0.7) * TH).fill({ color: 0x6ae0c4, alpha: 0.12 });
+    this.stage.ground.addChild(deep);
+    const g = new Graphics();
+    for (let y = top - 1; y < map.h; y++) for (let x = 0; x < map.w; x++) {
+      if (map.cell(x + 0.5, y + 0.5) !== 'planks') continue;
+      const [X, Y] = [x * TW, y * TH];
+      const open = map.cell(x + 0.5, y + 1.5) !== 'planks';
+      g.rect(X, Y, TW, TH).fill(0x6a4e38);
+      for (let k = 0; k < 2; k++) g.rect(X, Y + k * (TH / 2), TW, TH / 2 - 1).fill(hash2(x, y * 2 + k, 5) > 0.5 ? 0x8a6a4c : 0x7c5e44).rect(X, Y + k * (TH / 2), TW, 1).fill(0xa48460);
+      if (open) g.rect(X, Y + TH, TW, 7).fill(0x2e2420).rect(X, Y + TH, TW, 2).fill(0x54402e);
+    }
+    this.stage.ground.addChild(g);
+  }
   /** The line of foam comes and goes. */
   private readonly foam: Sprite[] = [];
   private shore: Texture | null = null;
@@ -830,6 +937,8 @@ export class Scenery {
   private readonly windows: Sprite[] = [];
   /** Things that move by themselves, such as water. */
   private readonly lively: { s: Sprite; f: Figure; seed: number }[] = [];
+  /** The thing that was put down last. */
+  private newest: Sprite | null = null;
   private objects(props: Record<string, Figure>): void {
     const H = this.theme.wallHeight;
     for (const o of this.map.data.objects) {
@@ -847,6 +956,7 @@ export class Scenery {
           this.loose.push({ s, x: o.x, y: o.y });
         }
         this.place(s, this.stage.sorted);
+        this.newest = s;
         if (f.def.clips.idle!.frames > 1) this.lively.push({ s, f, seed: o.x });
         if (frame.glow && !this.black(o.x, o.y)) {
           const g = new Sprite(frame.glow);
@@ -859,7 +969,7 @@ export class Scenery {
         const shade = new Sprite(this.art.shadow);
         shade.anchor.set(0.5);
         shade.position.set(Math.round(p.x), Math.round(p.y));
-        shade.scale.set({ brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, spring: 3.6, stall: 2, rubble: 2.2, railside: 0.3, railside_broken: 0.3, streetlight: 0.5, waysign: 0.5, milestone: 0.6, grave_0: 0.6, grave_1: 0.6, flowers_0: 0.6, flowers_1: 0.6, flowers_2: 0.6, handrail: 0.2, parapet: 0.6, parapet_v: 0.5, bench: 1.3, sheaves: 1.1, haystack: 2.2, memorial: 2.2, millwheel: 0.4, rowboat: 0.2, drywall_v: 0.7, coop: 1.4, chest: 1.1, chest_open: 1.1 }[id] ?? 1.5);
+        shade.scale.set({ gn_wood: 0.8, gn_wood_0: 0.7, gn_stone: 1, gn_stone_0: 0.7, gn_iron: 1, gn_silver: 1, gn_yarrow: 0.45, gn_heartleaf: 0.45, gn_moonwort: 0.45, gn_flax: 0.55, gn_mushroom: 0.5, gn_berry: 0.95, fern_0: 0.7, fern_1: 0.7, moss_rock_0: 1.1, moss_rock_1: 0.9, driftwood_0: 0.8, driftwood_1: 0.9, ship_ribs: 2.2, crab_pot: 0.6, fish_rack: 1.1, pier_post: 0, palisade: 0.9, palisade_v: 0.5, log_pile: 1.8, saw_horse: 1.2, mine_mouth: 2.8, ore_cart: 1, craft_forge: 1.7, cook_pot: 1, home_chair: 0.65, home_candle: 0.4, home_tub: 0.8, home_cradle: 0.8, home_wheel: 0.9, home_game_0: 0.5, home_game_1: 0.5, brazier: 0.8, lamp: 0.6, tent: 2, cart: 2, waystone: 0.8, campfire: 1, board: 1.6, hay: 1.1, pots: 0.9, stool: 0.6, bucket: 0.6, barrel: 0.8, crate: 1, torch: 0, bunk: 2, cards: 2.6, desk: 2, shelf: 1.6, rack: 1.6, column: 1, bollard: 0.7, chained: 1, fountain: 3.6, spring: 3.6, stall: 2, rubble: 2.2, railside: 0.3, railside_broken: 0.3, streetlight: 0.5, waysign: 0.5, milestone: 0.6, grave_0: 0.6, grave_1: 0.6, flowers_0: 0.6, flowers_1: 0.6, flowers_2: 0.6, handrail: 0.2, parapet: 0.6, parapet_v: 0.5, bench: 1.3, sheaves: 1.1, haystack: 2.2, memorial: 2.2, millwheel: 0.4, rowboat: 0.2, drywall_v: 0.7, coop: 1.4, chest: 1.1, chest_open: 1.1 }[id] ?? 1.5);
         this.place(shade, this.stage.shadows);
       };
       if (o.type === 'council') {
@@ -916,6 +1026,31 @@ export class Scenery {
       }
       if (o.type === 'glimmer') {
         this.lights.push({ x: o.x, y: o.y, z: Number(o.z ?? 0.5), r: Number(o.r ?? 3), colour: Number(o.colour), power: Number(o.power ?? 0.6), flicker: 0.05 });
+        continue;
+      }
+      if (o.type === 'tidepool' || o.type === 'pebbles') {
+        const g = new Graphics();
+        const [X, Y] = [Math.round(p.x), Math.round(p.y)];
+        const r = Number(o.r ?? 1) * TW;
+        const roll = (i: number): number => hash2(Math.round(o.x * 9) + i, Math.round(o.y * 9), 21);
+        if (o.type === 'tidepool') {
+          g.ellipse(X, Y, r + 3, (r + 3) * 0.62).fill(0x8a7a5e).ellipse(X, Y, r, r * 0.6).fill(0x1f5a66).ellipse(X, Y + 1, r * 0.82, r * 0.44).fill(0x2f7f86).ellipse(X - r * 0.2, Y - r * 0.12, r * 0.4, r * 0.14).fill({ color: 0xbfeee8, alpha: 0.5 });
+          // Something lives in there
+          for (let i = 0; i < 4; i++) g.rect(X + Math.round((roll(i) - 0.5) * r * 1.1), Y + Math.round((roll(i + 9) - 0.4) * r * 0.5), 2, 2).fill([0xe86a4a, 0xf0d060, 0xd86ab0, 0x6ad0a0][i]!);
+        }
+        const n = o.type === 'tidepool' ? 11 : Math.round(26 * Number(o.r ?? 1));
+        for (let i = 0; i < n; i++) {
+          const a = o.type === 'tidepool' ? (i / n) * 6.283 : roll(i + 40) * 6.283;
+          const d = o.type === 'tidepool' ? r + 2 : Math.sqrt(roll(i + 80)) * r * 1.8;
+          const [x, y] = [X + Math.cos(a) * d, Y + Math.sin(a) * d * 0.62];
+          const k = 1.2 + roll(i + 120) * (o.type === 'tidepool' ? 2.6 : 1.4);
+          g.ellipse(x, y + 1, k * 1.25, k * 0.9).fill({ color: 0x4a4234, alpha: 0.5 }).ellipse(x, y, k * 1.2, k * 0.85).fill([0x9a948a, 0x7c7a76, 0xb4a890, 0x86705c][i % 4]!).ellipse(x - k * 0.3, y - k * 0.3, k * 0.45, k * 0.3).fill({ color: 0xe8e4d8, alpha: 0.5 });
+        }
+        this.stage.ground.addChild(g);
+        continue;
+      }
+      if (o.type === 'shaft') {
+        if (settings.quality !== 'low') this.shaft(p.x, p.y, Number(o.look ?? 0));
         continue;
       }
       if (o.type === 'embers') {
@@ -1022,6 +1157,26 @@ export class Scenery {
       } else if (o.type === 'shrine') {
         put('shrine');
         this.lights.push({ x: o.x + 0.2, y: o.y + 0.5, z: 0.4, r: 3, colour: 0xffb060, power: 0.7, flicker: 0.6 });
+      } else if (o.type === 'cook_pot') {
+        put('cook_pot');
+        this.fires.push({ x: o.x, y: o.y + 0.02, z: 0.08, size: 'small', seed: this.fires.length * 3 });
+        this.lights.push({ x: o.x, y: o.y + 0.2, z: 0.4, r: 5.4, colour: 0xffa050, power: 0.9, flicker: 0.9 });
+        this.trails.push({ x: o.x, y: o.y, z: 1.5 });
+      } else if (o.type === 'craft_forge') {
+        put('craft_forge');
+        this.lights.push({ x: o.x, y: o.y + 0.5, z: 0.8, r: 4.6, colour: 0xff7a34, power: 0.95, flicker: 0.6 });
+        this.trails.push({ x: o.x, y: o.y - 0.4, z: 2.5 });
+      } else if (o.type === 'craft_alchemy') {
+        put('craft_alchemy');
+        this.lights.push({ x: o.x, y: o.y + 0.3, z: 1, r: 3.2, colour: 0x9ae0b0, power: 0.7, flicker: 0.3 });
+      } else if (o.type === 'mine_mouth') {
+        put('mine_mouth');
+        this.lights.push({ x: o.x + 0.8, y: o.y + 0.6, z: 1.3, r: 4.4, colour: 0xffb060, power: 0.95, flicker: 0.6 });
+      } else if (o.node !== undefined && props[o.type]) {
+        put(o.type);
+        const s = this.newest!;
+        const empty = props[`${o.type}_0`];
+        this.nodes.set(Number(o.node), { parts: [s], full: s.texture, empty: empty ? empty.at('idle', 0, 0).body : null });
       } else if (o.type === 'home_candle') {
         put('home_candle');
         this.lights.push({ x: o.x, y: o.y + 0.3, z: 1.2, r: 3.6, colour: 0xffbe70, power: 0.85, flicker: 0.5 });
@@ -1230,6 +1385,17 @@ export class Scenery {
     }
     if (this.running) flow(time, this.sun, this.dark, this.gleam, wind.power * wind.way);
     const h = toPicture(hero.x, hero.y);
+    for (const c of this.crowns) {
+      const seen = this.stage.sees(c.x, c.y, 60);
+      if (c.s.visible !== seen) c.s.visible = seen;
+      if (!seen) continue;
+      // One always sees oneself, and a little of the way around
+      const near = Math.hypot((c.x - h.x) / 1.5, c.y + 6 - (h.y - 14));
+      const want = near < 38 ? 0.12 : near < 62 ? 0.12 + ((near - 38) / 24) * 0.84 : 0.96;
+      c.s.alpha += (want - c.s.alpha) * 0.12;
+    }
+    const noon = Math.max(0, 1 - this.dark * 2.4);
+    for (const q of this.shafts) q.s.alpha = noon * (0.25 + 0.1 * Math.sin(time * 0.5 + q.seed));
     for (const l of this.lively) {
       if (!l.s.parent) continue;
       const next = l.f.at('idle', 0, time + l.seed).body;

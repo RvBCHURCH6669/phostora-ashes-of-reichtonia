@@ -5,6 +5,7 @@ import type { FilmId } from '../film/projector';
 import { t } from '../core/strings';
 import type { World } from '../combat/world';
 import type { Actor } from '../entities/actor';
+import type { Station } from '../open/gather';
 import type { Inmate } from './indoors';
 import type { Flags, Line } from './talk';
 
@@ -49,6 +50,10 @@ export interface Screen {
   atlas(at: Point, over: () => void): void;
   /** Opens a trader's table. */
   shop(kind: 'smith' | 'healer' | 'supplies' | 'seer', over: () => void): void;
+  /** A workbench, a forge, a table with glasses, or a pot over a fire. */
+  craft(at: Station, over: () => void): void;
+  /** Something that can be gathered is there again, or has just been taken. */
+  node(id: number, full: boolean): void;
   /** Draws the hero again, in what they wear now. */
   redress(): void;
   /** The old flags burn, and new ones fall down where they hung. `kind` picks the flags of one people. */
@@ -210,6 +215,14 @@ export class Story {
     this.talking = true;
     this.world.scene = true;
     this.screen.shop(kind, () => {
+      this.talking = false;
+      this.world.scene = false;
+    });
+  }
+  craftAt(at: Station): void {
+    this.talking = true;
+    this.world.scene = true;
+    this.screen.craft(at, () => {
       this.talking = false;
       this.world.scene = false;
     });

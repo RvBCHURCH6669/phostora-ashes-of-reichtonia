@@ -143,9 +143,18 @@ export class Hero extends Actor {
     this.hp = this.maxHp;
   }
 
+  /** Something good to eat, a sharp edge, a hot drink: it helps for some minutes. One at a time of each kind. */
+  readonly fed = new Map<string, { left: number; bonus: Partial<Record<Bonus, number>> }>();
+  private digest(world: World): void {
+    for (const [id, m] of this.fed) if ((m.left -= TICK) <= 0) {
+      this.fed.delete(id);
+      this.refresh();
+      world.emit({ type: 'note', key: 'note.mealOver' });
+    }
+  }
   /** Works out the numbers again after a new level or new gear. */
   refresh(): void {
-    for (const b of BONUSES) this.bonus[b] = GEAR_SLOTS.reduce((n, s) => n + (this.worn[s] ? need(gear, this.worn[s]!, 'gear.csv').bonus[b] : 0), 0) + this.talents.gives(b);
+    for (const b of BONUSES) this.bonus[b] = GEAR_SLOTS.reduce((n, s) => n + (this.worn[s] ? need(gear, this.worn[s]!, 'gear.csv').bonus[b] : 0), 0) + this.talents.gives(b) + [...this.fed.values()].reduce((n, m) => n + (m.bonus[b] ?? 0), 0);
     const hand = this.worn.weapon ? need(gear, this.worn.weapon, 'gear.csv') : null;
     this.weapon = hand?.weapon ? weapon(hand.weapon) : this.own;
     this.edge = hand?.element || null;
@@ -310,6 +319,7 @@ export class Hero extends Actor {
     const P = this.powers;
     P.tick(world);
     this.posing -= TICK;
+    if (this.fed.size) this.digest(world);
     this.attackCooldown -= TICK * P.haste * (1 + this.talents.gives('haste') / 100);
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - TICK);
     this.heavyCooldown = Math.max(0, this.heavyCooldown - TICK * P.haste * (1 + this.talents.gives('haste') / 100));

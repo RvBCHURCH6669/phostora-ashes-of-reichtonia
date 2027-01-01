@@ -103,7 +103,7 @@ class Grazer implements Brain {
   }
 }
 /** What each of them does with its head down. */
-const FOOD: Record<string, string> = { deer: 'graze', doe: 'graze', cow: 'graze', sheep: 'graze', ram: 'graze', horse: 'graze', fox: 'graze', chicken: 'peck', hen: 'peck', goose: 'peck', duck: 'peck', bird: 'peck', bluebird: 'peck' };
+const FOOD: Record<string, string> = { deer: 'graze', doe: 'graze', cow: 'graze', sheep: 'graze', ram: 'graze', horse: 'graze', fox: 'graze', chicken: 'peck', hen: 'peck', goose: 'peck', duck: 'peck', bird: 'peck', bluebird: 'peck', gull: 'peck' };
 
 export interface Pen {
   /** The middle of the yard, and how far the animals go from it. */
@@ -140,6 +140,7 @@ export class Wildlife {
     const { map } = this.world;
     if (this.villages.some((v) => Math.hypot(v.x - x, v.y - y) < v.r)) return 'village';
     for (let j = -2; j <= 2; j += 2) for (let i = -2; i <= 2; i += 2) if (/water|shallow/.test(map.cell(x + i, y + j))) return 'water';
+    if (map.cell(x, y) === 'sand') return 'shore';
     let trees = 0;
     for (let a = 0; a < 8; a++) if (map.blocks(x + Math.cos(a * 0.785) * 4, y + Math.sin(a * 0.785) * 4)) trees++;
     return trees > 1 ? 'wood' : 'meadow';

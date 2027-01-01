@@ -52,14 +52,14 @@ export interface VillagePlan {
   lanes?: { width: number; points: [number, number][]; paved?: boolean }[];
   worn?: { x: number; y: number; rx: number; ry: number; paved?: boolean }[];
   /** Fences and walls: a kind, and the corners they go through. */
-  fences?: [kind: 'rail' | 'stone' | 'wattle', points: [number, number][]][];
+  fences?: [kind: 'rail' | 'stone' | 'wattle' | 'palisade', points: [number, number][]][];
   /** Who lives here in peace, and where they work and rest. See data/open.json. */
   folk?: unknown;
 }
 export const VILLAGES = villagesJson as unknown as Record<string, VillagePlan>;
 
 /** Two pieces for every kind of fence: across the picture, and into it. */
-const FENCES = { rail: ['railing', 'railside'], stone: ['drywall', 'drywall_v'], wattle: ['wattle', 'railside'] } as const;
+const FENCES = { rail: ['railing', 'railside'], stone: ['drywall', 'drywall_v'], wattle: ['wattle', 'railside'], palisade: ['palisade', 'palisade_v'] } as const;
 const BROKEN: Record<string, string> = { railing: 'railing_broken', railside: 'railside_broken' };
 
 /** Builds a village into a map. `war` says which of the two it is. */
