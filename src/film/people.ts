@@ -89,9 +89,10 @@ export function play(u: Unit, clip: string, time: number, rate = 1, again = fals
 }
 /** Which side of somebody one sees, and whether the picture has to be turned round. */
 export function side(a: number, right: V3, ahead: V3): { way: Way; flip: boolean } {
-  const [x, z] = [Math.cos(a), Math.sin(a)];
+  const x = Math.cos(a);
+  const z = Math.sin(a);
   const across = x * right[0] + z * right[2];
-  const away = (x * ahead[0] + z * ahead[2]) / (Math.hypot(ahead[0], ahead[2]) || 1);
+  const away = (x * ahead[0] + z * ahead[2]) / (Math.sqrt(ahead[0] * ahead[0] + ahead[2] * ahead[2]) || 1);
   if (Math.abs(across) > Math.abs(away) * 0.8) return { way: 's', flip: across < 0 };
   return { way: away > 0 ? 'u' : 'd', flip: false };
 }

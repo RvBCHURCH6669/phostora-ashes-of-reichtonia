@@ -162,6 +162,7 @@ export class Lens {
     const gl = this.el.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl) throw new Error('This device cannot show the great films.');
     this.gl = gl;
+    addEventListener('resize', () => (this.turned = true));
     this.full = gl.createVertexArray()!;
     this.corner = this.buffer(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
     this.noise = this.texture(256, 256, gl.R8, gl.RED, gl.UNSIGNED_BYTE, clouds(), { repeat: true, soft: true, small: true });
@@ -393,6 +394,10 @@ export class Lens {
   }
   /** The picture has the size of the window, also after somebody has unfolded the phone. */
   private fit(): void {
+    // Asking the page how large it is costs more than a thousand soldiers, so it is only asked when it may have changed
+    if (!this.turned && this.fitted === settings.quality) return;
+    this.turned = false;
+    this.fitted = settings.quality;
     const dpr = Math.min(4, window.devicePixelRatio || 1);
     const w = Math.max(320, Math.round(innerWidth * dpr));
     const h = Math.max(200, Math.round(innerHeight * dpr));
@@ -408,6 +413,8 @@ export class Lens {
     const [qw, qh] = [Math.ceil(W / 4), Math.ceil(H / 4)];
     this.targets = { main: this.target(W, H, true, false), mirror: this.target(Math.ceil(W / 2), Math.ceil(H / 2), true, true), soft: this.target(qw, qh, false, true), soft2: this.target(qw, qh, false, true), ray: this.target(qw, qh, false, true) };
   }
+  private turned = true;
+  private fitted = '';
   private drop(t: Target): void {
     this.gl.deleteFramebuffer(t.frame);
     this.gl.deleteTexture(t.tex);
@@ -699,6 +706,7 @@ export class Lens {
     for (const t of Object.values(this.targets ?? {})) this.drop(t);
     this.targets = null;
     this.size = '';
+    this.turned = true;
     Object.assign(this.veil, { fade: 1, flash: 0 });
     this.mood = PLAIN_MOOD;
     this.lean = 0.3;

@@ -77,6 +77,8 @@ const BLUE: Mood = { ...MORNING, sunlight: [1.0, 0.88, 0.66], sky: [0.52, 0.58, 
 const DAY: Mood = { ...MORNING, sun: [0.85, 0.42, -0.22], sunlight: [1.1, 0.94, 0.64], sky: [0.56, 0.57, 0.66], thick: 0.0012, cover: 0.5, rays: 0.7, glow: 0.45, bloom: 0.4 };
 
 interface Soldier extends Unit {
+  /** How far the line is before or behind here. */
+  ragged?: number;
   /** Where they wait, and how far behind the first line they stay. */
   hx: number;
   hz: number;
@@ -93,6 +95,9 @@ interface Soldier extends Unit {
   seed: number;
 }
 interface Demon extends Unit {
+  /** How far each of the two lines is before or behind here: nobody stands in a straight line. */
+  east: number;
+  west: number;
   x0: number;
   z0: number;
   fate: number;
@@ -331,7 +336,7 @@ export class Dawn extends Film {
       const close = Math.abs(z0 - 236) < 11 && x0 > 40;
       const name = brute ? 'pit_brute' : i % 23 === 0 ? 'infernal_hexer' : close ? rng.pick(['hell_thrall', 'burning_legion', 'imp']) : rng.pick(kinds);
       const u = unit(close && !brute && i % 23 ? near(name) : k(name), 'walk', x0, z0, -Math.PI / 2 + rng.range(-0.3, 0.3), { size: BIG * (brute ? 1.5 : rng.range(0.9, 1.15)), since: -rng.range(0, 4), rate: 0.35 });
-      this.horde.push({ ...u, x0, z0, fate: rng.next(), seed: rng.range(0, 9), fell: -1, vx: 0, vy: 0, vz: 0, brute });
+      this.horde.push({ ...u, x0, z0, fate: rng.next(), seed: rng.range(0, 9), fell: -1, vx: 0, vy: 0, vz: 0, brute, east: this.ragged(z0, 1), west: this.ragged(z0, 4) });
     }
     // ---- And those far away, who only stand and wait: around the walls, and south to the end of the world
     const far = many('dawn', 'far');
@@ -613,22 +618,31 @@ export class Dawn extends Film {
         show(live, d, t, now.right, now.ahead);
         continue;
       }
-      const e = E + this.ragged(d.z0, 1);
-      const w = W + this.ragged(d.z0, 4);
+      const e = E + d.east;
+      const w = W + d.west;
       // They stand where they stand until something pushes them
       let x = d.x0;
       const gapE = e - x;
       const gapW = x - w;
       if (eastOn && gapE < 0.6) {
-        if (d.fate < 0.62 || d.x0 - e > 14) return void this.strike(d, t, -1);
+        if (d.fate < 0.62 || d.x0 - e > 14) {
+          this.strike(d, t, -1);
+          continue;
+        }
         x = d.x0 = e - rng.range(0.6, 5);
       }
       if (westOn && gapW < 0.6) {
-        if (d.fate < 0.62 || w - d.x0 > 14) return void this.strike(d, t, 1);
+        if (d.fate < 0.62 || w - d.x0 > 14) {
+          this.strike(d, t, 1);
+          continue;
+        }
         x = d.x0 = w + rng.range(0.6, 5);
       }
       // Where both lines are close there is no room to live
-      if (westOn && e - w < 46 && rng.chance(dt * (0.16 + (46 - (e - w)) * 0.012))) return void this.strike(d, t, d.x0 > 0 ? -1 : 1);
+      if (westOn && e - w < 46 && rng.chance(dt * (0.16 + (46 - (e - w)) * 0.012))) {
+          this.strike(d, t, d.x0 > 0 ? -1 : 1);
+          continue;
+        }
       d.x += (x - d.x) * Math.min(1, dt * 7);
       d.z = d.z0;
       const near = Math.min(eastOn ? Math.abs(gapE) : 99, westOn ? Math.abs(gapW) : 99);
@@ -667,10 +681,10 @@ export class Dawn extends Film {
     const { rng, live, now, quick, bits } = this;
     const seeEast = t >= T.crest && !(t > T.nolan && t < T.above - 2);
     const seeWest = t >= T.blast;
+    const [E, W] = [along(this.eastFront, t), along(this.westFront, t)];
     for (const s of this.army) {
       if (s.east ? !seeEast : !seeWest) continue;
       const d = s.east ? -1 : 1;
-      const top = Math.max(1, s.hz);
       const z1 = (s as Soldier & { z0?: number }).z0 ?? s.hz;
       let x = s.hx;
       let run = 0;
@@ -684,7 +698,7 @@ export class Dawn extends Film {
         x = s.hx + d * (t - s.go) * speed;
         run = 1;
       }
-      const front = along(s.east ? this.eastFront : this.westFront, t) + this.ragged(z1, s.east ? 1 : 4);
+      const front = (s.east ? E : W) + (s.ragged ??= this.ragged(z1, s.east ? 1 : 4));
       const goal = front - d * s.rank;
       const hit = s.east ? t > T.hit - 0.2 : t > T.hit2 - 0.2;
       // Before the clash the first line is simply as far as it has run
@@ -708,7 +722,6 @@ export class Dawn extends Film {
       if (s.flag) live.put(s.flag, s.x - d * 0.4, s.y + 0.8 * BIG, s.z - 0.05, { fps: 8, phase: s.seed * 3 + s.hz, size: 1.35, flip: s.east !== now.right[0] > 0, shadow: 0.6 });
       // Dust under hooves and boots
       if (run === 1 && !there && rng.chance(dt * (s.horse ? 2.2 : 0.7))) quick.put(bits.dust, { x: s.x - d, y: high(s.x, s.z) + 0.5, z: s.z, vx: -d * 2.4, vy: 1.4, vz: 0, life: 2, birth: t, spin: rng.range(-1, 1), from: 1.4, to: 6.5, c0: s.east ? 0xc8a878 : 0xc8c8d4, a0: 0.62, c1: 0xa89880, a1: 0.35, drag: 1.4, wind: 0.6 });
-      void top;
     }
     // Where the lines meet there is always something in the air
     for (const [on, track, seed, d] of [[t > T.hit, this.eastFront, 1, 1], [t > T.hit2, this.westFront, 4, -1]] as const) if (on && t < T.end - 1) for (let i = 0; i < 4; i++) if (rng.chance(dt * 15)) {
