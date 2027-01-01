@@ -4,12 +4,13 @@ import type { Character } from '../core/character';
 import { Athanor } from './athanor';
 import { Dawn } from './dawn';
 import type { Booth, Film } from './film';
+import { Flask } from './flask';
 import { Lens } from './lens';
 import { Reveal } from './reveal';
 import { Tripolis } from './tripolis';
 import { Wall } from './wall';
 
-const FILMS = { athanor: Athanor, dawn: Dawn, reveal: Reveal, tripolis: Tripolis, wall: Wall } as const;
+const FILMS = { athanor: Athanor, dawn: Dawn, flask: Flask, reveal: Reveal, tripolis: Tripolis, wall: Wall } as const;
 export type FilmId = keyof typeof FILMS;
 
 /** Prepares the great films and shows them, one at a time, on a sheet that lies over the game and under all words. */

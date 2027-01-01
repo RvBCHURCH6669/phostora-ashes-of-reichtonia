@@ -27,7 +27,8 @@ export interface Pose {
   legL?: [number, number];
   legR?: [number, number];
   armL?: [number, number, number];
-  armR?: [number, number, number];
+  /** Swing, how far out, how far the elbow bends. The last one lays the forearm across the body. */
+  armR?: [number, number, number, number?];
   nod?: number;
   /** How far the cloak streams behind. */
   cloak?: number;
@@ -74,14 +75,14 @@ export function skeleton(b: Build, q: Pose): Joints {
   const chest = add(pelvis, body([0, 0, b.torso]));
   const neck = add(chest, body([0, 0, b.neck]));
   const head = add(neck, face([0, 0.02, b.head]));
-  const arms = [q.armL ?? [0, 0.18, 0.15], q.armR ?? [0, 0.18, 0.15]] as const;
+  const arms: readonly (readonly [number, number, number, number?])[] = [q.armL ?? [0, 0.18, 0.15], q.armR ?? [0, 0.18, 0.15]];
   const legs = [q.legL ?? [0, 0], q.legR ?? [0, 0]] as const;
   const two = <T>(fn: (side: 1 | -1, i: 0 | 1) => T): [T, T] => [fn(SIDES[0], 0), fn(SIDES[1], 1)];
   const reach = (side: number, swing: number, out: number, len: number): V3 =>
     yaw([side * Math.sin(out) * len, Math.sin(swing) * Math.cos(out) * len, -Math.cos(swing) * Math.cos(out) * len], twist);
   const shoulder = two((s) => add(chest, body([s * b.shoulderWide, 0, b.shoulderUp])));
   const elbow = two((s, i) => add(shoulder[i], reach(s, arms[i][0], arms[i][1], b.upperArm)));
-  const hand = two((s, i) => add(elbow[i], reach(s, arms[i][0] + arms[i][2], arms[i][1] * 0.4, b.foreArm)));
+  const hand = two((s, i) => add(elbow[i], reach(s, arms[i][0] + arms[i][2], arms[i][3] ?? arms[i][1] * 0.4, b.foreArm)));
   const hip = two((s): V3 => add(pelvis, [s * b.hipWide, 0, -0.02]));
   const knee = two((_, i): V3 => add(hip[i], [0, Math.sin(legs[i][0]) * b.thigh, -Math.cos(legs[i][0]) * b.thigh]));
   const foot = two((_, i): V3 => add(knee[i], [0, Math.sin(legs[i][0] - legs[i][1]) * b.shin, -Math.cos(legs[i][0] - legs[i][1]) * b.shin]));
@@ -236,9 +237,9 @@ export function personPose(clip: string, t: number, frame: number): Pose {
       return { frame, up: 0.01, lean: 0.04, nod: -0.16, legL: [0.14, 0.05], legR: [-0.14, 0.07], armR: [2.33 - 0.62 * k, 0.05, 0.05], armL: [0.08, 0.2, 0.42], hold: [0, 0.15 + 0.95 * over, 1 - 1.62 * over], cloak: 0.05 };
     }
     case 'heart': {
-      // The head goes down, and the fist comes up to the heart
+      // The head goes down, and the fist comes to rest on the heart
       const k = [0.3, 0.8, 1][frame]!;
-      return { frame, up: -0.01 * k, lean: 0.1 * k, nod: 0.52 * k, legL: [0.05, 0.03], legR: [-0.05, 0.03], armR: [0.4 + 0.42 * k, -0.62 * k, 0.6 + 1.42 * k], armL: [0.08, 0.16, 0.3], hold: [0.3, 0.1, 0.95], cloak: 0.02 };
+      return { frame, up: -0.01 * k, lean: 0.1 * k, nod: 0.5 * k, legL: [0.05, 0.03], legR: [-0.05, 0.03], armR: [0.3 + 0.2 * k, 0.1, 0.9 + 0.8 * k, -0.95 * k], armL: [0.08, 0.16, 0.3], hold: [0.8 * k, 0.1, 0.9 - 0.45 * k], cloak: 0.02 };
     }
     case 'grip':
       // Holds somebody up by the collar, without any trouble

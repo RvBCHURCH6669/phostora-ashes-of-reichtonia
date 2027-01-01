@@ -167,7 +167,11 @@ export class Music {
     n.start(now);
   }
 
-  /** A horn from very far away. It is the most beautiful sound anybody has ever heard. */
+  private bag: GainNode | null = null;
+  stopPipes(): void {
+    if (this.bag && this.ctx) this.bag.gain.setTargetAtTime(0, this.ctx.currentTime, 0.15);
+    this.bag = null;
+  }
   /** One set of pipes on a wall in the wind: a drone, and a slow tune that nobody has written down. */
   pipes(): void {
     const c = this.ctx;
@@ -175,6 +179,8 @@ export class Music {
     const now = c.currentTime + 0.2;
     const out = c.createGain();
     out.gain.value = Math.min(1, settings.master * settings.music * 1.2);
+    this.stopPipes();
+    this.bag = out;
     const soft = c.createBiquadFilter();
     soft.type = 'lowpass';
     soft.frequency.value = 2100;
@@ -231,6 +237,7 @@ export class Music {
       at = end;
     }
   }
+  /** A horn from very far away. It is the most beautiful sound anybody has ever heard. */
   farHorn(): void {
     const c = this.ctx;
     if (!c || this.asleep) return;

@@ -149,6 +149,32 @@
         "medium": 36,
         "high": 56
       }
+    },
+    "flask": {
+      "armies": {
+        "low": 420,
+        "phone": 1100,
+        "medium": 1500,
+        "high": 2600
+      },
+      "folk": {
+        "low": 60,
+        "phone": 150,
+        "medium": 200,
+        "high": 340
+      },
+      "tents": {
+        "low": 30,
+        "phone": 70,
+        "medium": 90,
+        "high": 130
+      },
+      "birds": {
+        "low": 14,
+        "phone": 26,
+        "medium": 32,
+        "high": 46
+      }
     }
   }
 }

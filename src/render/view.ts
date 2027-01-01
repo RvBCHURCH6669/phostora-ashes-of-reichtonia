@@ -1,4 +1,4 @@
-import { Graphics, Sprite, type Texture } from 'pixi.js';
+import { Graphics, type Texture } from 'pixi.js';
 import { single } from '../art/atlas';
 import { FLAME_SIZE, type EffectArt } from '../art/effects';
 import { DOWN, SIDE, UP, type Figure, type Side } from '../art/figures';
@@ -20,7 +20,6 @@ import { gearPicture, goodPicture } from '../art/loot';
 import { weaponPicture } from '../art/people';
 import { glowOf } from '../art/atlas';
 import { billow } from '../art/dust';
-import { heavenPicture } from '../art/heaven';
 import { debug } from '../ui/debug';
 import { Batch } from './batch';
 import { ELEMENTS, Magic } from './magic';
@@ -399,18 +398,6 @@ export class View {
       if (f.age > f.time) {
         this.thrown.splice(i, 1);
         if (f.what === 'stone') this.particles.burst(5, f.tx, f.ty, 0.2, 2.6, { tint: 0xb8b0b0, tint2: 0x6a6470, fall: 9, vz: 3, life: 0.6, size: 1.8, turn: 1 });
-        // Every drop breaks into a few smaller ones, and they fade
-        if (f.what === 'drop') for (let n = 0; n < 3; n++) this.particles.add({ x: f.tx, y: f.ty, z: f.tz + 0.1, vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 0.8, vz: 1 + Math.random() * 1.4, tint: 0xc87828, tint2: 0x5a300e, fall: 7, life: 0.55, size: 1.1 });
-        continue;
-      }
-      if (f.what === 'drop') {
-        // A clear thin arc: out of the bottle first, and then only down
-        const e = k * k;
-        const q = toPicture(f.x + (f.tx - f.x) * (0.55 * k + 0.45 * Math.sqrt(k)), f.y + (f.ty - f.y) * k, f.z + (f.tz - f.z) * e + Math.sin(Math.min(1, k * 2.2) * Math.PI) * 0.12);
-        const fade = k < 0.6 ? 1 : 1 - (k - 0.6) * 1.3;
-        this.above.draw(this.art.dot, q.x, q.y, { sx: 1.6, sy: 1.7 + e * 1.9, tint: 0x4e2608, alpha: fade });
-        this.above.draw(this.art.dot, q.x, q.y - 0.5, { sx: 1, sy: 1.1 + e * 1.2, tint: 0xc06c1c, alpha: fade });
-        this.glow.draw(this.art.dot, q.x, q.y, { sx: 0.6, sy: 0.7, tint: 0xd88430, alpha: 0.45 * fade, z: AIR_GLOW });
         continue;
       }
       const p = toPicture(f.x + (f.tx - f.x) * k, f.y + (f.ty - f.y) * k, f.z + (f.tz - f.z) * k + Math.sin(k * Math.PI) * 1.8);
@@ -665,7 +652,6 @@ export class View {
     this.sky.draw(this.time, dt, world.fury);
     for (const b of [this.shadows, this.floor, this.sorted, this.above, this.glow, this.shades, this.lights, this.labels]) b.begin();
     this.camera(world, alpha, dt);
-    this.ascend(dt);
     this.scenery.draw(this.time, this.sorted, this.glow, this.lights, world.hero);
     this.drawHorde(world);
     this.drawClouds(dt);
@@ -729,33 +715,6 @@ export class View {
     const at = r.from * (r.to / r.from) ** e;
     this.stage.zoom(k >= 1 ? r.to : at === 1 ? 1.0001 : at);
     if (k >= 1) this.rise = null;
-  }
-  private sky2: { s: Sprite; age: number; time: number; from: number } | null = null;
-  /** Up, and away from the ground: a sky hangs over the upper edge of the picture, and the camera goes there. */
-  heaven(seconds: number): void {
-    if (!this.sky2) {
-      const [w, h] = [Math.ceil(this.stage.viewW) + 6, Math.ceil(this.stage.viewH * 1.3)];
-      const s = new Sprite(single(heavenPicture(w, h)));
-      s.visible = false;
-      this.stage.labels.addChild(s);
-      this.sky2 = { s, age: 0, time: 0, from: 0 };
-    }
-    if (seconds <= 0) return;
-    const q = this.sky2;
-    q.time = seconds;
-    q.age = 0;
-    q.from = this.cam.y;
-    q.s.visible = true;
-    q.s.width = Math.max(q.s.width, this.stage.viewW + 6);
-    q.s.position.set(Math.round(this.cam.x - q.s.width / 2), Math.round(this.cam.y - this.stage.viewH / 2 - q.s.height));
-  }
-  private ascend(dt: number): void {
-    const q = this.sky2;
-    if (!q?.time) return;
-    q.age = Math.min(q.time, q.age + dt);
-    const k = q.age / q.time;
-    const e = k * k * (3 - 2 * k);
-    this.stage.cam.y = this.cam.y = q.from - e * (q.s.height - 2);
   }
   private camera(world: World, alpha: number, dt: number): void {
     this.climb(dt);

@@ -129,6 +129,7 @@ export class Game {
   private readonly projector = new Projector(this.root, this.music, {
     music: (id) => this.music.scene(id),
     wheels: (k) => this.music.wheels(k),
+    pipes: () => this.music.pipes(),
     caption: (words) => this.curtain.caption(words),
     news: (title, line) => this.hud.moment('news', title, line),
     buzz: (power, ms) => this.input.rumble?.(power, ms),
@@ -760,8 +761,6 @@ export class Game {
       outro: (over) => this.pullBack(over),
       wheels: (k) => this.music.wheels(k),
       show: (film, over) => this.showFilm(film, over),
-      heaven: (seconds) => this.view?.heaven(seconds),
-      pipes: () => this.music.pipes(),
       wreck: (id, burn) => this.view?.scenery.wreck(id, burn),
       zoom: (far, seconds) => this.view?.zoom(far, seconds),
       side: (id, over) => {
@@ -894,6 +893,7 @@ export class Game {
     const end = (): void => {
       if (this.endFilm !== end || turn !== this.turn) return;
       this.endFilm = null;
+      this.music.stopPipes();
       this.curtain.caption(null);
       this.curtain.shut();
       this.projector.drop();

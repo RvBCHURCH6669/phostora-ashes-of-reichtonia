@@ -113,7 +113,8 @@ describe('the siege of Midstad', () => {
     expect(morning.flags.siege).toBe(61);
     const r = part('midstad', 'ending', 61, 420, { level: 6 });
     expect(r.saves).toEqual(['ending']);
-    expect(r.said.at(-1)).toBe("lucian: He'd have asked for more.");
+    expect(r.flown.at(-1)).toBe('film flask');
+    expect(t('caption.more')).toContain("He'd have asked for more.");
     expect(r.to).toBe('end');
   });
 });

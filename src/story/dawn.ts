@@ -3,7 +3,6 @@ import { siege as D } from '../core/siegeData';
 import { t } from '../core/strings';
 import type { Actor } from '../entities/actor';
 import { Soldier } from '../entities/allies';
-import type { City } from '../world/city';
 import { clansman, fighter } from './clans';
 import { party } from './party';
 import { onward, send } from './siege';
@@ -14,9 +13,9 @@ const SOUTH = Math.PI / 2;
 const N = D.night60;
 
 /** The morning after the last night. First what is coming, then down the King's Mile, out of the gate, and into the light. */
-export function* dawn(s: Story, city: City): Script {
+export function* dawn(s: Story): Script {
   const { world: w, screen } = s;
-  if (s.place === 'ending') return yield* ending(s, city);
+  if (s.place === 'ending') return yield* ending(s);
   const h = w.hero;
   if (s.place === 'night60') {
     // ---- Nobody in the city has sent for them. Saved first, because this is long
@@ -114,10 +113,9 @@ export function* dawn(s: Story, city: City): Script {
 }
 
 /** What the sun sees when it comes up over Midstad. */
-function* ending(s: Story, city: City): Script {
+function* ending(s: Story): Script {
   const { world: w, screen, flags } = s;
   const h = w.hero;
-  const { fort } = city;
   screen.sky(0.26, 1.25);
   screen.music('dawn');
   screen.film(true);
@@ -204,48 +202,7 @@ function* ending(s: Story, city: City): Script {
   for (const a of w.actors) if (a !== h) a.gone = true;
 
   // ---- One for Fergus
-  screen.music('flask');
-  screen.heaven(0);
-  w.wallTop = true;
-  const high = fort.walls[0]!.high;
-  const top = fort.at(105, SOUTH);
-  const lucian = extra('lucian_flask', top.x - 0.6, top.y + 0.62, 0.3);
-  lucian.z = high;
-  lucian.play('keep');
-  h.put(top.x - 2.6, top.y - 0.2);
-  h.z = high;
-  h.angle = 0.2;
-  screen.zoom(0.72, 0);
-  const eye = { x: top.x + 0.5, y: top.y - 0.4 };
-  s.look(eye);
-  yield* s.wait(0.9);
-  s.look(eye);
-  screen.black(null);
-  screen.pipes();
-  yield* s.wait(2.6);
-  s.meanwhile(s.lead(h, [{ x: top.x - 2, y: top.y + 0.2 }], 1.1));
-  screen.card('flask', 'card.flask', 'card.flask.end');
-  yield* s.wait(2);
-  // Up, as high as his arm goes, against the sky. And there it stays for a moment
-  lucian.play('toast', 0.8, true);
-  yield* s.wait(2.6);
-  // Then he tips it, at arm's length, and lets it go over the edge
-  lucian.play('pour', 0.8, true);
-  yield* s.wait(1.1);
-  const mouth = { x: lucian.x + 0.98, y: lucian.y + 0.2, z: high + 1.12 };
-  for (let left = 2.9; left > 0; left -= 0.062) {
-    const thin = Math.min(1, left / 0.8);
-    if (thin > 0.4 || w.rng.chance(0.5)) w.emit({ type: 'toss', x: mouth.x, y: mouth.y, z: mouth.z, tx: mouth.x + 1.5 * thin + w.rng.range(-0.07, 0.07), ty: lucian.y + 1.1 + w.rng.range(0, 0.35), tz: Math.max(0, high - 3.4), time: 0.85, what: 'drop' });
-    yield* s.wait(0.062);
-  }
-  yield* s.wait(0.9);
-  // A fist on the heart, and the head goes down
-  lucian.play('heart', 0.8, true);
-  yield* s.wait(1.2);
-  yield* s.wait(2.4);
-  yield* s.recite('ending_flask', () => s.look(eye));
-  screen.heaven(9);
-  yield* s.wait(9.4);
+  yield* s.film('flask');
   flags.finished = true;
   s.mark('ending');
   screen.black('');

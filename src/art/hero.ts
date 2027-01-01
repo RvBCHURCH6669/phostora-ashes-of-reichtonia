@@ -217,7 +217,7 @@ export function hero(c: Character, q: Pose, view: HeroView = {}): Shape[] {
       const dir: V3 = i === 0 ? [-d[0], d[1], d[2]] : d;
       const [ax, ay, az] = along(dir, [0, 1, 0]);
       const turn = (p: V3): V3 => add(add([az[0] * p[0], az[1] * p[0], az[2] * p[0]], [ay[0] * p[1], ay[1] * p[1], ay[2] * p[1]]), [ax[0] * p[2], ax[1] * p[2], ax[2] * p[2]]);
-      s.push(...place(weaponShapes(held), turn, j.hand[i], [0, 0, 0], fine ? 1.05 : 1).map((x): Shape => ({ ...x, part: 90 + i })));
+      s.push(...place(weaponShapes(held), turn, j.hand[i], [0, 0, 0], fine ? (held === 'flask' ? 0.6 : 1.05) : 1).map((x): Shape => ({ ...x, part: 90 + i })));
     }
   }
   const size = peopleOf(c).size * (dress.size ?? 1);

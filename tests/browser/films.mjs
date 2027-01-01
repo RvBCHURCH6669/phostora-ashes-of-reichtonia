@@ -3,6 +3,7 @@
 import { check, finish, open } from './driver.mjs';
 /** Where the story shows it, what has to be there before it comes, and what is true after it. */
 const FILMS = {
+  flask: { go: 'midstad/61/ending', after: (G) => !G.film && G.flags.finished && /theend/.test(document.querySelector('#ui')?.innerHTML ?? ''), crowd: { armies: 1000, folk: 120 } },
   athanor: { go: 'athanor', after: (G) => G.world?.map.data.id === 'athanor' && !G.film && !G.curtain.isDark, crowd: { crowd: 150, houses: 100, peoples: 12 } },
   tripolis: { go: 'the_ship', before: () => { const h = window.game.world.hero; if (h.riding) h.riding.u = 17; }, after: (G) => G.world?.map.data.id === 'athanor', crowd: { demons: 1500, wings: 60, houses: 350 } },
   dawn: { go: 'midstad/60/night60', saved: 'night60', after: (G) => G.director.place === 'night60b' && !G.film, crowd: { demons: 5000, reichtonia: 600, allies: 500 } },

@@ -12,6 +12,8 @@ export interface Booth {
   music(id: string): void;
   /** Hooves and wheels in a hurry: 0 is silence, 1 runs for its life. */
   wheels(k: number): void;
+  /** Somebody plays the pipes for one who is not there any more. */
+  pipes(): void;
   /** Words below the picture, or nothing. */
   caption(words: string | null): void;
   /** The name of a place, in large letters. */

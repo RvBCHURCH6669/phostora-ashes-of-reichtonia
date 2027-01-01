@@ -232,9 +232,6 @@
     {"who": "nolan", "mood": "sad", "text": "Nobody knew if there was anybody left. The Legion marched because nobody could sleep any more, not knowing. So did we. We met on the road. Neither had told the other."},
     {"who": "decimus", "mood": "warm", "text": "Keep the shovels. We'll need them. But first, somebody in there hasn't eaten since yesterday."}
   ],
-  "ending_flask": [
-    {"who": "lucian", "mood": "sad", "text": "He'd have asked for more."}
-  ],
   "day1_fire": [
     {"who": "ewan", "mood": "warm", "text": "Sit! There's a fire, there's bread, and nobody has shot at us since breakfast."},
     {"who": "decimus", "mood": "calm", "text": "Give it an hour."},
