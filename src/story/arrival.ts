@@ -1,17 +1,11 @@
-import { TICK } from '../core/loop';
-import type { Point } from '../core/settings';
-import { story } from '../core/storyData';
 import type { Actor } from '../entities/actor';
 import { Bystander, Companion } from '../entities/allies';
 import { arm } from './party';
 import { doorkeepers, peoples } from './peoples';
-import { CITIZENS } from './people';
 import { populate } from './townsfolk';
 import type { Script, Story } from './story';
-import { ride } from './voyage';
 
 const NORTH = -Math.PI / 2;
-const A = story.arrival;
 /** Where the ship lies when it has arrived. */
 const BERTH = { x: 104.4, y: 113 };
 /** Where it is on the map. */
@@ -58,58 +52,11 @@ export function* arrival(s: Story): Script {
     h.team = 'folk';
     screen.film(true);
     w.scene = true;
-    const ship: Point = { ...SEA };
-    const home = { ...ship };
-    ride(h, ship, 14.2, 3.2, NORTH);
-    ride(s.call('decimus', 'decimus_armed', 'folk', 0, 0, 100), ship, 12.8, 3.4, NORTH);
-    ride(s.call('nolan', 'nolan', 'folk', 0, 0, 90), ship, 18.4, 2, NORTH);
-    ride(s.call('joseph', 'joseph_hurt', 'folk', 0, 0, 90), ship, 9.5, 1.7, Math.PI / 2, 'sit');
-    ride(s.call('guide', 'azure_woman', 'folk', 0, 0, 90), ship, 11.6, 2.2, NORTH);
-    ride(s.call('lucian', 'lucian', 'folk', 0, 0, 90), ship, 16.6, 1.2, NORTH);
-    const look = ride(w.join('sailor', '', 'folk', 0, 0, 40), ship, 20.2, 2, NORTH);
-    [[5.8, 2.9], [6.8, 1.6], [7.8, 3], [9, 3.2], [15.3, 2.9], [17.3, 3]].forEach(([u, v], i) => ride(w.join(CITIZENS[i % 5]!, '', 'folk', 0, 0, 40), ship, u!, v!, NORTH));
-    // It comes in on its own, whatever the camera is looking at
-    const time = A.sea + 2 + A.pan + A.sail;
-    let gone = 0;
-    s.meanwhile((function* (): Script {
-      while (gone < 1) {
-        gone = Math.min(1, gone + TICK / time);
-        const k = 1 - (1 - gone) ** 2;
-        ship.x = home.x + (BERTH.x - home.x) * k;
-        ship.y = home.y + (BERTH.y - home.y) * k + Math.sin(w.time * 1.1) * 0.08 * (1 - k);
-        screen.move('ship', ship.x - home.x, ship.y - home.y);
-        yield;
-      }
-    })());
-    const deck = (): void => s.look({ x: ship.x + 13, y: ship.y - 4 });
-    deck();
-    yield* s.wait(0.7);
-    screen.black(null);
-    yield* s.wait(A.sea, deck);
-    look.play('climb', 0.5);
-    look.say('LAND!', 2.4);
-    yield* s.wait(1.9, deck);
-
-    // ---- The camera goes ahead of them, slowly, up the whole street
-    const from = { x: ship.x + 13, y: ship.y - 4 };
-    screen.zoom(A.high, 6);
-    const words = ['caption.standing', 'caption.gardens', 'caption.bells'];
-    yield* s.wait(A.pan, (left) => {
-      const k = 1 - left / A.pan;
-      const e = k * k * (3 - 2 * k);
-      s.look({ x: from.x + (100 - from.x) * Math.min(1, e * 1.6), y: from.y + (A.top - from.y) * e });
-      const n = Math.floor(k * 3.6 - 0.35);
-      if (n >= 0 && words[0] && n >= 3 - words.length) screen.caption(words.shift()!);
-    });
-    screen.caption(null);
-    yield* s.wait(1.6);
+    // From the bow of the ship, along the water, and up through all the gardens to the temple
+    yield* s.wait(0.2);
+    yield* s.film('athanor');
     screen.black('');
-    yield* s.wait(1);
-    screen.zoom(1, 0);
-    gone = 1;
-    for (const a of w.actors) if (a.riding && a !== h) a.gone = true;
-    h.riding = null;
-    h.z = 0;
+    yield* s.wait(0.9);
   }
 
   // ---- On land

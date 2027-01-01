@@ -107,6 +107,7 @@ export const CHAPTERS: Record<string, ChapterPlan> = {
     more: { peoples: AT_THE_DOORS, houses: AT_THE_DOORS },
     crowd: () => townsfolk('athanor'),
     speakers: ['nolan', 'joseph_hurt', 'decimus', 'azure', 'azure_woman', 'citizen_c', 'citizen_d', 'ath_centaur_a'],
+    films: { start: 'athanor' },
   },
   athanor_hall: {
     area: 'athanor_hall', run: meeting,

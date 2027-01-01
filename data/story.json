@@ -223,6 +223,5 @@
       ["mid_clerk", "mid_clerk", "tolbooth", -2.6, 1.4], ["mid_tam", "mid_tam", "tavern", 3.6, 1.4], ["mid_healer", "mid_monk", "healers", 1.4, 1.4], ["mid_sexton", "mid_monk", "cathedral", 3.4, 1.8], ["mid_lady", "mid_lady", "square", -2.2, 0.8], ["mid_boy", "mid_boy", "quays", 1.8, 1.2]
     ]
   },
-  "arrival": { "sea": 3.4, "pan": 15, "sail": 3.1, "top": 38, "high": 1.9 },
   "menu": { "soldiers": { "low": 9, "medium": 13, "high": 18 }, "demons": { "low": 4, "medium": 8, "high": 13 }, "demonLife": [7, 12], "burnt": 0.75 }
 }

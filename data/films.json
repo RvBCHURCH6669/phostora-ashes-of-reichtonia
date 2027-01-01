@@ -123,6 +123,32 @@
         "medium": 160,
         "high": 260
       }
+    },
+    "athanor": {
+      "houses": {
+        "low": 170,
+        "phone": 300,
+        "medium": 360,
+        "high": 520
+      },
+      "crowd": {
+        "low": 160,
+        "phone": 420,
+        "medium": 560,
+        "high": 950
+      },
+      "trees": {
+        "low": 260,
+        "phone": 560,
+        "medium": 700,
+        "high": 1100
+      },
+      "birds": {
+        "low": 14,
+        "phone": 30,
+        "medium": 36,
+        "high": 56
+      }
     }
   }
 }
