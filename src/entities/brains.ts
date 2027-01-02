@@ -10,6 +10,7 @@ import type { Warning } from '../combat/hazards';
 import { afflict } from '../combat/status';
 import type { World } from '../combat/world';
 import type { Actor, Brain } from './actor';
+import { TITANS } from './titans';
 
 const RAD = Math.PI / 180;
 
@@ -363,6 +364,8 @@ class BossBrain implements Brain {
 
   think(self: Actor, world: World): void {
     self.alert = true;
+    const wings = bosses[this.d.id]?.flies;
+    if (wings) self.armour = self.high ? wings.armour : this.d.armour;
     this.script ??= this.life(self, world);
     if (this.script.next().done) this.script = null;
   }
@@ -393,8 +396,13 @@ class BossBrain implements Brain {
       if (phase !== this.phase) {
         this.phase = phase;
         this.next = 0;
+        self.phase = phase;
+        self.high = false;
+        if (p.figure) self.figure = p.figure;
+        if (p.says) self.say(this.line(p.says, world), 3);
         if (p.guard) yield* this.hide(p.guard, self, world, t);
-        world.fury = !!p.fury;
+        world.fury = !!p.fury && !p.cold;
+        world.veil = p.veil ?? 0;
         if (p.fury) {
           self.say(this.line('fury', world), 2.6);
           world.emit({ type: 'words', text: text('fight.fury'), x: self.x, y: self.y, tone: 'gold' });
@@ -411,6 +419,7 @@ class BossBrain implements Brain {
           self.play('idle');
           return;
         }
+        if (data.flies) return this.circle(self, world, t, data.flies, p.speed);
         const gap = t.gap(self.x, self.y) - self.r;
         turn(self, toward(self, t), 2.6);
         if (gap > 2.2) {
@@ -427,6 +436,21 @@ class BossBrain implements Brain {
       yield* this.attack(name, a, self, world, t, p.speed);
       self.flush = 0;
     }
+  }
+
+  /** Around its prey in the air. Every now and then it changes its mind about the direction. */
+  private round = 1;
+  private circle(self: Actor, world: World, t: Actor, f: { radius: number; speed: number; height: number }, speed: number): void {
+    self.high = true;
+    self.z += (f.height - self.z) * 0.06;
+    if (world.rng.chance(0.004)) this.round = -this.round;
+    const a = Math.atan2(self.y - t.y, self.x - t.x) + this.round * 0.45;
+    const to = { x: t.x + Math.cos(a) * f.radius, y: t.y + Math.sin(a) * f.radius };
+    const d = Math.hypot(to.x - self.x, to.y - self.y) || 1;
+    self.wx = ((to.x - self.x) / d) * f.speed * speed;
+    self.wy = ((to.y - self.y) / d) * f.speed * speed;
+    self.angle = toward(self, t);
+    self.play('walk', speed);
   }
 
   private line(when: string, world: World): string | undefined {
@@ -477,11 +501,14 @@ class BossBrain implements Brain {
   }
 
   private *attack(name: string, a: BossAttack, self: Actor, world: World, t: Actor, haste: number): Script {
-    const n = (key: string): number => Number(a[key]);
+    const n = (key: string, plain = NaN): number => Number(a[key] ?? plain);
     const windup = a.warning / haste;
     const unblockable = a.unblockable === true;
     const flush = (left: number): void => void (self.flush = 1 - left / windup);
-    switch (name) {
+    const kind = String(a.kind ?? name);
+    const own = TITANS[kind];
+    if (own) return yield* own({ name, a, self, world, t, haste, windup, unblockable, n, flush, wait: (s, each) => this.wait(s, each), say: (when) => this.line(when, world) });
+    switch (kind) {
       case 'bite': {
         self.angle = toward(self, t);
         self.play('windup');

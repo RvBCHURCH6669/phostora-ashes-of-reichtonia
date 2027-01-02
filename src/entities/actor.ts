@@ -79,6 +79,8 @@ export class Actor {
   riding: Seat | null = null;
   /** Does not fight, but the demons go for it all the same. */
   hunted = false;
+  /** Which part of its fight a boss has come to, from 0. */
+  phase = 0;
   /** In the air: feet and swords do not reach it, arrows and magic do. */
   high = false;
   /** Leaves no experience and no loot behind. */

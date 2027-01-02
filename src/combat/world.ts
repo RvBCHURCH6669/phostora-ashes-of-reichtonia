@@ -37,7 +37,7 @@ export interface Hit {
 }
 
 export interface Shot {
-  kind: 'arrow' | 'bolt' | 'fire';
+  kind: 'arrow' | 'bolt' | 'fire' | 'feather' | 'note';
   /** Fire bursts where it lands and burns everyone this close. */
   blast: number;
   big: boolean;
@@ -128,6 +128,8 @@ export type WorldEvent =
   | { type: 'glint'; x: number; y: number; kind: string }
   /** One stroke of work: what it sounds like, and what flies. */
   | { type: 'work'; sound: string; kind: string; x: number; y: number }
+  /** A small light that drifts in the air for a while. */
+  | { type: 'mote'; x: number; y: number; tint: number }
   | { type: 'stomp'; x: number; y: number; r: number }
   | { type: 'burst'; x: number; y: number; r: number }
   | { type: 'flames'; x: number; y: number; angle: number }
@@ -189,7 +191,7 @@ export interface Mark {
   x: number;
   y: number;
   /** `rescue` hangs over a door that can be opened to save somebody. */
-  kind: 'village' | 'rescue' | 'house' | 'done' | 'column' | 'task' | 'quest' | 'questEnd' | 'questHere' | 'danger' | 'exit' | 'shop' | 'camp';
+  kind: 'village' | 'rescue' | 'house' | 'done' | 'column' | 'task' | 'quest' | 'questEnd' | 'questHere' | 'danger' | 'exit' | 'shop' | 'camp' | 'boss';
   /** What it is about, for the maps. */
   name?: string;
   /** The place is somewhere in this circle, in metres. */
@@ -266,6 +268,14 @@ export class World {
   uses: Use[] = [];
   /** Doors of houses one can go into. Anything else close by comes first. */
   doors: Use[] = [];
+  /** The leaves of a pool: `up` is how far each of them has come up, `to` where it is going. Nobody can fall off them. */
+  readonly pads: { x: number; y: number; r: number; up: number; to: 0 | 1 }[] = [];
+  /** The water where the lady of Stillmere is at home. */
+  pool: { x: number; y: number; rx: number; ry: number } | null = null;
+  /** The edge of a fight that cannot be left: a thin line on the ground, in this colour. */
+  ring: { x: number; y: number; rx: number; ry: number; tint: number } | null = null;
+  /** A curtain of rain, from 0 to 1. It hides half of what the ground would say. */
+  veil = 0;
   /** What the camera looks at instead of the hero. */
   lookAt: Point | null = null;
   /** A wall of hellfire across the whole place that creeps south. Everybody north of it burns. */
@@ -348,7 +358,8 @@ export class World {
   }
 
   get inCombat(): boolean {
-    return this.calm < tuning.combat.calmAfter;
+    // A boss that is awake is a fight, however far away it stands
+    return this.calm < tuning.combat.calmAfter || !!this.boss();
   }
   get level(): (typeof tuning.difficulty)['normal'] {
     return tuning.difficulty[settings.difficulty];
@@ -731,6 +742,7 @@ export class World {
     }
     this.move();
     this.fly();
+    for (const p of this.pads) p.up += (p.to - p.up) * 0.07;
     tickHazards(this, TICK);
     for (const z of this.zones) z.left -= TICK;
     if (this.zones.length) this.zones = this.zones.filter((z) => z.left > 0);

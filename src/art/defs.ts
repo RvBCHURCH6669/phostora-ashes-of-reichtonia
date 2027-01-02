@@ -1,7 +1,7 @@
 import { cast, inCast } from '../core/cast';
 import { dressOf, plainCharacter, weaponOf, type Character } from '../core/character';
 import { weapons } from '../core/data';
-import { ANGEL_CLIPS, fallenAngel, headAlone } from './angel';
+import { ANGEL_CLIPS, fallenAngel, headAlone, ANGEL_BOSS_CLIPS, angelBoss } from './angel';
 import { hawk, wolf } from './beasts';
 import { bake, type Picture, type Shape } from './bake';
 import { board, campfire, cart, hay, lamp, log, pots, tent, trader, waystone } from './camp';
@@ -16,6 +16,7 @@ import * as N from './nature';
 import { hero, measure } from './hero';
 import { centaur, halved, horseman, pinned, stretcher } from './riders';
 import { demonLord, LORD_CLIPS } from './demonLord';
+import { CROAKER_CLIPS, croaker, FALL_CLIPS, irises, LADY_CLIPS, lilyPad, mireLady, PAD_CLIPS, waterfall } from './mire';
 import * as R from './wagon';
 import { EXTRA_CLIPS, PERSON_CLIPS, personPose, type Clip } from './skeleton';
 
@@ -131,6 +132,7 @@ const OPEN_AIR: FigureDef[] = [
   ...[0, 1].map((i) => thing(`fern_${i}`, 30, 24, 10, () => N.fern(i))), thing('moss_log', 48, 30, 9, N.fallenLog), ...[0, 1].map((i) => thing(`moss_rock_${i}`, 34, 26, 9, () => N.mossRock(i))), ...[0, 1].map((i) => thing(`old_wall_${i}`, 54, 50, 10, () => N.ruin(i))),
   ...[0, 1].map((i) => thing(`driftwood_${i}`, 42, 24, 11, () => N.driftwood(i))), thing('ship_ribs', 98, 60, 16, N.wreckRibs), thing('crab_pot', 24, 22, 8, N.crabPot), thing('fish_rack', 44, 40, 8, N.fishRack), thing('pier_post', 12, 28, 8, N.pierPost),
   thing('palisade', 42, 46, 7, () => N.palisade()), thing('palisade_v', 16, 64, 19, () => N.palisade(true)), thing('log_pile', 50, 36, 13, N.logPile), thing('saw_horse', 44, 34, 11, N.sawHorse), thing('mine_mouth', 96, 74, 16, N.mineMouth), thing('ore_cart', 28, 34, 11, N.oreCart),
+  ...[0, 1].map((i) => thing(`iris_${i}`, 30, 34, 9, () => irises(i))),
   thing('craft_bench', 44, 36, 11, N.workbench), thing('craft_forge', 50, 62, 16, N.smithFire), thing('craft_alchemy', 40, 40, 10, N.alchemyTable), thing('cook_pot', 30, 42, 12, N.cookPot),
 ];
 export const OPEN_THINGS = OPEN_AIR.map((t) => t.id);
@@ -149,7 +151,7 @@ const FAUNA: FigureDef[] = [
 ];
 
 /** Demons that only some places need. They are drawn when a chapter asks for them. */
-export const LATE: readonly string[] = ['lamp_out', 'siege_ladder', 'pinned_0', 'pinned_1', 'pinned_2', 'demon_lord', 'long_table', 'long_table_bare', 'high_seat', 'pallet', 'family_room', 'stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2', ...HOME.map((f) => f.id), ...OPEN_THINGS, ...FARM.map((f) => f.id), ...FAUNA.map((f) => f.id)];
+export const LATE: readonly string[] = ['lamp_out', 'siege_ladder', 'pinned_0', 'pinned_1', 'pinned_2', 'demon_lord', 'angel_boss', 'mire_lady', 'mire_lady_dark', 'croaker', 'lily_pad', 'waterfall', 'long_table', 'long_table_bare', 'high_seat', 'pallet', 'family_room', 'stall_1', 'stall_2', 'stall_3', 'menhir_0', 'menhir_1', 'menhir_2', 'cairn', 'high_cross', 'mercat_cross', 'dummy', 'anvil', 'peat', 'laundry_0', 'laundry_1', 'woodpile', 'sacks', 'signpost', 'fallen_0', 'fallen_1', 'fallen_2', 'basket', 'fallen_angel', 'fergus_head', 'spring', 'ladder', 'burning_legion', 'winged_fiend', 'infernal_hexer', 'pit_brute', 'wagon', 'wreck', 'round_table', 'throne', 'railing', 'railing_broken', 'well', 'shrine', 'scarecrow', 'nets', 'beached', 'charred_0', 'charred_1', 'charred_2', ...HOME.map((f) => f.id), ...OPEN_THINGS, ...FARM.map((f) => f.id), ...FAUNA.map((f) => f.id)];
 
 /** Everything that is not a person. */
 export const FIGURES: Record<string, FigureDef> = {
@@ -165,6 +167,12 @@ export const FIGURES: Record<string, FigureDef> = {
   pit_brute: { id: 'pit_brute', w: 176, h: 152, ox: 88, oy: 118, ppm: 36, clips: BRUTE_CLIPS, shapes: pitBrute },
   demon_lord: { id: 'demon_lord', w: 236, h: 212, ox: 118, oy: 168, ppm: 58, clips: LORD_CLIPS, shapes: demonLord },
   fallen_angel: { id: 'fallen_angel', w: 148, h: 132, ox: 74, oy: 100, ppm: 20.5, clips: ANGEL_CLIPS, shapes: fallenAngel },
+  angel_boss: { id: 'angel_boss', w: 224, h: 200, ox: 112, oy: 150, ppm: 31, clips: ANGEL_BOSS_CLIPS, shapes: angelBoss },
+  mire_lady: { id: 'mire_lady', w: 240, h: 240, ox: 120, oy: 188, ppm: 58, clips: LADY_CLIPS, shapes: (c, t, f) => mireLady(c, t, f) },
+  mire_lady_dark: { id: 'mire_lady_dark', w: 240, h: 240, ox: 120, oy: 188, ppm: 58, clips: LADY_CLIPS, shapes: (c, t, f) => mireLady(c, t, f, true) },
+  croaker: { id: 'croaker', w: 44, h: 42, ox: 22, oy: 28, ppm: 21, clips: CROAKER_CLIPS, shapes: croaker },
+  lily_pad: { id: 'lily_pad', w: 56, h: 48, ox: 28, oy: 28, ppm: 17, clips: PAD_CLIPS, sides: [DOWN], shapes: (c, t) => lilyPad(c, t) },
+  waterfall: { id: 'waterfall', w: 176, h: 128, ox: 88, oy: 104, ppm: 19, clips: FALL_CLIPS, sides: [DOWN], shapes: (_, t) => waterfall(t) },
   fergus_head: { id: 'fergus_head', w: 30, h: 34, ox: 15, oy: 17, ppm: 21, clips: { idle: { frames: 8, fps: 14, loop: true } }, sides: [DOWN], shapes: (_, t) => headAlone(t) },
   wagon: { id: 'wagon', w: 104, h: 104, ox: 52, oy: 66, ppm: 17.5, clips: { idle: { frames: 2, fps: 1.4, loop: true }, walk: { frames: 8, fps: 9, loop: true } }, shapes: (c, t) => R.wagon(c, t) },
   spring: { id: 'spring', w: 70, h: 84, ox: 35, oy: 58, ppm: 17, clips: { idle: { frames: 8, fps: 11, loop: true } }, sides: [DOWN], shapes: (_, t) => F.spring(t) },

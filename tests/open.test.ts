@@ -22,6 +22,8 @@ describe('the open world', () => {
   it('is at peace everywhere: nothing burns, and nothing lies broken', () => {
     for (const [id, m] of maps) {
       expect(m.data.open, id).toBe(true);
+      // Where one of the three great ones lives there is no peace
+      if (OPEN[id]!.boss) continue;
       expect(m.data.objects.filter((o) => WAR.test(o.type) || Number(o.burn ?? 0) > 0).map((o) => `${id} ${o.type} ${o.x},${o.y}`)).toEqual([]);
     }
   });

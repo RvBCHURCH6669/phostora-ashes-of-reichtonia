@@ -19,6 +19,17 @@ export const ANGEL_CLIPS: Record<string, Clip> = {
   /** A head in the left hand, the sword raised in the right. */
   raise: { frames: 4, fps: 4, loop: true },
 };
+/** The same one as an enemy, under the names that every boss uses. */
+export const ANGEL_BOSS_CLIPS: Record<string, Clip> = {
+  idle: ANGEL_CLIPS.idle!, walk: ANGEL_CLIPS.walk!, run: ANGEL_CLIPS.dive!, stand: ANGEL_CLIPS.stand!,
+  windup: { frames: 2, fps: 4, loop: true },
+  attack: { frames: 4, fps: 16, loop: false },
+  /** Arms and wings wide open. */
+  cast: { frames: 4, fps: 6, loop: true },
+  hurt: { frames: 2, fps: 5, loop: true },
+  death: { frames: 5, fps: 4, loop: false },
+};
+export const angelBoss = (clip: string, t: number, frame: number): Shape[] => fallenAngel({ run: 'dive', attack: 'strike' }[clip] ?? clip, t, frame);
 const BUILD: Build = {
   hip: 0.98, hipWide: 0.1, thigh: 0.47, shin: 0.47, torso: 0.42, neck: 0.17, head: 0.16,
   shoulderWide: 0.25, shoulderUp: 0.08, upperArm: 0.35, foreArm: 0.34, hunch: 0,
@@ -83,6 +94,10 @@ export function fallenAngel(clip: string, t: number, frame: number): Shape[] {
     : clip === 'strike' ? { frame, lean: 0.1 + 0.12 * frame, twist: 0.95 - frame * 0.62, legL: [0.45, 0.2], legR: [-0.5, 0.25], armL: [0.4, 0.7, 0.6], armR: [1.55, 1.15 - frame * 0.62, 0.15] }
     : clip === 'stoop' ? { frame, up: -0.2 * [0.7, 1, 0.45][frame]!, lean: [0.6, 1.05, 0.35][frame]!, nod: 0.2, legL: [0.7, 0.9], legR: [-0.15, 0.7], armL: [1.25, 0.05, 0.12], armR: [0.1, 0.4, 0.3] }
     : clip === 'raise' ? { frame, up: 0.012 * wave, lean: -0.1, nod: -0.22, legL: [0.16, 0.05], legR: [-0.14, 0.05], armL: [1.75 + 0.03 * wave, 0.42, 0.12], armR: [2.75 + 0.03 * wave, 0.28, 0.12] }
+    : clip === 'windup' ? { frame, lean: 0.1, twist: 1.05 + 0.04 * frame, legL: [0.45, 0.2], legR: [-0.5, 0.25], armL: [0.4, 0.7, 0.6], armR: [1.6, 1.3, 0.2] }
+    : clip === 'cast' ? { frame, up: 0.02 * wave, lean: -0.16, nod: -0.3, legL: [0.16, 0.05], legR: [-0.14, 0.05], armL: [1.1, 1.05 + 0.05 * wave, 0.2], armR: [1.1, 1.05 - 0.05 * wave, 0.2] }
+    : clip === 'hurt' ? { frame, up: -0.42, lean: 0.5, nod: 0.3, twist: 0.12 * wave, legL: [0.9, 1.5], legR: [-0.1, 1.2], armL: [0.9, 0.2, 0.3], armR: [0.5, 0.3, 0.2] }
+    : clip === 'death' ? { frame, up: -0.5 * Math.min(1, frame / 3), lean: 0.3 + 0.24 * frame, nod: 0.1 * frame, legL: [0.3 * frame, 0.5 * frame], legR: [0.05 * frame, 0.42 * frame], armL: [0.3, 0.6, 0.4], armR: [0.4, 0.5, 0.3] }
     : clip === 'stand' ? { frame, up: 0.012 * wave, legL: [0.12, 0.04], legR: [-0.1, 0.04], armL: [0.15, 0.3, 0.3], armR: [0.3, 0.35, 0.35] }
     : { frame, up: -wave * 0.07, lean: clip === 'walk' ? 0.35 : 0.1, nod: 0.05, legL: [-0.12, 0.35 + 0.06 * wave], legR: [0.1, 0.55 - 0.06 * wave], armL: [0.3, 0.45, 0.5], armR: [0.55, 0.4, 0.45] };
   const j = skeleton(BUILD, q);
@@ -137,12 +152,12 @@ export function fallenAngel(clip: string, t: number, frame: number): Shape[] {
     const p = (q2: number): V3 => on([Math.cos(q2) * r, -0.06 + Math.sin(q2) * r * 0.45, 0.31 + Math.sin(q2) * 0.05]);
     s.push({ k: 'tube', a: p(a), b: p(b), ra: 0.014, rb: 0.014, m: i % 4 ? edge : glowing(0xffb45a), part: 34 });
   }
-  const beat = clip === 'dive' ? 0.35 : clip === 'raise' ? 0.95 + 0.06 * wave : clip === 'stoop' ? 0.2 : clip === 'strike' ? 0.6 - frame * 0.2 : clip === 'stand' ? 0.35 + 0.06 * wave : wave * 0.9;
-  const shut = clip === 'dive' ? 0.72 : clip === 'stoop' ? 0.4 : clip === 'stand' ? 0.22 : 0;
+  const beat = clip === 'dive' ? 0.35 : clip === 'raise' ? 0.95 + 0.06 * wave : clip === 'stoop' ? 0.2 : clip === 'strike' ? 0.6 - frame * 0.2 : clip === 'stand' ? 0.35 + 0.06 * wave : clip === 'cast' ? 1.05 + 0.1 * wave : clip === 'windup' ? 0.7 : clip === 'hurt' ? 0.1 + 0.1 * wave : clip === 'death' ? 0.5 - frame * 0.16 : wave * 0.9;
+  const shut = clip === 'dive' ? 0.72 : clip === 'stoop' ? 0.4 : clip === 'stand' ? 0.22 : clip === 'hurt' ? 0.3 : clip === 'death' ? 0.12 * frame : 0;
   for (const side of [1, -1] as const) s.push(...wing(at([side * 0.08, -0.13, 0.1]), side, beat, shut, t * TAU));
   // The sword: as long as a man
   const hand = j.hand[1];
-  const dir: V3 = clip === 'dive' ? [-0.05, 0.75, -0.66] : clip === 'strike' ? ([[-0.85, 0.35, 0.4], [-0.5, 0.85, 0.12], [0.45, 0.88, 0.0], [0.95, 0.3, -0.1]] as const)[frame]! : clip === 'raise' ? [-0.1, 0.05, 1] : clip === 'stoop' ? [-0.5, -0.4, -0.55] : [-0.34, 0.42, -0.62];
+  const dir: V3 = clip === 'dive' ? [-0.05, 0.75, -0.66] : clip === 'strike' ? ([[-0.85, 0.35, 0.4], [-0.5, 0.85, 0.12], [0.45, 0.88, 0.0], [0.95, 0.3, -0.1]] as const)[frame]! : clip === 'raise' ? [-0.1, 0.05, 1] : clip === 'windup' ? [-0.9, 0.2, 0.4] : clip === 'cast' ? [-0.7, 0.2, 0.7] : clip === 'stoop' ? [-0.5, -0.4, -0.55] : [-0.34, 0.42, -0.62];
   const n = Math.hypot(dir[0], dir[1], dir[2]);
   const d: V3 = [dir[0] / n, dir[1] / n, dir[2] / n];
   const go = (k: number): V3 => add(hand, [d[0] * k, d[1] * k, d[2] * k]);

@@ -5,10 +5,12 @@ import type { World } from './world';
 
 /**
  * A red warning on the floor. It fills up, then the hit lands on everyone still inside.
- * Circles and rings use `r`. Lanes use `length` and `width`. Cones use `length` and `spread`.
+ * Circles and rings use `r`. Lanes use `length` and `width`. Cones use `length` and `spread`. A pool is an ellipse, `r` wide
+ * and `width` high (both from the middle), with `safe` places in it.
  */
 export interface Warning {
-  shape: 'circle' | 'lane' | 'cone';
+  shape: 'circle' | 'lane' | 'cone' | 'pool';
+  safe?: { x: number; y: number; r: number }[];
   x: number;
   y: number;
   angle: number;
@@ -34,6 +36,8 @@ export interface Warning {
 export function inside(w: Warning, x: number, y: number, r: number): boolean {
   const dx = x - w.x;
   const dy = y - w.y;
+  // On a leaf one is safe as soon as most of the feet are on it
+  if (w.shape === 'pool') return Math.hypot(dx / w.r, dy / w.width) < 1 && !(w.safe ?? []).some((p) => Math.hypot(x - p.x, y - p.y) < p.r + 0.1);
   if (w.shape === 'circle') return Math.hypot(dx, dy) < w.r + r * 0.5;
   const c = Math.cos(w.angle);
   const s = Math.sin(w.angle);
@@ -47,7 +51,7 @@ export function inside(w: Warning, x: number, y: number, r: number): boolean {
 
 /** Fire that moves or stays: a widening ring, a marching wall, a burning patch, or a beam of hellfire. */
 export type Hazard =
-  | { kind: 'ring'; x: number; y: number; r: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
+  | { kind: 'ring'; x: number; y: number; r: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number; /** What it is made of, when it is not fire. */ look?: 'song' | 'water' }
   | { kind: 'wall'; x: number; y: number; angle: number; length: number; went: number; reach: number; speed: number; damage: number; hit: Set<number>; seed: number }
   /** A wizard's cloud. It only harms demons. */
   | { kind: 'cloud'; x: number; y: number; r: number; left: number; damage: number; next: number; seed: number; spell: SpellData }
@@ -66,7 +70,7 @@ export function tickHazards(world: World, dt: number): void {
     if (before < w.windup && w.time >= w.windup) {
       if (w.damage > 0) {
         for (const a of world.actors) {
-          if (a.alive && a.team !== w.team && (a.team !== 'folk' || a.hunted) && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage, x: w.x, y: w.y, knock: w.knock, by: w.owner, kind: w.element, unblockable: w.unblockable });
+          if (a.alive && a.team !== w.team && (a.team !== 'folk' || a.hunted) && inside(w, a.x, a.y, a.r)) world.strike(a, { amount: w.damage * (w.shape === 'pool' && a !== world.hero ? 0.25 : 1), x: w.x, y: w.y, knock: w.knock, by: w.owner, kind: w.element, unblockable: w.unblockable });
         }
       }
       w.land?.(world);
@@ -128,7 +132,7 @@ export function tickHazards(world: World, dt: number): void {
         continue;
       }
       h.hit.add(a.id);
-      world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 3, by: null, kind: 'fire' });
+      world.strike(a, { amount: h.damage, x: h.x, y: h.y, knock: 3, by: null, kind: h.kind === 'ring' && h.look ? 'magic' : 'fire' });
     }
   }
   world.hazards = world.hazards.filter((h) => (h.kind === 'patch' || h.kind === 'beam' || h.kind === 'cloud' ? h.left > 0 : h.kind === 'ring' ? h.r < h.reach : h.went < h.reach));

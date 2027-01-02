@@ -488,6 +488,66 @@ const THEMES = {
     step(t, 8, 0.55);
     b.finish('athanor', { room: 0.5, loud: -19 });
   },
+  /** Lady Quillamere receives: a waltz for guests. The second time round something under the water dances along. */
+  stillmere() {
+    const E = 0.215;
+    const BAR = E * 6;
+    const b = new Band(0.1 + BAR * 48 + 0.1, 71, 440);
+    const song = tune('e4 c1 d1 | e2 d2 c2 | b4 g1 a1 | b6 | c4 b1 a1 | d2 c2 b2 | a3 b1 c1 d1 | e6');
+    const song2 = tune('A4 g1 f1 | e2 f2 g2 | f4 e1 d1 | e6 | d4 c1 b1 | c2 d2 e2 | d2 b2 g2 | a6');
+    const under = ['Am', 'C', 'G', 'Em', 'F', 'G', 'Am', 'E'];
+    const under2 = ['F', 'C', 'Dm', 'Am', 'G', 'C', 'G', 'Am'];
+    /** One, and two small steps after it. */
+    const waltz = (list, at, loud) => list.forEach((k, i) => {
+      const c = CHORDS[k];
+      b.pluck('harp', c[0] - 24, at + i * BAR, loud * 1.1, -0.2);
+      for (const q of [2, 4]) for (const n of c) b.pluck('lyre', n - 12, at + i * BAR + q * E, loud * 0.5, 0.25);
+    });
+    let t = 0.1;
+    waltz(under, t, 0.75);
+    b.blow('flute', song, t, E, 0.75, 0.2);
+    t += BAR * 8;
+    waltz(under2, t, 0.75);
+    b.blow('flute', song2, t, E, 0.75, 0.2);
+    under2.forEach((k, i) => b.strings(CHORDS[k], t + i * BAR, BAR, 0.7, 0.08));
+    t += BAR * 8;
+    waltz(under, t, 0.85);
+    b.fiddle(song, t, E, 0.7, -0.3);
+    b.blow('ocarina', song, t + E * 0.1, E, 0.5, 0.35);
+    under.forEach((k, i) => {
+      b.strings(CHORDS[k], t + i * BAR, BAR, 1, 0.1);
+      b.war(t + i * BAR, 0.5, 1.2);
+    });
+    t += BAR * 8;
+    waltz(under2, t, 0.85);
+    b.fiddle(song2, t, E, 0.75, -0.3);
+    under2.forEach((k, i) => {
+      b.strings(CHORDS[k], t + i * BAR, BAR, 1.1, 0.1);
+      b.choir(CHORDS[k], t + i * BAR, BAR, 0.5, 'a', 0, 2, 0.3);
+      b.war(t + i * BAR, 0.65, 1.1);
+    });
+    t += BAR * 8;
+    // The same tune, half a tone beside itself
+    waltz(under, t, 0.8);
+    b.fiddle(song, t, E, 0.85, -0.3);
+    b.blow('ocarina', song.map(([n, l]) => [n === null ? n : n + 1, l]), t + E * 0.16, E, 0.4, 0.45);
+    b.drones(t, BAR * 16, 0.5, 2);
+    under.forEach((k, i) => {
+      b.strings(CHORDS[k].map((n) => n - 12), t + i * BAR, BAR, 1.3, 0.12);
+      b.choir(CHORDS[k], t + i * BAR, BAR, 0.75, 'a', -12, 3, 0.2);
+      for (const [q, l] of [[0, 1], [2, 0.5], [4, 0.6]]) b.war(t + i * BAR + q * E, l, q ? 1.3 : 0.9);
+    });
+    t += BAR * 8;
+    waltz(under2, t, 0.8);
+    b.fiddle(song2, t, E, 0.9, -0.3);
+    b.blow('flute', song2.map(([n, l]) => [n === null ? n : n + 12, l]), t, E, 0.45, 0.4);
+    under2.forEach((k, i) => {
+      b.strings(CHORDS[k], t + i * BAR, BAR, 1.4, 0.12);
+      b.choir(CHORDS[k], t + i * BAR, BAR, 0.8, 'a', -12, 3, 0.2);
+      for (const [q, l] of [[0, 1.1], [2, 0.55], [4, 0.65], [5, 0.4]]) b.war(t + i * BAR + q * E, l, q ? 1.3 : 0.9);
+    });
+    b.finish('stillmere', { room: 0.6, loud: -18 });
+  },
   /** The road through the lost country: eyes everywhere, and no time to rest. */
   road() {
     const E = 0.29;

@@ -165,6 +165,13 @@ export const THEMES: Record<string, Theme> = {
     wallHeight: 40,
     open: true, wild: true, cliff: true,
   },
+  /** A bowl of black rock with fire in its cracks. */
+  crater: {
+    slabs: [0x5e5258, 0x6a5a5e, 0x524850], joint: 0x1c1216, brick: 0x6a4444, wall: 0x4c3c44, ledge: 0x7a6468, top: 0x1c1418,
+    ambient: [0.66, 0.46, 0.46],
+    wallHeight: 54,
+    open: true, wild: true, cliff: true, ash: true,
+  },
   /** Grey stone, snow, and one road. */
   pass: {
     slabs: [0x9a98a8, 0xa6a4b2, 0x8a8898], joint: 0x4a4858, brick: 0x6a6878, wall: 0x6e6c80, ledge: 0xa8a8bc, top: 0xc8d0e0,

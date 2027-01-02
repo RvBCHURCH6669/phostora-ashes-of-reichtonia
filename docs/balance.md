@@ -138,3 +138,35 @@ The sum of all bonuses of a piece, made by hand and found (average of forty):
 
 What goes into a piece is worth about two thirds of what a smith asks for it. Selling what was gathered brings one to eleven coins for each place.
 
+## The three world bosses (Round 8)
+
+Measured with automatic players who fight the real fight in the real arena, with Decimus and Ewan beside them: `LAIRS=1 npx vitest run
+tests/lairs.test.ts`. "Good" reacts after 0.22 seconds and hardly ever makes a mistake, "normal" after 0.36, "new" after 0.6 and drinks too late.
+Gear tier 4 is legendary, tier 3 masterwork. Difficulty normal.
+
+| Boss | Player | Level, gear | Result | Time | Damage taken (health) | Potions |
+| --- | --- | --- | --- | --- | --- | --- |
+| Demon Lord, 60000 | Fighter, good | 25, tier 4 | wins | 3:57 | 584 (1214) | 0 |
+|  | Ranger, good | 25, tier 4 | wins | 3:37 | 1328 (998) | 0 |
+|  | Wizard, good | 25, tier 4 | wins | 6:18 | 911 (885) | 1 |
+|  | Fighter, normal | 25, tier 4 | wins | 3:50 | 1431 (1214) | 2 |
+|  | Rogue, new | 25, tier 4 | wins | 3:03 | 3787 (975) | 1 |
+|  | Fighter, good | 20, tier 3 | wins | 6:03 | 1306 (642) | 3 |
+|  | Fighter, good | 18, tier 3 | wins | 5:59 | 1704 (599) | 4 |
+| Fallen Angel, 41000 | Fighter, good | 25, tier 4 | wins | 5:52 | 276 (1214) | 0 |
+|  | Ranger, good | 25, tier 4 | wins | 3:11 | 250 (998) | 0 |
+|  | Fighter, normal | 25, tier 4 | wins | 5:09 | 784 (1214) | 1 |
+|  | Wizard, good | 25, tier 4 | wins | 5:26 | 940 (885) | 2 |
+|  | Rogue, new | 25, tier 4 | falls, 13% left | 3:06 | 5826 (975) | 9 |
+|  | Fighter, good | 20, tier 3 | wins | 9:00 | 720 (642) | 2 |
+|  | Fighter, good | 18, tier 3 | wins | 8:47 | 909 (599) | 3 |
+| Quillamere, 70000 | Fighter, good | 25, tier 4 | wins | 3:27 | 889 (1214) | 1 |
+|  | Ranger, good | 25, tier 4 | wins | 3:26 | 896 (998) | 1 |
+|  | Wizard, good | 25, tier 4 | wins | 6:37 | 1804 (885) | 4 |
+|  | Fighter, normal | 25, tier 4 | wins | 3:25 | 1226 (1214) | 2 |
+|  | Rogue, new | 25, tier 4 | wins | 3:02 | 3293 (975) | 1 |
+|  | Fighter, good | 20, tier 3 | wins | 5:31 | 1860 (642) | 6 |
+|  | Fighter, good | 18, tier 3 | wins | 5:33 | 2435 (599) | 7 |
+
+Wizards take longer because the automatic player uses only part of their spells. Where to turn the screws: `power` in `data/bosses.json` for every
+blow, `health` in `data/enemies.csv`.

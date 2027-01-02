@@ -204,6 +204,9 @@ export class View {
         }
         if (!e.up) for (let i = 0; i < 4; i++) P.burst(2, e.x + (Math.random() - 0.5) * e.r * 1.6, e.y + (Math.random() - 0.5) * e.r * 1.3, 0.05, 1, { ...DUST, life: 0.4, alpha: 0.4 });
         return;
+      case 'mote':
+        P.add({ x: e.x, y: e.y, z: 0.3 + Math.random() * 2.6, vx: wind.way * 0.3 + (Math.random() - 0.5) * 0.4, vy: 0, vz: 0.16 + Math.random() * 0.3, tint: e.tint, tint2: e.tint, glow: true, life: 1.8 + Math.random() * 1.6, size: Math.random() > 0.8 ? 1.6 : 1 });
+        return;
       case 'splash': {
         const k = e.power;
         P.burst(Math.round(5 + k * 5), e.x, e.y, 0.1, 1.2 + k, { tint: 0xe8f6ff, tint2: 0x7ab0cc, fall: 9, vz: 2 + k, life: 0.4, size: 1 });
@@ -505,7 +508,7 @@ export class View {
     const p = toFloor(a.x, a.y);
     const wide = ((a.r + a.length * 0.4 + 0.35) * 2 * PPM) / this.art.ring.width;
     this.glow.draw(this.art.ring, p.x, p.y, { sx: wide, sy: wide * SQUASH, tint: 0xffe08a, alpha: 0.85, z: FLOOR_GLOW });
-    const y = Math.round(p.y - (a.boss ? 92 : a.length > 0 ? 34 : a.r * 62 + 22) - Math.abs(Math.sin(this.time * 4)) * 3);
+    const y = Math.round(p.y - (a.boss ? (a.length ? 92 : (this.figures[a.figure]?.def.oy ?? 115) * 0.8) : a.length > 0 ? 34 : a.r * 62 + 22) - Math.abs(Math.sin(this.time * 4)) * 3);
     this.labels.draw((this.eye ??= rows(['k.......k', 'kyk...kyk', '.kyk.kyk.', '..kykyk..', '...kyk...', '....k....'], { k: 0x1c0c14, y: 0xffd24a })), Math.round(p.x), y, { sx: 1.2, sy: 1.2 });
   }
   private eye: Texture | null = null;
@@ -725,6 +728,7 @@ export class View {
     this.scenery.draw(this.time, this.sorted, this.glow, this.lights, world.hero);
     this.drawHorde(world);
     this.drawClouds(dt);
+    this.drawPads(world);
     this.drawFloor(world, dt);
     this.drawHazards(world);
     this.big = world.actors.filter((a) => a.alive && a.r > 0.7).map((a) => {
@@ -810,6 +814,8 @@ export class View {
       const k = Math.min(0.44, 6.5 / Math.max(1, Math.hypot(dx, dy)));
       x += dx * k;
       y += dy * k;
+      // Somebody tall has a head as well. It may be seen as long as the hero stays in the picture
+      if (!boss.length) y = Math.min(y, Math.max(y - clamp(-dy / 6, 0, 1) * 3, h.y - (this.stage.viewH / 2 / (PPM * SQUASH) - 2)));
     }
     if (world.wallTop) y += 2;
     const p = toPicture(x, y, 0.8 + (!at && (h.riding || world.wallTop) ? h.z : at && world.wallTop ? Math.max(0, world.map.rise(at.x, at.y, 9)) : 0));
@@ -859,6 +865,15 @@ export class View {
       l.clear();
     }
     this.painted = busy;
+    this.veil = world.veil;
+    if (world.ring && !this.film) {
+      const q = world.ring;
+      const p = toFloor(q.x, q.y);
+      const beat = 0.5 + 0.5 * Math.sin(this.time * 2.4);
+      g.ellipse(p.x, p.y, q.rx * PPM, q.ry * PPM * SQUASH).stroke({ width: 5, color: 0x120a10, alpha: 0.35 });
+      g.ellipse(p.x, p.y, q.rx * PPM, q.ry * PPM * SQUASH).stroke({ width: 1.8, color: q.tint, alpha: 0.45 + 0.25 * beat });
+      l.ellipse(p.x, p.y, q.rx * PPM, q.ry * PPM * SQUASH).stroke({ width: 6, color: q.tint, alpha: 0.35 });
+    }
     if (!this.film) for (const w of world.warnings) {
       this.drawWarning(w, g, l);
       if (w.owner && bosses[w.owner.kind]?.loud) this.drawLoud(w, g, l);
@@ -932,16 +947,51 @@ export class View {
     g.poly(flat).stroke(line);
     l.poly(flat).fill({ color: 0xffd0d4, alpha: 0.5 * seen });
   }
+  /** The leaves of the pool. They lie in the water until something makes them rise. */
+  private drawPads(world: World): void {
+    const f = this.figures.lily_pad;
+    if (!f) return void (world.pads.length && this.missing('lily_pad'));
+    for (const d of world.pads) {
+      const p = toPicture(d.x, d.y, d.up * 0.16);
+      if (!this.stage.sees(p.x, p.y, 40)) continue;
+      const o = { ax: f.def.ox / f.def.w, ay: f.def.oy / f.def.h, sx: (d.r / 1.25) * (0.9 + 0.1 * d.up), sy: (d.r / 1.25) * (0.9 + 0.1 * d.up) };
+      const [x, y] = [Math.round(p.x), Math.round(p.y)];
+      const now = f.at(d.up > 0.5 ? 'up' : 'idle', DOWN, this.time + d.x);
+      this.floor.draw(now.body, x, y, { ...o, alpha: 0.72 + 0.28 * d.up });
+      if (d.up > 0.1) {
+        this.glow.draw(this.art.light, x, y, { sx: 0.95 * d.r, sy: 0.6 * d.r, tint: 0xd8ffb0, alpha: 0.42 * d.up * (0.8 + 0.2 * Math.sin(this.time * 5)), z: FLOOR_GLOW });
+        this.scenery.drawLight({ x: d.x, y: d.y, z: 0.4, r: 3.4, colour: 0xd0f0a0, power: 0.7 * d.up, flicker: 0 }, this.time, this.lights);
+      }
+    }
+  }
   private drawWarning(w: Warning, g: Graphics, l: Graphics): void {
     const k = clamp(w.time / w.windup, 0, 1);
     const landed = w.time >= w.windup;
-    const seen = clamp(w.time / 0.18, 0, 1) * (landed ? Math.max(0, 1 - (w.time - w.windup) / Math.max(0.01, w.linger)) : 1);
+    // Behind a curtain of rain the ground says only half of it, and says it more clearly toward the end
+    const veil = w.shape === 'pool' ? 1 : 1 - this.veil * (landed ? 0 : 0.72 - 0.34 * k);
+    const seen = veil * clamp(w.time / 0.18, 0, 1) * (landed ? Math.max(0, 1 - (w.time - w.windup) / Math.max(0.01, w.linger)) : 1);
     const pulse = 0.5 + 0.5 * Math.sin(w.time * 16);
     const fill = { color: 0xd6103c, alpha: (0.42 + 0.14 * pulse) * seen };
     const hot = { color: landed ? 0xff6a6a : 0xff2850, alpha: 0.72 * seen };
     const edge = { width: 1.6, color: 0xffd2d8, alpha: 0.95 * seen };
     const lit = { color: 0xffc0c8, alpha: 0.62 * seen };
     const p = toFloor(w.x, w.y);
+    if (w.shape === 'pool') {
+      // All of the water, but for the leaves that have come up
+      const [rx, ry] = [w.r * PPM, w.width * PPM * SQUASH];
+      g.ellipse(p.x, p.y, rx, ry).fill({ ...fill, alpha: fill.alpha * 0.8 });
+      g.ellipse(p.x, p.y, rx * k, ry * k).fill({ ...hot, alpha: hot.alpha * 0.55 });
+      g.ellipse(p.x, p.y, rx, ry).stroke({ ...edge, width: 2.4 });
+      l.ellipse(p.x, p.y, rx, ry).fill({ ...lit, alpha: 0.4 * seen });
+      if (!landed) for (const q of w.safe ?? []) {
+        const o = toFloor(q.x, q.y);
+        const r = (q.r + 0.16) * PPM;
+        g.ellipse(o.x, o.y, r, r * SQUASH).fill({ color: 0x4f9a5a, alpha: 0.9 });
+        g.ellipse(o.x, o.y, r + 1.5, (r + 1.5) * SQUASH).stroke({ width: 2.6, color: 0xfff0a0, alpha: 0.6 + 0.4 * pulse });
+        l.ellipse(o.x, o.y, r + 4, (r + 4) * SQUASH).fill({ color: 0xf4ffc8, alpha: 0.9 });
+      }
+      return;
+    }
     if (w.shape === 'circle') {
       const r = w.r * PPM;
       g.ellipse(p.x, p.y, r, r * SQUASH).fill(fill);
@@ -1047,8 +1097,20 @@ export class View {
           spots.push({ x: h.x - Math.sin(h.angle) * d, y: h.y + Math.cos(h.angle) * d });
         }
       }
+      const look = h.kind === 'ring' ? h.look : undefined;
       spots.forEach((s, i) => {
         if (world.map.stopsShots(s.x, s.y)) return;
+        if (look) {
+          // Foam, or music
+          const p = toPicture(s.x, s.y, 0.25 + 0.2 * Math.sin(this.time * 9 + i * 1.3));
+          const song = look === 'song';
+          const tint = song ? (i % 2 ? 0xffb0c8 : 0xffeeb0) : 0xdcf2ff;
+          if (song && i % 3 === 0) this.above.draw(this.art.note, Math.round(p.x), Math.round(p.y - 4), { sx: 1.3, tint });
+          this.glow.draw(this.art.light, p.x, p.y, { sx: song ? 0.2 : 0.16, tint, alpha: song ? 0.8 : 0.65, z: AIR_GLOW });
+          if (!song && i % 2) this.particles.add({ x: s.x, y: s.y, z: 0.2, vz: 1.8 + Math.random(), fall: 9, tint: 0xf0faff, tint2: 0x8ab8cc, life: 0.3, size: 1 });
+          if (i % 6 === 0) this.scenery.drawLight({ x: s.x, y: s.y, z: 0.3, r: 2.6, colour: tint, power: 0.45, flicker: 0 }, this.time, this.lights);
+          return;
+        }
         this.flameAt(s.x, s.y, 'small', i * 5 + h.seed, 0.85 + 0.45 * hash2(i, h.seed));
         if (i % 5 === 0) this.scenery.drawLight({ x: s.x, y: s.y, z: 0.3, r: 2.8, colour: 0xff8a3a, power: 0.55, flicker: 0.6 }, this.time, this.lights);
       });
@@ -1349,8 +1411,8 @@ export class View {
     if (a.bark) {
       // A boss at the top of the screen still speaks below her own health bar
       const words = speech(a.bark.text);
-      const top = this.stage.cam.y - this.stage.viewH / 2 + 30 + words.height;
-      this.labels.draw(words, X, Math.round(Math.max(a.boss || world.torch ? top : top - 24, Y - a.r * 60 - 20)), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
+      const top = this.stage.cam.y - this.stage.viewH / 2 + Math.max(30, this.stage.viewH * 0.14) + words.height;
+      this.labels.draw(words, X, Math.round(Math.max(a.boss || world.torch ? top : top - 24, Y - (a.boss && !a.length ? f.def.oy * 0.8 : a.r * 60) - 20)), { ay: 1, alpha: Math.min(1, a.bark.left * 4) });
     }
   }
 
@@ -1488,6 +1550,17 @@ export class View {
         this.glow.draw(this.art.light, p.x, p.y, { sx: 0.42 * size, tint: 0xff7a24, alpha: 0.5, z: AIR_GLOW });
         this.scenery.drawLight({ x, y, z: 0.7, r: s.big ? 6 : 4.2, colour: 0xff8a3a, power: 0.95, flicker: 0.6 }, this.time, this.lights);
         for (let i = 0; i < (s.big ? 3 : 1); i++) this.particles.add({ ...EMBERS, x: x - s.vx * 0.03, y: y - s.vy * 0.03, z: 0.75, vx: s.vx * 0.12 + (Math.random() - 0.5) * 1.6, vy: s.vy * 0.12 + (Math.random() - 0.5) * 1.6, vz: 0.6 + Math.random(), life: 0.5 });
+      } else if (s.kind === 'feather') {
+        // Black, with one cold edge, so that it can be seen in the dark as well
+        this.above.draw(this.art.arrow, p.x, p.y, { turn, sx: 1.15, sy: 1.9, tint: 0x2a2638 });
+        this.glow.draw(this.art.arrow, p.x, p.y - 1, { turn, sx: 1.1, tint: 0xb49cff, alpha: 0.8, z: AIR_GLOW });
+        this.glow.draw(this.art.light, p.x, p.y, { sx: 0.16, tint: 0x9a6cff, alpha: 0.5, z: AIR_GLOW });
+      } else if (s.kind === 'note') {
+        const tint = Math.round(s.x + s.y) % 2 ? 0xffb8cc : 0xffeeb4;
+        const q = toFloor(x, y, 0.75 + 0.12 * Math.sin(this.time * 8 + s.vx));
+        this.above.draw(this.art.note, Math.round(q.x), Math.round(q.y), { sx: 1.7, tint });
+        this.glow.draw(this.art.light, q.x, q.y, { sx: 0.26, tint, alpha: 0.75, z: AIR_GLOW });
+        this.scenery.drawLight({ x, y, z: 0.6, r: 2.2, colour: tint, power: 0.5, flicker: 0 }, this.time, this.lights);
       } else if (s.kind === 'bolt') {
         const [hot, mid, deep] = ELEMENTS[s.element];
         const size = s.big ? 1.7 : 1.15;
@@ -1546,17 +1619,18 @@ export class View {
     }
   }
 
+  private veil = 0;
   /** How hard it rains right now, also for the ears. */
   rain = 0;
   private readonly rainfall = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), v: 0.8 + Math.random() * 0.5, near: Math.random() > 0.7 }));
   /** Thin slanted lines that fall past the camera, and small rings where they land. */
   private drawRain(world: World, dt: number): void {
-    this.rain = rainOf(world.map.data.id, world.map.data.open === true);
+    this.rain = Math.max(world.veil * 1.3, rainOf(world.map.data.id, world.map.data.open === true));
     if (!this.rain || settings.quality === 'low') return;
     const { cam, viewW, viewH } = this.stage;
     const [w, h] = [viewW + 60, viewH + 40];
     const slant = 0.16 + wind.way * wind.power * 0.2;
-    const n = Math.round(this.rainfall.length * this.rain * (this.lean ? 0.4 : 1));
+    const n = Math.min(this.rainfall.length, Math.round(this.rainfall.length * this.rain * (this.lean ? 0.4 : 1)));
     for (let i = 0; i < n; i++) {
       const d = this.rainfall[i]!;
       d.y += dt * d.v * 2.5;

@@ -1255,5 +1255,8 @@
   "lair.mire_lady.lore": "Lady Quillamere keeps an open house. Her table is laid, her water is warm, and she remembers the name of every guest. She has to. None of them has ever gone home.",
   "lair.mire_lady.ask": "Beyond this line the lady of the house is waiting. She has put on her good collar, and she is so very glad that you came.",
   "lair.mire_lady.hello": "A guest! How lovely. Do mind the lilies.",
-  "map.legend.boss": "World boss"
+  "map.legend.boss": "World boss",
+  "open.area.crater": "The ground is warm, and somebody is sitting on the throne.",
+  "open.area.choir": "No roof and no song. Only the wind, and one who listens.",
+  "open.area.mire": "Warm water, open lilies, and somebody who is glad that you came."
 }

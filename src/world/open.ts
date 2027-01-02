@@ -10,6 +10,26 @@ export interface Exit {
   r: number;
   in: [number, number];
 }
+/** Where a world boss waits. Its fight stands in data/bosses.json. */
+export interface Lair {
+  /** A row of enemies.csv and of bosses.json. */
+  id: string;
+  /** The fighting ground. Nobody leaves it until the fight is over. */
+  ring: { x: number; y: number; rx: number; ry: number };
+  /** Where it waits, and where one comes in. */
+  waits: [number, number];
+  gate: [number, number];
+  /** A sign that says what this is. */
+  sign: [number, number];
+  /** The edge of the ring, and the sparks in the air in each part of the fight. */
+  tint: string;
+  motes: string[];
+  /** The light in each part of the fight: the hour of the day, and how much of it is left. */
+  sky: [number, number][];
+  /** The ring is a pool, and these are its leaves. */
+  pool?: boolean;
+  pads?: [number, number][];
+}
 type Thing = [type: string, x: number, y: number, more?: Record<string, unknown>];
 /** What the open world makes of one map. All of it is in data/open.json. */
 export interface OpenArea {
@@ -40,6 +60,8 @@ export interface OpenArea {
   deep?: { x: number; y: number; rx: number; ry: number; dark: number }[];
   /** Small things that stand there although nobody lives near them. */
   shade?: Thing[];
+  /** One of the three world bosses lives here. */
+  boss?: Lair;
   brooks?: Way[];
   /** By the sea: how far one can walk into the water, and where piers go out (left, top, width, length). */
   wade?: number;

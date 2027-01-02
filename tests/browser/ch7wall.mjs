@@ -22,13 +22,15 @@ await talk(0);
 await g.wait(2700);
 await shot('swig');
 await talk(0);
+// The throw is over in half a second. On a busy computer a picture takes longer than that, so the page itself looks out for it
+await page.evaluate(() => { window.rolled = false; const look = () => { if (window.game.world?.hero.clip === 'roll') window.rolled = true; if (window.game.view?.thrown.length) window.flew = true; if (!window.rolled || !window.flew) requestAnimationFrame(look); }; look(); });
 check('"Save me a drink in Midstad."', said.some((x) => /Save me a drink in Midstad\./.test(x)));
 await g.wait(900);
 await shot('lifted');
-await page.waitForFunction(() => window.game.world.hero.clip === 'roll', null, { timeout: 9000 });
+await page.waitForFunction(() => window.rolled, null, { timeout: 9000 });
 await g.wait(420);
 await shot('thrown');
-await page.waitForFunction(() => window.game.view.thrown.length > 0, null, { timeout: 9000 }).then(() => check('the flask flies after', true), () => check('the flask flies after', false));
+await page.waitForFunction(() => window.flew, null, { timeout: 9000 }).then(() => check('the flask flies after', true), () => check('the flask flies after', false));
 await g.wait(500);
 await shot('flask-flies');
 // ---- What the carts leave behind: the great film

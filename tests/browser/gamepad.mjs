@@ -37,6 +37,8 @@ const seek = async (css, most = 40) => {
 const S = (f) => page.evaluate(`(${f})(window.game, window.game.world?.hero)`);
 
 // ---- Title and creator
+// The first picture of the title takes a moment, and a press of a sixteenth of a second could fall into it
+await g.wait(500);
 await tap('down');
 check('a press turns the game into controller mode', await page.evaluate(() => document.body.classList.contains('usingpad') && window.game.input.device === 'gamepad'));
 for (let i = 0; i < 6 && !/New Game/i.test(await focus()); i++) await tap(i < 3 ? 'up' : 'down');

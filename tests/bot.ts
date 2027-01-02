@@ -41,9 +41,9 @@ export function think(w: World, skill: Skill, home = { x: 23, y: 17 }, reach = 9
     mx += (x / n) * k;
     my += (y / n) * k;
   };
-  const foes = w.foes().filter((a) => !a.shy && !a.untouchable && a.gap(h.x, h.y) < reach).sort((a, b) => a.gap(h.x, h.y) - b.gap(h.x, h.y));
-  const f = foes[0];
   const melee = h.weapon.kind === 'melee';
+  const foes = w.foes().filter((a) => !a.shy && !(melee && a.high && w.foes().length > 1) && !a.untouchable && a.gap(h.x, h.y) < reach).sort((a, b) => a.gap(h.x, h.y) - b.gap(h.x, h.y));
+  const f = foes[0];
   if (f) {
     const gap = f.gap(h.x, h.y);
     if (gap > (melee ? 0.9 : 6)) add(f.x - h.x, f.y - h.y, 1);
@@ -54,6 +54,12 @@ export function think(w: World, skill: Skill, home = { x: 23, y: 17 }, reach = 9
   }
   const careful = (id: number): boolean => ((id * 7919) % 100) / 100 < skill.care;
   const out = (v: Warning): void => {
+    if (v.shape === 'pool') {
+      // To the nearest leaf that has come up
+      const p = [...(v.safe ?? [])].sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0];
+      if (p) add(p.x - h.x, p.y - h.y, 9);
+      return;
+    }
     const c = Math.cos(v.angle);
     const s = Math.sin(v.angle);
     const across = -(h.x - v.x) * s + (h.y - v.y) * c;
@@ -64,7 +70,7 @@ export function think(w: World, skill: Skill, home = { x: 23, y: 17 }, reach = 9
     if (v.time < skill.react || !careful(Math.round(v.x * 100))) continue;
     if (!inside(v, h.x, h.y, h.r + 0.7)) continue;
     out(v);
-    if (inside(v, h.x, h.y, h.r) && v.windup - v.time < 0.3 && v.windup > v.time) dodge = true;
+    if (v.shape !== 'pool' && inside(v, h.x, h.y, h.r) && v.windup - v.time < 0.3 && v.windup > v.time) dodge = true;
   }
   for (const a of foes) if (a.ghost && a.gap(h.x, h.y) < 2.4 && careful(Math.floor(w.time))) dodge = true;
   for (const z of w.hazards) {
@@ -82,6 +88,18 @@ export function think(w: World, skill: Skill, home = { x: 23, y: 17 }, reach = 9
         dodge ||= ahead < 1;
       }
     }
+  }
+  // On a leaf one stays where one is until the water has fallen again
+  const leaf = w.warnings.find((v) => v.shape === 'pool' && v.time < v.windup && v.time > skill.react && careful(Math.round(v.x * 100)));
+  if (leaf && !inside(leaf, h.x, h.y, h.r)) mx = my = 0;
+  // Notes and feathers: a step to the side, if they would hit
+  for (const s of w.shots) {
+    if (s.team !== 'demon' || !careful(Math.floor(w.time * 2))) continue;
+    const [dx, dy] = [h.x - s.x, h.y - s.y];
+    const v = Math.hypot(s.vx, s.vy) || 1;
+    const along = (dx * s.vx + dy * s.vy) / v;
+    const across = (-dx * s.vy + dy * s.vx) / v;
+    if (along > 0 && along < 3.2 && Math.abs(across) < 0.75) add((-s.vy / v) * (across < 0 ? -1 : 1), (s.vx / v) * (across < 0 ? -1 : 1), leaf ? 0 : 2.5);
   }
   if (f && careful(Math.floor(w.time * 1.3))) {
     const P = h.powers;

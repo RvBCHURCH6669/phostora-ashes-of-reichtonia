@@ -61,7 +61,13 @@ export class PadMenu implements PadMenus {
   move(dx: number, dy: number): void {
     const { talk, picker } = this.host;
     if (picker.open) return picker.pad(dx, dy);
-    if (this.host.talking() && !talk.logOpen) return moveFocus(talk.box!, dx, dy);
+    if (this.host.talking() && !talk.logOpen) {
+      // Whoever still pushes the stick from walking must not end up on another button before there is anything to answer
+      const answers = talk.box!.querySelector<HTMLElement>('.tanswer:not(.cannot)');
+      if (!answers) return;
+      if (!document.activeElement?.matches('.tanswer')) return answers.focus();
+      return moveFocus(talk.box!, dx, dy);
+    }
     const layer = this.layer();
     if (!layer) return;
     const now = document.activeElement as HTMLElement | null;
@@ -120,7 +126,9 @@ export class PadMenu implements PadMenus {
       if (b === 'y') talk.openLog();
       else if (b === 'a') {
         const now = document.activeElement as HTMLElement | null;
+        const first = talk.box!.querySelector<HTMLElement>('.tanswer:not(.cannot)');
         if (now?.matches('.tanswer') && talk.box!.contains(now)) now.click();
+        else if (first) first.focus();
         else talk.advance();
       }
       this.settle();

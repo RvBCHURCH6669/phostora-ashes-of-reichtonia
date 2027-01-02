@@ -22,6 +22,7 @@ import { Errands, taskFigures, TASKS } from './errands';
 import { pensOf, residents, Townsfolk, type Resident } from './folk';
 import { Incursion, Threats, type Dangers } from './foes';
 import { Gather, stations } from './gather';
+import { lairOf, waysToLairs } from './lair';
 import { openRules, OpenState } from './state';
 import { WILD, Wildlife } from './wildlife';
 import wildlifeJson from '../../data/wildlife.json';
@@ -42,12 +43,15 @@ const CREW: Record<string, { armed: string; calm: string }> = { decimus: { armed
 
 const wildHere = (area: string): string[] => {
   const o = LANDS[area]!;
-  if (o.kind === 'hall') return [];
+  // No animal stays where one of the three lives
+  if (o.kind === 'hall' || OPEN[area]!.boss) return [];
   if (o.kind === 'city') return wildlifeJson.city;
   return mapData(area, 0, true).theme === 'pass' ? wildlifeJson.snow : WILD.filter((k) => wildlifeJson.kinds[k as 'deer'].where.length);
 };
 const traderFace = (o: Land, kind: Trader[0], who: string | null): string => who ?? folkFigure(o.mix, { smith: 'smith', healer: 'wife', supplies: 'trader', seer: 'granny' }[kind], 0.1, 1);
 
+/** Who has to be drawn before a world boss can get up. */
+const LAIRS: Record<string, string[]> = { lord_risen: ['demon_lord', ...['hell_thrall', 'infernal_hexer'].flatMap((id) => enemies.get(id)!.figures)], black_wing: ['angel_boss'], mire_lady: ['mire_lady', 'mire_lady_dark', 'croaker', 'lily_pad'] };
 const plans = new Map<string, ChapterPlan>();
 /** Every area of the open world as one chapter: who has to be drawn, and what runs there. */
 export function openPlan(area: string): ChapterPlan | undefined {
@@ -63,7 +67,7 @@ export function openPlan(area: string): ChapterPlan | undefined {
   const list = residents(map, o.mix).map((r) => r.figure);
   const plan: ChapterPlan = {
     area, run: roam,
-    cast: [...new Set(['decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'chest', 'chest_open', ...list, ...new Set(nodesOf(map).filter((n) => n.kind !== 'fish').flatMap((n) => [`gn_${n.kind}`, `gn_${n.kind}_0`])), ...figures(foes), ...taskFigures(area), ...wildHere(area), ...pensOf(map).flatMap((p) => p.kinds), ...(map.grow ? ['owl'] : []), ...(area === 'march' ? ['wagon'] : []), ...(o.harbour ? ['sailor'] : []), ...(o.traders ?? []).map(([kind, , who]) => traderFace(o, kind, who)), ...(o.people ?? []).map((p) => p.who), ...(area === 'midstad' ? [...MIDFOLK, ...WATCH, 'highlander_calm', 'highlander_calm_f'] : [])])],
+    cast: [...new Set([...(OPEN[area]!.boss ? LAIRS[OPEN[area]!.boss!.id]! : []), 'decimus_armed', 'decimus_armed_calm', 'ewan', 'ewan_calm', 'chest', 'chest_open', ...list, ...new Set(nodesOf(map).filter((n) => n.kind !== 'fish').flatMap((n) => [`gn_${n.kind}`, `gn_${n.kind}_0`])), ...figures(foes), ...taskFigures(area), ...wildHere(area), ...pensOf(map).flatMap((p) => p.kinds), ...(map.grow ? ['owl'] : []), ...(area === 'march' ? ['wagon'] : []), ...(o.harbour ? ['sailor'] : []), ...(o.traders ?? []).map(([kind, , who]) => traderFace(o, kind, who)), ...(o.people ?? []).map((p) => p.who), ...(area === 'midstad' ? [...MIDFOLK, ...WATCH, 'highlander_calm', 'highlander_calm_f'] : [])])],
     speakers: ['decimus', 'ewan', ...(o.people ?? []).map((p) => p.who)],
     crowd: () => (o.crowd && area !== 'midstad' ? townsfolk(o.crowd) : []),
     /** Demons only come when a rift opens: their pictures are drawn when that is so. */
@@ -185,6 +189,8 @@ export function* roam(s: Story): Script {
     screen.news(t('open.begin'), t('open.begin.line'), true);
   } else screen.news(land.name, t(`open.area.${id}`));
   state.keep(flags);
+  s.meanwhile(waysToLairs(s, state));
+  if (OPEN[id]!.boss) s.meanwhile(lairOf(s, OPEN[id]!.boss!, state, came === 'fight'));
   s.mark('here');
 
   // ---- And on it goes
@@ -210,7 +216,7 @@ export function* roam(s: Story): Script {
     w.quietPlace = land.kind === 'city' || land.kind === 'hall' || !!home;
     if (home && home.name !== near) screen.place(home.name);
     near = home?.name ?? '';
-    for (const e of land.exits) {
+    if (!w.scene && !w.boss()) for (const e of land.exits) {
       const d = Math.hypot(e.at[0] - h.x, e.at[1] - h.y);
       if (d < e.r && armed && !w.scene) {
         leave(e.to, `from:${id}`);
@@ -249,6 +255,8 @@ export function* roam(s: Story): Script {
       if (!state.rift) w.marks = w.marks.filter((m) => m.kind !== 'danger');
     }
     flags.potions = h.potions;
+    state.played += TICK / 60;
+    if (beat % 900 === 0) state.keep(flags);
     yield;
   }
 }

@@ -436,3 +436,30 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 - **Nights of the siege** also have the switch: "Open World" is Midstad with all its rings whole.
 - **The old list of test tools** (F1, or holding the title) is only there with `?debug` in the address or inside an admin session. Before, any
   player could have found it.
+
+### The three world bosses
+- **Where:** each has an arena of its own, behind a way out of an ordinary area. The Burnt Crown (Demon Lord) lies east of the old glen, the
+  Broken Choir (Fallen Angel) above the gate of the pass, Stillmere (Quillamere) north of the ranger's lodge in the valley. Skulls mark them on the
+  map of the world and of the area. A sign and a line across the screen say how dangerous it is.
+- **They wait.** Nothing begins before somebody steps over the line and says yes. Then nobody leaves the ring. Whoever falls gets up in front of
+  the line, and the boss has all its health again.
+- **Companions come along**, and the water of Stillmere hurts them only a quarter as much, because they do not understand lilies.
+- **Away for 20 minutes of play** after a victory. Sleeping or closing the game does not make them come back sooner.
+- **Rewards:** the first time 1000 to 1200 coins, rare goods, three potions and one piece that exists only once. After that about a quarter of
+  the coins and goods. The three pieces carry "(Boss)" behind their name and have a colour of their own. Every class can wear them.
+- **The Demon Lord** comes back stronger: more health, harder blows, and in the third part the ground breaks open in a star around him, twice.
+- **The Fallen Angel** circles in the air, where swords do not reach her and arrows lose most of their force. After every dive and every series of
+  blows she stands on the ground for two to three seconds. That is the moment to strike.
+- **Quillamere, Lady of Stillmere,** is an original character: an elegant noblewoman of a frog people with green skin, golden hair in large waves,
+  a tiara with irises, large gold eyes with level pupils, rosy cheeks, small sparkling stones on the bodice, a pale yellow gown with a train, and a
+  pink sash whose ribbon is also her whip. She is polite, cheerful and delighted
+  that somebody came, and none of her guests has ever gone home. What one has to learn about her: when she sings her great song the whole
+  pool rises, and only the lilies that have opened are safe. In the last part she closes one of them again while she sings, the rain hides half of
+  what the ground says, the light goes out, and the smile goes on past where a smile should end.
+- **Not as a seductress.** The prompt asked for lust as her theme. I built the charm and the threat out of hospitality instead. From the pictures that
+  came along I only took general things and made them my own: the soft light, the yellow gown and the irises, large waves with a fringe, long
+  lashes, a blush, stones that sparkle, a hand on the hip. No face, no figure and no drawing was copied, and nothing came from the photos in
+  lingerie or without clothes.
+- **Her music** is a waltz of her own (`stillmere`). The Demon Lord has `horde`, the Angel the lament for Fergus.
+- **How hard they are:** `power` in `data/bosses.json` multiplies every blow of a boss, health stands in `data/enemies.csv`. The numbers are in
+  `docs/balance.md`.

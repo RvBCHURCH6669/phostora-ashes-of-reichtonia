@@ -17,6 +17,8 @@
     "dawn": { "tint": [1.03, 0.95, 0.83], "shadow": "#141618", "deep": 0.28, "haze": "#7c6648", "thick": 0.1, "sat": 0.64, "warm": 1.12, "hard": 1.08, "edge": 0.54 },
     "hearth": { "tint": [0.97, 0.91, 0.81], "shadow": "#11120c", "deep": 0.32, "haze": "#352f22", "thick": 0.06, "sat": 0.58, "warm": 1.1, "hard": 1.1, "edge": 0.68 },
     "free": { "tint": [1.01, 1, 0.96], "shadow": "#121a18", "deep": 0.2, "haze": "#7a8272", "thick": 0.04, "sat": 0.86, "warm": 1.02, "hard": 1.03, "edge": 0.36 },
+    "pool": { "tint": [1.05, 1.02, 0.92], "shadow": "#14261e", "deep": 0.2, "haze": "#c8c890", "thick": 0.09, "sat": 0.98, "warm": 1, "hard": 1.02, "edge": 0.4 },
+    "drowned": { "tint": [0.72, 0.86, 0.98], "shadow": "#050c14", "deep": 0.5, "haze": "#1e3440", "thick": 0.12, "sat": 0.46, "warm": 1, "hard": 1.14, "edge": 0.8 },
     "forest": { "tint": [0.97, 1.01, 0.95], "shadow": "#0d1812", "deep": 0.34, "haze": "#4e5f50", "thick": 0.07, "sat": 0.78, "warm": 1.06, "hard": 1.04, "edge": 0.48 }
   },
   "areas": {
@@ -39,6 +41,6 @@
     "old_road": ["dusk", "siege"]
   },
   "rain": { "note": "How hard it rains, from 0 to 1, in the time of the war. Nobody gets wet on low graphics.", "midstad": 0.55, "the_crossing": 0.4 },
-  "open": { "default": ["free", "nightsea"], "old_road": ["forest", "nightsea"], "pass": ["cold", "siege"], "athanor_hall": ["council"], "midstad_hall": ["hearth"] },
+  "open": { "default": ["free", "nightsea"], "crater": ["burning", "siege"], "choir": ["cold", "siege"], "mire": ["pool", "drowned"], "old_road": ["forest", "nightsea"], "pass": ["cold", "siege"], "athanor_hall": ["council"], "midstad_hall": ["hearth"] },
   "hours": { "note": "Between these hours the mood of the morning wins where the sun moves: from, full, until.", "dawn": [0.2, 0.27, 0.36] }
 }

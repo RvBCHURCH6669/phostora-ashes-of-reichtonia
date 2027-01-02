@@ -158,6 +158,7 @@
       "volume": 0.78,
       "fade": 0.8
     },
+    "stillmere": { "files": ["private/stillmere.m4a", "stillmere.m4a", "night50.m4a"], "volume": 0.66, "fade": 1.4 },
     "pincer": {
       "files": [
         "private/pincer.m4a",
@@ -306,6 +307,12 @@
       "calm": "midstad",
       "fight": "fight"
     },
+    "open_crater": { "calm": "night35", "fight": "fight" },
+    "open_choir": { "calm": "flask", "fight": "fight" },
+    "open_mire": { "calm": "athanor", "fight": "fight" },
+    "boss_lord_risen": { "calm": "horde" },
+    "boss_black_wing": { "calm": "last_stand" },
+    "boss_mire_lady": { "calm": "stillmere" },
     "open_midstad_hall": {
       "calm": "brandari",
       "fight": "fight"

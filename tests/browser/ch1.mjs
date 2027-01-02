@@ -51,11 +51,12 @@ await talk(0);
 check('the others are free', await S('(G) => G.director.flags.freed === true && G.director.flags.kindness >= 1'), await S('(G) => JSON.stringify(G.director.flags)'));
 await shot('freed');
 await route([{ x: 30, y: 12.6 }]);
-await S('(G, w, h) => (window.hpBefore = h.hp)');
+// A good shield may stop every single blow. What counts is that they come
+await S('(G, w, h) => { window.blows = 0; const old = w.emit.bind(w); w.emit = (e) => { if ((e.type === "hit" && e.target === h) || (e.type === "block" && e.actor === h) || (e.type === "miss" && e.actor === h)) window.blows++; old(e); }; }');
 await route([{ x: 35.4, y: 12.6 }]);
 await fast(1); await g.wait(500); await shot('guardroom'); await fast(3);
 await page.waitForFunction(() => window.game.world.foes().length === 0, null, { timeout: 20000 }).catch(() => check('the guardroom is won', false));
-check('four tough imps leave a mark', await S('(G, w, h) => h.hp < h.maxHp || h.potions < 4'), await S('(G, w, h) => `${Math.round(h.hp)} of ${h.maxHp}`'));
+check('four tough imps strike at the hero, and not only once', await S('() => window.blows > 1'), await S('(G, w, h) => `${window.blows} blows, ${Math.round(h.hp)} of ${h.maxHp} health`'));
 await route([{ x: 38.4, y: 13 }, { x: 40, y: 15.6 }, { x: 40, y: 20.5 }]);
 await talk(0);
 await g.wait(700);

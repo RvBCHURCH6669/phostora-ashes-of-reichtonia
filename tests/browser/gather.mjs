@@ -36,6 +36,8 @@ if (part === 'nodes') {
       const n = await stand(kind);
       if (!n) { check(`${area}: there is ${kind}`, false); continue; }
       await g.wait(500);
+      // Some of it lies beside a den. Nobody works while the beast that was just sent away still counts as a fight
+      await page.waitForFunction(() => window.game.world.calm > 1, null, { timeout: 8000 });
       const label = await S('(G, w) => w.use?.label ?? ""');
       const before = await S('(G, w, h) => [...h.pack.goods.values()].reduce((a, b) => a + b, 0)');
       await use();

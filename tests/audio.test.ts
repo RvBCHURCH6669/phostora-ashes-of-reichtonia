@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import audio from '../data/audio.json';
+import { bosses } from '../src/core/data';
 import { mapData } from '../src/world/maps';
 
 /** Only what lies directly in the music folder is on GitHub. */
@@ -10,7 +11,9 @@ describe('music list', () => {
   it('gives every place a track that exists', () => {
     for (const [scene, music] of Object.entries(audio.scenes)) {
       for (const track of Object.values(music)) expect([scene, track in tracks]).toEqual([scene, true]);
-      if (!['title', 'farewell', 'empire', 'last_stand', 'horde', 'flask', 'midstad_reveal', 'midstad_siege', 'night35', 'night50', 'dawn', 'pincer', 'credits'].includes(scene)) expect(mapData(scene.replace(/^open_/, '')).id).toBe(scene.replace(/^open_/, ''));
+      // The fights with the world bosses have music of their own
+      if (scene.startsWith('boss_')) expect(bosses[scene.slice(5)], scene).toBeTruthy();
+      else if (!['title', 'farewell', 'empire', 'last_stand', 'horde', 'flask', 'midstad_reveal', 'midstad_siege', 'night35', 'night50', 'dawn', 'pincer', 'credits'].includes(scene)) expect(mapData(scene.replace(/^open_/, '')).id).toBe(scene.replace(/^open_/, ''));
     }
   });
   it('plays the recordings Nick gave, also in the public version', () => {

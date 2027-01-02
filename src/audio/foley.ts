@@ -3,7 +3,7 @@ import { ownSound } from './chime';
 
 /** What is under somebody's feet. */
 export type Ground = 'stone' | 'grass' | 'wood' | 'sand' | 'snow' | 'water' | 'earth';
-export type Noise = 'step' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'block' | 'parry' | 'roll' | 'bow' | 'bolt' | 'fire' | 'blast' | 'death' | 'coin' | 'pickup' | 'potion' | 'level' | 'quest' | 'door' | 'heal' | 'stomp' | 'splash' | 'chop' | 'mine' | 'pluck' | 'reel' | 'craft' | 'spell' | 'growl' | 'crumble' | 'danger';
+export type Noise = 'sing' | 'step' | 'swing' | 'heavy' | 'hit' | 'crit' | 'hurt' | 'block' | 'parry' | 'roll' | 'bow' | 'bolt' | 'fire' | 'blast' | 'death' | 'coin' | 'pickup' | 'potion' | 'level' | 'quest' | 'door' | 'heal' | 'stomp' | 'splash' | 'chop' | 'mine' | 'pluck' | 'reel' | 'craft' | 'spell' | 'growl' | 'crumble' | 'danger';
 
 /** How each ground answers to a foot: the height of the noise, how long it lasts, how loud, and a low thud below it. */
 const FEET: Record<Ground, { hz: number; q: number; long: number; loud: number; low: number }> = {
@@ -119,6 +119,12 @@ export class Foley {
         if (ground === 'snow' || ground === 'sand') air(0.05, f.long, f.loud * 0.2, f.hz * 1.3, f.hz * 0.8, 'bandpass', f.q);
         if (ground === 'water') tone(0.02, 0.12, 0.08, any(420, 640), any(700, 1000));
         return;
+      }
+      case 'sing': {
+        // One breath of her song: a third, a fifth, and something that is not quite either
+        const root = [392, 440, 523.3, 587.3][Math.floor(Math.random() * 4)]!;
+        for (const [i, k] of [1, 1.2, 1.498].entries()) tone(i * 0.07, 0.9 - i * 0.12, 0.13 * power, root * k, root * k * 0.985, 'sine', 0.06);
+        return air(0, 0.5, 0.04 * power, root * 2, root * 2.6, 'bandpass', 6, 0.1);
       }
       case 'swing':
         return air(0, 0.15, 0.34 * power, any(700, 900), any(2200, 2900), 'bandpass', 1.1, 0.06);

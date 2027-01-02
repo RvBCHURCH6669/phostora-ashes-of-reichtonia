@@ -30,6 +30,8 @@ export interface AtlasRegion {
   x?: number;
   y?: number;
   areas: string[];
+  /** A world boss lives here. Everybody has heard of it, so it is on the map before anybody has been there. */
+  lair?: string;
 }
 export const atlas = atlasJson as unknown as { seas: Label[]; lands: Label[]; mist: (Label & { rx: number; ry: number })[]; whirls: [number, number][]; places: AtlasPlace[]; routes: Record<string, string>; regions: AtlasRegion[] };
 interface Label {
@@ -131,6 +133,13 @@ export function sign(g: CanvasRenderingContext2D, kind: string, x: number, y: nu
       break;
     case 'exit':
       g.moveTo(-8, -4); g.lineTo(1, -4); g.lineTo(1, -9); g.lineTo(9, 0); g.lineTo(1, 9); g.lineTo(1, 4); g.lineTo(-8, 4); g.closePath(); fill('#7ac0f0');
+      break;
+    case 'boss':
+      // A skull with horns
+      g.moveTo(-6, -3); g.quadraticCurveTo(-12, -6, -10, -12); g.quadraticCurveTo(-7, -8, -3, -8); g.lineTo(3, -8); g.quadraticCurveTo(7, -8, 10, -12); g.quadraticCurveTo(12, -6, 6, -3); g.closePath(); fill('#5a2a24');
+      g.beginPath(); g.arc(0, -1, 7.4, Math.PI * 0.9, Math.PI * 2.1); g.lineTo(4, 5); g.lineTo(4, 9); g.lineTo(-4, 9); g.lineTo(-4, 5); g.closePath(); fill('#f0e6d0');
+      g.fillStyle = '#c01c1c'; g.beginPath(); g.arc(-3, 0, 2.1, 0, 7); g.arc(3, 0, 2.1, 0, 7); g.fill();
+      g.fillStyle = '#2c1710'; g.fillRect(-2.6, 5.4, 1.2, 3.2); g.fillRect(-0.6, 5.4, 1.2, 3.2); g.fillRect(1.4, 5.4, 1.2, 3.2);
       break;
     case 'pin':
       g.moveTo(0, 10); g.lineTo(-5.5, -1); g.arc(0, -4, 6.2, Math.PI * 0.85, Math.PI * 0.15); g.closePath(); fill('#e03a4a');
@@ -464,7 +473,7 @@ export class MapScreen {
   }
   private legend(): HTMLElement {
     const box = h('div', { class: 'maplegend' }, h('b', {}, t('map.legend')));
-    for (const k of ['stone', 'village', 'shop', 'quest', 'quest_end', 'rescue', 'camp', 'shrine', 'tower', 'gate', 'exit', 'danger', 'goal', 'pin']) {
+    for (const k of ['stone', 'village', 'shop', 'quest', 'quest_end', 'rescue', 'camp', 'shrine', 'tower', 'gate', 'exit', 'boss', 'danger', 'goal', 'pin']) {
       const c = h('canvas', {});
       c.width = c.height = 52;
       const g = c.getContext('2d')!;
@@ -555,7 +564,13 @@ export class MapScreen {
         g.lineWidth = 2;
         g.strokeStyle = '#2c1710';
         g.stroke();
-        if (on) words(g, placeOf(r)?.name ?? r.name ?? '', p.x, p.y - 20, 17);
+        if (on && !r.lair) words(g, placeOf(r)?.name ?? r.name ?? '', p.x, p.y - 20, 17);
+      }
+      // The three of whom everybody has heard
+      if (host.world.map.data.open) for (const r of atlas.regions.filter((q) => q.lair)) {
+        const p = at(r);
+        sign(g, 'boss', p.x, p.y, 1.25);
+        words(g, r.name ?? '', p.x, p.y + 19, 13, 0, '#7a1c14');
       }
     };
     this.el.replaceChildren(

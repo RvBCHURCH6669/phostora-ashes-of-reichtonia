@@ -1726,7 +1726,7 @@ export class Game {
       case 'danger': return this.hear('danger', e.actor.x, e.actor.y, e.actor.boss ? 1 : 0.6);
       case 'ward': return this.hear('block', e.actor.x, e.actor.y, 0.5);
       case 'roll': return this.hear('roll', e.actor.x, e.actor.y);
-      case 'shoot': return this.hear(e.kind === 'arrow' ? 'bow' : e.kind === 'fire' ? 'fire' : 'bolt', e.x, e.y);
+      case 'shoot': return this.hear(e.kind === 'note' ? 'sing' : e.kind === 'feather' ? 'heavy' : e.kind === 'arrow' ? 'bow' : e.kind === 'fire' ? 'fire' : 'bolt', e.x, e.y);
       case 'spell': return this.hear('spell', e.x, e.y);
       case 'blast': return this.hear('blast', e.x, e.y, e.big ? 1.4 : 0.8);
       case 'burst': return this.hear('blast', e.x, e.y, 0.7);

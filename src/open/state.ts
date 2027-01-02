@@ -28,6 +28,10 @@ export class OpenState {
   nextRift = openJson.rift.every[0]!;
   /** How many rifts were closed. */
   closed = 0;
+  /** Minutes of play since the war was over. Sleeping does not make them go faster. */
+  played = 0;
+  /** The world bosses: when each of them fell the last time, in minutes of play, how often, and the quickest fight in seconds. */
+  fell: Record<string, { at: number; n: number; best: number }> = {};
   /** Who walks with the hero. */
   crew: string[] = ['decimus', 'ewan'];
 
@@ -41,6 +45,8 @@ export class OpenState {
       if (d.tasks && typeof d.tasks === 'object') o.tasks = d.tasks;
       if (d.gone && typeof d.gone === 'object') o.gone = d.gone;
       if (d.rift && typeof d.rift === 'object') o.rift = d.rift;
+      if (typeof d.played === 'number') o.played = d.played;
+      if (d.fell && typeof d.fell === 'object') o.fell = d.fell;
       if (Array.isArray(d.crew)) o.crew = d.crew.map(String);
     } catch {
       // A damaged line is worth less than the journey: the world begins anew
@@ -48,8 +54,8 @@ export class OpenState {
     return o;
   }
   keep(flags: Flags): void {
-    const { days, tasks, gone, rift, nextRift, closed, crew } = this;
-    flags.world = JSON.stringify({ days, tasks, gone, rift, nextRift, closed, crew });
+    const { days, tasks, gone, rift, nextRift, closed, crew, fell } = this;
+    flags.world = JSON.stringify({ days, tasks, gone, rift, nextRift, closed, crew, fell, played: Math.round(this.played * 100) / 100 });
   }
 }
 export const openRules = openJson;

@@ -34,6 +34,7 @@ Public since 31 December 2026, on Nick's word that all of them are for public us
 | `night50` | Night 50 | dark, a heart that beats faster, then the horn |
 | `dawn` | The charge at dawn | horns and pipes, the theme in major |
 | `pincer` | The film of the last morning | cut to its pictures: low voices, the whole army, the charge, one breath, the mountain, both tunes at once, and the pipes when the gate opens |
+| `stillmere` | The fight with Lady Quillamere | a waltz with harp, lyre and flute. The second time round drums and a low choir dance along, half a tone beside it |
 | `credits` | The end of what is built so far | the theme once through every instrument |
 
 While people talk the music goes down to 42 percent (`duck` in `data/audio.json`). Changes fade into each other; the

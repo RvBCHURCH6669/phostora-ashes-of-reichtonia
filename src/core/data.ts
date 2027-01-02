@@ -137,6 +137,8 @@ export interface GearData extends Tags {
   name: string;
   slot: GearSlot;
   rarity: Rarity;
+  /** Taken from one of the three world bosses. There is only one of it, and its name says so. */
+  boss?: boolean;
   /** "any", or the weapon its owner must use. */
   fits: string;
   picture: string;
@@ -238,6 +240,19 @@ export interface BossPhase {
   guard?: { goal: string; pause: number; attacks: string[]; summon: { id: string; count: number }[] };
   /** The place turns red and the boss stops holding back. */
   fury?: boolean;
+  /** The light does not turn red. It goes out instead. */
+  cold?: boolean;
+  /** How thick the rain falls from here on, from 0 to 1. */
+  veil?: number;
+  /** Another picture from here on. */
+  figure?: string;
+  /** What it says when this part begins: a key of `lines`. */
+  says?: string;
+}
+export interface BossReward {
+  coins: number;
+  potions?: number;
+  goods: Record<string, number>;
 }
 export interface BossData {
   title: string;
@@ -246,8 +261,14 @@ export interface BossData {
   /** Its warnings on the floor get a broad rim that nobody can overlook. */
   loud?: boolean;
   roar: number;
+  /** Every blow of it is multiplied by this. The one screw that makes the whole fight harder or easier. */
+  power?: number;
   /** Extra damage it takes while stunned, as a share. */
   stunBonus: number;
+  /** Between two attacks it circles around its prey in the air, out of reach for a sword. */
+  flies?: { radius: number; speed: number; height: number; /** Her wings are in front of her up there: so much of what hits her is lost. */ armour: number };
+  /** What a world boss leaves behind: the first time, and every time after that. */
+  reward?: { item: string; first: BossReward; again: BossReward };
   lines: Record<string, string[]>;
   phases: BossPhase[];
   attacks: Record<string, BossAttack>;
@@ -362,7 +383,7 @@ export const spells = table<SpellData>('spells.csv', spellsCsv, (r, n) => ({
 
 export const gear: Map<string, GearData> = new Armoury(table<GearData>('gear.csv', gearCsv, (r, n) => ({
   id: r.id!,
-  name: r.name!,
+  name: r.boss === '1' ? `${r.name!} (Boss)` : r.name!,
   slot: r.slot as GearSlot,
   rarity: r.rarity as Rarity,
   fits: r.fits!,
@@ -373,11 +394,14 @@ export const gear: Map<string, GearData> = new Armoury(table<GearData>('gear.csv
   colour: parseInt(r.colour!, 16),
   bonus: Object.fromEntries(BONUSES.map((b) => [b, n(b)])) as Record<Bonus, number>,
   line: r.line!,
+  ...(r.boss === '1' ? { boss: true } : {}),
 })));
 /** Experience needed to reach each level. The first entry is level 1. */
 export const levels: readonly number[] = parseCsv(levelsCsv).map((r) => num(r, 'xp', 'levels.csv')).slice(0, tuningJson.levels.cap);
 export const loot = lootJson as unknown as {
   rarities: Record<Rarity, { name: string; colour: string }>;
+  /** How things from a world boss are called, and their colour. */
+  boss: { name: string; colour: string };
   vialHeal: number;
   duplicateCoins: number;
   /** What one of a great many leaves behind: chances. */
@@ -421,6 +445,7 @@ export const bosses = bossesJson as unknown as Record<string, BossData>;
   lord.phases = D.phases as unknown as BossPhase[];
   for (const a of Object.values(lord.attacks)) for (const k of ['damage', 'burnDamage']) if (typeof a[k] === 'number') a[k] = Math.round(Number(a[k]) * D.damage * 10) / 10;
 }
+for (const b of Object.values(bosses)) if (b.power) for (const a of Object.values(b.attacks)) for (const k of ['damage', 'burnDamage', 'slap', 'wave']) if (typeof a[k] === 'number') a[k] = Math.round(Number(a[k]) * b.power * 10) / 10;
 export const encounters = encountersJson as unknown as Record<string, Encounter>;
 export const barks = barksJson as Record<string, string[]>;
 export const tuning = tuningJson;

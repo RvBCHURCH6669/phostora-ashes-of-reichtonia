@@ -26,7 +26,7 @@ export interface Pose {
   twist?: number;
   legL?: [number, number];
   legR?: [number, number];
-  armL?: [number, number, number];
+  armL?: [number, number, number, number?];
   /** Swing, how far out, how far the elbow bends. The last one lays the forearm across the body. */
   armR?: [number, number, number, number?];
   nod?: number;

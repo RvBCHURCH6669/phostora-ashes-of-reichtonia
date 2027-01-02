@@ -394,6 +394,9 @@
     "pass": "pass",
     "the_wall": "wall",
     "old_road": "brandaria",
+    "crater": "brandaria",
+    "choir": "pass",
+    "mire": "reichtonia",
     "midstad": "midstad",
     "midstad_hall": "midstad"
   },
@@ -468,7 +471,10 @@
         "midstad",
         "midstad_hall"
       ]
-    }
+    },
+    {"id": "crown", "place": "", "name": "The Burnt Crown", "x": 57, "y": 118, "areas": ["crater"], "lair": "lord_risen"},
+    {"id": "choir", "place": "", "name": "The Broken Choir", "x": 83, "y": 100, "areas": ["choir"], "lair": "black_wing"},
+    {"id": "mere", "place": "", "name": "Stillmere", "x": 101, "y": 116, "areas": ["mire"], "lair": "mire_lady"}
   ],
   "mist": [
     {

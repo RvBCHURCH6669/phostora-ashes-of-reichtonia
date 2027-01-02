@@ -46,7 +46,8 @@ CSV files open in any spreadsheet program. Keep the first row (the column names)
 | `wildlife.json` | The harmless animals: how many, where, and how close you may come. |
 | `atlas.json`, `worldland.json` | The great map in the council chamber: places, stories, routes, and the land itself. |
 | `films.json` | The great films: how long Skip has to be held (`hold`), and how many people, demons, houses, trees and fires there are in each, for Low (`low`), phones (`phone`), Medium and High. Fewer is faster. |
-| `bosses.json` | Boss phases and attacks. (The phases of the Demon Lord are in `tuning.json`.) `warning` is how long the red mark shows. `below` 0.66 means "under 66% health". `guard` is a helper pack that shields the boss until it is dead. `fury` turns the light red. `stunBonus` 0.5 means half as much damage again while stunned. `lines` is what the boss says. |
+| `admin.json` | The admin menu: the whole story as one line of checkpoints, each with what is new there (flags, night, hour, level, gear). |
+| `bosses.json` | Boss phases and attacks. `at` is where the fight is, for the admin menu. `power` multiplies every blow, `reward` is what a world boss leaves behind. `kind` is which attack of `src/entities/titans.ts` a row uses. (The phases of the Demon Lord are in `tuning.json`.) `warning` is how long the red mark shows. `below` 0.66 means "under 66% health". `guard` is a helper pack that shields the boss until it is dead. `fury` turns the light red. `stunBonus` 0.5 means half as much damage again while stunned. `lines` is what the boss says. |
 | `encounters.json` | Which demons come in which wave, and where. |
 | `barks.json` | Short shouts over a demon's head, and the hints after a defeat. |
 | `midstad.json` | The whole city: rings, their parts with names, walls, gates, stairs, the river, and how much is broken after each night (`nights`). Numbers are metres from the palace and degrees, 90 is south. |

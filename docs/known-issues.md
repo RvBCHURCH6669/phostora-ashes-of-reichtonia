@@ -3,6 +3,10 @@
 What is not finished or not certain yet. Newest first.
 
 - **Only the path of Brandaria can be played.** The other five say "This path is under development."
+- **The three world bosses** were measured with a computer player and tried with made-up touches and a made-up controller. No person has fought them
+  yet. Whether the waltz of the lady and the lament for Fergus carry a fight of five minutes, only ears can say.
+- **The password of the lantern** is a simple lock. Whoever reads the code of the page can find it.
+- **Cutscenes on the map** have no end of their own in the admin menu: the story simply goes on after them.
 - **A real Fold, a real controller and real ears:** everything was tested in a browser at phone and PC size, with made-up touches and
   a made-up controller. How it feels in the hand, and how the calculated music and the horns sound, nobody has judged yet.
 - **The great films** have not been seen or heard by a person yet: whether the sound is too loud or too soft, whether a shot is too long,

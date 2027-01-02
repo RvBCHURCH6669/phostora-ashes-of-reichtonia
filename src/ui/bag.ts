@@ -16,8 +16,8 @@ import { tip } from './tip';
 
 /** Left and right of the figure, from head to toe. */
 export const DOLL: readonly [readonly GearSlot[], readonly GearSlot[]] = [['head', 'cloak', 'chest', 'hands', 'legs', 'boots'], ['weapon', 'offhand', 'ring', 'ring2', 'trinket']];
-export const rarityColour = (g: { rarity?: string; tier?: string }): string => loot.rarities[(g.rarity ?? g.tier) as keyof typeof loot.rarities].colour;
-export const gearKind = (g: GearData): string => `${loot.rarities[g.rarity].name} ${(g.made ? t(`sub.${g.sub}`) : t(`slot.${g.slot}`)).toLowerCase()}`;
+export const rarityColour = (g: { rarity?: string; tier?: string; boss?: boolean }): string => g.boss ? loot.boss.colour : loot.rarities[(g.rarity ?? g.tier) as keyof typeof loot.rarities].colour;
+export const gearKind = (g: GearData): string => `${g.boss ? loot.boss.name : loot.rarities[g.rarity].name} ${(g.made ? t(`sub.${g.sub}`) : t(`slot.${g.slot}`)).toLowerCase()}`;
 
 /** "+12 health", "+8% damage" and so on. */
 export function gearLines(g: GearData): string[] {

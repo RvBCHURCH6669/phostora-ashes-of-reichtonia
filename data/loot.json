@@ -17,6 +17,7 @@
       "colour": "#ffc24a"
     }
   },
+  "boss": { "name": "Boss", "colour": "#ff6e9a" },
   "vialHeal": 0.06,
   "duplicateCoins": 25,
   "drops": {

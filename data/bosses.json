@@ -222,5 +222,107 @@
         "Later."
       ]
     }
+  },
+  "lord_risen": {
+    "title": "The Demon Lord, Crowned in Ash",
+    "loud": true,
+    "power": 1.6,
+    "at": {"area": "crater", "place": "fight", "open": true, "level": 25, "tier": 4},
+    "roar": 1.4,
+    "attacks": {
+      "sweep": {"unblockable": true, "warning": 1.15, "length": 8.6, "width": 4.6, "damage": 74, "knock": 14},
+      "breath": {"unblockable": true, "warning": 1.45, "length": 12.5, "spreadDegrees": 58, "lasts": 1.7, "every": 0.3, "damage": 26},
+      "ring": {"unblockable": true, "warning": 1.25, "stomp": 3.7, "damage": 58, "count": 1, "gap": 0.5, "reach": 12, "speed": 7.5},
+      "doubleRing": {"unblockable": true, "warning": 1.2, "stomp": 3.7, "damage": 58, "count": 2, "gap": 0.85, "reach": 13, "speed": 8},
+      "rain": {"unblockable": true, "warning": 1.15, "count": 9, "radius": 1.5, "every": 0.2, "damage": 52, "burnFor": 3, "burnDamage": 14},
+      "summon": {"kind": "call", "warning": 1.1, "who": {"hell_thrall": 3, "infernal_hexer": 1}, "most": 7},
+      "cracks": {"kind": "cracks", "unblockable": true, "warning": 1.5, "again": 1.15, "times": 2, "count": 6, "length": 15, "width": 1.9, "lasts": 0.9, "every": 0.3, "damage": 34}
+    },
+    "phases": [
+      {"below": 1, "pause": 1.25, "speed": 1.1, "attacks": ["sweep", "breath", "ring", "sweep", "rain", "summon", "breath", "sweep"]},
+      {"below": 0.68, "pause": 0.95, "speed": 1.22, "says": "second", "attacks": ["doubleRing", "sweep", "rain", "breath", "sweep", "summon", "doubleRing", "breath"]},
+      {"below": 0.36, "pause": 0.75, "speed": 1.34, "fury": true, "attacks": ["cracks", "sweep", "breath", "doubleRing", "cracks", "rain", "sweep", "breath", "sweep"]}
+    ],
+    "stunBonus": 0.5,
+    "reward": {"item": "ash_crown", "first": {"coins": 1200, "potions": 3, "goods": {"silver_ore": 14, "iron_scrap": 20, "moonwort": 8, "strong_potion": 3}}, "again": {"coins": 300, "potions": 1, "goods": {"silver_ore": 5, "iron_scrap": 8, "moonwort": 3}}},
+    "lines": {
+      "second": ["I have died before. It is tiring."],
+      "fury": ["Then burn with me."],
+      "guard": ["..."],
+      "guardBroken": ["..."],
+      "charge": ["Kneel."],
+      "stunned": ["..."],
+      "death": ["Again... then."]
+    }
+  },
+  "black_wing": {
+    "title": "The Fallen Angel",
+    "loud": true,
+    "power": 3.3,
+    "at": {"area": "choir", "place": "fight", "open": true, "level": 25, "tier": 4},
+    "roar": 1,
+    "flies": {"radius": 6.4, "speed": 6.2, "height": 1.5, "armour": 0.8},
+    "attacks": {
+      "dive": {"kind": "dive", "unblockable": true, "warning": 0.95, "past": 3.4, "width": 1.9, "speed": 19, "damage": 62, "knock": 11, "rest": 2.7},
+      "doubleDive": {"kind": "dive", "unblockable": true, "warning": 0.95, "again": 0.72, "times": 2, "past": 3.4, "width": 1.9, "speed": 21, "damage": 62, "knock": 11, "rest": 3},
+      "tripleDive": {"kind": "dive", "unblockable": true, "warning": 0.85, "again": 0.62, "times": 3, "past": 3.4, "width": 1.9, "speed": 23, "damage": 62, "knock": 11, "rest": 3.4},
+      "feathers": {"kind": "feathers", "warning": 0.7, "volleys": 3, "every": 0.55, "count": 7, "spreadDegrees": 64, "shown": 5, "speed": 10.5, "reach": 17, "damage": 24},
+      "combo": {"kind": "combo", "warning": 0.6, "every": 0.42, "count": 4, "come": 9, "reach": 3.3, "spreadDegrees": 120, "damage": 38, "knock": 5, "rest": 2.6},
+      "gust": {"kind": "gust", "unblockable": true, "warning": 0.95, "reach": 10.5, "spreadDegrees": 80, "damage": 22, "push": 62},
+      "blackRain": {"kind": "fall", "element": "shadow", "unblockable": true, "warning": 1.0, "count": 11, "every": 0.17, "spread": 5, "radius": 1.35, "damage": 46}
+    },
+    "phases": [
+      {"below": 1, "pause": 1.5, "speed": 1, "attacks": ["feathers", "dive", "combo", "feathers", "gust", "dive"]},
+      {"below": 0.66, "pause": 1.2, "speed": 1.12, "says": "second", "attacks": ["doubleDive", "feathers", "blackRain", "combo", "gust", "feathers", "doubleDive", "combo"]},
+      {"below": 0.33, "pause": 0.85, "speed": 1.26, "fury": true, "cold": true, "attacks": ["tripleDive", "combo", "blackRain", "feathers", "tripleDive", "gust", "feathers", "combo"]}
+    ],
+    "stunBonus": 0.5,
+    "reward": {"item": "black_mantle", "first": {"coins": 1000, "potions": 3, "goods": {"goose_feather": 30, "silver_ore": 10, "moonwort": 12, "strong_potion": 3}}, "again": {"coins": 260, "potions": 1, "goods": {"goose_feather": 12, "silver_ore": 4, "moonwort": 4}}},
+    "lines": {
+      "second": ["The old man on the wall lasted longer."],
+      "fury": ["I was beautiful. LOOK AT ME."],
+      "guard": ["..."],
+      "guardBroken": ["..."],
+      "charge": ["..."],
+      "stunned": ["..."],
+      "death": ["It is... so quiet..."]
+    }
+  },
+  "mire_lady": {
+    "title": "Quillamere, Lady of Stillmere",
+    "loud": true,
+    "power": 1.7,
+    "at": {"area": "mire", "place": "fight", "open": true, "level": 25, "tier": 4},
+    "roar": 1.2,
+    "attacks": {
+      "song": {"kind": "song", "warning": 0.9, "rings": 4, "every": 0.6, "count": 18, "gap": 3, "speed": 5.2, "reach": 15, "damage": 24},
+      "aria": {"kind": "song", "warning": 0.8, "rings": 6, "every": 0.48, "count": 18, "gap": 3, "speed": 5.8, "reach": 15, "damage": 24},
+      "ribbon": {"kind": "lash", "warning": 0.85, "every": 0.55, "times": 2, "length": 8.6, "width": 1.1, "damage": 44, "knock": 6},
+      "ribbons": {"kind": "lash", "warning": 0.8, "every": 0.5, "times": 3, "cross": 1, "length": 9.6, "width": 1.1, "damage": 44, "knock": 6},
+      "tongue": {"kind": "tongue", "warning": 0.8, "length": 10.5, "width": 1, "damage": 26, "slap": 52, "slapIn": 0.62, "slapReach": 3.4},
+      "leap": {"kind": "leap", "unblockable": true, "warning": 1.35, "crouch": 0.45, "lock": 0.5, "radius": 2.9, "damage": 66, "knock": 10, "wave": 38, "reach": 8, "speed": 7, "rest": 1.5},
+      "leaps": {"kind": "leap", "unblockable": true, "warning": 1.1, "crouch": 0.35, "lock": 0.45, "times": 3, "radius": 2.7, "damage": 60, "knock": 10, "wave": 34, "reach": 6.5, "speed": 7, "rest": 1.9},
+      "chorus": {"kind": "chorus", "unblockable": true, "warning": 1, "stomp": 2.6, "count": 2, "gap": 0.9, "reach": 13, "speed": 6.4, "damage": 44},
+      "flood": {"kind": "flood", "unblockable": true, "warning": 4, "pads": 4, "damage": 150, "rest": 1.9},
+      "deepFlood": {"kind": "flood", "unblockable": true, "warning": 3.5, "pads": 3, "false": 1, "damage": 165, "rest": 1.8},
+      "croakers": {"kind": "call", "warning": 0.9, "who": {"croaker": 3}, "most": 5}
+    },
+    "phases": [
+      {"below": 1, "pause": 1.25, "speed": 1, "attacks": ["ribbon", "song", "tongue", "flood", "leap", "ribbon", "croakers", "song"]},
+      {"below": 0.68, "pause": 1, "speed": 1.14, "says": "second", "attacks": ["ribbons", "flood", "aria", "leap", "tongue", "chorus", "croakers", "ribbons"]},
+      {"below": 0.35, "pause": 0.8, "speed": 1.28, "fury": true, "cold": true, "veil": 0.75, "figure": "mire_lady_dark", "attacks": ["deepFlood", "ribbons", "leaps", "aria", "tongue", "chorus", "deepFlood", "leaps", "ribbons"]}
+    ],
+    "stunBonus": 0.5,
+    "reward": {"item": "mire_ribbon", "first": {"coins": 1100, "potions": 3, "goods": {"linen_cloth": 14, "moonwort": 14, "heartleaf": 16, "silver_ore": 8, "strong_potion": 3}}, "again": {"coins": 280, "potions": 1, "goods": {"linen_cloth": 5, "moonwort": 5, "heartleaf": 6}}},
+    "lines": {
+      "flood": ["Do come in. The water is lovely.", "Mind your feet, dear guest.", "Everybody swims in the end."],
+      "second": ["Oh, you are staying! How kind of you."],
+      "fury": ["Nobody leaves. Nobody. EVER. LEAVES."],
+      "guard": ["..."],
+      "guardBroken": ["..."],
+      "charge": ["..."],
+      "stunned": ["..."],
+      "death": ["Must you go... so soon..."]
+    }
   }
 }
