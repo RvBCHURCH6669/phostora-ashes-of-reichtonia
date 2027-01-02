@@ -25,7 +25,7 @@ export const LADY_CLIPS: Record<string, Clip> = {
 };
 const BUILD: Build = {
   hip: 1.22, hipWide: 0.1, thigh: 0.62, shin: 0.6, torso: 0.44, neck: 0.22, head: 0.2,
-  shoulderWide: 0.165, shoulderUp: 0.05, upperArm: 0.4, foreArm: 0.4, hunch: 0,
+  shoulderWide: 0.19, shoulderUp: 0.05, upperArm: 0.4, foreArm: 0.4, hunch: 0,
 };
 function pose(clip: string, t: number, frame: number): Pose {
   const s = Math.sin(t * TAU);
@@ -76,7 +76,7 @@ export function mireLady(clip: string, t: number, frame: number, dark = false): 
   const wave = Math.sin(t * TAU);
   const at = (p: V3): V3 => add(j.chest, j.body(p));
   // Her head is a little too large for her, as in an old picture book. So the face can be read from far away
-  const H = 1.62;
+  const H = 1.5;
   const on = (p: V3): V3 => add(j.head, j.face([p[0] * H, p[1] * H, p[2] * H]));
   const big = (r: V3): V3 => [r[0] * H, r[1] * H, r[2] * H];
   const green = skin(dark);
@@ -99,18 +99,18 @@ export function mireLady(clip: string, t: number, frame: number, dark = false): 
   // ---- The gown: fitted down to a sash, then a full skirt in many folds, and a train behind it that lies on the water
   const hem = Math.max(0.05, j.pelvis[2] - 1.18);
   const waist = add(j.pelvis, j.body([0, 0, 0.16]));
-  s.push({ k: 'tube', a: at([0, 0, 0.0]), b: waist, ra: 0.15, rb: 0.1, m: gown, part: 20 }, { k: 'egg', c: at([0, 0.01, -0.02]), r: [0.165, 0.125, 0.15], axes: j.bodyAxes, m: gown, part: 20 });
-  s.push({ k: 'tube', a: waist, b: add(j.pelvis, [0, 0, -0.06]), ra: 0.1, rb: 0.17, m: gown, part: 20 });
-  s.push({ k: 'tube', a: add(waist, [0, 0, 0.03]), b: add(waist, [0, 0, -0.03]), ra: 0.112, rb: 0.116, m: pink, part: 21 }, { k: 'egg', c: add(waist, [0, 0.115, 0]), r: [0.035, 0.02, 0.035], m: gold, part: 21 });
-  for (const [x, z, c] of [[-0.1, -0.02, 0], [-0.05, -0.1, 1], [0.06, -0.12, 0], [0.1, -0.05, 1], [-0.085, -0.15, 1], [0.03, -0.19, 0], [-0.03, -0.2, 1], [0.085, -0.19, 0], [-0.07, -0.235, 0], [0.055, -0.245, 1]] as const) s.push({ k: 'dab', c: at([x, 0.145 * Math.sqrt(Math.max(0, 1 - (x / 0.17) ** 2)) * (1 + z * 0.9) + 0.02, z]), r: 0.014, m: glowing(dark ? 0x8fb8d0 : c ? 0xd4e6ff : 0xfff8e4) });
+  s.push({ k: 'tube', a: at([0, 0, -0.05]), b: waist, ra: 0.156, rb: 0.108, m: gown, part: 20 }, { k: 'egg', c: at([0, 0.018, -0.07]), r: [0.18, 0.142, 0.128], axes: j.bodyAxes, m: gown, part: 20 });
+  s.push({ k: 'tube', a: waist, b: add(j.pelvis, [0, 0, -0.06]), ra: 0.108, rb: 0.2, m: gown, part: 20 });
+  s.push({ k: 'tube', a: add(waist, [0, 0, 0.03]), b: add(waist, [0, 0, -0.03]), ra: 0.12, rb: 0.126, m: pink, part: 21 }, { k: 'egg', c: add(waist, [0, 0.124, 0]), r: [0.035, 0.02, 0.035], m: gold, part: 21 });
+  for (const [x, z, c] of [[-0.1, -0.02, 0], [-0.05, -0.1, 1], [0.06, -0.12, 0], [0.1, -0.05, 1], [-0.085, -0.15, 1], [0.03, -0.19, 0], [-0.03, -0.2, 1], [0.085, -0.19, 0], [-0.07, -0.235, 0], [0.055, -0.245, 1]] as const) s.push({ k: 'dab', c: at([x, 0.172 * Math.sqrt(Math.max(0, 1 - (x / 0.19) ** 2)) * (1 + z * 0.7) + 0.02, z]), r: 0.014, m: glowing(dark ? 0x8fb8d0 : c ? 0xd4e6ff : 0xfff8e4) });
   const folds = 13;
   for (let i = 0; i < folds; i++) {
     const a = (i / folds) * TAU + 0.24;
     const [c, k] = [Math.cos(a), Math.sin(a)];
     const sway = Math.sin(t * TAU + i * 0.9) * 0.02;
-    const top = add(j.pelvis, [c * 0.1, k * 0.08, -0.02]);
-    const mid = high ? add(j.pelvis, [c * 0.18, k * 0.14 - 0.2, -0.45]) : add(j.pelvis, [c * 0.155, k * 0.14 + (low ? 0.16 : 0), low ? -0.3 : -0.62]);
-    const end: V3 = high ? add(j.pelvis, [c * 0.3, -0.5 + k * 0.18, -0.95]) : [j.pelvis[0] + c * (0.37 + sway), j.pelvis[1] + k * 0.31 + (k < 0 ? -0.12 : 0), hem];
+    const top = add(j.pelvis, [c * 0.125, k * 0.1, -0.02]);
+    const mid = high ? add(j.pelvis, [c * 0.18, k * 0.14 - 0.2, -0.45]) : add(j.pelvis, [c * 0.19, k * 0.17 + (low ? 0.16 : 0), low ? -0.3 : -0.62]);
+    const end: V3 = high ? add(j.pelvis, [c * 0.3, -0.5 + k * 0.18, -0.95]) : [j.pelvis[0] + c * (0.4 + sway), j.pelvis[1] + k * 0.34 + (k < 0 ? -0.12 : 0), hem];
     // In front the gown opens over a skirt in deep rose
     const m = k > 0.86 ? under : i % 2 ? gown : over;
     s.push({ k: 'tube', a: top, b: mid, ra: 0.075, rb: 0.078, m, part: 22 }, { k: 'tube', a: mid, b: end, ra: 0.078, rb: 0.11, m, part: 22 });
@@ -123,18 +123,27 @@ export function mireLady(clip: string, t: number, frame: number, dark = false): 
   // ---- Bare forearms in sleeves that open like a flower at the elbow, slender webbed hands, a bracelet
   for (const i of [0, 1] as const) {
     const [sh, el, ha] = [j.shoulder[i], j.elbow[i], j.hand[i]];
-    s.push({ k: 'egg', c: sh, r: [0.082, 0.08, 0.075], m: over, part: 30 + i }, { k: 'tube', a: sh, b: el, ra: 0.06, rb: 0.055, m: gown, part: 30 + i });
+    s.push({ k: 'egg', c: sh, r: [0.09, 0.088, 0.085], m: over, part: 30 + i }, { k: 'tube', a: sh, b: el, ra: 0.072, rb: 0.064, m: gown, part: 30 + i });
     for (const d of [-0.045, 0, 0.045]) s.push({ k: 'tube', a: lerp3(sh, el, 0.8), b: add(lerp3(el, ha, 0.16), [d, -0.04, -0.24 + Math.abs(d) * 1.9 + 0.02 * wave]), ra: 0.055, rb: 0.022, m: over, part: 32 + i });
-    s.push({ k: 'tube', a: el, b: ha, ra: 0.04, rb: 0.028, m: green, part: 34 + i }, { k: 'egg', c: lerp3(el, ha, 0.86), r: [0.038, 0.038, 0.03], m: gold, part: 35 + i });
+    s.push({ k: 'tube', a: el, b: ha, ra: 0.047, rb: 0.032, m: green, part: 34 + i }, { k: 'egg', c: lerp3(el, ha, 0.86), r: [0.038, 0.038, 0.03], m: gold, part: 35 + i });
     const v: V3 = [ha[0] - el[0], ha[1] - el[1], ha[2] - el[2]];
     const n = Math.hypot(v[0], v[1], v[2]) || 1;
     for (const d of [-0.03, 0, 0.03]) s.push({ k: 'tube', a: ha, b: add(ha, [(v[0] / n) * 0.13 + d, (v[1] / n) * 0.13, (v[2] / n) * 0.13]), ra: 0.018, rb: 0.012, m: green, part: 36 + i });
   }
   // ---- A slender neck, a necklace, a small lace collar behind it, and the ribbon that is more than a ribbon
   for (const x of [-0.14, -0.07, 0, 0.07, 0.14]) s.push({ k: 'tube', a: at([x * 0.9, -0.08, 0.06]), b: at([x * 1.7, -0.15, 0.24 - Math.abs(x) * 0.5]), ra: 0.045, rb: 0.022, m: over, part: 40 });
-  s.push({ k: 'tube', a: at([0, 0, 0.02]), b: j.head, ra: 0.05, rb: 0.044, m: face, part: 41 }, { k: 'egg', c: at([0, 0.035, 0.07]), r: [0.13, 0.09, 0.06], axes: j.bodyAxes, m: face, part: 41 });
-  for (let i = -3; i <= 3; i++) s.push({ k: 'dab', c: at([i * 0.028, 0.125 - Math.abs(i) * 0.008, 0.075 + Math.abs(i) * 0.014]), r: 0.017, m: i ? gold : glowing(dark ? 0x9fd8ff : 0xfff0c0) });
-  const knot = add(waist, [0, 0.125, 0.0]);
+  s.push({ k: 'tube', a: at([0, 0, 0.02]), b: j.head, ra: 0.05, rb: 0.044, m: face, part: 41 }, { k: 'egg', c: at([0, 0.035, 0.045]), r: [0.145, 0.105, 0.075], axes: j.bodyAxes, m: face, part: 41 });
+  const pearl = mat(dark ? 0x8c9898 : 0xfff6ea, { shine: 0.9, soft: 0.6 });
+  for (let i = -5; i <= 5; i++) s.push({ k: 'egg', c: at([i * 0.021, 0.146 - Math.abs(i) * 0.01, 0.052 + Math.abs(i) * 0.014]), r: [0.0145, 0.0145, 0.0145], m: pearl, part: 45 });
+  // A shawl of pond silk over both shoulders, held by the elbows
+  const shawl = mat(dark ? 0x5c5068 : 0xc8b4e0, { soft: 0.6, pattern: (u, v, w) => Math.sin((u + v) * 26 + w * 9) * 0.1 });
+  for (const i of [0, 1] as const) {
+    const x = i === 0 ? 1 : -1;
+    const [sh, el] = [j.shoulder[i], j.elbow[i]];
+    s.push({ k: 'tube', a: at([x * 0.02, -0.13, 0.03]), b: add(sh, [x * 0.02, -0.05, 0.03]), ra: 0.07, rb: 0.075, m: shawl, part: 38 }, { k: 'tube', a: add(sh, [x * 0.02, -0.03, 0.03]), b: add(lerp3(sh, el, 0.7), [x * 0.025, 0, 0]), ra: 0.08, rb: 0.085, m: shawl, part: 38 });
+    s.push({ k: 'tube', a: add(el, [x * 0.02, -0.02, 0.02]), b: add(el, [x * (0.07 + 0.02 * wave), -0.06, -0.52]), ra: 0.07, rb: 0.03, m: shawl, part: 39 });
+  }
+  const knot = add(waist, [0, 0.135, 0.0]);
   for (const x of [1, -1] as const) {
     s.push({ k: 'egg', c: add(knot, [x * 0.085, 0.01, 0.025]), r: [0.075, 0.035, 0.05], m: pink, part: 42 }, { k: 'egg', c: add(knot, [x * 0.13, 0, 0.035]), r: [0.035, 0.03, 0.055], m: pink, part: 42 });
     // Its ends hang down to the knees, and move although there is no wind
@@ -157,17 +166,18 @@ export function mireLady(clip: string, t: number, frame: number, dark = false): 
     const bow = Math.sin(t * TAU + x) * 0.014;
     // From a parting in the middle, around the face, and in large waves over the shoulders
     const way: [V3, number][] = [[on([x * 0.02, 0.07, 0.185]), 0.035], [on([x * 0.108, 0.055, 0.12]), 0.05], [on([x * 0.14, 0.03, 0.0]), 0.054], [at([x * 0.24 + bow, 0.06, 0.06]), 0.06], [at([x * 0.18 - bow, 0.11, -0.1]), 0.056], [at([x * 0.25 + bow, 0.09, -0.26]), 0.05], [at([x * 0.19, 0.11, -0.4]), 0.036], [at([x * 0.26, 0.1, -0.48]), 0.009]];
-    // A fringe that parts in the middle and sweeps to both sides
-    for (const [a, b, c] of [[0.012, 0.05, 0.088], [0.03, 0.074, 0.108]] as const) s.push({ k: 'tube', a: on([x * a, 0.118, 0.158]), b: on([x * b, 0.128, 0.108]), ra: 0.03, rb: 0.03, m: hair, part: 49 }, { k: 'tube', a: on([x * b, 0.128, 0.108]), b: on([x * c, 0.1, 0.062]), ra: 0.03, rb: 0.008, m: hair, part: 49 });
+    // Swept to one side over the forehead
+    const side = x > 0 ? [[-0.04, 0.03, 0.094, 0.07], [-0.02, 0.06, 0.112, 0.05]] : [[-0.05, -0.08, -0.108, 0.07]];
+    for (const [a, b, c, z] of side) s.push({ k: 'tube', a: on([a!, 0.112, 0.165]), b: on([b!, 0.124, 0.122]), ra: 0.032, rb: 0.032, m: hair, part: 49 }, { k: 'tube', a: on([b!, 0.124, 0.122]), b: on([c!, 0.09, z!]), ra: 0.032, rb: 0.01, m: hair, part: 49 });
     for (let i = 1; i < way.length; i++) s.push({ k: 'tube', a: way[i - 1]![0], b: way[i]![0], ra: way[i - 1]![1], rb: way[i]![1], m: hair, part: 48 });
   }
   // ---- The face: an oval with a small chin. Large gold eyes with long lashes, a little colour on the cheeks, rose lips
-  s.push({ k: 'egg', c: on([0, 0.012, 0.05]), r: big([0.118, 0.132, 0.135]), axes: j.faceAxes, m: face, part: 50 }, { k: 'egg', c: on([0, 0.048, -0.035]), r: big([0.082, 0.088, 0.078]), axes: j.faceAxes, m: face, part: 50 });
+  s.push({ k: 'egg', c: on([0, 0.012, 0.05]), r: big([0.116, 0.132, 0.138]), axes: j.faceAxes, m: face, part: 50 }, { k: 'egg', c: on([0, 0.048, -0.045]), r: big([0.084, 0.088, 0.084]), axes: j.faceAxes, m: face, part: 50 });
   const open = clip === 'tongue' || clip === 'cast';
   const ink = mat(0x10161a, { soft: 1 }, 3);
   const ball = (x: number, z: number, cy: number, cz: number, rx: number, ry: number, rz: number): number => cy + ry * Math.sqrt(Math.max(0, 1 - (x / rx) ** 2 - ((z - cz) / rz) ** 2));
   /** How far forward her face is at a place, so that whatever is painted on it lies on it. */
-  const front = (x: number, z: number): number => Math.max(ball(x, z, 0.012, 0.05, 0.118, 0.132, 0.135), ball(x, z, 0.048, -0.035, 0.082, 0.088, 0.078)) + 0.006;
+  const front = (x: number, z: number): number => Math.max(ball(x, z, 0.012, 0.05, 0.116, 0.132, 0.138), ball(x, z, 0.048, -0.045, 0.084, 0.088, 0.084)) + 0.006;
   const paint = (x: number, z: number, r: number, m: Material, out = 0): void => void s.push({ k: 'dab', c: on([x, front(x, z) + out, z]), r: r * H, m });
   const white = mat(0xfffbe8, { soft: 0.9 });
   for (const x of [1, -1] as const) {
@@ -179,8 +189,9 @@ export function mireLady(clip: string, t: number, frame: number, dark = false): 
       for (const d of [-0.006, 0.006]) paint(x * 0.049 + d, 0.043, 0.0078, ink, 0.006);
       paint(x * 0.049 - 0.008, 0.053, 0.007, glowing(0xffffff), 0.009);
     }
+    for (const [dx, dz] of [[0.036, 0.07], [0.05, 0.076], [0.064, 0.072]] as const) paint(x * dx, dz, 0.0095, mat(dark ? 0x4c5868 : 0xa884b8, { soft: 0.8 }), 0.005);
     // One fine line of lashes, round over the eye and lifted at its end. The brows are thin and far above
-    for (const [dx, dz] of [[0.024, 0.052], [0.032, 0.061], [0.041, 0.067], [0.051, 0.069], [0.061, 0.067], [0.07, 0.062], [0.079, 0.06], [0.087, 0.065], [0.094, 0.073], [0.084, 0.074]] as const) paint(x * dx, dz, 0.0055, ink, 0.007);
+    for (const [dx, dz] of [[0.024, 0.05], [0.032, 0.057], [0.041, 0.061], [0.051, 0.062], [0.061, 0.061], [0.07, 0.058], [0.079, 0.06], [0.087, 0.065], [0.094, 0.073], [0.084, 0.074]] as const) paint(x * dx, dz, 0.0055, ink, 0.007);
     for (const [dx, dz] of [[0.034, 0.092], [0.046, 0.097], [0.058, 0.097], [0.07, 0.092]] as const) paint(x * dx, dz, 0.0042, hair, 0.004);
     for (const [dx, dz] of [[0.058, 0.006], [0.07, 0.008], [0.08, 0.013]] as const) paint(x * dx, dz, 0.0165, mat(dark ? 0x7c4c64 : 0xeb9c94, { soft: 0.9 }));
     s.push({ k: 'tube', a: on([x * 0.116, 0.055, -0.01]), b: on([x * 0.118, 0.06, -0.05]), ra: 0.008, rb: 0.017, m: gold, part: 58 });

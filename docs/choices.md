@@ -450,8 +450,8 @@ Level cap 25 (Round 5). Revive takes 2 seconds. Dodge 0.4 s, 0.9 s apart, 20 sta
 - **The Demon Lord** comes back stronger: more health, harder blows, and in the third part the ground breaks open in a star around him, twice.
 - **The Fallen Angel** circles in the air, where swords do not reach her and arrows lose most of their force. After every dive and every series of
   blows she stands on the ground for two to three seconds. That is the moment to strike.
-- **Quillamere, Lady of Stillmere,** is an original character: an elegant noblewoman of a frog people with green skin, golden hair in large waves,
-  a tiara with irises, large gold eyes with level pupils, rosy cheeks, small sparkling stones on the bodice, a pale yellow gown with a train, and a
+- **Quillamere, Lady of Stillmere,** is an original character: an elegant noblewoman of a frog people, about 35 years old, with a
+  grown woman's natural build, green skin, golden hair in large waves, a tiara with irises, pearls, a shawl over both shoulders, large gold eyes with level pupils, rosy cheeks, small sparkling stones on the bodice, a pale yellow gown with a train, and a
   pink sash whose ribbon is also her whip. She is polite, cheerful and delighted
   that somebody came, and none of her guests has ever gone home. What one has to learn about her: when she sings her great song the whole
   pool rises, and only the lilies that have opened are safe. In the last part she closes one of them again while she sings, the rain hides half of
